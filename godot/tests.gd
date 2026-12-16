@@ -1,4 +1,4 @@
-# Update terakhir: Rabu, 16/12/2026 16:00 WIB
+# Update terakhir: Rabu, 16/12/2026 16:30 WIB
 # godot --headless --path . --script tests.gd
 extends SceneTree
 
@@ -88,7 +88,7 @@ func _init() -> void:
 	check(f.apply({"t": "attack", "at": Vector2.ZERO})[0].e == "foe_hit" and foe.pos.x > 2.0, "pukulan mendorong")
 	foe.pos = Vector2(1, 0)
 	var dead := f.apply({"t": "attack", "at": Vector2.ZERO})
-	check(dead[0].e == "kill" and f.s.kills == 1 and f.s.enemies.is_empty() and f.s.score == 20 and f.s.rage == 20.0, "musuh kalah")
+	check(dead[0].e == "kill" and f.s.kills == 1 and f.s.enemies.is_empty() and f.s.score == 20 and f.s.rage == 20.0 and f.s.coins.size() > 0, "musuh kalah, koin jatuh")
 	check(f.apply({"t": "skill", "at": Vector2.ZERO}).is_empty(), "jurus belum penuh")
 	f.s.rage = Game.RAGE
 	f.spawn_foe("pendekar", Vector2(3, 0))
@@ -97,12 +97,78 @@ func _init() -> void:
 	f.apply({"t": "skill", "at": Vector2.ZERO})
 	check(f.s.enemies.is_empty() and f.s.felled > felled and f.s.rage == 0.0, "jurus")
 	f.s.hearts = 0
+	check(not f.revive(), "belum selesai tidak bisa dihidupkan")
 	var end := f.apply({"t": "tick", "dt": 0.1, "at": Vector2.ZERO})
 	check(f.s.over and end.back().stars == 0 and end.back().fainted, "nyawa habis")
+	check(f.revive() and f.s.hearts == 3 and not f.s.over, "hidup lagi")
+	f.s.over = true
+	f.s.hearts = 0
+	check(not f.revive(), "hidup lagi hanya sekali")
 	var boss := new_game(3)
 	boss.apply({"t": "tick", "dt": 25.0, "at": Vector2.ZERO})
 	boss.apply({"t": "tick", "dt": 0.1, "at": Vector2.ZERO})
 	check(boss.s.enemies.any(func(x): return x.kind == "bos"), "bos muncul")
+
+	# tambang, peti, power-up baru, musuh jarak jauh
+	var m := new_game()
+	var rock: Dictionary = m.s.ores[0]
+	check(m.apply({"t": "mine", "id": rock.id, "at": rock.pos})[0].e == "need_pickaxe", "tanpa pickaxe")
+	m.s.pick = 1
+	var mined := []
+	for i in 6:
+		mined = m.apply({"t": "mine", "id": rock.id, "at": rock.pos})
+		if not mined.is_empty() and mined[0].e == "ore":
+			break
+	check(mined[0].e == "ore" and m.s.bag.gold + m.s.bag.coal == 1 and m.s.ores.size() == Game.ORE_COUNT, "menambang")
+	m.s.coins = [{"id": 1, "pos": Vector2(40, 40), "value": 5}]
+	m.s.magnet = 5.0
+	m.s.double = 5.0
+	m.apply({"t": "tick", "dt": 0.5, "at": Vector2(40, 45)})
+	check(m.s.bag.coins == 10 and m.s.coins.is_empty(), "magnet dan koin ganda")
+	m.s.items = [{"id": 2, "type": "perisai", "pos": Vector2(40, 40)}]
+	m.apply({"t": "tick", "dt": 0.1, "at": Vector2(40, 40)})
+	check(m._hurt_player(1).is_empty(), "perisai")
+	m.s.shield = 0.0
+	m.s.shots = [{"id": 3, "pos": Vector2(40, 40), "vel": Vector2.ZERO, "life": 2.0}]
+	m.apply({"t": "tick", "dt": 0.1, "at": Vector2(40, 40)})
+	check(m.s.hearts == Game.HEARTS - 1 and m.s.shots.is_empty(), "kena tembakan")
+	var witch := m.spawn_foe("penyihir", Vector2(46, 40))
+	witch.wake = 0.0
+	m.apply({"t": "tick", "dt": 0.1, "at": Vector2(40, 40)})
+	m.apply({"t": "tick", "dt": 0.7, "at": Vector2(40, 40)})
+	check(not m.s.shots.is_empty(), "penyihir menembak")
+	m.s.frozen = 3.0
+	var where: Vector2 = witch.pos
+	m.apply({"t": "tick", "dt": 1.0, "at": Vector2(10, 10)})
+	check(witch.pos == where, "beku")
+
+	var endless := Game.new()
+	endless.setup(1, 7, {}, "bertahan")
+	endless.apply({"t": "tick", "dt": 61.0, "at": Vector2.ZERO})
+	check(not endless.s.over and endless.s.time == Game.TIME and endless.s.enemies.any(func(x): return x.kind == "bos"), "mode bertahan")
+	check(Data.theme_of(1) == 0 and Data.theme_of(4) == 1 and Data.theme_of(13) == 0, "tema babak")
+
+	# profil: jual, upgrade, karakter, misi, rekor
+	var p := Meta.load_from({"coins": 100, "wood": 10})
+	check(Meta.sell(p, "wood") == 20 and p.coins == 120 and p.wood == 0, "jual")
+	check(Meta.upgrade(p, "pickaxe") and p.coins == 60 and Meta.level(p, "pickaxe") == 1, "beli pickaxe")
+	check(not Meta.upgrade(p, "hearts") and p.coins == 60, "koin kurang")
+	check(not Meta.pick_char(p, 3) and p.char == 0, "karakter mahal ditolak")
+	p.coins = 700
+	check(Meta.pick_char(p, 3) and p.coins == 100 and Meta.pick_char(p, 0) and p.coins == 100, "beli karakter sekali")
+	var strong := Game.new()
+	strong.setup(1, 7, {"char": 3, "up": {"axe": 5, "hearts": 2}})
+	check(strong.s.max_hearts == Game.HEARTS + 3 and strong.s.damage == 3.0, "upgrade terpakai")
+	p.stats = {"kills": 35}
+	check(Meta.claim(p, Data.MISSIONS[3]) == 80 and Meta.claim(p, Data.MISSIONS[3]) == 0, "klaim misi sekali")
+	check(Meta.daily(p, "2026-12-16") == Data.DAILY and Meta.daily(p, "2026-12-16") == 0, "bonus harian")
+	var run := Game.new()
+	run.setup(2, 7)
+	run.s.score = 500
+	run.s.bag.wood = 4
+	run.s.bag.coins = 9
+	p.coins = 0
+	check(Meta.bank(p, run.s, 2, "2026-12-16") == 1 and p.coins == 49 and p.wood == 4 and p.stats.stages == 1 and p.board[0].label == "Babak 2", "simpan hasil")
 
 	print("GAGAL: ", fail)
 	quit(1 if fail else 0)

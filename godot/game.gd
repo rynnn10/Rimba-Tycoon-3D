@@ -1,27 +1,22 @@
-# Update terakhir: Rabu, 16/12/2026 16:00 WIB
+# Update terakhir: Rabu, 16/12/2026 16:30 WIB
 # Aturan "Rimba Rush": seluruh keadaan satu Dictionary `s`, semua perubahan lewat apply(). Tanpa node.
 class_name Game
 extends RefCounted
 
 const TIME := 60.0
-const TREES := 22
+const TREES := 20
+const ORE_COUNT := 4
 const ARENA := 22.0  # jari-jari arena
-const REACH := 2.6  # jarak tebang
-const PICK := 1.4  # jarak ambil power-up
+const REACH := 2.6  # jarak serang
+const PICK := 1.4  # jarak ambil power-up dan koin
 const COMBO_WINDOW := 2.0
 const COMBO_MAX := 5
 const LOG_FROM := 3  # babak mulai ada batang menggelinding
-const ITEMS := ["kapak", "sepatu", "jam", "hati"]
 const HEARTS := 5
 const RAGE := 100.0  # penuh = JURUS bisa dipakai
 const SKILL_REACH := 5.5
 const WINDUP := 0.6  # aba-aba sebelum pukulan musuh kena
-const FOES := {
-	"kroco": {"hp": 2, "speed": 2.4, "points": 20},
-	"pencuri": {"hp": 2, "speed": 3.9, "points": 30},
-	"pendekar": {"hp": 4, "speed": 1.9, "points": 50},
-	"bos": {"hp": 14, "speed": 1.7, "points": 300},
-}
+const MAX_COINS := 40
 
 var s := {}
 var rng := RandomNumberGenerator.new()
@@ -38,20 +33,33 @@ static func stars_for(felled: int, score: int, level: int) -> int:
 	return 3 if score >= t * 150 else (2 if score >= t * 90 else 1)
 
 
-func setup(level: int, seed_value := 0) -> void:
+# mode "babak" (60 detik) atau "bertahan" (tanpa batas waktu sampai nyawa habis)
+func setup(level: int, seed_value := 0, profile := {}, mode := "babak") -> void:
 	if seed_value:
 		rng.seed = seed_value
 	else:
 		rng.randomize()
-	s = {"level": level, "time": TIME, "score": 0, "felled": 0, "combo": 0, "combo_left": 0.0, "trees": [], "items": [], "logs": [],
-		"golden": 0.0, "boots": 0.0, "safe": 0.0, "item_wait": 6.0, "log_wait": 5.0, "next_id": 1, "over": false,
-		"enemies": [], "wave_wait": 3.0, "boss_done": false, "hearts": HEARTS, "rage": 0.0, "kills": 0}
+	var p := Meta.load_from(profile)
+	var hero: Dictionary = Data.CHARS[p.char]
+	var max_hearts: int = HEARTS + Meta.level(p, "hearts") + int(hero.get("hearts", 0))
+	s = {"mode": mode, "level": level, "theme": Data.theme_of(level), "time": TIME, "elapsed": 0.0, "score": 0, "felled": 0, "combo": 0, "combo_left": 0.0,
+		"trees": [], "ores": [], "items": [], "logs": [], "enemies": [], "coins": [], "shots": [],
+		"golden": 0.0, "boots": 0.0, "safe": 0.0, "magnet": 0.0, "shield": 0.0, "frozen": 0.0, "double": 0.0,
+		"item_wait": 6.0, "log_wait": 5.0, "wave_wait": 3.0, "chest_wait": 18.0, "boss_wait": 60.0, "boss_done": false,
+		"hearts": max_hearts, "max_hearts": max_hearts, "rage": 0.0, "kills": 0, "bosses": 0, "revived": false, "next_id": 1, "over": false,
+		"bag": {"wood": 0, "coal": 0, "gold": 0, "coins": 0},
+		"damage": 1.0 + 0.4 * Meta.level(p, "axe"), "pick": Meta.level(p, "pickaxe"),
+		"speed": (1.0 + 0.06 * Meta.level(p, "boots")) * float(hero.get("speed", 1.0)),
+		"rage_mult": (1.0 + 0.2 * Meta.level(p, "jurus")) * float(hero.get("rage", 1.0)),
+		"coin_mult": float(hero.get("coin", 1.0))}
 	for i in TREES:
 		_spawn_tree(Vector2.ZERO)
+	for i in ORE_COUNT:
+		_spawn_ore(Vector2.ZERO, "emas" if i % 2 else "batu_bara")
 
 
 # aksi: {"t": "tick", "dt", "at": Vector2, "air": bool}, {"t": "chop", "id", "at"},
-# {"t": "attack", "at"} (pukul semua musuh dekat), {"t": "skill", "at"} (JURUS putaran).
+# {"t": "mine", "id", "at"}, {"t": "attack", "at"} (pukul semua musuh dekat), {"t": "skill", "at"}.
 # Mengembalikan daftar kejadian (untuk suara/efek); daftar kosong bila tidak terjadi apa-apa.
 func apply(a: Dictionary) -> Array:
 	if s.over:
@@ -61,11 +69,25 @@ func apply(a: Dictionary) -> Array:
 			return _tick(float(a.dt), a.at, bool(a.get("air", false)))
 		"chop":
 			return _chop(int(a.id), a.at)
+		"mine":
+			return _mine(int(a.id), a.at)
 		"attack":
 			return _attack(a.at)
 		"skill":
 			return _skill(a.at)
 	return []
+
+
+# Sekali per babak, sesudah nyawa habis (bayarnya diurus layar).
+func revive() -> bool:
+	if not s.over or s.hearts > 0 or s.revived:
+		return false
+	s.over = false
+	s.revived = true
+	s.hearts = 3
+	s.shield = 3.0
+	s.time = maxf(s.time, 15.0)
+	return true
 
 
 func _chop(id: int, at: Vector2) -> Array:
@@ -75,20 +97,56 @@ func _chop(id: int, at: Vector2) -> Array:
 		if at.distance_to(tree.pos) > REACH:
 			return []
 		_keep_combo()  # tiap ayunan yang kena menjaga combo
-		tree.hp = 0 if s.golden > 0.0 else tree.hp - 1
-		if tree.hp > 0:
+		tree.hp = 0.0 if s.golden > 0.0 else tree.hp - s.damage
+		if tree.hp > 0.0:
 			return [{"e": "chop", "id": id}]
 		return [_fell(tree, at)]
 	return []
 
 
 func _fell(tree: Dictionary, at: Vector2) -> Dictionary:
-	var points := _score(tree.max * 10 * (3 if tree.rare else 1))
+	var points := _score(int(tree.max) * 10 * (3 if tree.rare else 1))
+	var wood: int = (tree.size + 1) * (3 if tree.rare else 1)
 	s.felled += 1
-	s.rage = minf(s.rage + 12.0, RAGE)
+	s.bag.wood += wood
+	_add_rage(12.0)
 	s.trees.erase(tree)
 	_spawn_tree(at)
-	return {"e": "fall", "id": tree.id, "pos": tree.pos, "points": points, "combo": s.combo}
+	if tree.rare or rng.randf() < 0.35:
+		_drop_coins(tree.pos, 3 if tree.rare else 1, 3)
+	return {"e": "fall", "id": tree.id, "pos": tree.pos, "points": points, "combo": s.combo, "wood": wood}
+
+
+func _mine(id: int, at: Vector2) -> Array:
+	for ore in s.ores:
+		if ore.id != id:
+			continue
+		if at.distance_to(ore.pos) > REACH:
+			return []
+		var chest: bool = ore.type == "peti"
+		if not chest and s.pick < 1:
+			return [{"e": "need_pickaxe"}]
+		_keep_combo()
+		ore.hp -= s.damage if chest else 1.0 + 0.5 * (s.pick - 1)
+		if ore.hp > 0.0 and s.golden <= 0.0:
+			return [{"e": "mine", "id": id}]
+		return [_break(ore, at)]
+	return []
+
+
+func _break(ore: Dictionary, at: Vector2) -> Dictionary:
+	s.ores.erase(ore)
+	var amount := 0
+	var points := _score(40)
+	if ore.type == "peti":
+		amount = rng.randi_range(4, 8)
+		_drop_coins(ore.pos, amount, 5)
+	else:
+		amount = 1 + (maxi(s.pick, 1) - 1) / 2
+		s.bag["gold" if ore.type == "emas" else "coal"] += amount
+		_spawn_ore(at, ore.type)
+	_add_rage(10.0)
+	return {"e": "ore", "id": ore.id, "type": ore.type, "pos": ore.pos, "amount": amount, "points": points, "combo": s.combo}
 
 
 func _keep_combo() -> void:
@@ -97,7 +155,7 @@ func _keep_combo() -> void:
 	s.combo_left = COMBO_WINDOW
 
 
-# Poin untuk pohon tumbang atau musuh kalah, dikali combo yang baru naik.
+# Poin untuk pohon, batu, atau musuh, dikali combo yang baru naik.
 func _score(base: int) -> int:
 	s.combo = mini(s.combo + 1, COMBO_MAX)
 	var points := base * int(s.combo)
@@ -105,35 +163,51 @@ func _score(base: int) -> int:
 	return points
 
 
+func _add_rage(v: float) -> void:
+	s.rage = minf(s.rage + v * s.rage_mult, RAGE)
+
+
+func _drop_coins(from: Vector2, count: int, value: int) -> void:
+	for i in count:
+		if s.coins.size() >= MAX_COINS:
+			s.bag.coins += value  # lantai penuh: langsung masuk kantong
+			continue
+		var spot := from + Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(0.4, 1.6)
+		s.coins.append({"id": _id(), "pos": spot.limit_length(ARENA), "value": value})
+
+
 func _attack(at: Vector2) -> Array:
 	var out := []
 	for foe in s.enemies.duplicate():
 		if at.distance_to(foe.pos) <= REACH:
 			_keep_combo()
-			out.append(_hurt_foe(foe, 99 if s.golden > 0.0 and foe.kind != "bos" else (4 if s.golden > 0.0 else 1), at))
+			var damage: float = s.damage
+			if s.golden > 0.0:
+				damage = 4.0 if foe.kind == "bos" else 99.0
+			out.append(_hurt_foe(foe, damage, at))
 	return out
 
 
 func _skill(at: Vector2) -> Array:
 	if s.rage < RAGE:
 		return []
-	s.rage = 0.0
 	s.safe = maxf(s.safe, 1.0)
 	_keep_combo()
 	var out := [{"e": "skill"}]
 	for foe in s.enemies.duplicate():
 		if at.distance_to(foe.pos) <= SKILL_REACH:
-			out.append(_hurt_foe(foe, 6, at))
+			out.append(_hurt_foe(foe, 4.0 + s.damage * 2.0, at))
 	for tree in s.trees.duplicate():
 		if at.distance_to(tree.pos) <= SKILL_REACH:
 			out.append(_fell(tree, at))
+	s.shots.clear()
 	s.rage = 0.0  # pohon dan musuh yang kena jurus tidak langsung mengisinya lagi
 	return out
 
 
-func _hurt_foe(foe: Dictionary, damage: int, from: Vector2) -> Dictionary:
+func _hurt_foe(foe: Dictionary, damage: float, from: Vector2) -> Dictionary:
 	foe.hp -= damage
-	if foe.hp > 0:
+	if foe.hp > 0.0:
 		foe.stun = 0.4
 		foe.windup = 0.0
 		if foe.kind != "bos":  # bos tidak terdorong
@@ -141,70 +215,142 @@ func _hurt_foe(foe: Dictionary, damage: int, from: Vector2) -> Dictionary:
 		return {"e": "foe_hit", "id": foe.id, "pos": foe.pos}
 	s.enemies.erase(foe)
 	s.kills += 1
-	s.rage = minf(s.rage + 20.0, RAGE)
-	var points := _score(FOES[foe.kind].points)
-	return {"e": "kill", "id": foe.id, "pos": foe.pos, "points": points, "combo": s.combo, "boss": foe.kind == "bos"}
+	var boss: bool = foe.kind == "bos"
+	if boss:
+		s.bosses += 1
+		_drop_coins(foe.pos, 10, 10)
+	else:
+		_drop_coins(foe.pos, 1 + rng.randi() % 2, maxi(int(Data.FOES[foe.kind].points) / 20, 1))
+	_add_rage(20.0)
+	var points := _score(Data.FOES[foe.kind].points)
+	return {"e": "kill", "id": foe.id, "pos": foe.pos, "points": points, "combo": s.combo, "boss": boss}
 
 
 func spawn_foe(kind: String, at: Vector2) -> Dictionary:
-	var hp: int = FOES[kind].hp + (s.level if kind == "bos" else 0)
-	var foe := {"id": _id(), "kind": kind, "pos": at, "hp": hp, "max": hp, "windup": 0.0, "cool": 0.0, "stun": 0.0, "wake": 1.2, "moving": false}
+	var hp: float = Data.FOES[kind].hp + (s.level if kind == "bos" else 0)
+	var foe := {"id": _id(), "kind": kind, "pos": at, "hp": hp, "max": hp, "windup": 0.0, "cool": 0.0, "stun": 0.0, "wake": 1.2,
+		"moving": false, "trick": 4.0, "theme": s.theme}
 	s.enemies.append(foe)
 	return foe
 
 
+func _wave_kinds() -> Array:
+	if s.mode == "bertahan":
+		var all: Array = Data.FOES.keys()
+		all.erase("bos")
+		return all.slice(0, mini(2 + int(s.elapsed) / 20, all.size()))
+	var list: Array = Data.THEMES[s.theme].foes
+	# babak pertama di tema baru mulai dari 1-2 jenis, lalu bertambah
+	return list.slice(0, mini(1 + (s.level - 1) % 3 + mini(s.theme, 1), list.size()))
+
+
 func _foes(dt: float, at: Vector2, air: bool) -> Array:
 	var out := []
-	s.wave_wait -= dt
+	var survive: bool = s.mode == "bertahan"
+	var hardness: int = 1 + int(s.elapsed) / 30 if survive else s.level
+	if s.frozen <= 0.0:
+		s.wave_wait -= dt
 	if s.wave_wait <= 0.0:
-		s.wave_wait = 8.0
-		var room: int = mini(2 + s.level, 8) - s.enemies.size()
-		var kinds := ["kroco"]
-		if s.level >= 2:
-			kinds.append("pencuri")
-		if s.level >= 4:
-			kinds.append("pendekar")
-		for i in mini(1 + (s.level + 1) / 2, room):
-			var foe := spawn_foe(kinds[rng.randi() % kinds.size()], _foe_spot(at))
+		s.wave_wait = maxf(8.0 - (s.elapsed / 30.0 if survive else 0.0), 3.5)
+		var room: int = mini(2 + hardness, 9) - s.enemies.size()
+		var kinds := _wave_kinds()
+		for i in mini(1 + (hardness + 1) / 2, room):
+			var kind: String = kinds[rng.randi() % kinds.size()]
+			var foe := spawn_foe(kind, _foe_spot(at))
 			out.append({"e": "spawn", "id": foe.id})
-	if s.level % 3 == 0 and not s.boss_done and s.time <= TIME - 20.0:
+	var boss_now := false
+	if survive:
+		s.boss_wait -= dt
+		if s.boss_wait <= 0.0:
+			s.boss_wait = 60.0
+			s.theme = (s.theme + 1) % Data.THEMES.size()  # bos bergiliran gayanya
+			boss_now = true
+	elif s.level % 3 == 0 and not s.boss_done and s.time <= TIME - 20.0:
 		s.boss_done = true
+		boss_now = true
+	if boss_now:
 		spawn_foe("bos", _foe_spot(at))
 		out.append({"e": "boss"})
 
-	for foe in s.enemies:
+	for foe in s.enemies.duplicate():
 		foe.moving = false
 		foe.cool = maf(foe.cool - dt)
 		if foe.wake > 0.0:
 			foe.wake -= dt
 			continue
+		if s.frozen > 0.0:
+			continue
 		if foe.stun > 0.0:
 			foe.stun -= dt
 			continue
-		var reach := 2.4 if foe.kind == "bos" else 1.5
-		if foe.windup > 0.0:
-			foe.windup -= dt
-			if foe.windup <= 0.0:
-				foe.cool = 1.4
-				if not air and s.safe <= 0.0 and at.distance_to(foe.pos) <= reach + 0.5:
-					s.safe = 1.2
-					s.combo = 0
-					s.hearts -= 2 if foe.kind == "bos" else 1
-					out.append({"e": "hurt"})
-			continue
-		var away: float = at.distance_to(foe.pos)
-		if away <= reach:
-			if foe.cool <= 0.0:
-				foe.windup = WINDUP
-				out.append({"e": "windup", "id": foe.id})
-			continue
-		foe.moving = true
-		foe.pos = foe.pos.move_toward(at, minf(FOES[foe.kind].speed * dt, away - reach * 0.8))
-		for other in s.enemies:  # jangan menumpuk
-			var d: float = foe.pos.distance_to(other.pos)
-			if other.id != foe.id and d < 1.1 and d > 0.001:
-				foe.pos += (foe.pos - other.pos) / d * (1.1 - d) * 0.5
+		out.append_array(_act(foe, dt, at, air))
 	return out
+
+
+func _act(foe: Dictionary, dt: float, at: Vector2, air: bool) -> Array:
+	var info: Dictionary = Data.FOES[foe.kind]
+	var boss: bool = foe.kind == "bos"
+	var trick: String = Data.THEMES[foe.theme].boss if boss else ""
+	var out := []
+	foe.trick -= dt
+	if foe.trick <= 0.0:
+		foe.trick = 6.0 if boss else 3.5
+		if info.get("blink", false):  # hantu berpindah dekat pemain
+			foe.pos = (at + Vector2.from_angle(rng.randf() * TAU) * 3.5).limit_length(ARENA)
+			out.append({"e": "blink", "pos": foe.pos})
+		elif trick == "summon" and s.enemies.size() < 10:
+			for i in 2:
+				var minion := spawn_foe("kroco", (foe.pos + Vector2.from_angle(rng.randf() * TAU) * 2.0).limit_length(ARENA))
+				out.append({"e": "spawn", "id": minion.id})
+		elif trick == "volley":
+			for angle in [-0.35, 0.0, 0.35]:
+				_shoot(foe.pos, (at - foe.pos).normalized().rotated(angle))
+
+	var reach := 2.4 if boss else 1.5
+	var ranged: bool = info.get("ranged", false)
+	if ranged:
+		reach = 8.0
+	if foe.windup > 0.0:
+		foe.windup -= dt
+		if foe.windup <= 0.0:
+			foe.cool = 2.4 if ranged else 1.4
+			if ranged:
+				_shoot(foe.pos, (at - foe.pos).normalized())
+				out.append({"e": "shoot"})
+			elif (not air or info.get("flies", false)) and at.distance_to(foe.pos) <= reach + 0.5:
+				var hit := _hurt_player(2 if boss else 1)
+				if not hit.is_empty():
+					out.append(hit)
+					if info.get("drain", false) or trick == "drain":
+						foe.hp = minf(foe.hp + (4.0 if boss else 1.0), foe.max)
+		return out
+	var away: float = at.distance_to(foe.pos)
+	if away <= reach:
+		if foe.cool <= 0.0:
+			foe.windup = WINDUP
+			out.append({"e": "windup", "id": foe.id})
+		return out
+	foe.moving = true
+	foe.pos = foe.pos.move_toward(at, minf(info.speed * dt, away - reach * 0.8))
+	for other in s.enemies:  # jangan menumpuk
+		var d: float = foe.pos.distance_to(other.pos)
+		if other.id != foe.id and d < 1.1 and d > 0.001:
+			foe.pos += (foe.pos - other.pos) / d * (1.1 - d) * 0.5
+	return out
+
+
+func _shoot(from: Vector2, dir: Vector2) -> void:
+	s.shots.append({"id": _id(), "pos": from, "vel": dir * 7.5, "life": 3.0})
+
+
+# Kosong bila pemain sedang kebal.
+func _hurt_player(amount: int) -> Dictionary:
+	if s.safe > 0.0 or s.shield > 0.0:
+		return {}
+	s.safe = 1.2
+	s.combo = 0
+	s.hearts -= amount
+	return {"e": "hurt"}
 
 
 func _foe_spot(player: Vector2) -> Vector2:
@@ -216,53 +362,104 @@ func _foe_spot(player: Vector2) -> Vector2:
 	return spot.limit_length(ARENA - 0.5)
 
 
+func _use_item(type: String) -> Array:
+	var out := [{"e": "item", "type": type}]
+	match type:
+		"kapak": s.golden = 8.0
+		"sepatu": s.boots = 8.0
+		"jam": s.time += 10.0
+		"hati": s.hearts = mini(s.hearts + 1, s.max_hearts)
+		"magnet": s.magnet = 8.0
+		"perisai": s.shield = 8.0
+		"beku": s.frozen = 5.0
+		"ganda": s.double = 10.0
+		"bom":
+			s.shots.clear()
+			for foe in s.enemies.duplicate():
+				out.append(_hurt_foe(foe, 6.0, foe.pos + Vector2.RIGHT))
+	return out
+
+
 func _tick(dt: float, at: Vector2, air: bool) -> Array:
 	var out := []
-	for k in ["combo_left", "golden", "boots", "safe"]:
+	for k in ["combo_left", "golden", "boots", "safe", "magnet", "shield", "frozen", "double"]:
 		s[k] = maf(s[k] - dt)
 	if s.combo_left <= 0.0:
 		s.combo = 0
 
 	s.item_wait -= dt
 	if s.item_wait <= 0.0:
-		s.item_wait = 8.0
+		s.item_wait = 7.0
 		if s.items.size() < 2:
-			s.items.append({"id": _id(), "type": ITEMS[rng.randi() % ITEMS.size()], "pos": _free_spot(at)})
+			var kinds: Array = Data.ITEMS.keys()
+			if s.mode == "bertahan":
+				kinds.erase("jam")
+			s.items.append({"id": _id(), "type": kinds[rng.randi() % kinds.size()], "pos": _free_spot(at)})
 	for item in s.items.duplicate():
 		if at.distance_to(item.pos) <= PICK:
 			s.items.erase(item)
-			match item.type:
-				"kapak": s.golden = 8.0
-				"sepatu": s.boots = 8.0
-				"jam": s.time += 10.0
-				"hati": s.hearts = mini(s.hearts + 1, HEARTS)
-			out.append({"e": "item", "type": item.type})
+			out.append_array(_use_item(item.type))
 
-	if s.level >= LOG_FROM:
+	for coin in s.coins.duplicate():
+		var d: float = at.distance_to(coin.pos)
+		if s.magnet > 0.0 and d < 10.0:
+			coin.pos = coin.pos.move_toward(at, 14.0 * dt)
+			d = at.distance_to(coin.pos)
+		if d <= PICK:
+			s.coins.erase(coin)
+			var got := int(ceil(coin.value * s.coin_mult * (2.0 if s.double > 0.0 else 1.0)))
+			s.bag.coins += got
+			out.append({"e": "coin", "value": got})
+
+	s.chest_wait -= dt
+	if s.chest_wait <= 0.0:
+		s.chest_wait = 22.0
+		if not s.ores.any(func(o): return o.type == "peti"):
+			_spawn_ore(at, "peti")
+			out.append({"e": "chest"})
+
+	for shot in s.shots.duplicate():
+		shot.pos += shot.vel * dt
+		shot.life -= dt
+		if shot.pos.distance_to(at) < 0.8 and not air:
+			s.shots.erase(shot)
+			var hit := _hurt_player(1)
+			if not hit.is_empty():
+				out.append(hit)
+		elif shot.life <= 0.0:
+			s.shots.erase(shot)
+
+	if s.level >= LOG_FROM or (s.mode == "bertahan" and s.elapsed > 30.0):
 		s.log_wait -= dt
 		if s.log_wait <= 0.0:
-			s.log_wait = maf(6.0 - 0.5 * (s.level - LOG_FROM) - 2.0) + 2.0
+			s.log_wait = maf(6.0 - 0.3 * maf(s.level - LOG_FROM) - 2.0) + 2.0
 			var side := 1.0 if rng.randf() < 0.5 else -1.0
 			# mengarah ke posisi pemain saat diluncurkan
-			s.logs.append({"id": _id(), "pos": Vector2(-side * ARENA, at.y), "vel": Vector2(side * (7.0 + s.level * 0.4), 0)})
+			s.logs.append({"id": _id(), "pos": Vector2(-side * ARENA, at.y), "vel": Vector2(side * (7.0 + minf(s.level, 12) * 0.4), 0)})
 			out.append({"e": "log"})
 	for log_ in s.logs.duplicate():
 		log_.pos += log_.vel * dt
 		if absf(log_.pos.x) > ARENA + 2.0:
 			s.logs.erase(log_)
-		elif not air and s.safe <= 0.0 and absf(log_.pos.x - at.x) < 0.9 and absf(log_.pos.y - at.y) < 1.8:
+		elif not air and s.safe <= 0.0 and s.shield <= 0.0 and absf(log_.pos.x - at.x) < 0.9 and absf(log_.pos.y - at.y) < 1.8:
 			s.safe = 2.0
 			s.combo = 0
-			s.time = maf(s.time - 5.0)
+			if s.mode == "bertahan":
+				s.hearts -= 1
+			else:
+				s.time = maf(s.time - 5.0)
 			out.append({"e": "hit"})
 
 	out.append_array(_foes(dt, at, air))
 
-	s.time = maf(s.time - dt)
+	s.elapsed += dt
+	if s.mode == "babak":
+		s.time = maf(s.time - dt)
 	if s.time <= 0.0 or s.hearts <= 0:
 		s.over = true
 		var fainted: bool = s.hearts <= 0
-		out.append({"e": "over", "stars": 0 if fainted else stars_for(s.felled, s.score, s.level), "fainted": fainted})
+		var stars := 0 if fainted or s.mode == "bertahan" else stars_for(s.felled, s.score, s.level)
+		out.append({"e": "over", "stars": stars, "fainted": fainted})
 	return out
 
 
@@ -278,17 +475,22 @@ func _id() -> int:
 func _spawn_tree(player: Vector2) -> void:
 	var size := rng.randi() % 3  # kecil, sedang, besar
 	var rare := rng.randf() < 0.08
-	s.trees.append({"id": _id(), "pos": _free_spot(player), "size": size, "hp": size + 2, "max": size + 2, "rare": rare,
+	s.trees.append({"id": _id(), "pos": _free_spot(player), "size": size, "hp": float(size + 2), "max": float(size + 2), "rare": rare,
 		"kind": rng.randi() % 5})
 
 
-# Titik acak di arena yang tidak menimpa pohon lain dan tidak muncul tepat di pemain.
+func _spawn_ore(player: Vector2, type: String) -> void:
+	var hp: float = Data.ORES[type].hp
+	s.ores.append({"id": _id(), "type": type, "pos": _free_spot(player), "hp": hp, "max": hp})
+
+
+# Titik acak di arena yang tidak menimpa pohon/batu lain dan tidak muncul tepat di pemain.
 func _free_spot(player: Vector2) -> Vector2:
 	var spot := Vector2.ZERO
 	for attempt in 60:
 		spot = Vector2.from_angle(rng.randf() * TAU) * sqrt(rng.randf()) * (ARENA - 1.0)
 		if spot.distance_to(player) < 4.0:
 			continue
-		if s.trees.all(func(t): return t.pos.distance_to(spot) > 3.2):
+		if s.trees.all(func(t): return t.pos.distance_to(spot) > 3.0) and s.ores.all(func(o): return o.pos.distance_to(spot) > 3.0):
 			break
 	return spot

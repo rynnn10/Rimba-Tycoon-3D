@@ -1,5 +1,14 @@
 # Riwayat versi
 
+## 3.2.0 (2026-12-16)
+- Satu dunia hutan saja => 4 dunia: Hutan, Kuburan, Bajak Laut, Pasar, dengan siang dan malam
+- Musuh hanya kerangka => Ada lebah, zombie, hantu, vampir, penyihir, dan bos berbeda tiap dunia
+- Hanya menebang pohon => Bisa menambang emas dan batu bara, pungut koin, buka peti harta
+- Tidak ada toko => Toko untuk jual hasil, upgrade, dan 6 karakter termasuk tokoh versi klasik
+- Hanya mode babak => Ada mode Bertahan, misi, bonus harian, papan rekor, hidup lagi, dan peta kecil
+- 4 power-up => 9 power-up: tambah Magnet, Perisai, Beku, Bom, Koin x2
+- Tombol kembali HP langsung keluar => Tekan 2x muncul konfirmasi keluar
+
 ## 3.1.0 (2026-12-16)
 - Game masih polos tanpa lawan => Pasukan kerangka menyerang, ada bos tiap babak kelipatan 3
 - Tidak ada nyawa => 5 nyawa, serangan musuh diberi tanda ! dan bisa dilompati

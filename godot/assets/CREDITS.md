@@ -6,6 +6,8 @@ Semua aset berlisensi CC0 (domain publik), kecuali yang disebut.
   github.com/KayKit-Game-Assets/KayKit-Character-Pack-Skeletons-1.0
 - Pohon, batu, rumput, bunga, batang: Nature Kit 2.1, Kenney (kenney.nl), CC0.
   opengameart.org/content/nature-kit
+- Dari versi lama v2.3.0 (`assets/old/`): karakter mini, batu, properti kuburan, bajak laut, dan pasar.
+  Kenney (kenney.nl), CC0.
 - Suara tebang, tumbang, lompat, power-up: 100 CC0 SFX. opengameart.org/content/100-cc0-sfx
 - Suara tombol dan menang/kalah: Interface Sounds, Kenney, CC0. opengameart.org/content/interface-sounds
 - Musik: "Forest Stage", MintoDog, CC0. opengameart.org/content/forest-stage

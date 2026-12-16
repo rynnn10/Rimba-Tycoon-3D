@@ -1,0 +1,75 @@
+# Update terakhir: Rabu, 16/12/2026 16:25 WIB
+# Semua angka dan daftar game. Ubah keseimbangan permainan di sini.
+class_name Data
+extends RefCounted
+
+# hp, speed, points, lalu perilaku khusus
+const FOES := {
+	"kroco": {"name": "Kerangka", "hp": 2.0, "speed": 2.4, "points": 20},
+	"pencuri": {"name": "Pencuri", "hp": 2.0, "speed": 3.9, "points": 30},
+	"pendekar": {"name": "Pendekar", "hp": 4.0, "speed": 1.9, "points": 50},
+	"lebah": {"name": "Lebah", "hp": 1.0, "speed": 4.3, "points": 15, "flies": true},
+	"zombie": {"name": "Zombie", "hp": 6.0, "speed": 1.3, "points": 60},
+	"hantu": {"name": "Hantu", "hp": 3.0, "speed": 2.1, "points": 60, "blink": true},
+	"vampir": {"name": "Vampir", "hp": 5.0, "speed": 2.8, "points": 80, "drain": true},
+	"penyihir": {"name": "Penyihir", "hp": 3.0, "speed": 1.6, "points": 70, "ranged": true},
+	"bos": {"name": "BOS", "hp": 14.0, "speed": 1.7, "points": 300},
+}
+
+# tiap tema dipakai 3 babak; urutan "foes" = urutan musuh terbuka
+const THEMES := [
+	{"name": "Hutan", "foes": ["kroco", "pencuri", "lebah", "pendekar"], "boss": "summon",
+		"ground": ["35702c", "4c9338", "7cb342"], "sky": ["2563eb", "f7b77a"]},
+	{"name": "Kuburan", "foes": ["zombie", "kroco", "hantu", "vampir"], "boss": "drain",
+		"ground": ["2b2f3a", "454b52", "5f6b5a"], "sky": ["1e1b4b", "7c6f9b"]},
+	{"name": "Bajak Laut", "foes": ["pencuri", "penyihir", "pendekar", "lebah"], "boss": "volley",
+		"ground": ["c2a163", "d9bd7f", "ead39c"], "sky": ["0369a1", "bae6fd"]},
+	{"name": "Pasar", "foes": ["zombie", "lebah", "penyihir", "vampir"], "boss": "summon",
+		"ground": ["7a6a58", "978675", "b3a291"], "sky": ["b45309", "fde68a"]},
+]
+
+const ITEMS := {
+	"kapak": [Color("ffd166"), "KAPAK EMAS"], "sepatu": [Color("38bdf8"), "SEPATU KILAT"], "jam": [Color("4ade80"), "+10 DETIK"],
+	"hati": [Color("fb7185"), "+1 NYAWA"], "magnet": [Color("f97316"), "MAGNET"], "perisai": [Color("818cf8"), "PERISAI"],
+	"beku": [Color("a5f3fc"), "BEKUKAN"], "bom": [Color("475569"), "BOM"], "ganda": [Color("facc15"), "KOIN x2"],
+}
+
+const ORES := {"emas": {"hp": 4.0, "color": "facc15"}, "batu_bara": {"hp": 3.0, "color": "374151"}, "peti": {"hp": 2.0, "color": "b45309"}}
+const PRICES := {"wood": 2, "coal": 6, "gold": 15}
+const GOODS := {"wood": "Kayu", "coal": "Batu bara", "gold": "Emas"}
+const REVIVE_COST := 100
+
+# harga naik: base * (level sekarang + 1)
+const UPGRADES := {
+	"axe": {"name": "Kapak", "info": "Serangan lebih kuat", "max": 5, "base": 80},
+	"pickaxe": {"name": "Pickaxe", "info": "Wajib untuk menambang; tiap level hasil dan kuatnya naik", "max": 4, "base": 60},
+	"hearts": {"name": "Nyawa maksimum", "info": "+1 nyawa", "max": 3, "base": 200},
+	"boots": {"name": "Sepatu", "info": "Lari lebih cepat", "max": 4, "base": 100},
+	"jurus": {"name": "Tenaga jurus", "info": "JURUS lebih cepat penuh", "max": 4, "base": 120},
+}
+
+# rig "mini" = karakter versi lama (2.3.0), "kaykit" = karakter baru
+const CHARS := [
+	{"name": "Penebang", "model": "Barbarian", "rig": "kaykit", "price": 0, "info": "Seimbang", "show": ["2H_Axe", "Barbarian"]},
+	{"name": "Penjaga Hutan (klasik)", "model": "old/chars/character", "rig": "mini", "price": 150, "info": "Koin +20%", "coin": 1.2},
+	{"name": "Karyawan Toko (klasik)", "model": "old/chars/char-employee", "rig": "mini", "price": 300, "info": "Harga jual +25%", "sell": 1.25},
+	{"name": "Ksatria", "model": "Knight", "rig": "kaykit", "price": 600, "info": "+1 nyawa", "hearts": 1, "show": ["2H_Sword", "Knight"]},
+	{"name": "Penyihir", "model": "Mage", "rig": "kaykit", "price": 900, "info": "Jurus +30%", "rage": 1.3, "show": ["2H_Staff", "Mage"]},
+	{"name": "Pemburu", "model": "Rogue_Hooded", "rig": "kaykit", "price": 1200, "info": "Lari +10%", "speed": 1.1, "show": ["Knife", "Rogue"]},
+]
+
+# [id, judul, statistik, target bertingkat, hadiah koin per tingkat]
+const MISSIONS := [
+	["kayu", "Kumpulkan kayu", "wood", [50, 250, 1000], [60, 200, 600]],
+	["emas", "Tambang emas", "gold", [10, 60, 250], [80, 250, 700]],
+	["bara", "Tambang batu bara", "coal", [15, 80, 300], [60, 180, 500]],
+	["musuh", "Kalahkan musuh", "kills", [30, 200, 1000], [80, 300, 900]],
+	["bos", "Kalahkan bos", "bosses", [1, 5, 20], [150, 500, 1500]],
+	["babak", "Selesaikan babak", "stages", [3, 12, 40], [100, 400, 1200]],
+]
+
+const DAILY := 50
+
+
+static func theme_of(level: int) -> int:
+	return ((level - 1) / 3) % THEMES.size()

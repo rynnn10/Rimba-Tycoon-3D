@@ -1,0 +1,98 @@
+# Update terakhir: Rabu, 16/12/2026 16:25 WIB
+# Profil pemain di luar babak: koin, barang, upgrade, karakter, misi, rekor. Murni data.
+class_name Meta
+extends RefCounted
+
+
+static func fresh() -> Dictionary:
+	return {"coins": 0, "wood": 0, "coal": 0, "gold": 0, "up": {}, "owned": [0], "char": 0,
+		"stats": {}, "claimed": {}, "daily": "", "board": []}
+
+
+# Lengkapi simpanan lama dengan kunci yang belum ada.
+static func load_from(saved: Dictionary) -> Dictionary:
+	var p := fresh()
+	for k in p:
+		if saved.has(k):
+			p[k] = saved[k].duplicate(true) if saved[k] is Dictionary or saved[k] is Array else saved[k]
+	return p
+
+
+static func level(p: Dictionary, key: String) -> int:
+	return int(p.up.get(key, 0))
+
+
+static func price(p: Dictionary, key: String) -> int:
+	return Data.UPGRADES[key].base * (level(p, key) + 1)
+
+
+static func upgrade(p: Dictionary, key: String) -> bool:
+	if level(p, key) >= Data.UPGRADES[key].max or p.coins < price(p, key):
+		return false
+	p.coins -= price(p, key)
+	p.up[key] = level(p, key) + 1
+	return true
+
+
+static func sell(p: Dictionary, good: String) -> int:
+	var bonus: float = Data.CHARS[p.char].get("sell", 1.0)
+	var got := int(p[good] * Data.PRICES[good] * bonus)
+	p[good] = 0
+	p.coins += got
+	return got
+
+
+# Beli (bila belum punya) lalu pakai.
+static func pick_char(p: Dictionary, i: int) -> bool:
+	if not i in p.owned:
+		if p.coins < Data.CHARS[i].price:
+			return false
+		p.coins -= Data.CHARS[i].price
+		p.owned.append(i)
+	p.char = i
+	return true
+
+
+static func tier(p: Dictionary, id: String) -> int:
+	return int(p.claimed.get(id, 0))
+
+
+static func can_claim(p: Dictionary, m: Array) -> bool:
+	var t := tier(p, m[0])
+	return t < m[3].size() and int(p.stats.get(m[2], 0)) >= m[3][t]
+
+
+static func claim(p: Dictionary, m: Array) -> int:
+	if not can_claim(p, m):
+		return 0
+	var reward: int = m[4][tier(p, m[0])]
+	p.claimed[m[0]] = tier(p, m[0]) + 1
+	p.coins += reward
+	return reward
+
+
+static func daily(p: Dictionary, today: String) -> int:
+	if p.daily == today:
+		return 0
+	p.daily = today
+	p.coins += Data.DAILY
+	return Data.DAILY
+
+
+# Masukkan hasil satu babak. Mengembalikan peringkat di papan rekor (0 = tidak masuk).
+static func bank(p: Dictionary, s: Dictionary, stars: int, today: String) -> int:
+	var bonus := stars * 20
+	for k in ["wood", "coal", "gold"]:
+		p[k] += int(s.bag[k])
+		p.stats[k] = int(p.stats.get(k, 0)) + int(s.bag[k])
+	p.coins += int(s.bag.coins) + bonus
+	p.stats["kills"] = int(p.stats.get("kills", 0)) + int(s.kills)
+	p.stats["bosses"] = int(p.stats.get("bosses", 0)) + int(s.bosses)
+	p.stats["stages"] = int(p.stats.get("stages", 0)) + (1 if stars > 0 else 0)
+	if s.score <= 0:
+		return 0
+	var row := {"score": int(s.score), "label": "Bertahan %d dtk" % int(s.elapsed) if s.mode == "bertahan" else "Babak %d" % s.level, "date": today}
+	p.board.append(row)
+	p.board.sort_custom(func(a, b): return a.score > b.score)
+	p.board = p.board.slice(0, 10)
+	return p.board.find(row) + 1

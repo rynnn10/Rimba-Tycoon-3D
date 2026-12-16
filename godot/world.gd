@@ -1,21 +1,52 @@
-# Update terakhir: Rabu, 16/12/2026 16:10 WIB
-# Tampilan 3D: arena, pemain, musuh, pohon, efek. Keadaan dibaca dari Game.s; aturan ada di game.gd.
+# Update terakhir: Rabu, 16/12/2026 16:40 WIB
+# Tampilan 3D: arena per tema, pemain, musuh, sumber daya, efek. Keadaan dibaca dari Game.s.
 extends Node3D
 
 const SPEED := 6.2
 const GRAVITY := 22.0
-const TREE_MODELS := ["tree_default", "tree_oak", "tree_fat", "tree_pineRoundC", "tree_pineTallB_detailed"]
-const ITEM_LOOK := {"kapak": [Color("ffd166"), "KAPAK EMAS"], "sepatu": [Color("38bdf8"), "SEPATU KILAT"], "jam": [Color("4ade80"), "+10 DETIK"], "hati": [Color("fb7185"), "+1 NYAWA"]}
-const FOE_MODELS := {"kroco": ["Skeleton_Minion", 0.85], "pencuri": ["Skeleton_Rogue", 0.85], "pendekar": ["Skeleton_Warrior", 1.05], "bos": ["Skeleton_Mage", 1.9]}
-const SWINGS := ["2H_Melee_Attack_Chop", "2H_Melee_Attack_Slice", "1H_Melee_Attack_Slice_Diagonal"]
-const LOOPS := ["Idle", "Running_A", "Jump_Idle", "Idle_Combat", "Walking_D_Skeletons", "2H_Melee_Attack_Spinning"]
+const TREE_MODELS := [
+	["tree_default", "tree_oak", "tree_fat", "tree_pineRoundC", "tree_pineTallB_detailed"],
+	["tree_default_dark", "tree_oak_dark", "tree_fat_darkh", "tree_thin_dark", "tree_pineTallB_detailed"],
+	["tree_palm", "tree_palmTall", "tree_palmDetailedTall", "tree_palmBend", "tree_palmShort"],
+	["tree_default_fall", "tree_oak_fall", "tree_thin_fall", "tree_simple_fall", "tree_small_fall"],
+]
+# properti tema dari versi lama (kit Kenney): [model, jumlah, skala]
+const PROPS := [
+	[["log_stack", 6, 2.5], ["mushroom_redGroup", 14, 2.2]],
+	[["old/graveyard/gravestone-cross", 14, 2.6], ["old/graveyard/gravestone-bevel", 14, 2.6], ["old/graveyard/crypt-small", 4, 3.0], ["old/graveyard/iron-fence", 12, 2.6]],
+	[["old/pirate/barrel", 16, 2.4], ["old/pirate/ship-wreck", 2, 1.3], ["old/pirate/palm-detailed-straight", 10, 1.6]],
+	[["old/market/shelf-boxes", 10, 2.6], ["old/market/shopping-cart", 8, 2.6], ["old/market/cash-register", 6, 2.6]],
+]
+const RIGS := {
+	"kaykit": {"idle": "Idle", "run": "Running_A", "jump": "Jump_Idle", "swings": ["2H_Melee_Attack_Chop", "2H_Melee_Attack_Slice", "1H_Melee_Attack_Slice_Diagonal"],
+		"spin": "2H_Melee_Attack_Spinning", "hurt": "Hit_A", "win": "Cheer", "die": "Death_A"},
+	"mini": {"idle": "idle", "run": "sprint", "jump": "jump", "swings": ["attack-melee-right", "attack-melee-left"],
+		"spin": "attack-kick-right", "hurt": "emote-no", "win": "emote-yes", "die": "die"},
+}
+const SKEL := {"idle": "Idle_Combat", "run": "Running_A", "windup": "1H_Melee_Attack_Chop", "stun": "Hit_A", "die": "Death_C_Skeletons"}
+const MINI := {"idle": "idle", "run": "walk", "windup": "attack-melee-right", "stun": "emote-no", "die": "die"}
+# [model, skala, rig]
+const FOE_MODELS := {
+	"kroco": ["Skeleton_Minion", 0.85, "skel"], "pencuri": ["Skeleton_Rogue", 0.85, "skel"], "pendekar": ["Skeleton_Warrior", 1.05, "skel"],
+	"penyihir": ["Skeleton_Mage", 0.85, "skel"], "zombie": ["old/chars/char-zombie", 3.0, "mini"], "hantu": ["old/chars/char-ghost", 2.7, "mini"],
+	"vampir": ["old/chars/char-vampire", 2.9, "mini"], "lebah": ["", 1.0, "bee"],
+}
+const BOSSES := [["Skeleton_Warrior", 2.0, "skel"], ["old/chars/char-vampire", 5.5, "mini"], ["old/chars/char-skeleton", 5.5, "mini"], ["old/chars/char-zombie", 5.5, "mini"]]
 
 var player: Node3D
 var body: Node3D
 var anim: AnimationPlayer
+var rig: Dictionary = RIGS.kaykit
 var camera: Camera3D
+var environment: Environment
+var sun: DirectionalLight3D
+var ground: StandardMaterial3D
+var scenery: Node3D
 var leaves: CPUParticles3D
 var dust: CPUParticles3D
+var bubble: MeshInstance3D  # perisai
+var theme_id := 0
+var hero := -1
 var yaw := 0.0  # diputar dengan menggeser layar
 var height := 0.0
 var fall_speed := 0.0
@@ -24,13 +55,17 @@ var shake := 0.0
 var velocity := Vector2.ZERO
 var swing_count := 0
 var trees := {}  # id -> Node3D
+var ores := {}
 var items := {}
 var logs := {}
 var foes := {}
+var coins := {}
+var shots := {}
 
 
 static func model(name: String, scale_ := 1.0) -> Node3D:
-	var n: Node3D = load("res://assets/models/%s.glb" % name).instantiate()
+	var path := "res://assets/%s.glb" % name if name.begins_with("old/") else "res://assets/models/%s.glb" % name
+	var n: Node3D = load(path).instantiate()
 	n.scale = Vector3.ONE * scale_
 	return n
 
@@ -38,6 +73,8 @@ static func model(name: String, scale_ := 1.0) -> Node3D:
 static func _paint(color: Color, glow := 0.0) -> StandardMaterial3D:
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = color
+	if color.a < 1.0:
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	if glow > 0.0:
 		mat.emission_enabled = true
 		mat.emission = color
@@ -45,10 +82,24 @@ static func _paint(color: Color, glow := 0.0) -> StandardMaterial3D:
 	return mat
 
 
-# Ambil AnimationPlayer sebuah karakter dan jadikan gerak diamnya berulang.
+static func _mesh(mesh: PrimitiveMesh, color: Color, glow := 0.0) -> MeshInstance3D:
+	mesh.material = _paint(color, glow)
+	var n := MeshInstance3D.new()
+	n.mesh = mesh
+	return n
+
+
+static func _ball(radius: float, color: Color, glow := 0.0) -> MeshInstance3D:
+	var mesh := SphereMesh.new()
+	mesh.radius = radius
+	mesh.height = radius * 2
+	return _mesh(mesh, color, glow)
+
+
+# AnimationPlayer sebuah karakter, gerak diamnya dibuat berulang.
 func _animator(node: Node3D) -> AnimationPlayer:
 	var a: AnimationPlayer = node.find_children("*", "AnimationPlayer", true, false)[0]
-	for loop in LOOPS:
+	for loop in ["Idle", "Running_A", "Jump_Idle", "Idle_Combat", "Walking_D_Skeletons", "2H_Melee_Attack_Spinning", "idle", "walk", "sprint"]:
 		if a.has_animation(loop):
 			a.get_animation(loop).loop_mode = Animation.LOOP_LINEAR
 	return a
@@ -56,26 +107,31 @@ func _animator(node: Node3D) -> AnimationPlayer:
 
 func _ready() -> void:
 	_sky()
-	_ground()
-	_decorate()
+	var disc := CylinderMesh.new()
+	disc.top_radius = Game.ARENA + 40
+	disc.bottom_radius = Game.ARENA + 40
+	disc.height = 1.0
+	ground = StandardMaterial3D.new()
+	ground.uv1_triplanar = true
+	ground.uv1_scale = Vector3.ONE * 0.05
+	disc.material = ground
+	var floor_node := MeshInstance3D.new()
+	floor_node.mesh = disc
+	floor_node.position.y = -0.5
+	add_child(floor_node)
 
 	player = Node3D.new()
 	add_child(player)
-	body = model("Barbarian", 0.95)
-	player.add_child(body)
-	for part in ["1H_Axe_Offhand", "Barbarian_Round_Shield", "1H_Axe", "Mug"]:
-		var n := body.find_child(part, true, false)
-		if n:
-			n.visible = false
-	anim = _animator(body)
-	anim.play("Idle")
-
 	dust = _particles(Color(0.82, 0.74, 0.55), 12, 0.14)
 	dust.lifetime = 0.45
 	dust.initial_velocity_max = 1.2
 	dust.gravity = Vector3(0, 0.5, 0)
 	dust.emitting = false
 	player.add_child(dust)
+	bubble = _ball(1.4, Color(0.5, 0.6, 1.0, 0.25), 0.6)
+	bubble.position.y = 1.1
+	bubble.visible = false
+	player.add_child(bubble)
 
 	leaves = _particles(Color("d9f99d"), 60, 0.12)
 	leaves.lifetime = 7.0
@@ -91,99 +147,117 @@ func _ready() -> void:
 	camera = Camera3D.new()
 	camera.fov = 58
 	add_child(camera)
+	set_hero(0)
+	set_theme(0)
 	_follow(1.0)
 
 
 func _sky() -> void:
 	var env := WorldEnvironment.new()
-	var e := Environment.new()
-	env.environment = e
-	var sky_mat := ProceduralSkyMaterial.new()
-	sky_mat.sky_top_color = Color("2563eb")
-	sky_mat.sky_horizon_color = Color("f7b77a")
-	sky_mat.ground_horizon_color = Color("f7b77a")
-	sky_mat.ground_bottom_color = Color("3f6b4a")
-	e.background_mode = Environment.BG_SKY
-	e.sky = Sky.new()
-	e.sky.sky_material = sky_mat
-	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	e.ambient_light_color = Color("c8cfc0")
-	e.ambient_light_energy = 0.32
-	e.fog_enabled = true
-	e.fog_light_color = Color("9fc4dd")
-	e.fog_density = 0.0035
-	e.fog_sky_affect = 0.0
-	e.glow_enabled = true
-	e.glow_intensity = 0.3
-	e.glow_hdr_threshold = 1.2
+	environment = Environment.new()
+	env.environment = environment
+	environment.background_mode = Environment.BG_SKY
+	environment.sky = Sky.new()
+	environment.sky.sky_material = ProceduralSkyMaterial.new()
+	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	environment.fog_enabled = true
+	environment.fog_density = 0.0035
+	environment.fog_sky_affect = 0.0
+	environment.glow_enabled = true
+	environment.glow_intensity = 0.3
+	environment.glow_hdr_threshold = 1.2
 	add_child(env)
-	var sun := DirectionalLight3D.new()
+	sun = DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-42, 38, 0)
-	sun.light_color = Color("ffe6c0")
-	sun.light_energy = 0.85
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 45.0
 	add_child(sun)
 
 
-func _ground() -> void:
+# Warna langit, tanah, dan hiasan tema. Malam mengikuti jam HP (seperti versi lama).
+func set_theme(id: int) -> void:
+	var hour: int = Time.get_datetime_dict_from_system().hour
+	var night := hour >= 18 or hour < 6
+	var look: Dictionary = Data.THEMES[id]
+	var sky: ProceduralSkyMaterial = environment.sky.sky_material
+	sky.sky_top_color = Color(look.sky[0]).darkened(0.7 if night else 0.0)
+	sky.sky_horizon_color = Color(look.sky[1]).darkened(0.6 if night else 0.0)
+	sky.ground_horizon_color = sky.sky_horizon_color
+	sky.ground_bottom_color = Color(look.ground[0])
+	environment.ambient_light_color = Color("8ea0d8") if night else Color("c8cfc0")
+	environment.ambient_light_energy = 0.4 if night else 0.32
+	environment.fog_light_color = sky.sky_horizon_color.lerp(Color("9fc4dd"), 0.5).darkened(0.55 if night else 0.0)
+	sun.light_color = Color("a5b4fc") if night else Color("ffe6c0")
+	sun.light_energy = 0.5 if night else 0.85
+
 	var noise := FastNoiseLite.new()
 	noise.frequency = 0.02
 	var ramp := Gradient.new()
-	ramp.set_color(0, Color("35702c"))
-	ramp.set_color(1, Color("7cb342"))
-	ramp.add_point(0.55, Color("4c9338"))
+	ramp.set_color(0, Color(look.ground[0]))
+	ramp.set_color(1, Color(look.ground[2]))
+	ramp.add_point(0.55, Color(look.ground[1]))
 	var texture := NoiseTexture2D.new()
 	texture.noise = noise
 	texture.color_ramp = ramp
 	texture.seamless = true
-	var green := StandardMaterial3D.new()
-	green.albedo_texture = texture
-	green.uv1_triplanar = true
-	green.uv1_scale = Vector3.ONE * 0.05
-	var ground := MeshInstance3D.new()
-	var disc := CylinderMesh.new()
-	disc.top_radius = Game.ARENA + 40
-	disc.bottom_radius = Game.ARENA + 40
-	disc.height = 1.0
-	disc.material = green
-	ground.mesh = disc
-	ground.position.y = -0.5
-	add_child(ground)
+	ground.albedo_texture = texture
+
+	if scenery and id == theme_id:
+		return
+	theme_id = id
+	if scenery:
+		scenery.queue_free()
+	scenery = Node3D.new()
+	add_child(scenery)
+	_decorate(id)
 
 
-func _decorate() -> void:
+func _decorate(id: int) -> void:
 	var rng := RandomNumberGenerator.new()
-	rng.seed = 5
+	rng.seed = 5 + id
+	var put := func(name: String, at: Vector2, size: float, y: float):
+		var n := model(name, size)
+		n.position = Vector3(at.x, y, at.y)
+		n.rotation.y = rng.randf() * TAU
+		scenery.add_child(n)
 	var scatter := func(name: String, count: int, inner: float, outer: float, size: float):
 		for i in count:
-			var n := model(name, size * rng.randf_range(0.8, 1.25))
-			var p := Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(inner, outer)
-			n.position = Vector3(p.x, 0, p.y)
-			n.rotation.y = rng.randf() * TAU
-			add_child(n)
-	# pagar hutan, tebing, dan gunung di luar arena
-	for i in 64:
-		var n := model(["tree_pineTallB_detailed", "tree_pineRoundC", "tree_oak"][i % 3], rng.randf_range(3.6, 5.5))
-		var p := Vector2.from_angle(TAU * i / 64.0) * (Game.ARENA + rng.randf_range(2.0, 7.0))
-		n.position = Vector3(p.x, 0, p.y)
-		add_child(n)
+			put.call(name, Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(inner, outer), size * rng.randf_range(0.8, 1.25), 0.0)
+	# pagar pohon dan gunung di luar arena
+	for i in 56:
+		put.call(TREE_MODELS[id][i % TREE_MODELS[id].size()], Vector2.from_angle(TAU * i / 56.0) * (Game.ARENA + rng.randf_range(2.0, 7.0)), rng.randf_range(3.4, 5.2), 0.0)
 	for i in 22:
-		var n := model("rock_largeA" if i % 2 else "rock_tallC", rng.randf_range(9.0, 17.0))
-		var p := Vector2.from_angle(TAU * i / 22.0) * (Game.ARENA + rng.randf_range(14.0, 22.0))
-		n.position = Vector3(p.x, -1.0, p.y)
-		n.rotation.y = rng.randf() * TAU
-		add_child(n)
+		put.call("rock_largeA" if i % 2 else "rock_tallC", Vector2.from_angle(TAU * i / 22.0) * (Game.ARENA + rng.randf_range(14.0, 22.0)), rng.randf_range(9.0, 17.0), -1.0)
 	scatter.call("rock_largeA", 8, Game.ARENA + 1.0, Game.ARENA + 4.0, 2.5)
-	scatter.call("log_stack", 4, Game.ARENA + 1.0, Game.ARENA + 2.0, 2.5)
-	scatter.call("grass", 130, 1.0, Game.ARENA, 2.0)
-	scatter.call("grass_large", 70, 1.0, Game.ARENA, 2.0)
-	scatter.call("flower_redA", 22, 1.0, Game.ARENA, 2.2)
-	scatter.call("flower_yellowB", 22, 1.0, Game.ARENA, 2.2)
-	scatter.call("flower_purpleC", 16, 1.0, Game.ARENA, 2.2)
-	scatter.call("plant_bush", 24, 1.0, Game.ARENA, 2.0)
-	scatter.call("mushroom_redGroup", 10, 1.0, Game.ARENA, 2.0)
+	for prop in PROPS[id]:
+		scatter.call(prop[0], prop[1], Game.ARENA - 2.0, Game.ARENA + 3.0, prop[2])
+	if id != 2:  # pantai tidak berumput
+		scatter.call("grass", 110, 1.0, Game.ARENA, 2.0)
+		scatter.call("grass_large", 50, 1.0, Game.ARENA, 2.0)
+		scatter.call("plant_bush", 20, 1.0, Game.ARENA, 2.0)
+	if id == 0:
+		for flower in ["flower_redA", "flower_yellowB", "flower_purpleC"]:
+			scatter.call(flower, 20, 1.0, Game.ARENA, 2.2)
 	scatter.call("rock_smallB", 16, 1.0, Game.ARENA, 1.6)
+
+
+func set_hero(i: int) -> void:
+	if i == hero:
+		return
+	hero = i
+	var look: Dictionary = Data.CHARS[i]
+	rig = RIGS[look.rig]
+	if body:
+		body.queue_free()
+	body = model(look.model, 0.95 if look.rig == "kaykit" else 3.0)
+	player.add_child(body)
+	if look.has("show"):  # karakter KayKit membawa banyak senjata; tampilkan satu saja
+		var keep: Array = look.show
+		for part in body.find_children("*", "MeshInstance3D", true, false):
+			var label := String(part.name)
+			part.visible = label == keep[0] or (label.begins_with(keep[1]) and not label.ends_with("Shield") and not "Offhand" in label)
+	anim = _animator(body)
+	anim.play(rig.idle)
 
 
 func _particles(color: Color, amount: int, size: float) -> CPUParticles3D:
@@ -215,12 +289,10 @@ func burst(at: Vector2, color: Color, amount := 16, up := 1.0) -> void:
 
 
 func ring(at: Vector2, radius: float, color: Color) -> void:
-	var mesh := MeshInstance3D.new()
 	var torus := TorusMesh.new()
 	torus.inner_radius = 0.85
 	torus.outer_radius = 1.0
-	torus.material = _paint(color, 2.0)
-	mesh.mesh = torus
+	var mesh := _mesh(torus, color, 2.0)
 	mesh.position = Vector3(at.x, 0.4, at.y)
 	add_child(mesh)
 	var tw := mesh.create_tween()
@@ -243,15 +315,16 @@ func reset() -> void:
 	fall_speed = 0.0
 	busy = 0.0
 	yaw = 0.0
-	anim.play("Idle")
-	sync({"trees": [], "items": [], "logs": [], "enemies": []})  # buang sisa babak sebelumnya
+	bubble.visible = false
+	anim.play(rig.idle)
+	sync({})  # buang sisa babak sebelumnya
 
 
 func jump() -> bool:
 	if height > 0.0:
 		return false
 	fall_speed = 8.0
-	anim.play("Jump_Idle", 0.1)
+	anim.play(rig.jump, 0.1)
 	burst(pos2(), Color(0.82, 0.74, 0.55), 8, 0.1)
 	return true
 
@@ -261,18 +334,21 @@ func face(at: Vector2) -> void:
 	player.rotation.y = atan2(d.x, d.y)
 
 
+# Animasi sekali jalan yang lamanya disamakan dengan `seconds`.
+func _once(label: String, seconds: float) -> void:
+	busy = seconds
+	anim.stop()
+	anim.play(label, 0.05, maxf(anim.get_animation(label).length / seconds, 0.6))
+
+
 func swing(at: Vector2) -> void:
-	busy = 0.42
 	face(at)
 	swing_count += 1
-	anim.stop()
-	anim.play(SWINGS[swing_count % SWINGS.size()], 0.05, 2.5)
+	_once(rig.swings[swing_count % rig.swings.size()], 0.42)
 
 
 func spin() -> void:
-	busy = 0.8
-	anim.stop()
-	anim.play("2H_Melee_Attack_Spinning", 0.05, 1.8)
+	_once(rig.spin, 0.8)
 	ring(pos2(), Game.SKILL_REACH, Color("fbbf24"))
 	get_tree().create_timer(0.15).timeout.connect(func(): ring(pos2(), Game.SKILL_REACH * 0.7, Color("fde68a")))
 	burst(pos2(), Color("fbbf24"), 40)
@@ -280,11 +356,16 @@ func spin() -> void:
 
 
 func hurt() -> void:
-	busy = 0.3
-	anim.stop()
-	anim.play("Hit_A", 0.05, 1.5)
+	_once(rig.hurt, 0.3)
 	burst(pos2(), Color("ef4444"), 14)
 	shake = 0.45
+
+
+# Bangun lagi sesudah pingsan.
+func reset_pose() -> void:
+	busy = 0.0
+	anim.play(rig.idle, 0.2)
+	ring(pos2(), 4.0, Color("4ade80"))
 
 
 func celebrate(won: bool) -> void:
@@ -292,21 +373,21 @@ func celebrate(won: bool) -> void:
 	height = 0.0
 	player.position.y = 0.0
 	player.rotation.y = yaw  # menghadap kamera
-	anim.play("Cheer" if won else "Death_A", 0.15)
+	anim.play(rig.win if won else rig.die, 0.15)
 
 
 # input: arah joystick/keyboard relatif layar, panjang 0..1
-func move(input: Vector2, delta: float, boosted: bool) -> void:
+func move(input: Vector2, delta: float, speed: float) -> void:
 	busy -= delta
 	fall_speed -= GRAVITY * delta
 	height = maxf(height + fall_speed * delta, 0.0)
 	if height == 0.0:
 		fall_speed = 0.0
 	var dir := input.rotated(-yaw).limit_length(1.0)
-	velocity = velocity.lerp(dir * SPEED * (1.5 if boosted else 1.0), minf(delta * 12.0, 1.0))
+	velocity = velocity.lerp(dir * SPEED * speed, minf(delta * 12.0, 1.0))
 	var p := pos2() + velocity * delta
-	for t in trees.values():
-		var c := Vector2(t.position.x, t.position.z)
+	for solid in trees.values() + ores.values():
+		var c := Vector2(solid.position.x, solid.position.z)
 		if height < 0.5 and p.distance_to(c) < 0.9:
 			p = c + (p - c).normalized() * 0.9
 	p = p.limit_length(Game.ARENA)
@@ -317,9 +398,9 @@ func move(input: Vector2, delta: float, boosted: bool) -> void:
 	body.rotation.x = lerpf(body.rotation.x, 0.16 if moving else 0.0, minf(delta * 8.0, 1.0))  # condong saat lari
 	dust.emitting = moving and height == 0.0
 	if busy <= 0.0 and height == 0.0:
-		var want := "Running_A" if moving else "Idle"
+		var want: String = rig.run if moving else rig.idle
 		if anim.current_animation != want:
-			anim.play(want, 0.15, 1.35 if boosted and moving else 1.0)
+			anim.play(want, 0.15, maxf(speed, 1.0))
 	_follow(delta * 7.0, delta)
 
 
@@ -349,16 +430,25 @@ func _label(parent: Node3D, text: String, y: float, color: Color, size := 64) ->
 	return l
 
 
-# Samakan node dengan keadaan permainan.
+func _bar(hp: float, top: float) -> String:
+	return "●".repeat(ceili(hp)) + "○".repeat(maxi(ceili(top) - ceili(hp), 0))
+
+
+# Samakan node dengan keadaan permainan. Kunci yang tidak ada dianggap kosong.
 func sync(s: Dictionary) -> void:
-	_match(trees, s.trees, _make_tree)
-	_match(items, s.items, _make_item)
-	_match(logs, s.logs, _make_log)
-	_match(foes, s.enemies, _make_foe)
-	for t in s.trees:
-		var bar: Label3D = trees[t.id].get_meta("bar")
-		bar.visible = t.hp < t.max
-		bar.text = "●".repeat(t.hp) + "○".repeat(t.max - t.hp)
+	_match(trees, s.get("trees", []), _make_tree)
+	_match(ores, s.get("ores", []), _make_ore)
+	_match(items, s.get("items", []), _make_item)
+	_match(logs, s.get("logs", []), _make_log)
+	_match(foes, s.get("enemies", []), _make_foe)
+	_match(coins, s.get("coins", []), _make_coin)
+	_match(shots, s.get("shots", []), _make_shot)
+	bubble.visible = s.get("shield", 0.0) > 0.0
+	for list in [[s.get("trees", []), trees], [s.get("ores", []), ores]]:
+		for t in list[0]:
+			var bar: Label3D = list[1][t.id].get_meta("bar")
+			bar.visible = t.hp < t.max
+			bar.text = _bar(t.hp, t.max)
 	# pohon di antara kamera dan pemain merunduk supaya tidak menutupi
 	var back := Vector2(sin(yaw), cos(yaw))
 	for tree in trees.values():
@@ -366,10 +456,15 @@ func sync(s: Dictionary) -> void:
 		var along := d.dot(back)
 		var blocking := along > 1.5 and along < 10.0 and absf(d.cross(back)) < 3.5
 		tree.scale.y = lerpf(tree.scale.y, 0.3 if blocking else 1.0, 0.2)
-	for l in s.logs:
+	for l in s.get("logs", []):
 		logs[l.id].position = Vector3(l.pos.x, 0, l.pos.y)
 		logs[l.id].get_child(0).rotation.z -= l.vel.x * 0.02
-	for f in s.enemies:
+	for c in s.get("coins", []):
+		coins[c.id].position = Vector3(c.pos.x, 0.6, c.pos.y)
+		coins[c.id].rotation.y += 0.08
+	for shot in s.get("shots", []):
+		shots[shot.id].position = Vector3(shot.pos.x, 1.1, shot.pos.y)
+	for f in s.get("enemies", []):
 		_pose_foe(f)
 	for item in items.values():
 		item.get_child(0).rotation.y += 0.04
@@ -389,18 +484,46 @@ func _match(nodes: Dictionary, list: Array, make: Callable) -> void:
 			nodes.erase(id)
 
 
-func _make_foe(f: Dictionary) -> Node3D:
-	var look: Array = FOE_MODELS[f.kind]
+func _make_bee() -> Node3D:
 	var root := Node3D.new()
+	var bee := Node3D.new()
+	bee.position.y = 1.3
+	root.add_child(bee)
+	bee.add_child(_ball(0.35, Color("facc15"), 0.4))
+	var head := _ball(0.24, Color("1f2937"))
+	head.position.z = 0.36
+	bee.add_child(head)
+	for side in [-1.0, 1.0]:
+		var wing := _ball(0.22, Color(0.9, 0.95, 1.0, 0.7))
+		wing.position = Vector3(side * 0.35, 0.28, -0.05)
+		wing.scale = Vector3(1.3, 0.25, 0.8)
+		bee.add_child(wing)
+	return root
+
+
+func _make_foe(f: Dictionary) -> Node3D:
+	var look: Array = BOSSES[f.theme] if f.kind == "bos" else FOE_MODELS[f.kind]
+	var root: Node3D
+	if look[2] == "bee":
+		root = _make_bee()
+	else:
+		root = Node3D.new()
+		var shape := model(look[0], look[1])
+		root.add_child(shape)
+		var a := _animator(shape)
+		root.set_meta("anim", a)
+		if look[2] == "skel":
+			a.play("Spawn_Ground_Skeletons", 0.0, a.get_animation("Spawn_Ground_Skeletons").length / 1.2)
+		else:  # karakter lama tidak punya animasi bangkit: tumbuh dari tanah
+			a.play("idle")
+			shape.scale = Vector3.ONE * 0.1
+			shape.create_tween().tween_property(shape, "scale", Vector3.ONE * look[1], 1.0).set_trans(Tween.TRANS_BACK)
 	root.position = Vector3(f.pos.x, 0, f.pos.y)
-	var shape := model(look[0], look[1])
-	root.add_child(shape)
-	var a := _animator(shape)
-	root.set_meta("anim", a)
+	root.set_meta("rig", look[2])
 	root.set_meta("state", "wake")
-	a.play("Spawn_Ground_Skeletons", 0.0, a.get_animation("Spawn_Ground_Skeletons").length / 1.2)
-	root.set_meta("bar", _label(root, "", 2.9 * look[1], Color("f87171"), 48 if f.kind != "bos" else 72))
-	var warn := _label(root, "!", 2.9 * look[1] + 0.6, Color("fde047"), 160)
+	var top := 2.6 if f.kind != "bos" else 5.0
+	root.set_meta("bar", _label(root, "", top, Color("f87171"), 48 if f.kind != "bos" else 72))
+	var warn := _label(root, "!", top + 0.6, Color("fde047"), 160)
 	warn.visible = false
 	root.set_meta("warn", warn)
 	return root
@@ -417,18 +540,27 @@ func _pose_foe(f: Dictionary) -> void:
 	node.get_meta("warn").visible = state == "windup"
 	var bar: Label3D = node.get_meta("bar")
 	bar.visible = f.hp < f.max or f.kind == "bos"
-	bar.text = ("BOS  %d/%d" % [f.hp, f.max]) if f.kind == "bos" else "●".repeat(f.hp) + "○".repeat(f.max - f.hp)
-	if state == node.get_meta("state"):
+	bar.text = ("BOS  %d/%d" % [ceili(f.hp), ceili(f.max)]) if f.kind == "bos" else _bar(f.hp, f.max)
+	if node.get_meta("rig") == "bee":
+		node.get_child(0).position.y = 1.3 + sin(Time.get_ticks_msec() * 0.012 + f.id) * 0.2
 		return
 	var a: AnimationPlayer = node.get_meta("anim")
-	if state == "idle" and node.get_meta("state") == "windup":
-		return  # biarkan pukulan selesai
+	var old: String = node.get_meta("state")
+	if state == old or (state == "idle" and old == "windup"):  # biarkan pukulan selesai
+		return
 	node.set_meta("state", state)
-	match state:
-		"stun": a.play("Hit_A", 0.05, 1.6)
-		"windup": a.play("1H_Melee_Attack_Chop", 0.05, a.get_animation("1H_Melee_Attack_Chop").length / (Game.WINDUP + 0.15))
-		"run": a.play("Walking_D_Skeletons" if f.kind == "kroco" else "Running_A", 0.15)
-		"idle": a.play("Idle_Combat", 0.2)
+	if state == "wake":
+		return
+	var names: Dictionary = SKEL if node.get_meta("rig") == "skel" else MINI
+	var label: String = names[state]
+	var speed := 1.0
+	if state == "windup":
+		speed = a.get_animation(label).length / (Game.WINDUP + 0.15)
+	elif state == "stun":
+		speed = 1.6
+	elif state == "run" and f.kind == "kroco":
+		label = "Walking_D_Skeletons"
+	a.play(label, 0.12, speed)
 
 
 func foe_hit(id: int) -> void:
@@ -455,7 +587,11 @@ func kill(id: int, at: Vector2, points: int, combo: int, boss: bool) -> void:
 	foes.erase(id)
 	node.get_meta("bar").visible = false
 	node.get_meta("warn").visible = false
-	node.get_meta("anim").play("Death_C_Skeletons", 0.05, 1.5)
+	if node.get_meta("rig") == "bee":
+		node.queue_free()
+		return
+	var names: Dictionary = SKEL if node.get_meta("rig") == "skel" else MINI
+	node.get_meta("anim").play(names.die, 0.05, 1.5)
 	get_tree().create_timer(1.6).timeout.connect(node.queue_free)
 
 
@@ -463,7 +599,7 @@ func _make_tree(t: Dictionary) -> Node3D:
 	var root := Node3D.new()
 	root.position = Vector3(t.pos.x, 0, t.pos.y)
 	var size: float = 2.2 + t.size * 0.55
-	var shape := model("tree_detailed_fall" if t.rare else TREE_MODELS[t.kind], size)
+	var shape := model("tree_detailed_fall" if t.rare else TREE_MODELS[theme_id][t.kind], size)
 	root.add_child(shape)
 	if t.rare:
 		_label(root, "★ x3", size * 1.6 + 0.6, Color("ffd166"), 40).no_depth_test = false
@@ -473,19 +609,40 @@ func _make_tree(t: Dictionary) -> Node3D:
 	return root
 
 
-func shake_tree(id: int) -> void:
-	if not trees.has(id):
+func _make_ore(o: Dictionary) -> Node3D:
+	var root := Node3D.new()
+	root.position = Vector3(o.pos.x, 0, o.pos.y)
+	var color := Color(Data.ORES[o.type].color)
+	if o.type == "peti":
+		root.add_child(model("old/pirate/chest", 2.4))
+		_label(root, "PETI", 1.9, Color("facc15"), 48)
+	else:
+		var rock := model("old/chars/rock-a" if o.type == "emas" else "old/chars/rock-b", 1.0)
+		var box := AABB()
+		var first := true
+		for part in rock.find_children("*", "MeshInstance3D", true, false):
+			part.material_override = _paint(color, 0.5 if o.type == "emas" else 0.0)
+			box = part.get_aabb() if first else box.merge(part.get_aabb())
+			first = false
+		rock.scale = Vector3.ONE * (1.6 / maxf(maxf(box.size.x, box.size.z), 0.1))  # samakan lebar
+		root.add_child(rock)
+		_label(root, "EMAS" if o.type == "emas" else "BATU BARA", 2.0, Color("facc15") if o.type == "emas" else Color("cbd5e1"), 36).no_depth_test = false
+	root.set_meta("bar", _label(root, "", 1.5, Color("fde68a")))
+	return root
+
+
+func hit_solid(id: int, color: Color) -> void:
+	var node: Node3D = trees.get(id, ores.get(id))
+	if not node:
 		return
-	var t: Node3D = trees[id]
-	burst(Vector2(t.position.x, t.position.z), Color("b7793f"), 14)
-	burst(Vector2(t.position.x, t.position.z), Color("4ade80"), 10, 3.5)
-	var tw := t.create_tween()
+	burst(Vector2(node.position.x, node.position.z), color, 14)
+	var tw := node.create_tween()
 	for angle in [0.12, -0.08, 0.04, 0.0]:
-		tw.tween_property(t, "rotation:z", angle, 0.05)
+		tw.tween_property(node, "rotation:z", angle, 0.05)
 
 
 # Pohon roboh: node lama dipisah dari daftar supaya animasinya selesai.
-func topple(id: int, points: int, combo: int) -> void:
+func topple(id: int, points: int, combo: int, wood: int) -> void:
 	if not trees.has(id):
 		return
 	var t: Node3D = trees[id]
@@ -501,7 +658,7 @@ func topple(id: int, points: int, combo: int) -> void:
 	tw.tween_interval(0.25)
 	tw.tween_callback(t.queue_free)
 	burst(at, Color("b7793f"), 22)
-	popup_text(at, "+%d%s" % [points, "  x%d" % combo if combo > 1 else ""], Color("ffd166"))
+	popup_text(at, "+%d%s  +%d kayu" % [points, "  x%d" % combo if combo > 1 else "", wood], Color("ffd166"))
 	var stump := model("stump_round", 2.0)
 	stump.position = Vector3(at.x, 0, at.y)
 	add_child(stump)
@@ -512,7 +669,7 @@ func popup_text(at: Vector2, text: String, color: Color) -> void:
 	var holder := Node3D.new()
 	holder.position = Vector3(at.x, 2.5, at.y)
 	add_child(holder)
-	_label(holder, text, 0, color, 90)
+	_label(holder, text, 0, color, 80)
 	var tw := holder.create_tween()
 	tw.tween_property(holder, "position:y", 4.5, 0.9)
 	tw.tween_callback(holder.queue_free)
@@ -521,20 +678,36 @@ func popup_text(at: Vector2, text: String, color: Color) -> void:
 func _make_item(item: Dictionary) -> Node3D:
 	var root := Node3D.new()
 	root.position = Vector3(item.pos.x, 0, item.pos.y)
-	var look: Array = ITEM_LOOK[item.type]
-	var gem := MeshInstance3D.new()
-	var mesh: PrimitiveMesh = SphereMesh.new() if item.type == "hati" else BoxMesh.new()
-	if mesh is SphereMesh:
-		mesh.radius = 0.45
-		mesh.height = 0.9
+	var look: Array = Data.ITEMS[item.type]
+	var gem: MeshInstance3D
+	if item.type in ["hati", "bom", "perisai"]:
+		gem = _ball(0.45, look[0], 1.0)
 	else:
-		mesh.size = Vector3.ONE * 0.7
-	mesh.material = _paint(look[0], 1.4)
-	gem.mesh = mesh
+		var box := BoxMesh.new()
+		box.size = Vector3.ONE * 0.7
+		gem = _mesh(box, look[0], 1.4)
 	gem.position.y = 0.9
 	gem.rotation = Vector3(0.6, 0, 0.6)
 	root.add_child(gem)
-	_label(root, look[1], 1.9, look[0], 48)
+	_label(root, look[1], 1.9, look[0].lightened(0.3), 48)
+	return root
+
+
+func _make_coin(_c: Dictionary) -> Node3D:
+	var disc := CylinderMesh.new()
+	disc.top_radius = 0.3
+	disc.bottom_radius = 0.3
+	disc.height = 0.1
+	var root := Node3D.new()
+	var coin := _mesh(disc, Color("fbbf24"), 0.8)
+	coin.rotation.x = PI / 2
+	root.add_child(coin)
+	return root
+
+
+func _make_shot(_shot: Dictionary) -> Node3D:
+	var root := Node3D.new()
+	root.add_child(_ball(0.28, Color("d946ef"), 2.5))
 	return root
 
 
