@@ -1,4 +1,4 @@
-# Update terakhir: Rabu, 16/12/2026 17:40 WIB
+# Update terakhir: Rabu, 16/12/2026 17:45 WIB
 # Popup di luar babak: toko, misi, karakter, rekor. `m` = main.gd (pembantu tombol/label ada di sana).
 extends RefCounted
 
@@ -53,12 +53,9 @@ static func missions(m) -> void:
 		var goal: int = mission[3][mini(tier, mission[3].size() - 1)]
 		var info: VBoxContainer = m._box(row, true, 4)
 		m._label(info, "%s  ·  %d/%d" % [mission[1], mini(int(p.stats.get(mission[2], 0)), goal), goal], 20, false)
-		var bar := ProgressBar.new()
+		var bar: ProgressBar = m._progress(info, m.GOLD, 14)
 		bar.max_value = goal
 		bar.value = p.stats.get(mission[2], 0)
-		bar.show_percentage = false
-		bar.custom_minimum_size.y = 12
-		info.add_child(bar)
 		var claim: Button = m._button(row, "Tamat" if done else "Ambil %d" % mission[4][tier], func():
 			if Meta.claim(p, mission) > 0:
 				Sfx.play("win")

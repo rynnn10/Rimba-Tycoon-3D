@@ -1,5 +1,11 @@
 # Riwayat versi
 
+## 3.3.0 (2026-12-16)
+- Tombol datar dan polos => Tombol warna-warni timbul seperti arcade, membal saat ditekan, dengan ikon
+- Popup terkesan kaku => Popup modern bersudut bulat, berbayang, muncul dengan animasi
+- Tombol SERANG, LOMPAT, JURUS biasa => Bingkai dan kilau, mengecil saat disentuh, cincin emas pengisi JURUS
+- Panel layar tebal => Panel tembus pandang dengan batang nyawa dan batang target pohon
+
 ## 3.2.1 (2026-12-16)
 - Nyawa hanya titik dan simbol hati => Nyawa musuh, bos, pohon, batu, dan pemain tampil sebagai angka
 - Kekuatan kapak tidak terlihat => Angka damage kapak tampil di layar, di Toko, dan muncul tiap pukulan

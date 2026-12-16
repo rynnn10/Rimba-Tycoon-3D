@@ -1,16 +1,18 @@
-# Update terakhir: Rabu, 16/12/2026 17:40 WIB
+# Update terakhir: Rabu, 16/12/2026 17:45 WIB
 # Menu, HUD, kontrol sentuh, popup. Aturan di game.gd, tampilan 3D di world.gd.
 extends Node
 
 const World := preload("res://world.gd")
 const Screens := preload("res://screens.gd")
 const BASE_FONT := preload("res://font/jakarta.ttf")
-const UPDATED := "Rabu, 16/12/2026 16:59 WIB"  # diisi otomatis oleh rilis.py
-const INK := Color("f1f5f9")
-const DIM := Color("94a3b8")
+const UPDATED := "Rabu, 16/12/2026 17:21 WIB"  # diisi otomatis oleh rilis.py
+const INK := Color("f8fafc")
+const DIM := Color("a5b4cf")
 const GOLD := Color("ffd166")
-const CARD := Color("1d3b34")
-const KINDS := {"soft": Color("2f5d52"), "main": Color("0ea371"), "gold": Color("e08e0b"), "red": Color("d64550")}
+const CARD := Color(1, 1, 1, 0.07)
+const PANEL := Color("141c33")
+const KINDS := {"soft": Color("3b4a72"), "main": Color("10b981"), "gold": Color("f59e0b"), "red": Color("f43f5e"),
+	"blue": Color("3b82f6"), "violet": Color("8b5cf6")}
 const STICK := 90.0
 
 var world: World
@@ -42,6 +44,8 @@ var hud_goal: Label
 var hud_combo: Label
 var hud_power: Label
 var hud_bag: Label
+var hp_bar: ProgressBar
+var goal_bar: ProgressBar
 var radar: Control
 var profile := {}
 var mode := "babak"
@@ -393,6 +397,8 @@ func _panel(h: int, v: int, width: float) -> VBoxContainer:
 		holder.add_theme_constant_override("margin_" + side, 16)
 	root.add_child(holder)
 	var p := PanelContainer.new()
+	if playing:
+		p.theme_type_variation = "Hud"
 	p.custom_minimum_size.x = width
 	p.size_flags_horizontal = [Control.SIZE_SHRINK_BEGIN, Control.SIZE_SHRINK_CENTER, Control.SIZE_SHRINK_END][h]
 	p.size_flags_vertical = [Control.SIZE_SHRINK_BEGIN, Control.SIZE_SHRINK_CENTER, Control.SIZE_SHRINK_END][v]
@@ -416,21 +422,23 @@ func show_menu() -> void:
 	world.sync(demo.s)
 	_screen()
 	var v := _panel(0, 1, 500)
-	_label(v, "RIMBA TYCOON", 42, true, GOLD)
+	var logo := _label(v, "RIMBA TYCOON", 46, true, GOLD)
+	logo.add_theme_color_override("font_outline_color", Color("7c2d12"))
+	logo.add_theme_constant_override("outline_size", 12)
 	_label(v, "%d koin  ·  %d kayu  ·  %d bara  ·  %d emas" % [profile.coins, profile.wood, profile.coal, profile.gold], 17, true, DIM)
-	_button(v, "Main babak %d  (%s)" % [level, Data.THEMES[Data.theme_of(level)].name], start.bind(level), "play", "main")
+	_button(v, "Main babak %d  (%s)" % [level, Data.THEMES[Data.theme_of(level)].name], start.bind(level), "play", "main").custom_minimum_size.y = 70
 	var g := GridContainer.new()
 	g.columns = 2
 	g.add_theme_constant_override("h_separation", 10)
 	g.add_theme_constant_override("v_separation", 8)
 	v.add_child(g)
-	_button(g, "Bertahan", start.bind(1, "bertahan"), "", "red")
-	_button(g, "Pilih babak", show_levels, "trophy")
-	_button(g, "Toko", Screens.shop.bind(self), "", "gold")
+	_button(g, "Bertahan", start.bind(1, "bertahan"), "heart", "red")
+	_button(g, "Pilih babak", show_levels, "flag", "blue")
+	_button(g, "Toko", Screens.shop.bind(self), "cart", "gold")
 	var claimable := Data.MISSIONS.filter(func(x): return Meta.can_claim(profile, x)).size()
-	_button(g, "Misi (%d)" % claimable if claimable else "Misi", Screens.missions.bind(self), "flag")
-	_button(g, "Karakter", Screens.characters.bind(self))
-	_button(g, "Rekor", Screens.records.bind(self), "trophy")
+	_button(g, "Misi (%d)" % claimable if claimable else "Misi", Screens.missions.bind(self), "book-open", "violet")
+	_button(g, "Karakter", Screens.characters.bind(self), "user", "blue")
+	_button(g, "Rekor", Screens.records.bind(self), "trophy", "violet")
 	var row := _box(v, false)
 	_button(row, "Pengaturan", show_settings, "settings")
 	_small(row, "share-2", Update.share_app)
@@ -452,10 +460,13 @@ func _hud() -> void:
 	hud_goal = _label(line, "", 24)
 	hud_bag = _label(top, "", 17, true, DIM)
 	var left := _panel(0, 0, 210)
-	hud_hearts = _label(left, "", 26, true, Color("fb7185"))
+	hud_hearts = _label(left, "", 24, true, Color("fecdd3"))
+	hp_bar = _progress(left, KINDS.red, 14)
 	hud_combo = _label(left, "", 22, true, GOLD)
 	var side := _panel(2, 0, 70)
 	_small(side, "x", show_pause)
+	goal_bar = _progress(top, GOLD, 8)
+	goal_bar.visible = mode != "bertahan"
 	hud_power = _label(top, "", 17, true, Color("7dd3fc"))
 	var view := root.get_viewport_rect().size
 	radar = Control.new()
@@ -466,8 +477,9 @@ func _hud() -> void:
 	root.add_child(radar)
 	chop_btn = _round(Vector2(view.x - 130, view.y - 130), 90, KINDS.main, "SERANG")
 	skill_btn = _round(Vector2(view.x - 110, view.y - 300), 62, KINDS.gold, "JURUS")
-	skill_label = skill_btn.get_child(0)
+	skill_label = skill_btn.get_child(1)
 	jump_btn = _round(Vector2(view.x - 300, view.y - 90), 62, KINDS.soft, "LOMPAT")
+	skill_btn.draw.connect(_draw_rage)
 	stick_base = _round(Vector2(170, view.y - 170), STICK, Color(1, 1, 1, 0.14), "")
 	stick_knob = _round(Vector2(170, view.y - 170), 40, Color(1, 1, 1, 0.5), "")
 	_refresh_hud()
@@ -504,7 +516,12 @@ func _refresh_hud() -> void:
 	for foe in s.enemies:  # nyawa bos di HUD: label di atas kepalanya bisa tertutup panel
 		if foe.kind == "bos":
 			power.append("BOS %d/%d" % [Data.num(foe.hp), Data.num(foe.max)])
-	hud_hearts.text = "♥ %d/%d\nKapak %d" % [maxi(s.hearts, 0), s.max_hearts, Data.num(s.damage)]
+	hud_hearts.text = "♥ %d/%d" % [maxi(s.hearts, 0), s.max_hearts]
+	hud_combo.text += "\nKapak %d" % Data.num(s.damage)
+	hp_bar.max_value = s.max_hearts
+	hp_bar.value = s.hearts
+	goal_bar.max_value = Game.target_for(s.level)
+	goal_bar.value = s.felled
 	var full: bool = s.rage >= Game.RAGE
 	skill_label.text = "JURUS!" if full else "JURUS\n%d%%" % int(s.rage)
 	skill_btn.modulate = Color.WHITE if full else Color(1, 1, 1, 0.45)
@@ -513,6 +530,15 @@ func _refresh_hud() -> void:
 	hud_power.text = "  ·  ".join(power)
 	hud_power.visible = not power.is_empty()
 	radar.queue_redraw()
+	skill_btn.queue_redraw()
+
+
+# Cincin pengisian di tombol JURUS.
+func _draw_rage() -> void:
+	if not game:
+		return
+	var c := skill_btn.size / 2
+	skill_btn.draw_arc(c, c.x + 7, -PI / 2, -PI / 2 + TAU * game.s.rage / Game.RAGE, 48, GOLD, 7.0, true)
 
 
 func _round(center: Vector2, radius: float, color: Color, text: String) -> Panel:
@@ -520,10 +546,29 @@ func _round(center: Vector2, radius: float, color: Color, text: String) -> Panel
 	p.size = Vector2.ONE * radius * 2
 	p.position = center - p.size / 2
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	p.add_theme_stylebox_override("panel", _flat(Color(color, minf(color.a, 0.85)), int(radius)))
+	var style := _flat(Color(color, minf(color.a, 0.9)), int(radius))
+	style.corner_detail = 16
+	style.set_border_width_all(4)
+	style.border_color = Color(1, 1, 1, 0.45 if text != "" else 0.25)
+	if text != "":
+		style.shadow_color = Color(0, 0, 0, 0.35)
+		style.shadow_size = 10
+		style.shadow_offset = Vector2(0, 6)
+	p.add_theme_stylebox_override("panel", style)
+	p.pivot_offset = p.size / 2
 	root.add_child(p)
 	if text != "":
-		var l := _label(p, text, 22 if radius > 70 else 17)
+		var shine := Panel.new()  # kilau di separuh atas
+		shine.size = Vector2(radius * 1.3, radius * 0.7)
+		shine.position = Vector2(radius * 0.35, radius * 0.16)
+		shine.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		shine.add_theme_stylebox_override("panel", _flat(Color(1, 1, 1, 0.14), int(radius * 0.35)))
+		p.add_child(shine)
+	if text != "":
+		var l := _label(p, text, 26 if radius > 70 else 18)
+		l.add_theme_font_override("font", bold)
+		l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.45))
+		l.add_theme_constant_override("outline_size", 6)
 		l.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	return p
@@ -541,7 +586,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not playing or overlay:
 		return
 	if event is InputEventScreenTouch:
+		var buttons := {"chop": chop_btn, "jump": jump_btn}
 		if not event.pressed:
+			if buttons.has(touches.get(event.index)):
+				_bounce(buttons[touches[event.index]], 1.0)
 			if touches.get(event.index) == "stick":
 				stick = Vector2.ZERO
 				stick_base.position = Vector2(170, root.size.y - 170) - stick_base.size / 2
@@ -549,11 +597,13 @@ func _unhandled_input(event: InputEvent) -> void:
 			touches.erase(event.index)
 		elif _inside(chop_btn, event.position):
 			touches[event.index] = "chop"
+			_bounce(chop_btn, 0.88)
 		elif _inside(skill_btn, event.position):
 			touches[event.index] = "skill"
 			_skill()
 		elif _inside(jump_btn, event.position):
 			touches[event.index] = "jump"
+			_bounce(jump_btn, 0.88)
 			_jump()
 		elif event.position.x < root.size.x * 0.45:
 			touches[event.index] = "stick"
@@ -585,34 +635,92 @@ func _weight(w: int) -> Font:
 func _make_theme() -> Theme:
 	bold = _weight(800)
 	var t := Theme.new()
-	t.default_font = _weight(600)
+	t.default_font = _weight(700)
 	t.default_font_size = 21
 	for kind in KINDS:
 		var type: String = "Button" if kind == "soft" else "Button_" + kind
 		if kind != "soft":
 			t.set_type_variation(type, "Button")
 		var c: Color = KINDS[kind]
-		var looks := {"normal": c, "hover": c.lightened(0.08), "pressed": c.darkened(0.2), "disabled": Color(c.darkened(0.55), 0.7)}
-		for state in looks:
-			t.set_stylebox(state, type, _flat(looks[state], 18))
+		t.set_stylebox("normal", type, _key(c))
+		t.set_stylebox("hover", type, _key(c.lightened(0.1)))
+		t.set_stylebox("pressed", type, _key(c.darkened(0.1), true))
+		t.set_stylebox("hover_pressed", type, _key(c.darkened(0.1), true))
+		t.set_stylebox("disabled", type, _key(Color(c.lerp(Color("1e293b"), 0.75), 0.85), true))
 	t.set_stylebox("focus", "Button", StyleBoxEmpty.new())
-	for state in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+	for state in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]:
 		t.set_color(state, "Button", Color.WHITE)
 		t.set_color(state, "CheckButton", INK)
 	for state in ["normal", "hover", "pressed", "disabled", "hover_pressed", "focus"]:
 		t.set_stylebox(state, "CheckButton", StyleBoxEmpty.new())
-	t.set_color("font_disabled_color", "Button", Color(1, 1, 1, 0.35))
+	t.set_color("font_disabled_color", "Button", Color(1, 1, 1, 0.4))
+	t.set_color("font_outline_color", "Button", Color(0, 0, 0, 0.35))
+	t.set_constant("outline_size", "Button", 4)
 	t.set_color("font_color", "Label", INK)
-	var panel := _flat(Color("10261f", 0.94), 26)
-	panel.set_content_margin_all(16)
-	panel.set_border_width_all(2)
-	panel.border_color = Color(GOLD, 0.45)
+
+	var panel := _flat(Color(PANEL, 0.96), 30)
+	panel.set_content_margin_all(18)
+	panel.set_border_width_all(1)
+	panel.border_color = Color(1, 1, 1, 0.14)
+	panel.shadow_color = Color(0, 0, 0, 0.45)
+	panel.shadow_size = 22
+	panel.shadow_offset = Vector2(0, 8)
 	t.set_stylebox("panel", "PanelContainer", panel)
+	# panel layar permainan: lebih tipis dan tembus pandang
+	t.set_type_variation("Hud", "PanelContainer")
+	var hud := panel.duplicate()
+	hud.bg_color = Color(PANEL, 0.62)
+	hud.set_corner_radius_all(22)
+	hud.set_content_margin_all(10)
+	hud.shadow_size = 8
+	t.set_stylebox("panel", "Hud", hud)
+
 	for type in ["LineEdit", "TextEdit"]:
-		t.set_stylebox("normal", type, _flat(Color("0a1a15"), 14))
+		var field := _flat(Color("0b1020"), 16)
+		field.set_border_width_all(1)
+		field.border_color = Color(1, 1, 1, 0.14)
+		t.set_stylebox("normal", type, field)
 		t.set_color("font_color", type, INK)
 		t.set_color("font_placeholder_color", type, DIM)
+	t.set_stylebox("background", "ProgressBar", _bar_style(Color(0, 0, 0, 0.45)))
+	t.set_stylebox("fill", "ProgressBar", _bar_style(KINDS.main))
+	var grabber := _flat(Color(1, 1, 1, 0.3), 4)
+	grabber.set_content_margin_all(3)
+	for state in ["grabber", "grabber_highlight", "grabber_pressed"]:
+		t.set_stylebox(state, "VScrollBar", grabber)
+	t.set_stylebox("scroll", "VScrollBar", StyleBoxEmpty.new())
 	return t
+
+
+# Tombol bergaya tuts arcade: bibir gelap di bawah, amblas saat ditekan.
+func _key(c: Color, down := false) -> StyleBoxFlat:
+	var s := _flat(c, 20)
+	s.border_color = c.darkened(0.38)
+	s.border_width_bottom = 2 if down else 6
+	s.content_margin_top = 13 if down else 9
+	s.content_margin_bottom = 9 if down else 13
+	s.content_margin_left = 16
+	s.content_margin_right = 16
+	s.shadow_color = Color(0, 0, 0, 0.28)
+	s.shadow_size = 2 if down else 6
+	s.shadow_offset = Vector2(0, 1 if down else 4)
+	return s
+
+
+func _bar_style(c: Color) -> StyleBoxFlat:
+	var s := _flat(c, 8)
+	s.set_content_margin_all(0)
+	return s
+
+
+func _progress(parent: Node, color: Color, height: float) -> ProgressBar:
+	var bar := ProgressBar.new()
+	bar.show_percentage = false
+	bar.custom_minimum_size.y = height
+	bar.add_theme_stylebox_override("fill", _bar_style(color))
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(bar)
+	return bar
 
 
 func _flat(c: Color, radius: int) -> StyleBoxFlat:
@@ -653,6 +761,9 @@ func _button(parent: Node, text: String, action: Callable, icon := "", kind := "
 		b.add_theme_constant_override("icon_max_width", 28)
 		if text == "":
 			b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	# membal saat disentuh
+	b.button_down.connect(_bounce.bind(b, 0.94))
+	b.button_up.connect(_bounce.bind(b, 1.0))
 	b.pressed.connect(func():
 		Sfx.play("tap")
 		action.call())
@@ -663,6 +774,11 @@ func _button(parent: Node, text: String, action: Callable, icon := "", kind := "
 		up = up.get_parent()
 	parent.add_child(b)
 	return b
+
+
+func _bounce(node: Control, to: float) -> void:
+	node.pivot_offset = node.size / 2
+	node.create_tween().tween_property(node, "scale", Vector2.ONE * to, 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 func _small(parent: Node, icon: String, action: Callable) -> Button:
@@ -692,6 +808,7 @@ func _card(parent: Node, color: Color) -> VBoxContainer:
 
 
 func popup(title: String, width := 760.0, closable := true) -> VBoxContainer:
+	var fresh := overlay == null  # popup yang digambar ulang (mis. sesudah beli) tidak dianimasikan lagi
 	close_popup()
 	var layer := CanvasLayer.new()
 	layer.layer = 5
@@ -702,7 +819,7 @@ func popup(title: String, width := 760.0, closable := true) -> VBoxContainer:
 	overlay.tree_exited.connect(layer.queue_free)
 	layer.add_child(overlay)
 	var dim := ColorRect.new()
-	dim.color = Color(0, 0.03, 0.02, 0.7)
+	dim.color = Color(0.02, 0.03, 0.09, 0.72)
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	overlay.add_child(dim)
 	var center := CenterContainer.new()
@@ -712,13 +829,20 @@ func popup(title: String, width := 760.0, closable := true) -> VBoxContainer:
 	panel.custom_minimum_size.x = minf(width, get_viewport().get_visible_rect().size.x - 24)
 	center.add_child(panel)
 	var v := _box(panel, true, 12)
+	if fresh:
+		panel.resized.connect(func(): panel.pivot_offset = panel.size / 2)
+		var tw := overlay.create_tween().set_parallel()
+		tw.tween_property(overlay, "modulate:a", 1.0, 0.15).from(0.0)
+		tw.tween_property(panel, "scale", Vector2.ONE, 0.28).from(Vector2.ONE * 0.82).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	var head := _box(v, false)
 	var left := Control.new()  # penyeimbang tombol tutup supaya judul di tengah
 	left.custom_minimum_size.x = 64
 	head.add_child(left)
-	_label(head, title, 30, true, GOLD)
+	var heading := _label(head, title, 32, true, GOLD)
+	heading.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.5))
+	heading.add_theme_constant_override("outline_size", 6)
 	if closable:
-		_small(head, "x", close_popup)
+		_small(head, "x", close_popup).theme_type_variation = "Button_red"
 	else:
 		head.add_child(left.duplicate())
 	return v as VBoxContainer
@@ -746,12 +870,24 @@ func _toast(text: String) -> void:
 	layer.layer = 8
 	layer.add_to_group("pesan")
 	add_child(layer)
-	var l := _label(layer, text, 24, true, GOLD)
-	l.add_theme_color_override("font_outline_color", Color.BLACK)
-	l.add_theme_constant_override("outline_size", 8)
-	l.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	l.offset_top = -260
-	l.offset_bottom = -220
+	var holder := CenterContainer.new()
+	holder.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	holder.offset_top = -270
+	holder.offset_bottom = -200
+	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(holder)
+	var l := PanelContainer.new()  # pil pesan
+	var pill := _flat(Color(PANEL, 0.92), 28)
+	pill.content_margin_left = 26
+	pill.content_margin_right = 26
+	pill.set_border_width_all(2)
+	pill.border_color = Color(GOLD, 0.7)
+	l.add_theme_stylebox_override("panel", pill)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	holder.add_child(l)
+	var words := _label(l, text, 23, true, GOLD)
+	words.autowrap_mode = TextServer.AUTOWRAP_OFF
+	words.add_theme_font_override("font", bold)
 	var tw := l.create_tween()
 	tw.tween_interval(2.0)
 	tw.tween_property(l, "modulate:a", 0.0, 0.5)
