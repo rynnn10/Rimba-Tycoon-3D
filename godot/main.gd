@@ -1,4 +1,4 @@
-# Update terakhir: Rabu, 16/12/2026 22:00 WIB
+# Update terakhir: Rabu, 16/12/2026 21:46 WIB
 # Menu, HUD, kontrol sentuh, popup. Aturan di game.gd, tampilan 3D di world.gd.
 extends Node
 
@@ -8,7 +8,7 @@ const Social := preload("res://social.gd")
 const Mabar := preload("res://mabar.gd")
 const Lokasi := preload("res://lokasi.gd")
 const BASE_FONT := preload("res://font/fredoka.ttf")
-const UPDATED := "Rabu, 16/12/2026 21:43 WIB"  # diisi otomatis oleh rilis.py
+const UPDATED := "Rabu, 16/12/2026 21:49 WIB"  # diisi otomatis oleh rilis.py
 const INK := Color("f8fafc")
 const DIM := Color("a5b4cf")
 const GOLD := Color("ffd166")
@@ -98,6 +98,8 @@ func _ready() -> void:
 	Update.message.connect(_toast)
 	show_menu()
 	Update.check()
+	if OS.get_cmdline_user_args().is_empty():  # alat foto/uji tidak perlu intro
+		_intro()
 	Social.sync_profile(self)
 	var gift := Meta.daily(profile, Screens.today())
 	if gift > 0:
@@ -110,6 +112,54 @@ func _ready() -> void:
 func _orient() -> void:
 	if Engine.has_singleton("AndroidRuntime"):
 		Engine.get_singleton("AndroidRuntime").getActivity().setRequestedOrientation(6)
+
+
+# Animasi pembuka: huruf judul melompat satu-satu.
+func _intro() -> void:
+	var layer := CanvasLayer.new()
+	layer.layer = 20
+	add_child(layer)
+	var back := ColorRect.new()
+	back.theme = theme
+	back.color = Color("1b1f4b")
+	back.set_anchors_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(back)
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	back.add_child(center)
+	var column := _box(center, true, 6)
+	Screens.preview(self, column, profile.char, profile.weapon, Vector2(360, 330), true)
+	var word := _box(column, false, 2)
+	word.alignment = BoxContainer.ALIGNMENT_CENTER
+	var i := 0
+	for letter in "RIMBA TYCOON":
+		var l := _label(word, letter, 72, true, GOLD if i < 5 else Color("6ee7b7"))
+		l.autowrap_mode = TextServer.AUTOWRAP_OFF
+		l.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		l.custom_minimum_size.x = 24 if letter == " " else 0
+		l.add_theme_color_override("font_outline_color", Color("3b1d0f"))
+		l.add_theme_constant_override("outline_size", 18)
+		l.modulate.a = 0.0
+		var tw := l.create_tween()
+		tw.tween_interval(0.15 + i * 0.07)
+		tw.tween_callback(func():
+			l.pivot_offset = l.size / 2
+			Sfx.play("tap", 0.5, 0.9 + l.get_index() * 0.05))
+		tw.tween_property(l, "modulate:a", 1.0, 0.1)
+		tw.parallel().tween_property(l, "scale", Vector2.ONE, 0.35).from(Vector2.ONE * 2.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		i += 1
+	_label(column, "Tebang. Lawan. Bertualang.", 22, true, DIM)
+	var close := func():
+		if not is_instance_valid(back) or back.has_meta("tutup"):
+			return
+		back.set_meta("tutup", true)
+		var tw := back.create_tween()
+		tw.tween_property(back, "modulate:a", 0.0, 0.35)
+		tw.tween_callback(layer.queue_free)
+	back.gui_input.connect(func(e):
+		if e is InputEventMouseButton or e is InputEventScreenTouch:
+			close.call())
+	get_tree().create_timer(3.0).timeout.connect(close)
 
 
 # ---------- performa ----------

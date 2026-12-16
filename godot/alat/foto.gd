@@ -1,4 +1,4 @@
-# Update terakhir: Rabu, 16/12/2026 17:00 WIB
+# Update terakhir: Rabu, 16/12/2026 21:46 WIB
 # Cek tampilan: godot --path . alat/foto.tscn -- <folder-hasil>
 extends Node
 
@@ -139,6 +139,11 @@ func _ready() -> void:
 	Screens.characters(m, 10)
 	await get_tree().create_timer(1.0).timeout
 	await _shot("karakter_baru")
+	m.show_menu()
+	m._intro()
+	await get_tree().create_timer(1.6).timeout
+	await _shot("intro")
+	await get_tree().create_timer(2.5).timeout
 	m.start(1)
 	m.show_settings()
 	await _shot("setelan")

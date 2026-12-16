@@ -1,5 +1,8 @@
 # Riwayat versi
 
+## 3.9.1 (2026-12-16)
+- Layar pembuka hanya tulisan judul => Layar polos, lalu animasi judul dan karakter
+
 ## 3.9.0 (2026-12-16)
 - Progres hilang bila ganti HP atau pasang ulang => Cadangan di server, dipulihkan dengan kode pemulihan rahasia
 - Server hanya menyimpan angka terbaru => Tiap perubahan profil juga tercatat di riwayat server
