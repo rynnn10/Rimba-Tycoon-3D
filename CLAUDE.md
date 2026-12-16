@@ -13,7 +13,7 @@ godot --path .                                   # play on PC
 godot --headless --path . --script tests.gd      # rule tests, must print GAGAL: 0
 godot --path . alat/foto.tscn -- <out-folder>    # screenshots of main screens
 python rilis.py sama "x" --tanpa-unggah          # local signed APK: build/rimba.apk
-python rilis.py patch|minor|major "before => after; ..."   # publishes: ask first
+python rilis.py patch|minor|major "before => after; ..."   # publishes; do it after every change
 ```
 Godot is at `~/Godot472/bin/Godot_v4.7.2-stable_win64_console.exe`.
 
@@ -34,6 +34,7 @@ The version lives in `project.godot` `config/version`; `rilis.py` bumps it and s
 
 ## Working agreement (always follow, every session)
 
+- **Always release**: after every change (tests passing), commit, push, and publish with `godot/rilis.py` without asking. Major/big changes still need asking first.
 - **Report changes**: after any code edit, tell the user exactly which file(s)/function(s) changed. Never a silent diff.
 - **Beep on finish**: after finishing executing a code task, beep 3x on the user's laptop. In PowerShell: `1..3 | ForEach-Object { [console]::beep(1000,300); Start-Sleep -Milliseconds 150 }`.
 - **Timestamp every update**: stamp each changed file with a comment header showing day, date, time (WIB), e.g. `// Update terakhir: Kamis, 02/07/2026 10:06 WIB` (same style as `android-app/MainActivity.kt` in the DASHBOARD-TANGKAPAN-NGENGAT reference project). This is NOT just a source comment — the game itself must show a visible footer (menu footer in `godot/main.gd`, driven by `config/version` and the `UPDATED` constant) with the current version number and last-updated date/time, so the user can see it in the running app (web and APK) without opening the code.
