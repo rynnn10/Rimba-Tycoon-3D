@@ -1,4 +1,4 @@
-# Update terakhir: Rabu, 16/12/2026 16:25 WIB
+# Update terakhir: Rabu, 16/12/2026 17:40 WIB
 # Semua angka dan daftar game. Ubah keseimbangan permainan di sini.
 class_name Data
 extends RefCounted
@@ -69,6 +69,11 @@ const MISSIONS := [
 ]
 
 const DAILY := 50
+
+
+# Angka nyawa dan damage di layar (dikali 10 supaya bulat). Aturan tetap memakai nilai asli.
+static func num(v: float) -> int:
+	return roundi(maxf(v, 0.0) * 10.0)
 
 
 static func theme_of(level: int) -> int:

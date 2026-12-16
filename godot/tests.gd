@@ -1,4 +1,4 @@
-# Update terakhir: Rabu, 16/12/2026 16:30 WIB
+# Update terakhir: Rabu, 16/12/2026 17:40 WIB
 # godot --headless --path . --script tests.gd
 extends SceneTree
 
@@ -169,6 +169,11 @@ func _init() -> void:
 	run.s.bag.coins = 9
 	p.coins = 0
 	check(Meta.bank(p, run.s, 2, "2026-12-16") == 1 and p.coins == 49 and p.wood == 4 and p.stats.stages == 1 and p.board[0].label == "Babak 2", "simpan hasil")
+
+	var d := new_game()
+	var dmg_tree: Dictionary = d.s.trees[0]
+	var hit: Array = d.apply({"t": "chop", "id": dmg_tree.id, "at": dmg_tree.pos})
+	check(hit[0].dmg == 1.0 and Data.num(hit[0].dmg) == 10 and Data.num(1.4) == 14, "angka damage")
 
 	print("GAGAL: ", fail)
 	quit(1 if fail else 0)

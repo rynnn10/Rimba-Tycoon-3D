@@ -1,4 +1,4 @@
-# Update terakhir: Rabu, 16/12/2026 16:40 WIB
+# Update terakhir: Rabu, 16/12/2026 17:40 WIB
 # Tampilan 3D: arena per tema, pemain, musuh, sumber daya, efek. Keadaan dibaca dari Game.s.
 extends Node3D
 
@@ -431,7 +431,7 @@ func _label(parent: Node3D, text: String, y: float, color: Color, size := 64) ->
 
 
 func _bar(hp: float, top: float) -> String:
-	return "●".repeat(ceili(hp)) + "○".repeat(maxi(ceili(top) - ceili(hp), 0))
+	return "♥ %d/%d" % [Data.num(hp), Data.num(top)]
 
 
 # Samakan node dengan keadaan permainan. Kunci yang tidak ada dianggap kosong.
@@ -447,8 +447,9 @@ func sync(s: Dictionary) -> void:
 	for list in [[s.get("trees", []), trees], [s.get("ores", []), ores]]:
 		for t in list[0]:
 			var bar: Label3D = list[1][t.id].get_meta("bar")
-			bar.visible = t.hp < t.max
 			bar.text = _bar(t.hp, t.max)
+			# hanya yang dekat atau sudah dipukul, supaya angka tidak memenuhi layar
+			bar.visible = t.hp < t.max or pos2().distance_to(t.pos) < 7.0
 	# pohon di antara kamera dan pemain merunduk supaya tidak menutupi
 	var back := Vector2(sin(yaw), cos(yaw))
 	for tree in trees.values():
@@ -539,8 +540,7 @@ func _pose_foe(f: Dictionary) -> void:
 	var state: String = "wake" if f.wake > 0.0 else ("stun" if f.stun > 0.0 else ("windup" if f.windup > 0.0 else ("run" if f.moving else "idle")))
 	node.get_meta("warn").visible = state == "windup"
 	var bar: Label3D = node.get_meta("bar")
-	bar.visible = f.hp < f.max or f.kind == "bos"
-	bar.text = ("BOS  %d/%d" % [ceili(f.hp), ceili(f.max)]) if f.kind == "bos" else _bar(f.hp, f.max)
+	bar.text = ("BOS  %d/%d" % [Data.num(f.hp), Data.num(f.max)]) if f.kind == "bos" else _bar(f.hp, f.max)
 	if node.get_meta("rig") == "bee":
 		node.get_child(0).position.y = 1.3 + sin(Time.get_ticks_msec() * 0.012 + f.id) * 0.2
 		return
@@ -603,7 +603,8 @@ func _make_tree(t: Dictionary) -> Node3D:
 	root.add_child(shape)
 	if t.rare:
 		_label(root, "★ x3", size * 1.6 + 0.6, Color("ffd166"), 40).no_depth_test = false
-	root.set_meta("bar", _label(root, "", 1.6, Color("ff6b6b")))
+	var bar := _label(root, "", 1.6, Color("ff6b6b"), 40)
+	root.set_meta("bar", bar)
 	shape.scale = Vector3.ONE * 0.1
 	shape.create_tween().tween_property(shape, "scale", Vector3.ONE * size, 0.35).set_trans(Tween.TRANS_BACK)
 	return root
@@ -627,7 +628,8 @@ func _make_ore(o: Dictionary) -> Node3D:
 		rock.scale = Vector3.ONE * (1.6 / maxf(maxf(box.size.x, box.size.z), 0.1))  # samakan lebar
 		root.add_child(rock)
 		_label(root, "EMAS" if o.type == "emas" else "BATU BARA", 2.0, Color("facc15") if o.type == "emas" else Color("cbd5e1"), 36).no_depth_test = false
-	root.set_meta("bar", _label(root, "", 1.5, Color("fde68a")))
+	var bar := _label(root, "", 1.5, Color("fde68a"), 40)
+	root.set_meta("bar", bar)
 	return root
 
 
@@ -665,13 +667,18 @@ func topple(id: int, points: int, combo: int, wood: int) -> void:
 	get_tree().create_timer(4.0).timeout.connect(stump.queue_free)
 
 
-func popup_text(at: Vector2, text: String, color: Color) -> void:
+# Angka damage: kecil, di samping sasaran, cepat hilang.
+func damage_text(at: Vector2, text: String, color: Color) -> void:
+	popup_text(at + Vector2(randf_range(-0.7, 0.7), 0.0), text, color, 1.4, 72)
+
+
+func popup_text(at: Vector2, text: String, color: Color, y := 2.5, size := 80) -> void:
 	var holder := Node3D.new()
-	holder.position = Vector3(at.x, 2.5, at.y)
+	holder.position = Vector3(at.x, y, at.y)
 	add_child(holder)
-	_label(holder, text, 0, color, 80)
+	_label(holder, text, 0, color, size)
 	var tw := holder.create_tween()
-	tw.tween_property(holder, "position:y", 4.5, 0.9)
+	tw.tween_property(holder, "position:y", y + 2.0, 0.9)
 	tw.tween_callback(holder.queue_free)
 
 

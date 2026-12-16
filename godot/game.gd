@@ -1,4 +1,4 @@
-# Update terakhir: Rabu, 16/12/2026 16:30 WIB
+# Update terakhir: Rabu, 16/12/2026 17:40 WIB
 # Aturan "Rimba Rush": seluruh keadaan satu Dictionary `s`, semua perubahan lewat apply(). Tanpa node.
 class_name Game
 extends RefCounted
@@ -48,7 +48,7 @@ func setup(level: int, seed_value := 0, profile := {}, mode := "babak") -> void:
 		"item_wait": 6.0, "log_wait": 5.0, "wave_wait": 3.0, "chest_wait": 18.0, "boss_wait": 60.0, "boss_done": false,
 		"hearts": max_hearts, "max_hearts": max_hearts, "rage": 0.0, "kills": 0, "bosses": 0, "revived": false, "next_id": 1, "over": false,
 		"bag": {"wood": 0, "coal": 0, "gold": 0, "coins": 0},
-		"damage": 1.0 + 0.4 * Meta.level(p, "axe"), "pick": Meta.level(p, "pickaxe"),
+		"damage": Meta.axe_damage(p), "pick": Meta.level(p, "pickaxe"),
 		"speed": (1.0 + 0.06 * Meta.level(p, "boots")) * float(hero.get("speed", 1.0)),
 		"rage_mult": (1.0 + 0.2 * Meta.level(p, "jurus")) * float(hero.get("rage", 1.0)),
 		"coin_mult": float(hero.get("coin", 1.0))}
@@ -97,10 +97,13 @@ func _chop(id: int, at: Vector2) -> Array:
 		if at.distance_to(tree.pos) > REACH:
 			return []
 		_keep_combo()  # tiap ayunan yang kena menjaga combo
-		tree.hp = 0.0 if s.golden > 0.0 else tree.hp - s.damage
+		var dealt: float = tree.hp if s.golden > 0.0 else s.damage
+		tree.hp -= dealt
 		if tree.hp > 0.0:
-			return [{"e": "chop", "id": id}]
-		return [_fell(tree, at)]
+			return [{"e": "chop", "id": id, "pos": tree.pos, "dmg": dealt}]
+		var fell := _fell(tree, at)
+		fell.dmg = dealt
+		return [fell]
 	return []
 
 
@@ -127,10 +130,13 @@ func _mine(id: int, at: Vector2) -> Array:
 		if not chest and s.pick < 1:
 			return [{"e": "need_pickaxe"}]
 		_keep_combo()
-		ore.hp -= s.damage if chest else 1.0 + 0.5 * (s.pick - 1)
-		if ore.hp > 0.0 and s.golden <= 0.0:
-			return [{"e": "mine", "id": id}]
-		return [_break(ore, at)]
+		var dealt: float = ore.hp if s.golden > 0.0 else (s.damage if chest else 1.0 + 0.5 * (s.pick - 1))
+		ore.hp -= dealt
+		if ore.hp > 0.0:
+			return [{"e": "mine", "id": id, "pos": ore.pos, "dmg": dealt}]
+		var broke := _break(ore, at)
+		broke.dmg = dealt
+		return [broke]
 	return []
 
 
@@ -212,7 +218,7 @@ func _hurt_foe(foe: Dictionary, damage: float, from: Vector2) -> Dictionary:
 		foe.windup = 0.0
 		if foe.kind != "bos":  # bos tidak terdorong
 			foe.pos = (foe.pos + (foe.pos - from).normalized() * 1.2).limit_length(ARENA)
-		return {"e": "foe_hit", "id": foe.id, "pos": foe.pos}
+		return {"e": "foe_hit", "id": foe.id, "pos": foe.pos, "dmg": damage}
 	s.enemies.erase(foe)
 	s.kills += 1
 	var boss: bool = foe.kind == "bos"
@@ -223,7 +229,7 @@ func _hurt_foe(foe: Dictionary, damage: float, from: Vector2) -> Dictionary:
 		_drop_coins(foe.pos, 1 + rng.randi() % 2, maxi(int(Data.FOES[foe.kind].points) / 20, 1))
 	_add_rage(20.0)
 	var points := _score(Data.FOES[foe.kind].points)
-	return {"e": "kill", "id": foe.id, "pos": foe.pos, "points": points, "combo": s.combo, "boss": boss}
+	return {"e": "kill", "dmg": damage, "id": foe.id, "pos": foe.pos, "points": points, "combo": s.combo, "boss": boss}
 
 
 func spawn_foe(kind: String, at: Vector2) -> Dictionary:
@@ -350,7 +356,7 @@ func _hurt_player(amount: int) -> Dictionary:
 	s.safe = 1.2
 	s.combo = 0
 	s.hearts -= amount
-	return {"e": "hurt"}
+	return {"e": "hurt", "dmg": amount}
 
 
 func _foe_spot(player: Vector2) -> Vector2:

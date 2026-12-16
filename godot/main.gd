@@ -1,11 +1,11 @@
-# Update terakhir: Rabu, 16/12/2026 17:15 WIB
+# Update terakhir: Rabu, 16/12/2026 17:40 WIB
 # Menu, HUD, kontrol sentuh, popup. Aturan di game.gd, tampilan 3D di world.gd.
 extends Node
 
 const World := preload("res://world.gd")
 const Screens := preload("res://screens.gd")
 const BASE_FONT := preload("res://font/jakarta.ttf")
-const UPDATED := "Rabu, 16/12/2026 16:54 WIB"  # diisi otomatis oleh rilis.py
+const UPDATED := "Rabu, 16/12/2026 16:59 WIB"  # diisi otomatis oleh rilis.py
 const INK := Color("f1f5f9")
 const DIM := Color("94a3b8")
 const GOLD := Color("ffd166")
@@ -206,6 +206,11 @@ func _jump() -> void:
 
 func _react(events: Array) -> void:
 	for ev in events:
+		if ev.has("dmg"):
+			if ev.e == "hurt":
+				world.damage_text(world.pos2(), "-%d ♥" % ev.dmg, Color("ef4444"))
+			else:
+				world.damage_text(ev.pos, "-%d" % Data.num(ev.dmg), Color.WHITE)
 		match ev.e:
 			"chop":
 				Sfx.play("chop", 1.0, randf_range(0.9, 1.15))
@@ -498,8 +503,8 @@ func _refresh_hud() -> void:
 			power.append("%s %d" % [part[1], ceili(s[part[0]])])
 	for foe in s.enemies:  # nyawa bos di HUD: label di atas kepalanya bisa tertutup panel
 		if foe.kind == "bos":
-			power.append("BOS %d/%d" % [ceili(foe.hp), ceili(foe.max)])
-	hud_hearts.text = "♥".repeat(maxi(s.hearts, 0)) + "♡".repeat(maxi(s.max_hearts - s.hearts, 0))
+			power.append("BOS %d/%d" % [Data.num(foe.hp), Data.num(foe.max)])
+	hud_hearts.text = "♥ %d/%d\nKapak %d" % [maxi(s.hearts, 0), s.max_hearts, Data.num(s.damage)]
 	var full: bool = s.rage >= Game.RAGE
 	skill_label.text = "JURUS!" if full else "JURUS\n%d%%" % int(s.rage)
 	skill_btn.modulate = Color.WHITE if full else Color(1, 1, 1, 0.45)

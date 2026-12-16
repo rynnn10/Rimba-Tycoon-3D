@@ -1,4 +1,4 @@
-# Update terakhir: Rabu, 16/12/2026 16:45 WIB
+# Update terakhir: Rabu, 16/12/2026 17:40 WIB
 # Popup di luar babak: toko, misi, karakter, rekor. `m` = main.gd (pembantu tombol/label ada di sana).
 extends RefCounted
 
@@ -26,7 +26,12 @@ static func shop(m) -> void:
 		var info: Dictionary = Data.UPGRADES[key]
 		var row: BoxContainer = m._box(m._card(list, m.CARD), false)
 		var now := Meta.level(p, key)
-		m._label(row, "%s  (%d/%d)\n%s" % [info.name, now, info.max, info.info], 19, false)
+		var note: String = info.info
+		if key == "axe":
+			note = "Damage %d" % Data.num(Meta.axe_damage(p))
+			if now < info.max:
+				note += ", jadi %d" % Data.num(Meta.axe_damage(p) + 0.4)
+		m._label(row, "%s  (%d/%d)\n%s" % [info.name, now, info.max, note], 19, false)
 		var buy: Button = m._button(row, "Penuh" if now >= info.max else "Beli %d" % Meta.price(p, key), func():
 			if Meta.upgrade(p, key):
 				Sfx.play("power")

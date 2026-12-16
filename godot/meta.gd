@@ -1,4 +1,4 @@
-# Update terakhir: Rabu, 16/12/2026 16:25 WIB
+# Update terakhir: Rabu, 16/12/2026 17:40 WIB
 # Profil pemain di luar babak: koin, barang, upgrade, karakter, misi, rekor. Murni data.
 class_name Meta
 extends RefCounted
@@ -20,6 +20,10 @@ static func load_from(saved: Dictionary) -> Dictionary:
 
 static func level(p: Dictionary, key: String) -> int:
 	return int(p.up.get(key, 0))
+
+
+static func axe_damage(p: Dictionary) -> float:
+	return 1.0 + 0.4 * level(p, "axe")
 
 
 static func price(p: Dictionary, key: String) -> int:

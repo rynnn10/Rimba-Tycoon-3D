@@ -1,5 +1,9 @@
 # Riwayat versi
 
+## 3.2.1 (2026-12-16)
+- Nyawa hanya titik dan simbol hati => Nyawa musuh, bos, pohon, batu, dan pemain tampil sebagai angka
+- Kekuatan kapak tidak terlihat => Angka damage kapak tampil di layar, di Toko, dan muncul tiap pukulan
+
 ## 3.2.0 (2026-12-16)
 - Satu dunia hutan saja => 4 dunia: Hutan, Kuburan, Bajak Laut, Pasar, dengan siang dan malam
 - Musuh hanya kerangka => Ada lebah, zombie, hantu, vampir, penyihir, dan bos berbeda tiap dunia
