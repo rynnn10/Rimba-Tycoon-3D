@@ -1,7 +1,7 @@
-# Rimba Tycoon: Panduan Lengkap (v3.7.0)
+# Rimba Tycoon: Panduan Lengkap (v3.8.0)
 
 Dokumen ini menjelaskan cara bermain, fitur, dan cara kerja sistem. Tujuannya sebagai bahan diskusi dengan kolaborator dan AI.
-Terakhir diubah: Rabu, 16/12/2026 WIB.
+Terakhir diubah: Rabu, 16/12/2026 WIB. © 2026 Riyan.
 
 ## 1. Ringkasan
 
@@ -24,9 +24,11 @@ Terakhir diubah: Rabu, 16/12/2026 WIB.
 | Serang / tebang / tambang | Tahan SERANG | E |
 | Jurus | JURUS (saat penuh) | Q |
 | Lompat | LOMPAT | Spasi |
+| Hindar (meluncur, kebal sebentar, jeda 1,2 dtk) | HINDAR | Shift |
 | Jeda | Tombol X | Esc |
 
-Tombol SERANG otomatis memilih sasaran: musuh dulu, lalu benda teka-teki, lalu pohon atau batu terdekat.
+Tombol SERANG otomatis memilih sasaran: musuh dulu, lalu benda teka-teki, lalu pohon atau batu terdekat. Cincin di tanah menunjukkan sasaran (merah musuh, kuning pohon/batu, biru teka-teki).
+Saat menyerang musuh sambil diam, kamera pelan-pelan mengarah ke sasaran (bisa dimatikan di Pengaturan).
 
 ### Aturan dasar
 - **Nyawa** 5, bisa bertambah dari upgrade dan karakter.
@@ -38,14 +40,16 @@ Tombol SERANG otomatis memilih sasaran: musuh dulu, lalu benda teka-teki, lalu p
 
 ## 3. Mode permainan
 
+Semua mode ada di tombol **MAIN**, masing-masing dengan kartu bergambar bergerak.
+
 | Mode | Tujuan | Berakhir saat | Letak menu |
 |---|---|---|---|
-| Babak | Capai target pohon dalam 60 detik, dapat 1 sampai 3 bintang | Waktu habis atau pingsan | Tombol "Main babak" |
-| Perburuan Bos | 3 gelombang anak buah, lalu bos dan pengawalnya | Bos kalah (menang) atau pingsan | Mode lain |
-| Cari Sumber Daya | Peta bebas, kumpulkan harta, belanja di toko keliling | Pingsan atau keluar (hasil tetap disimpan) | Mode lain |
-| Teka-teki Rimba | 9 peta tersambung portal, pecahkan teka-teki | Pingsan | Mode lain |
-| Bertahan | Hidup selama mungkin, bos tiap 60 detik | Pingsan | Mode lain |
-| Mabar Lomba Tebang | Skor tertinggi di babak yang sama | Waktu habis | Sosial |
+| Babak | Capai target pohon dalam 60 detik, dapat 1 sampai 3 bintang | Waktu habis atau pingsan | MAIN |
+| Perburuan Bos | 3 gelombang anak buah, lalu bos dan pengawalnya | Bos kalah (menang) atau pingsan | MAIN |
+| Cari Sumber Daya | Peta bebas, kumpulkan harta, belanja di toko keliling | Pingsan atau keluar (hasil tetap disimpan) | MAIN |
+| Teka-teki Rimba | 9 peta tersambung portal, pecahkan teka-teki | Pingsan | MAIN |
+| Bertahan | Hidup selama mungkin, bos tiap 60 detik | Pingsan | MAIN |
+| Mabar Lomba Tebang | Skor tertinggi di babak yang sama | Waktu habis | MAIN atau Sosial |
 
 ### Perburuan Bos (12 peta)
 Gerbang Rimba, Makam Sunyi, Teluk Perompak, Pasar Terbengkalai, Lembah Beku, Oasis Berduri, Terowongan Batu, Rimba Terlarang, Kuburan Berdarah, Benteng Es, Gurun Kutukan, Jantung Gunung.
@@ -71,13 +75,25 @@ Jenis: urutan kristal, tuas yang saling membalik, batu angka, dorong peti, cari 
 | Hantu Baik | Bola arwah | Tabir Arwah: kebal 8 detik |
 | Tengkorak Gembul | Lempar tulang | Gempa: area luas |
 
-- **10 senjata** dengan beda damage, kecepatan, dan jangkauan.
+- **10 senjata** dalam 5 jenis (kapak, pedang, belati, sihir, busur). Tiap karakter bersenjata hanya melihat dan memakai jenis yang cocok, dan punya satu senjata bawaan gratis:
+
+| Karakter | Jenis | Bawaan |
+|---|---|---|
+| Penebang | kapak | Kapak Penebang |
+| Ksatria | pedang, kapak | Pedang Ksatria |
+| Penyihir, Tulang Penyihir | sihir, belati | Tongkat Sihir |
+| Pemburu | busur, belati | Belati Kilat |
+| Pengembara | belati, kapak | Kapak Lincah |
+| Kerangka Insaf | pedang, kapak | Bilah Tulang |
+| Kerangka Lincah | belati, busur | Belati Kilat |
+| Kerangka Cilik | kapak, belati | Kapak Lincah |
 - **Upgrade**: Serangan, Pickaxe, Nyawa, Sepatu, Tenaga Jurus.
 - **Koin** didapat dari musuh, pohon, peti, menjual hasil, misi, bonus harian, dan kemenangan bos.
 
 ## 5. Sosial
 
-- **Profil**: nama, semboyan, kota, kode teman 6 huruf, statistik.
+- **Profil**: nama, semboyan, provinsi, kota, kode teman 6 huruf, statistik. Provinsi dan kota bisa diisi otomatis dari lokasi HP (izin lokasi Android; koordinat tidak disimpan atau dikirim).
+- **Papan rekor**: Saya, Teman, atau Semua pemain; urut skor terbaik, peta bos, atau musuh kalah (lewat server).
 - **Teman**: tambah lewat kode, atau tombol "+ Teman" saat mabar. Sifatnya satu arah (daftar ikuti), belum ada permintaan pertemanan.
 - **Mabar**: maksimal 4 orang di Wi-Fi atau hotspot yang sama. Semua main peta yang sama (benih acak sama). Yang dibagikan hanya posisi dan skor; pohon dan musuh milik masing-masing.
 - **Undang** lewat WhatsApp.
@@ -94,6 +110,7 @@ world.gd     tampilan 3D saja
 main.gd      menu, HUD, kontrol sentuh, popup
 screens.gd   toko, misi, karakter, peta, daftar mode
 social.gd    profil, teman, lobi, panggilan server
+lokasi.gd    provinsi dan kota dari GPS (LocationManager + Geocoder Android)
 mabar.gd     lomba: daftar kursi dipegang host
 net.gd       jaringan LAN (ENet); fire.gd untuk online (belum diaktifkan)
 sfx.gd       suara dan simpanan pengaturan
@@ -112,7 +129,8 @@ Karena aturan tidak bergantung pada tampilan, aturan bisa dites tanpa layar.
 `user://config.cfg` di HP: pengaturan, babak terbuka, bintang, dan profil. Menghapus data aplikasi menghapus progres (belum ada pemulihan dari server).
 
 ### Server profil
-Game memanggil Apps Script dengan dua perintah:
+Game memanggil Apps Script dengan tiga perintah:
+- `top`: papan peringkat; yang dikembalikan hanya nama, provinsi, dan angka.
 - `save`: kirim profil. Hanya setelah pemain mengisi nama. Pemilik dibuktikan dengan kunci rahasia di HP.
 - `find`: cari kode teman; yang dikembalikan hanya nama dan semboyan.
 
@@ -145,20 +163,23 @@ python rilis.py patch "sebelum => sesudah"       # bangun dan terbitkan
 - Model musuh baru (kelelawar, boneka salju, kaktus, golem) dirakit dari bentuk dasar.
 - Bos memakai model yang sama per tema; bedanya nama dan kekuatan.
 - Mabar online belum aktif.
+- Pencarian lokasi belum diuji di HP asli.
 - Progres hanya di HP.
 
-## 8. Saran fitur (urut prioritas)
+## 8. Rencana pengembangan (bertahap)
 
-1. **Tutorial pertama kali**: pemain baru belum diajari kontrol dan tujuan.
-2. **Cadangan progres ke server**: pindah HP tidak kehilangan data.
-3. **Jurus dan pola serang khas tiap bos**: sekarang bos terasa mirip.
-4. **Musik berbeda per mode dan saat bos**: sekarang satu lagu.
-5. **Papan peringkat** antar pemain (perlu pemeriksaan anti-curang di server).
-6. **Kerja sama mabar** melawan bos bersama (musuh disamakan oleh host).
-7. **Hadiah harian bertingkat dan misi harian**.
-8. **Pilihan bahasa dan ukuran tombol** yang bisa diatur.
-9. **Kostum atau warna karakter** sebagai tempat menghabiskan koin.
-10. **Cerita singkat** yang menyambungkan peta-peta.
+Sudah ada: cincin target, hindar, bantu kamera, hit-stop, getar kamera, angka damage melayang, pemilihan mode dalam satu tombol, pasif per karakter (nyawa, lari, jurus, koin).
+
+| Tahap | Isi | Catatan |
+|---|---|---|
+| 1 | Tutorial interaktif pertama kali; cadangan dan pemulihan progres ke server | Paling menentukan pemain baru bertahan atau tidak |
+| 2 | Pola serang dan area bahaya khas tiap bos | Aturan di `game.gd`, gambar area di `world.gd` |
+| 3 | Markas Rimba: bangunan dari kayu, batu bara, emas, kristal; koin pasif dan buff | Murni di `meta.gd`, bisa dites; ini identitas "Tycoon" |
+| 4 | Skill pasif unik karakter bersenjata; modifikator tantangan sebelum ronde | Tambah kolom di `Data.CHARS` |
+| 5 | Mabar: kirim gangguan saat combo x5 atau jurus; lawan bos bersama | Perlu pesan baru di `mabar.gd` |
+| 6 | Pet pendamping | Model sederhana, satu kemampuan per pet |
+
+Lainnya: musik berbeda saat bos, ukuran tombol bisa diatur, kostum, cerita singkat.
 
 ## 9. Pertanyaan untuk didiskusikan
 
