@@ -13,6 +13,7 @@
 **Babak** 60 detik: capai target pohon untuk membuka babak berikutnya; skor menentukan bintang.
 **Bertahan**: tanpa batas waktu, gelombang makin ramai, bos tiap 60 detik.
 
+- **Perburuan Bos** 12 peta, **Cari Sumber Daya** dengan toko keliling, 15 karakter. Penjelasan lengkap: [PANDUAN-GAME.md](PANDUAN-GAME.md).
 - **Mabar** lewat Wi-Fi/hotspot (lomba skor, maksimal 4 orang), **profil** dan **daftar teman**.
 - **Petualangan**: 9 peta saling tersambung lewat portal, dengan 5 jenis teka-teki.
 - **10 senjata** dan 10 karakter, dengan preview bergerak.

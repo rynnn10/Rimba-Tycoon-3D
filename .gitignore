@@ -32,4 +32,6 @@ godot/rilis/
 godot/kunci/
 godot/aduan.txt
 godot/server.txt
+godot/server_gas.txt
+godot/gas/.clasp.json
 godot/__pycache__/

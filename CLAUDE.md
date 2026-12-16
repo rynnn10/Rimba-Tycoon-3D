@@ -23,6 +23,8 @@ Godot is at `~/Godot472/bin/Godot_v4.7.2-stable_win64_console.exe`.
 - `data.gd` — all tables (foes, themes, items, characters, shop, missions). `meta.gd` — pure profile logic (coins, shop, missions, board), saved in `Sfx.opt.profile`. `screens.gd` — shop/mission/character/record popups.
 - `puzzle.gd` — adventure puzzles (pure, used by `game.gd` mode "tualang"; maps in `data.gd` `MAPS`).
 - `mabar.gd` (race on a shared seed, host keeps the seat list), `net.gd` + `fire.gd` (LAN ENet / Firebase, copied from Nusapoli), `social.gd` (profile, friends, lobby). `server.txt` holds the database host: gitignored, never commit.
+- `gas/Code.gs` — profile/friend server (Apps Script, deploy with clasp); its URL is in `server_gas.txt` (gitignored, never commit). `SIMULASI-HP.bat` opens two phone-sized windows.
+- `../PANDUAN-GAME.md` — full game design/system doc; update it when features change.
 - `world.gd` — 3D view only. `main.gd` — menu, HUD, touch controls, popups (settings, complaint, history).
 - `update.gd` — auto update from GitHub Releases (`rynnn10/rimba-tycoon-rilis`), share APK, WhatsApp complaint.
 - `sfx.gd` — sound, music, saved options and records. `alat/tutorial.gd` — records `media/cara-update.ogv`.
