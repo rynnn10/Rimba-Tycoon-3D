@@ -1,4 +1,4 @@
-# Update terakhir: Kamis, 17/12/2026 01:13 WIB
+# Update terakhir: Kamis, 17/12/2026 02:50 WIB
 # godot --headless --path . --script tests.gd
 extends SceneTree
 
@@ -173,7 +173,7 @@ func _init() -> void:
 	var d := new_game()
 	var dmg_tree: Dictionary = d.s.trees[0]
 	var hit: Array = d.apply({"t": "chop", "id": dmg_tree.id, "at": dmg_tree.pos})
-	check(hit[0].dmg == 1.0 and Data.num(hit[0].dmg) == 10 and Data.num(1.4) == 14, "angka damage")
+	check(is_equal_approx(hit[0].dmg, 1.2) and Data.num(hit[0].dmg) == 12 and Data.num(1.4) == 14, "angka damage (pasif tebang)")
 
 	var w := Meta.load_from({"coins": 3000, "char": 3, "owned": [0, 3]})
 	check(not Meta.pick_weapon(w, 9) and Meta.pick_weapon(w, 7) and w.coins == 300 and Meta.axe_damage(w) == 2.0, "beli senjata")
@@ -274,7 +274,8 @@ func _init() -> void:
 			continue
 		var solo_hero := Game.new()
 		solo_hero.setup(1, 5, {"char": i, "weapon": 7})
-		check(solo_hero.s.reach == float(Data.CHARS[i].power.reach), "senjata diabaikan " + Data.CHARS[i].name)
+		var far: float = float(Data.CHARS[i].power.reach)
+		check(is_equal_approx(solo_hero.s.reach, far * (1.25 if Data.CHARS[i].perk == "jauh" and far > 3.5 else 1.0)), "senjata diabaikan " + Data.CHARS[i].name)
 		solo_hero.s.enemies.clear()
 		solo_hero.spawn_foe("golem", Vector2(2, 0))
 		solo_hero.s.hearts = 1
@@ -399,6 +400,91 @@ func _init() -> void:
 	for i in 8:
 		rival_v11.apply({"t": "struggle"})
 	check(rival_v11.s.stuck == 0.0, "lepas dari beku")
+
+	# ---------- v3.12.0 ----------
+	var base := {"camp": {"kandang": 3}}
+	var make := func(extra: Dictionary, how: String, lv := 1) -> Game:
+		var made := Game.new()
+		made.setup(lv, 5, base.merged(extra, true), how)
+		return made
+	var k: Game = make.call({}, "babak")
+	k.s.perk = "perisai"
+	k.s.safe = 0.0
+	check(k._hurt_player(1).e == "block" and k.s.hearts == k.s.max_hearts, "pasif perisai menahan")
+	k.s.safe = 0.0
+	check(k._hurt_player(1).e == "hurt", "perisai pasif perlu waktu")
+	check(make.call({"char": 5}, "babak").s.reach > Data.WEAPONS[3].reach * 1.2 if Data.WEAPONS[3].reach > 3.5 else true, "pasif jauh")
+	var hard: Game = make.call({"mods": ["keras", "pacu"]}, "babak")
+	check(hard.s.time == Game.TIME - 15.0 and hard.s.coin_mult > 1.8, "tantangan menambah koin dan memangkas waktu")
+	var plain: Game = make.call({"mods": ["polos"], "meal": "kopi", "pet": "tupai"}, "babak")
+	check(plain.s.meal == "" and plain.s.pet == "" and plain.s.item_wait == INF, "tanpa bekal")
+	var profile_m := Meta.load_from({"coins": 1000, "wood": 100, "coal": 100})
+	check(not Meta.pick_pet(profile_m, "serigala"), "pet butuh kandang")
+	check(Meta.build(profile_m, "kandang", 0) and Meta.pick_pet(profile_m, "tupai"), "kandang membuka pet")
+	Meta.gift_pos(profile_m, 10)
+	check(Meta.camp_level(profile_m, "pos") == 1 and profile_m.stats.pos == 1, "pos gratis")
+	var wolf: Game = make.call({"pet": "serigala"}, "babak")
+	var prey := wolf.spawn_foe("golem", Vector2(1, 0))
+	prey.wake = 0.0
+	wolf.apply({"t": "tick", "dt": 0.05, "at": Vector2.ZERO})
+	check(prey.hp == prey.max - 1.0, "serigala menggigit")
+	var roam: Game = make.call({}, "jelajah", 0)
+	roam.s.ores.pop_back()
+	roam.s.ores.pop_back()
+	Meta.remember_mine(profile_m, roam.s, 1000)
+	var refill: Game = make.call({"mined": profile_m.mined, "now": 1100}, "jelajah", 0)
+	check(refill.s.ores.size() == Data.JELAJAH_ORES.size() - 2, "tambang belum tumbuh")
+	var later: Game = make.call({"mined": profile_m.mined, "now": 1000 + Data.MINED_WAIT}, "jelajah", 0)
+	check(later.s.ores.size() == Data.JELAJAH_ORES.size(), "tambang penuh lagi")
+	roam.s.bird_wait = 0.0
+	roam.apply({"t": "tick", "dt": 0.05, "at": Vector2.ZERO})
+	roam.s.bag.wood = 5
+	var sent: Array = roam.apply({"t": "tick", "dt": 0.05, "at": roam.s.bird.pos})
+	check(sent.any(func(x): return x.e == "courier"), "kurir burung")
+	var co: Game = make.call({"coop": 3}, "buru", 0)
+	co.s.hunt.wave = Data.HUNT_WAVES
+	co.s.hunt.rest = 0.0
+	co.apply({"t": "tick", "dt": 0.05, "at": Vector2.ZERO})
+	var lord: Dictionary = co.s.enemies.filter(func(f): return f.kind == "bos")[0]
+	check(is_equal_approx(lord.max, (Data.FOES.bos.hp + 1) * 2.5), "bos co-op lebih kuat")
+	co.apply({"t": "allies", "dmg": 5.0, "at": Vector2.ZERO})
+	check(is_equal_approx(lord.hp, lord.max - 5.0), "kerusakan teman dihitung")
+	co.s.safe = 0.0
+	co.s.hearts = 0
+	co.apply({"t": "tick", "dt": 0.05, "at": Vector2(20, 0)})
+	check(co.s.down > 0.0 and not co.s.over, "pingsan menunggu teman")
+	check(co.apply({"t": "lift"})[0].e == "lift" and co.s.hearts == 2, "dibangunkan")
+	var done_co: Array = co.apply({"t": "allies", "dmg": 999.0, "at": Vector2.ZERO})
+	check(done_co.size() == 1 and done_co[0].e == "kill", "bos kalah bersama")
+
+	var co2: Game = make.call({"coop": 2}, "buru", 0)
+	co2.s.hunt.wave = Data.HUNT_WAVES
+	co2.s.hunt.rest = 0.0
+	co2.apply({"t": "tick", "dt": 0.05, "at": Vector2.ZERO})
+	co2.s.safe = 0.0
+	co2.s.hearts = 0
+	co2.apply({"t": "tick", "dt": 0.05, "at": Vector2(20, 0)})
+	co2.apply({"t": "allies", "dmg": 999.0, "at": Vector2.ZERO})
+	var won_down: Array = co2.apply({"t": "tick", "dt": 0.05, "at": Vector2(20, 0)})
+	check(won_down.any(func(x): return x.e == "over" and x.stars > 0), "yang pingsan ikut menang")
+
+	var tut: Game = make.call({}, "ajar")
+	for oak in tut.s.trees.duplicate():
+		tut._fell(oak, oak.pos)
+	tut.apply({"t": "tick", "dt": 0.05, "at": Vector2.ZERO})
+	check(tut.s.step == 1 and tut.s.enemies.size() == 2, "tutorial: musuh")
+	tut.s.enemies.clear()
+	tut.apply({"t": "tick", "dt": 0.05, "at": Vector2.ZERO})
+	var chief: Dictionary = tut.s.enemies[0]
+	tut._hurt_foe(chief, 99.0, Vector2.ZERO)
+	check(tut.s.step == 2 and chief.hp == 6.0, "tutorial: bos kebal sampai dihindari")
+	chief.pos = Vector2(1, 0)
+	chief.windup = 0.2
+	tut.apply({"t": "dash", "at": Vector2.ZERO})
+	check(tut.s.step == 3 and tut.s.rage == Game.RAGE, "tutorial: hindar sempurna membuka jurus")
+	tut.apply({"t": "skill", "at": Vector2.ZERO})
+	var ended: Array = tut.apply({"t": "tick", "dt": 0.05, "at": Vector2.ZERO})
+	check(ended.any(func(x): return x.e == "over"), "tutorial selesai")
 
 	print("GAGAL: ", fail)
 	quit(1 if fail else 0)

@@ -1,4 +1,4 @@
-# Update terakhir: Kamis, 17/12/2026 01:13 WIB
+# Update terakhir: Kamis, 17/12/2026 02:50 WIB
 # Profil pemain di luar babak: koin, barang, upgrade, karakter, misi, rekor. Murni data.
 class_name Meta
 extends RefCounted
@@ -8,7 +8,7 @@ static func fresh() -> Dictionary:
 	return {"coins": 0, "wood": 0, "coal": 0, "gold": 0, "kristal": 0, "up": {}, "owned": [0], "char": 0, "arms": [0], "weapon": 0,
 		"stats": {}, "claimed": {}, "daily": "", "board": [], "adv": {"solved": [], "at": 0, "seen": [0]},
 		"friends": [], "motto": "", "city": "", "province": "", "code": "", "key": "", "hunt": 0,
-		"camp": {}, "meal": "", "charms": [], "slots": [], "pos_at": 0, "task": {}}
+		"camp": {}, "meal": "", "charms": [], "slots": [], "pos_at": 0, "task": {}, "pet": "", "mined": {}, "seen": {}, "tutor": false}
 
 
 # Lengkapi simpanan lama dengan kunci yang belum ada.
@@ -163,7 +163,41 @@ static func build(p: Dictionary, key: String, now: int) -> bool:
 		p.pos_at = now
 	pay(p, cost)
 	p.camp[key] = camp_level(p, key) + 1
+	if key == "pos":
+		p.stats["pos"] = 1
 	return true
+
+
+# Hadiah tutorial: Pos Penebang level 1 tanpa bayar.
+static func gift_pos(p: Dictionary, now: int) -> void:
+	if camp_level(p, "pos") == 0:
+		p.camp["pos"] = 1
+		p.pos_at = now
+		p.stats["pos"] = 1
+
+
+static func pick_pet(p: Dictionary, id: String) -> bool:
+	if id != "" and camp_level(p, "kandang") < Data.PETS[id].need:
+		return false
+	p.pet = id
+	return true
+
+
+# Bestiary: hitung musuh yang dikalahkan per jenis (bos dibedakan per tema).
+static func see(p: Dictionary, kind: String) -> void:
+	p.seen[kind] = int(p.seen.get(kind, 0)) + 1
+
+
+# Sisa tambang daerah Cari Sumber Daya, supaya keluar-masuk tidak mengisinya lagi.
+static func remember_mine(p: Dictionary, s: Dictionary, now: int) -> void:
+	var left: Array = s.ores.filter(func(o): return o.type != "peti" and not o.has("until")).map(func(o): return o.type)
+	var chests: int = int(s.chests) + s.ores.filter(func(o): return o.type == "peti").size()
+	if left.size() >= Data.JELAJAH_ORES.size() and chests >= Data.CHESTS:
+		return  # belum ada yang diambil
+	var key := str(s.theme)
+	var old: Dictionary = p.mined.get(key, {})
+	var at: int = old.at if not old.is_empty() and now - int(old.at) < Data.MINED_WAIT else now
+	p.mined[key] = {"at": at, "ores": left, "chests": chests}
 
 
 static func pos_pending(p: Dictionary, now: int) -> int:
@@ -223,6 +257,8 @@ static func tasks(p: Dictionary, today: String) -> Array:
 
 
 static func count(p: Dictionary, stat: String, n := 1) -> void:
+	if stat == "perfect":  # juga untuk prestasi (tidak diulang tiap hari)
+		p.stats[stat] = int(p.stats.get(stat, 0)) + n
 	if p.task.has("got"):
 		p.task.got[stat] = int(p.task.got.get(stat, 0)) + n
 
@@ -306,9 +342,16 @@ static func best(p: Dictionary) -> int:
 	return int(p.board[0].score) if not p.board.is_empty() else 0
 
 
+static func mod_bonus(mods: Array) -> float:
+	var total := 0.0
+	for id in mods:
+		total += Data.CHALLENGES[id].bonus
+	return total
+
+
 # Masukkan hasil satu babak. Mengembalikan peringkat di papan rekor (0 = tidak masuk).
 static func bank(p: Dictionary, s: Dictionary, stars: int, today: String) -> int:
-	var bonus := stars * 20
+	var bonus := int(stars * 20 * (1.0 + mod_bonus(s.get("mods", []))))
 	for k in Data.GOODS:
 		p[k] += int(s.bag.get(k, 0))
 		p.stats[k] = int(p.stats.get(k, 0)) + int(s.bag.get(k, 0))

@@ -1,4 +1,4 @@
-# Update terakhir: Kamis, 17/12/2026 01:19 WIB
+# Update terakhir: Kamis, 17/12/2026 02:53 WIB
 # Popup "Cara main": penjelasan bergambar 3D untuk karakter, senjata, sumber daya, musuh, dan item.
 extends RefCounted
 
@@ -127,6 +127,15 @@ static func thing(m, parent: Node, node: Node3D, size: Vector2) -> void:
 	turn.tween_property(holder, "rotation:y", TAU, 5.0).from(0.0)
 
 
+static func foe_model(m, kind: String, theme := 0) -> Node3D:
+	var look: Array = m.World.BOSSES[theme] if kind == "bos" else m.World.FOE_MODELS[kind]
+	if look[0] == "":
+		return m.world._make_critter(look[2], 1.0)
+	var shape: Node3D = m.World.model(look[0])
+	m.World.tint(shape, look[0])
+	return shape
+
+
 static func good(m, kind: String) -> Node3D:
 	match kind:
 		"wood":
@@ -150,7 +159,7 @@ static func entries(m, tab: int) -> Array:
 			for i in Data.CHARS.size():
 				var c: Dictionary = Data.CHARS[i]
 				var attack := "Jurus: %s (tanpa senjata)" % c.power.jurus_name if c.has("power") else "Senjata: %s" % ", ".join(c.uses)
-				out.append([c.name, i, [c.info, attack, "Nyawa %d  ·  lari %d%%  ·  jurus %d%%" % [Game.HEARTS + c.get("hearts", 0), roundi(c.get("speed", 1.0) * 100), roundi(c.get("rage", 1.0) * 100)], "Harga %d koin" % c.price]])
+				out.append([c.name, i, [c.info, Data.PERKS[c.perk], attack, "Nyawa %d  ·  lari %d%%  ·  jurus %d%%" % [Game.HEARTS + c.get("hearts", 0), roundi(c.get("speed", 1.0) * 100), roundi(c.get("rage", 1.0) * 100)], "Harga %d koin" % c.price]])
 		2:
 			for w in Data.WEAPONS:
 				var users := Data.CHARS.filter(func(c): return w.kind in c.get("uses", [])).map(func(c): return c.name)
@@ -167,11 +176,7 @@ static func entries(m, tab: int) -> Array:
 		5:
 			for kind in Data.FOES:
 				var f: Dictionary = Data.FOES[kind]
-				var look: Array = m.World.BOSSES[0] if kind == "bos" else m.World.FOE_MODELS[kind]
-				out.append([f.name, m.world._make_critter.bind(look[2], 1.0) if look[0] == "" else func():
-						var shape: Node3D = m.World.model(look[0])
-						m.World.tint(shape, look[0])
-						return shape,
+				out.append([f.name, foe_model.bind(m, kind),
 					[FOE_NOTES[kind], "Nyawa %d  ·  kecepatan %.1f  ·  %d poin" % [Data.num(f.hp), f.speed, f.points]]])
 		6:
 			for type in Data.ITEMS:

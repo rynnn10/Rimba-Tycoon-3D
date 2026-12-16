@@ -1,4 +1,4 @@
-# Update terakhir: Kamis, 17/12/2026 00:04 WIB
+# Update terakhir: Kamis, 17/12/2026 02:51 WIB
 # Profil, teman, dan lobi mabar. `m` = main.gd.
 extends RefCounted
 
@@ -229,6 +229,7 @@ static func profile(m) -> void:
 	table.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	left.add_child(table)
 	for line in [["Babak selesai", p.stats.get("stages", 0)], ["Musuh kalah", p.stats.get("kills", 0)], ["Bos tumbang", p.stats.get("bosses", 0)],
+			["Koin", p.coins], ["Kayu · bara", "%d · %d" % [p.wood, p.coal]], ["Emas · kristal", "%d · %d" % [p.gold, p.kristal]],
 			["Peta bos", "%d/%d" % [p.hunt, Data.HUNTS.size()]], ["Teka-teki", "%d/%d" % [p.adv.solved.size(), Data.MAPS.size()]], ["Skor terbaik", Meta.best(p)]]:
 		for i in 2:
 			var cell: Label = m._label(table, str(line[i]), 17, false, m.DIM if i == 0 else m.INK)
@@ -358,10 +359,10 @@ static func lobby_key(m) -> String:
 static func lobby(m) -> void:
 	var mabar: Node = m.mabar
 	var net: Node = mabar.net
-	var v: VBoxContainer = m.popup("Mabar  ·  Lomba Tebang", 1040)
+	var v: VBoxContainer = m.popup("Mabar", 1040)
 	m.overlay.set_meta("lobi", lobby_key(m))
 	if not mabar.busy():
-		m._label(v, "Semua pemain main babak yang sama serentak, saling terlihat, skor tertinggi menang. Maksimal 4 orang.", 19, true, m.DIM)
+		m._label(v, "Lomba Tebang (skor tertinggi menang) atau Lawan Bos Bersama (kalahkan satu bos berdua sampai berempat). Maksimal 4 orang.", 19, true, m.DIM)
 		var make: BoxContainer = m._box(v, false)
 		m._button(make, "Buat room Wi-Fi / hotspot", func():
 			mabar.host(false, me(m))
@@ -409,6 +410,9 @@ static func lobby(m) -> void:
 		var level: int = Sfx.opt.unlocked
 		var start: Button = m._button(buttons, "Mulai lomba (babak %d)" % level, mabar.start.bind(level), "play", "main")
 		start.disabled = mabar.seats.size() < 2
+		var map: int = mini(m.profile.hunt, Data.HUNTS.size() - 1)
+		var raid: Button = m._button(buttons, "Lawan Bos: %s" % Data.HUNTS[map].boss, mabar.start.bind(map, true), "swords", "red")
+		raid.disabled = mabar.seats.size() < 2
 	m._button(buttons, "Undang", invite.bind(m), "share-2", "blue")
 	m._button(buttons, "Keluar room", func():
 		mabar.leave()

@@ -1,5 +1,21 @@
 # Riwayat versi
 
+## 3.12.0 (2026-12-17)
+- RAM naik sampai 3 GB lalu aplikasi tertutup => MSAA dimatikan di HP (sumber bocor)
+- Halaman utama polos => Papan kayu, kartu profil, tombol MAIN besar
+- Koin tidak tampil di profil => Koin dan gudang tampil
+- Tombol yang diatur tidak jelas => Cincin emas dan namanya
+- Pemain baru bingung => Tutorial 60 detik
+- Tas penuh hanya pesan kecil => Tulisan TAS PENUH dan panah ke TOKO
+- Hasil harus dibawa keluar => Kurir Burung tiap 2 menit
+- Keluar-masuk mengisi tambang => Tambang menunggu 10 menit
+- Karakter hanya beda angka => Pasif khas
+- Babak diulang sama saja => Tantangan berhadiah
+- Main sendirian => Pet pendamping dari Kandang Rimba
+- Mabar hanya adu skor => Lawan bos bersama dan bangunkan teman
+- Tidak ada koleksi => Koleksi musuh dan prestasi baru
+- Musik sama terus => Lebih cepat saat genting
+
 ## 3.11.0 (2026-12-17)
 - Daftar Cara main melompat ke atas => Posisi daftar tetap
 - Musuh mirip karakter pemain => Warna musuh dibedakan

@@ -1,4 +1,4 @@
-# Update terakhir: Kamis, 17/12/2026 01:13 WIB
+# Update terakhir: Kamis, 17/12/2026 02:50 WIB
 # Semua angka dan daftar game. Ubah keseimbangan permainan di sini.
 class_name Data
 extends RefCounted
@@ -91,6 +91,7 @@ const HUNTS := [
 	{"name": "Jantung Gunung", "theme": 6, "boss": "Titan Kristal"},
 ]
 const HUNT_WAVES := 3
+const JELAJAH_ORES := ["batu_bara", "batu_bara", "batu_bara", "emas", "emas", "emas", "kristal", "kristal"]
 const BAG := 40  # muatan hasil di Cari Sumber Daya
 const BAG_UP := 20
 const CHESTS := 3  # peti harta per perjalanan Cari Sumber Daya
@@ -101,6 +102,7 @@ const BOSS_CAST := ["terjang", "meteor", "meteor", "terjang", "gelombang", "gelo
 const CAMP := {
 	"pos": {"name": "Pos Penebang", "info": "Menghasilkan koin walau game ditutup (maksimal 8 jam).", "max": 10, "cost": {"wood": 30, "coal": 8, "coins": 120}},
 	"dapur": {"name": "Dapur Rimba", "info": "Masak bekal untuk permainan berikutnya.", "max": 5, "cost": {"wood": 60, "coal": 12, "coins": 200}},
+	"kandang": {"name": "Kandang Rimba", "info": "Rumah pet pendamping. Tiap level membuka satu pet.", "max": 3, "cost": {"wood": 50, "coal": 10, "coins": 250}},
 	"altar": {"name": "Altar Relik", "info": "Membuka jimat permanen. Level 3 memberi 2 slot.", "max": 5, "cost": {"gold": 10, "kristal": 3, "coins": 300}},
 }
 const POS_RATE := 12  # koin per jam per level
@@ -136,29 +138,59 @@ const UPGRADES := {
 # "uses" = jenis senjata yang bisa dipakai; "start" = senjata bawaan gratis.
 # "power" = karakter tanpa senjata: punya serangan dan jurus sendiri.
 const CHARS := [
-	{"name": "Penebang", "uses": ["kapak"], "start": 0, "model": "Barbarian", "rig": "kaykit", "price": 0, "info": "Seimbang. Jurus: Putaran Kapak"},
-	{"name": "Penjaga Hutan", "model": "old/chars/character", "rig": "mini", "price": 450, "info": "Koin +20%. Panah Daun jarak jauh. Jurus: Akar Hutan (musuh terikat)", "coin": 1.2,
+	{"name": "Penebang", "perk": "tebang", "uses": ["kapak"], "start": 0, "model": "Barbarian", "rig": "kaykit", "price": 0, "info": "Seimbang. Jurus: Putaran Kapak"},
+	{"name": "Penjaga Hutan", "perk": "jauh", "model": "old/chars/character", "rig": "mini", "price": 450, "info": "Koin +20%. Panah Daun jarak jauh. Jurus: Akar Hutan (musuh terikat)", "coin": 1.2,
 		"power": {"damage": 0.9, "reach": 5.5, "wait": 0.45, "color": "4ade80", "jurus": "akar", "jurus_name": "Akar Hutan"}},
-	{"name": "Karyawan Toko", "model": "old/chars/char-employee", "rig": "mini", "price": 900, "info": "Harga jual +25%. Lempar Barang. Jurus: Hujan Koin", "sell": 1.25,
+	{"name": "Karyawan Toko", "perk": "beban", "model": "old/chars/char-employee", "rig": "mini", "price": 900, "info": "Harga jual +25%. Lempar Barang. Jurus: Hujan Koin", "sell": 1.25,
 		"power": {"damage": 1.0, "reach": 4.0, "wait": 0.40, "color": "facc15", "jurus": "koin", "jurus_name": "Hujan Koin"}},
-	{"name": "Ksatria", "uses": ["pedang", "kapak"], "start": 4, "model": "Knight", "rig": "kaykit", "price": 1800, "info": "+1 nyawa. Jurus: Putaran Kapak", "hearts": 1},
-	{"name": "Penyihir", "uses": ["sihir", "belati"], "start": 8, "model": "Mage", "rig": "kaykit", "price": 2700, "info": "Jurus +30% cepat penuh", "rage": 1.3},
-	{"name": "Pemburu", "uses": ["busur", "belati"], "start": 3, "model": "Rogue_Hooded", "rig": "kaykit", "price": 3600, "info": "Lari +10%", "speed": 1.1},
-	{"name": "Pengembara", "uses": ["belati", "kapak"], "start": 2, "model": "Rogue", "rig": "kaykit", "price": 4500, "info": "Lari +8%, koin +15%", "speed": 1.08, "coin": 1.15},
-	{"name": "Kerangka Insaf", "uses": ["pedang", "kapak"], "start": 5, "model": "Skeleton_Warrior", "rig": "kaykit", "price": 6000, "info": "+2 nyawa", "hearts": 2},
-	{"name": "Zombie Jinak", "model": "old/chars/char-zombie", "rig": "mini", "price": 2400, "info": "+1 nyawa. Cakar. Jurus: Auman (pulih +2)", "hearts": 1, "coin": 1.1,
+	{"name": "Ksatria", "perk": "perisai", "uses": ["pedang", "kapak"], "start": 4, "model": "Knight", "rig": "kaykit", "price": 1800, "info": "+1 nyawa. Jurus: Putaran Kapak", "hearts": 1},
+	{"name": "Penyihir", "perk": "jurus", "uses": ["sihir", "belati"], "start": 8, "model": "Mage", "rig": "kaykit", "price": 2700, "info": "Jurus +30% cepat penuh", "rage": 1.3},
+	{"name": "Pemburu", "perk": "jauh", "uses": ["busur", "belati"], "start": 3, "model": "Rogue_Hooded", "rig": "kaykit", "price": 3600, "info": "Lari +10%", "speed": 1.1},
+	{"name": "Pengembara", "perk": "beban", "uses": ["belati", "kapak"], "start": 2, "model": "Rogue", "rig": "kaykit", "price": 4500, "info": "Lari +8%, koin +15%", "speed": 1.08, "coin": 1.15},
+	{"name": "Kerangka Insaf", "perk": "perisai", "uses": ["pedang", "kapak"], "start": 5, "model": "Skeleton_Warrior", "rig": "kaykit", "price": 6000, "info": "+2 nyawa", "hearts": 2},
+	{"name": "Zombie Jinak", "perk": "perisai", "model": "old/chars/char-zombie", "rig": "mini", "price": 2400, "info": "+1 nyawa. Cakar. Jurus: Auman (pulih +2)", "hearts": 1, "coin": 1.1,
 		"power": {"damage": 1.3, "reach": 2.5, "wait": 0.40, "color": "84cc16", "jurus": "auman", "jurus_name": "Auman"}},
-	{"name": "Vampir Tobat", "model": "old/chars/char-vampire", "rig": "mini", "price": 5400, "info": "Gigitan Bayangan. Jurus: Isap Darah (nyawa pulih)", "rage": 1.2,
+	{"name": "Vampir Tobat", "perk": "jurus", "model": "old/chars/char-vampire", "rig": "mini", "price": 5400, "info": "Gigitan Bayangan. Jurus: Isap Darah (nyawa pulih)", "rage": 1.2,
 		"power": {"damage": 1.1, "reach": 3.6, "wait": 0.38, "color": "f43f5e", "jurus": "isap", "jurus_name": "Isap Darah"}},
-	{"name": "Hantu Baik", "model": "old/chars/char-ghost", "rig": "mini", "price": 4200, "info": "Bola Arwah. Jurus: Tabir Arwah (kebal 8 detik)", "speed": 1.05,
+	{"name": "Hantu Baik", "perk": "beban", "model": "old/chars/char-ghost", "rig": "mini", "price": 4200, "info": "Bola Arwah. Jurus: Tabir Arwah (kebal 8 detik)", "speed": 1.05,
 		"power": {"damage": 0.9, "reach": 4.8, "wait": 0.42, "color": "a5f3fc", "jurus": "arwah", "jurus_name": "Tabir Arwah"}},
-	{"name": "Tengkorak Gembul", "model": "old/chars/char-skeleton", "rig": "mini", "price": 3300, "info": "Lempar Tulang. Jurus: Gempa (area luas)", "hearts": 1,
+	{"name": "Tengkorak Gembul", "perk": "tebang", "model": "old/chars/char-skeleton", "rig": "mini", "price": 3300, "info": "Lempar Tulang. Jurus: Gempa (area luas)", "hearts": 1,
 		"power": {"damage": 1.2, "reach": 3.8, "wait": 0.46, "color": "f1f5f9", "jurus": "gempa", "jurus_name": "Gempa"}},
-	{"name": "Kerangka Lincah", "uses": ["belati", "busur"], "start": 3, "model": "Skeleton_Rogue", "rig": "kaykit", "price": 4800, "info": "Lari +15%", "speed": 1.15},
-	{"name": "Tulang Penyihir", "uses": ["sihir", "belati"], "start": 8, "model": "Skeleton_Mage", "rig": "kaykit", "price": 6600, "info": "Jurus +40% cepat penuh", "rage": 1.4},
-	{"name": "Kerangka Cilik", "uses": ["kapak", "belati"], "start": 2, "model": "Skeleton_Minion", "rig": "kaykit", "price": 1500, "info": "Koin +10%", "coin": 1.1},
+	{"name": "Kerangka Lincah", "perk": "jauh", "uses": ["belati", "busur"], "start": 3, "model": "Skeleton_Rogue", "rig": "kaykit", "price": 4800, "info": "Lari +15%", "speed": 1.15},
+	{"name": "Tulang Penyihir", "perk": "jurus", "uses": ["sihir", "belati"], "start": 8, "model": "Skeleton_Mage", "rig": "kaykit", "price": 6600, "info": "Jurus +40% cepat penuh", "rage": 1.4},
+	{"name": "Kerangka Cilik", "perk": "tebang", "uses": ["kapak", "belati"], "start": 2, "model": "Skeleton_Minion", "rig": "kaykit", "price": 1500, "info": "Koin +10%", "coin": 1.1},
 ]
 
+
+# Efek pasif karakter
+const PERKS := {
+	"tebang": "Pasif: tebang 20% lebih cepat, 20% peluang kayu ganda",
+	"perisai": "Pasif: menahan 1 pukulan tiap 20 detik",
+	"jurus": "Pasif: tiap serangan kena mengisi JURUS 2% lebih",
+	"jauh": "Pasif: tembakan jarak jauh 25% lebih jauh",
+	"beban": "Pasif: lari 15% lebih cepat saat tas penuh",
+}
+const GUARD_WAIT := 20.0
+
+# Tantangan sebelum Babak / Perburuan: makin berat, hadiah makin besar. "modes" = tempat berlaku.
+const CHALLENGES := {
+	"keras": {"name": "Mode Keras", "info": "Musuh 30% lebih cepat, pukulan bos +1. Koin +50%, bos bisa menjatuhkan kristal", "bonus": 0.5, "modes": ["babak", "buru"]},
+	"polos": {"name": "Tanpa Bekal", "info": "Tanpa masakan, jimat, pet, dan item di tanah. Koin +35%", "bonus": 0.35, "modes": ["babak", "buru"]},
+	"pacu": {"name": "Pacu Waktu", "info": "Waktu berkurang 15 detik. Koin +40%", "bonus": 0.4, "modes": ["babak"]},
+}
+const MAX_CHALLENGES := 2
+
+# Pet pendamping: "need" = level Kandang Rimba
+const PETS := {
+	"tupai": {"name": "Tupai Lincah", "info": "Memungut koin di sekitarmu", "need": 1},
+	"serigala": {"name": "Serigala Hutan", "info": "Menggigit musuh terdekat dalam jangkauanmu", "need": 2},
+	"burung": {"name": "Burung Hantu", "info": "Menunjuk peti harta terdekat di Cari Sumber Daya", "need": 3},
+}
+const BITE_WAIT := 2.0
+const COURIER_WAIT := 120.0  # Kurir Burung di Cari Sumber Daya
+const COURIER_STAY := 20.0
+const MINED_WAIT := 600  # detik sampai tambang daerah penuh lagi
+const DOWN_TIME := 20.0  # co-op: waktu menunggu dibangunkan
 
 # [id, judul, statistik, target bertingkat, hadiah koin per tingkat]
 const MISSIONS := [
@@ -168,6 +200,10 @@ const MISSIONS := [
 	["musuh", "Kalahkan musuh", "kills", [30, 200, 1000], [80, 300, 900]],
 	["bos", "Kalahkan bos", "bosses", [1, 5, 20], [150, 500, 1500]],
 	["babak", "Selesaikan babak", "stages", [3, 12, 40], [100, 400, 1200]],
+	["awal", "Pemula: selesaikan babak", "stages", [1, 2, 3], [60, 80, 120]],
+	["markas", "Pemula: bangun Pos Penebang", "pos", [1], [100]],
+	["hindar", "Hindar Sempurna", "perfect", [25, 100], [200, 600]],
+	["kristal", "Kumpulkan kristal", "kristal", [50, 200], [300, 900]],
 ]
 
 const DAILY := 50

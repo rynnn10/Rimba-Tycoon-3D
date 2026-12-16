@@ -1,4 +1,4 @@
-# Update terakhir: Kamis, 17/12/2026 01:19 WIB
+# Update terakhir: Kamis, 17/12/2026 02:53 WIB
 # Popup di luar babak: toko, misi, karakter, rekor. `m` = main.gd (pembantu tombol/label ada di sana).
 extends RefCounted
 
@@ -120,7 +120,8 @@ static func stage(m, parent: Node, size: Vector2) -> SubViewport:
 	var view := SubViewport.new()
 	view.own_world_3d = true
 	view.transparent_bg = true
-	view.msaa_3d = Viewport.MSAA_DISABLED if Sfx.opt.lite else Viewport.MSAA_2X
+	# MSAA di HP membocorkan memori (godot#126228)
+	view.msaa_3d = Viewport.MSAA_DISABLED if Sfx.opt.lite or OS.has_feature("mobile") else Viewport.MSAA_2X
 	box.add_child(view)
 	var env := WorldEnvironment.new()
 	env.environment = Environment.new()
@@ -188,6 +189,8 @@ static func _picker(m, title: String, chosen: int, list: Array, owned: Array, us
 	preview(m, left, char_i, weapon_i, Vector2(330, 175))
 	m._label(left, item.name, 26, true, m.GOLD)
 	m._label(left, item.info, 16, true, m.DIM).custom_minimum_size.y = 48
+	if item.has("perk"):
+		m._label(left, Data.PERKS[item.perk], 15, true, Color("5eead4"))
 	for line in lines:
 		var stat: BoxContainer = m._box(left, false, 8)
 		var name: Label = m._label(stat, line[0], 16, false)
@@ -320,7 +323,18 @@ static func camp(m) -> void:
 			camp(m), not maxed and Meta.can_pay(p, Meta.camp_cost(p, key)))
 		if level == 0:
 			continue
-		if key == "pos":
+		if key == "kandang":
+			for id in Data.PETS:
+				var animal: Dictionary = Data.PETS[id]
+				var line: BoxContainer = m._box(card, false)
+				var open: bool = level >= animal.need
+				m._label(line, "%s: %s%s" % [animal.name, animal.info, "" if open else "  (butuh Lv %d)" % animal.need], 17, false, m.GOLD)
+				_side_button(m, line, "Lepas" if p.pet == id else "Ajak", func():
+					if Meta.pick_pet(p, "" if p.pet == id else id):
+						Sfx.play("power")
+					m.save_profile()
+					camp(m), open, "blue" if p.pet == id else "gold")
+		elif key == "pos":
 			var waiting := Meta.pos_pending(p, now)
 			var line: BoxContainer = m._box(card, false)
 			m._label(line, "%d koin per jam  ·  terkumpul %d koin" % [Data.POS_RATE * level, waiting], 18, false, m.GOLD)
@@ -352,6 +366,64 @@ static func camp(m) -> void:
 						Sfx.play("power")
 					m.save_profile()
 					camp(m), owned or Meta.can_pay(p, charm.cost), "blue" if id in p.slots else "gold")
+
+
+# Pilih Tantangan sebelum Babak / Perburuan (paling banyak 2), lalu mulai.
+static func challenges(m, how: String, level: int) -> void:
+	m.mods = m.mods.filter(func(id): return how in Data.CHALLENGES[id].modes)
+	var v: VBoxContainer = m.popup("Babak %d" % level if how == "babak" else Data.HUNTS[level].name, 820)
+	m._label(v, "Tantangan (boleh tidak dipilih, paling banyak %d)" % Data.MAX_CHALLENGES, 19, true, m.DIM)
+	for id in Data.CHALLENGES:
+		var c: Dictionary = Data.CHALLENGES[id]
+		if not how in c.modes:
+			continue
+		var on: bool = id in m.mods
+		var b: Button = m._button(v, "%s\n%s" % [c.name, c.info], func():
+			if on:
+				m.mods.erase(id)
+			elif m.mods.size() < Data.MAX_CHALLENGES:
+				m.mods.append(id)
+			challenges(m, how, level), "check" if on else "", "red" if on else "soft")
+		b.custom_minimum_size.y = 80
+		b.add_theme_font_size_override("font_size", 18)
+	var bonus := roundi(Meta.mod_bonus(m.mods) * 100)
+	m._button(v, "Mulai" if bonus == 0 else "Mulai  (koin +%d%%)" % bonus, m.start.bind(level, how), "play", "main")
+
+
+# Koleksi: musuh dan bos yang pernah dikalahkan.
+static func bestiary(m) -> void:
+	var p: Dictionary = m.profile
+	var all := []  # [kunci, nama, jenis, tema]
+	for kind in Data.FOES:
+		if kind != "bos":
+			all.append([kind, Data.FOES[kind].name, kind, 0])
+	for theme in Data.THEMES.size():
+		all.append(["bos%d" % theme, "Bos " + Data.THEMES[theme].name, "bos", theme])
+	var found: int = all.filter(func(x): return p.seen.has(x[0])).size()
+	var v: VBoxContainer = m.popup("Koleksi musuh  ·  %d/%d" % [found, all.size()], 1000)
+	var row: BoxContainer = m._box(v, false, 14)
+	var left: VBoxContainer = m._scroll(row, 440)
+	left.get_parent().custom_minimum_size.x = 340
+	left.get_parent().size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	var right: VBoxContainer = m._box(row, true)
+	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var show := func(pick: int) -> void:
+		for old in right.get_children():
+			old.queue_free()
+		var entry: Array = all[pick]
+		var known: bool = p.seen.has(entry[0])
+		var shape: Node3D = m.Panduan.foe_model(m, entry[2], entry[3])
+		m.Panduan.thing(m, right, shape, Vector2(420, 300))
+		if not known:  # belum pernah dikalahkan: hanya bayangan
+			var shade: StandardMaterial3D = m.World._paint(Color(0.02, 0.03, 0.08))
+			for part in shape.find_children("*", "MeshInstance3D", true, false):
+				part.material_override = shade
+				part.material_overlay = null
+		m._label(right, entry[1] if known else "???", 28, true, m.GOLD)
+		m._label(right, "Dikalahkan %d kali" % p.seen[entry[0]] if known else "Belum pernah dikalahkan", 19, true, m.DIM)
+	for i in all.size():
+		m._button(left, all[i][1] if p.seen.has(all[i][0]) else "???", show.bind(i)).add_theme_font_size_override("font_size", 19)
+	show.call(0)
 
 
 static func records(m, who := "me", by := "best") -> void:
@@ -498,7 +570,7 @@ static func hunts(m) -> void:
 	g.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	for i in Data.HUNTS.size():
 		var h: Dictionary = Data.HUNTS[i]
-		var b: Button = m._button(g, "%d. %s\n%s" % [i + 1, h.name, "Bos: " + h.boss if i <= cleared else "terkunci"], m.start.bind(i, "buru"),
+		var b: Button = m._button(g, "%d. %s\n%s" % [i + 1, h.name, "Bos: " + h.boss if i <= cleared else "terkunci"], challenges.bind(m, "buru", i),
 			"" if i <= cleared else "lock", "main" if i < cleared else ("gold" if i == cleared else "soft"))
 		b.disabled = i > cleared
 		b.custom_minimum_size.y = 96

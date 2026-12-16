@@ -1,4 +1,4 @@
-# Update terakhir: Kamis, 17/12/2026 01:17 WIB
+# Update terakhir: Kamis, 17/12/2026 02:53 WIB
 # Gambar 2D buatan sendiri: hiasan tombol, animasi menunggu, dan peta kecil.
 extends RefCounted
 
@@ -11,6 +11,39 @@ static func _diamond(on: CanvasItem, at: Vector2, r: float, fill := GOLD) -> voi
 	var pts := PackedVector2Array([at + Vector2(0, -r), at + Vector2(r, 0), at + Vector2(0, r), at + Vector2(-r, 0)])
 	on.draw_colored_polygon(pts, fill)
 	on.draw_polyline(pts + PackedVector2Array([pts[0]]), BRONZE, 2.0, true)
+
+
+# Papan kayu berpaku untuk menu utama.
+static func wood(radius := 18) -> StyleBoxFlat:
+	var s := StyleBoxFlat.new()
+	s.bg_color = Color("8b5a2b")
+	s.border_color = Color("4a2c12")
+	s.set_border_width_all(5)
+	s.set_corner_radius_all(radius)
+	s.shadow_color = Color(0, 0, 0, 0.35)
+	s.shadow_size = 8
+	s.set_content_margin_all(12)
+	return s
+
+
+# Lencana merah di sudut tombol.
+static func badge(on: Control, text: String) -> void:
+	var l := Label.new()
+	l.text = text
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	var red := StyleBoxFlat.new()
+	red.bg_color = Color("ef4444")
+	red.border_color = Color.WHITE
+	red.set_border_width_all(2)
+	red.set_corner_radius_all(16)
+	l.add_theme_stylebox_override("normal", red)
+	l.add_theme_font_size_override("font_size", 18)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	l.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	l.position = Vector2(-22, -10)
+	l.size = Vector2(32, 32)
+	on.add_child(l)
 
 
 # Papan nama bersayap emas (bar atas dan pesan).
@@ -284,6 +317,8 @@ class Radar extends Control:
 			draw_circle(p + Vector2(0, -3 * k), 3.4 * big * k * 0.7, Color("a855f7") if foe.kind == "bos" else Color("ef4444"))
 		if not s.trader.is_empty():
 			load("res://hias.gd")._diamond(self, spot(s.trader.pos), 8.0 * k * 0.8, Color("f97316"))
+		if not s.get("bird", {}).is_empty():
+			load("res://hias.gd")._diamond(self, spot(s.bird.pos), 8.0 * k * 0.8, Color("f8fafc"))
 		var me := spot(m.world.pos2())
 		var angle: float = m.world.player.rotation.y
 		var ahead := Vector2(sin(angle), cos(angle)).rotated(m.world.yaw)

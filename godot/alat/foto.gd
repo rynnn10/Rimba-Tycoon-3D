@@ -280,6 +280,52 @@ func _ready() -> void:
 	m.game.s.time = 0.05
 	await get_tree().create_timer(0.5).timeout
 	await _shot("hasil")
+	# ---------- v3.12.0 ----------
+	m.profile = Meta.load_from({"key": "0123456789abcdef", "coins": 5362, "wood": 169, "coal": 40, "gold": 14, "kristal": 6, "tutor": true,
+		"camp": {"pos": 2, "kandang": 3}, "pos_at": 1, "pet": "serigala", "seen": {"kroco": 12, "zombie": 3, "bos0": 1}})
+	m.close_popup()
+	m.show_menu()
+	await get_tree().create_timer(1.5).timeout
+	await _shot("v_menu")
+	Social.profile(m)
+	await get_tree().create_timer(0.8).timeout
+	await _shot("v_profil")
+	m.show_layout()
+	await get_tree().create_timer(0.3).timeout
+	await _shot("v_atur")
+	m.close_popup()
+	m.start(1, "ajar")
+	await get_tree().create_timer(1.0).timeout
+	await _shot("v_ajar0")
+	for oak in m.game.s.trees.duplicate():
+		m.game._fell(oak, oak.pos)
+	await get_tree().create_timer(1.5).timeout
+	await _shot("v_ajar1")
+	m.game.s.enemies.clear()
+	await get_tree().create_timer(1.6).timeout
+	await _shot("v_ajar2")
+	m.start(0, "jelajah")
+	m.game.s.bag.wood = m.game.s.bag_max
+	m.game.s.bird_wait = 0.0
+	await get_tree().create_timer(0.2).timeout
+	m.game.s.bird.pos = m.world.pos2() + Vector2(3, -3)
+	m.game.s.ores.clear()
+	m.game.s.chest_wait = 0.0
+	m._bag_full()
+	await get_tree().create_timer(0.6).timeout
+	await _shot("v_jelajah")
+	for animal in ["tupai", "burung"]:
+		m.game.s.pet = animal
+		await get_tree().create_timer(1.0).timeout
+		await _shot("v_" + animal)
+	m.show_menu()
+	Screens.challenges(m, "babak", 4)
+	await _shot("v_tantangan")
+	Screens.bestiary(m)
+	await get_tree().create_timer(0.8).timeout
+	await _shot("v_koleksi")
+	Screens.camp(m)
+	await _shot("v_markas")
 	get_tree().quit()
 
 

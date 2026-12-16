@@ -1,4 +1,4 @@
-# Update terakhir: Kamis, 17/12/2026 01:19 WIB
+# Update terakhir: Kamis, 17/12/2026 02:51 WIB
 # Mabar "Lomba Tebang": semua pemain main babak yang sama (benih sama) serentak,
 # saling melihat posisi dan skor. Host menyimpan daftar pemain dan menyiarkannya.
 extends Node
@@ -11,6 +11,7 @@ signal started(seed_value: int, level: int)
 signal failed(text: String)
 signal found(ip: String, host_name: String)
 signal sabotaged(kind: String)
+signal lifted  # co-op: saya dibangunkan teman
 
 const PRANKS := ["musuh", "kabut", "beku"]
 
@@ -21,6 +22,7 @@ var level := 1
 var seed_value := 0
 var round_no := 0  # naik tiap lomba dimulai
 var playing := false
+var coop := false  # true = Lawan Bos Bersama (level = nomor peta buru)
 var tick := 0.0
 
 
@@ -75,6 +77,7 @@ func _reset() -> void:
 	seats = {}
 	round_no = 0
 	playing = false
+	coop = false
 
 
 # Data dari jaringan tidak dipercaya: dibatasi sebelum dipakai.
@@ -82,18 +85,23 @@ static func clean(d: Dictionary) -> Dictionary:
 	return {"name": str(d.get("name", "Pemain")).strip_edges().left(14), "code": str(d.get("code", "")).left(8), "motto": str(d.get("motto", "")).left(40),
 		"char": clampi(int(d.get("char", 0)), 0, Data.CHARS.size() - 1), "weapon": clampi(int(d.get("weapon", 0)), 0, Data.WEAPONS.size() - 1),
 		"x": clampf(float(d.get("x", 0)), -30, 30), "y": clampf(float(d.get("y", 0)), -30, 30), "r": float(d.get("r", 0)),
-		"score": maxi(int(d.get("score", 0)), 0), "hearts": clampi(int(d.get("hearts", 5)), 0, 20), "done": bool(d.get("done", false)), "since": maxi(int(d.get("since", 0)), 0)}
+		"score": maxi(int(d.get("score", 0)), 0), "hearts": clampi(int(d.get("hearts", 5)), 0, 20), "done": bool(d.get("done", false)), "dmg": clampf(float(d.get("dmg", 0)), 0, 100000), "since": maxi(int(d.get("since", 0)), 0)}
 
 
-func start(at_level: int) -> void:
+func start(at_level: int, together := false) -> void:
 	if not net.hosting:
 		return
 	level = at_level
+	coop = together
 	seed_value = randi() % 1000000 + 1
 	round_no += 1
 	for id in seats:
 		seats[id].score = 0
 		seats[id].done = false
+		seats[id].dmg = 0.0
+		seats[id].hearts = 5
+	mine.dmg = 0.0
+	mine.hearts = 5
 	mine.score = 0
 	mine.done = false
 	_publish()
@@ -102,8 +110,8 @@ func start(at_level: int) -> void:
 
 
 # Keadaan saya selama lomba (dikirim berkala).
-func report(pos: Vector2, facing: float, score: int, hearts: int, done := false) -> void:
-	mine.merge({"x": pos.x, "y": pos.y, "r": facing, "score": score, "hearts": hearts, "done": done}, true)
+func report(pos: Vector2, facing: float, score: int, hearts: int, done := false, dmg := 0.0) -> void:
+	mine.merge({"x": pos.x, "y": pos.y, "r": facing, "score": score, "hearts": hearts, "done": done, "dmg": dmg}, true)
 	if net.hosting and seats.has(net.id):
 		seats[net.id] = mine.duplicate()
 
@@ -122,8 +130,21 @@ func sabotage() -> String:
 	return rivals[0].name
 
 
+# Co-op: bangunkan teman yang pingsan.
+func lift(id) -> void:
+	var note := {"t": "bangkit", "game": GAME, "to": id}
+	if net.hosting:
+		net.publish(note)
+	else:
+		net.send(note)
+
+
 func _prank(msg: Dictionary) -> void:
-	if str(msg.get("to")) == str(net.id) and str(msg.get("kind")) in PRANKS:
+	if str(msg.get("to")) != str(net.id):
+		return
+	if msg.get("t") == "bangkit":
+		lifted.emit()
+	elif str(msg.get("kind")) in PRANKS:
 		sabotaged.emit(str(msg.kind))
 
 
@@ -145,7 +166,7 @@ func ranking() -> Array:
 
 
 func _publish() -> void:
-	net.publish({"t": "room", "game": GAME, "seats": seats, "level": level, "seed": seed_value, "round": round_no})
+	net.publish({"t": "room", "game": GAME, "seats": seats, "level": level, "seed": seed_value, "round": round_no, "coop": coop})
 
 
 func _on_connected() -> void:
@@ -170,7 +191,7 @@ func _on_message(from: String, msg: Dictionary) -> void:
 			seats.erase(from)
 		elif msg.get("game") != GAME:
 			return
-		elif msg.get("t") == "ganggu":  # teruskan ke sasarannya
+		elif msg.get("t") in ["ganggu", "bangkit"]:  # teruskan ke sasarannya
 			if str(msg.get("to")) == str(net.id):
 				_prank(msg)
 			else:
@@ -189,7 +210,7 @@ func _on_message(from: String, msg: Dictionary) -> void:
 			return
 		_publish()
 		changed.emit()
-	elif from == "h" and msg.get("t") == "ganggu" and msg.get("game") == GAME:
+	elif from == "h" and msg.get("t") in ["ganggu", "bangkit"] and msg.get("game") == GAME:
 		_prank(msg)
 	elif from == "h" and msg.get("t") == "room" and msg.get("game") == GAME:
 		var list = msg.get("seats")
@@ -199,8 +220,9 @@ func _on_message(from: String, msg: Dictionary) -> void:
 		for id in list:
 			if list[id] is Dictionary:
 				seats[str(id)] = clean(list[id])
-		level = maxi(int(msg.get("level", 1)), 1)
+		level = maxi(int(msg.get("level", 1)), 0)  # co-op: nomor peta mulai 0
 		seed_value = int(msg.get("seed", 1))
+		coop = bool(msg.get("coop", false))
 		var latest := int(msg.get("round", 0))
 		if seats.has(net.id) and latest > maxi(round_no, seats[net.id].since):
 			round_no = latest

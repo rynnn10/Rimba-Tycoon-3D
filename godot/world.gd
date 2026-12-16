@@ -1,4 +1,4 @@
-# Update terakhir: Kamis, 17/12/2026 01:17 WIB
+# Update terakhir: Kamis, 17/12/2026 02:53 WIB
 # Tampilan 3D: arena per tema, pemain, musuh, sumber daya, efek. Keadaan dibaca dari Game.s.
 extends Node3D
 
@@ -97,6 +97,10 @@ var ghosts := {}  # pemain lain saat mabar
 var golden := false  # senjata sedang berwarna emas
 var traders := {}
 var casts := {}  # daerah merah jurus bos, per id bos
+var birds := {}
+var pet: Node3D
+var pet_kind := ""
+var pointer: Node3D  # panah Burung Hantu ke peti
 
 
 static func model(name: String, scale_ := 1.0) -> Node3D:
@@ -708,6 +712,9 @@ func sync(s: Dictionary) -> void:
 	var trader: Dictionary = s.get("trader", {})
 	_match(traders, [] if trader.is_empty() else [trader], _make_trader)
 	_sync_casts(s.get("enemies", []))
+	var bird: Dictionary = s.get("bird", {})
+	_match(birds, [] if bird.is_empty() else [{"id": bird.pos, "pos": bird.pos}], _make_bird)
+	_sync_pet(s)
 	_sync_puzzle(s)
 	bubble.visible = s.get("shield", 0.0) > 0.0
 	set_golden(s.get("golden", 0.0) > 0.0)
@@ -1138,6 +1145,104 @@ func _make_cast(cast: Dictionary) -> Node3D:
 
 
 # Jurus mendarat: ledakan di tiap titiknya.
+# ---------- Kurir Burung dan pet pendamping ----------
+
+func _critter_part(parent: Node3D, node: MeshInstance3D, at: Vector3, size := Vector3.ONE) -> void:
+	node.position = at
+	node.scale = size
+	parent.add_child(node)
+
+
+func _make_bird(o: Dictionary) -> Node3D:
+	var root := Node3D.new()
+	root.position = Vector3(o.pos.x, 0, o.pos.y)
+	var bird := Node3D.new()
+	bird.position.y = 1.6
+	root.add_child(bird)
+	_critter_part(bird, _ball(0.45, Color("f8fafc")), Vector3.ZERO, Vector3(1, 0.85, 1.3))
+	_critter_part(bird, _ball(0.28, Color("f8fafc")), Vector3(0, 0.35, 0.5))
+	_critter_part(bird, _ball(0.12, Color("f59e0b")), Vector3(0, 0.3, 0.85), Vector3(1, 0.7, 1.6))
+	for side in [-1.0, 1.0]:
+		var wing := _ball(0.4, Color("93c5fd"))
+		_critter_part(bird, wing, Vector3(side * 0.6, 0.1, 0), Vector3(1.6, 0.18, 0.7))
+		var flap := wing.create_tween().set_loops()
+		flap.tween_property(wing, "rotation:z", side * 0.7, 0.25)
+		flap.tween_property(wing, "rotation:z", -side * 0.2, 0.25)
+	_critter_part(bird, _ball(0.3, Color("a16207")), Vector3(0, -0.55, 0))  # kantong kurir
+	_label(root, "KURIR\nsetor di sini", 3.0, Color("bae6fd"), 46)
+	var zone := CylinderMesh.new()
+	zone.top_radius = 1.8
+	zone.bottom_radius = 1.8
+	zone.height = 0.03
+	_critter_part(root, _mesh(zone, Color(0.55, 0.8, 1.0, 0.3), 0.6), Vector3(0, 0.05, 0))
+	return root
+
+
+func _make_pet(kind: String) -> Node3D:
+	var root := Node3D.new()
+	var fur := Color({"tupai": "d97706", "serigala": "64748b", "burung": "92400e"}[kind])
+	var up := 1.5 if kind == "burung" else 0.35
+	var body_ := Node3D.new()
+	body_.position.y = up
+	root.add_child(body_)
+	_critter_part(body_, _ball(0.3, fur), Vector3.ZERO, Vector3(1, 1, 1.35 if kind != "burung" else 1.0))
+	_critter_part(body_, _ball(0.22, fur.lightened(0.15)), Vector3(0, 0.28, 0.32))
+	for side in [-1.0, 1.0]:
+		_critter_part(body_, _ball(0.05, Color("0f172a")), Vector3(side * 0.09, 0.32, 0.52))
+		_critter_part(body_, _ball(0.09, fur.darkened(0.2)), Vector3(side * 0.13, 0.5, 0.28), Vector3(0.8, 1.6, 0.8))
+		if kind == "burung":
+			_critter_part(body_, _ball(0.2, fur.darkened(0.25)), Vector3(side * 0.36, 0, 0), Vector3(1.5, 0.2, 0.9))
+		else:
+			for z in [-0.2, 0.22]:
+				_critter_part(body_, _ball(0.08, fur.darkened(0.35)), Vector3(side * 0.17, -0.27, z))
+	if kind == "tupai":
+		_critter_part(body_, _ball(0.24, fur.darkened(0.1)), Vector3(0, 0.34, -0.45), Vector3(0.9, 1.8, 0.9))
+	elif kind == "serigala":
+		_critter_part(body_, _ball(0.1, fur.lightened(0.3)), Vector3(0, 0.22, 0.54), Vector3(1, 0.8, 1.6))
+		_critter_part(body_, _ball(0.11, fur), Vector3(0, 0.15, -0.55), Vector3(0.9, 0.9, 2.2))
+	return root
+
+
+func _sync_pet(s: Dictionary) -> void:
+	var want: String = s.get("pet", "")
+	if want != pet_kind:
+		if pet:
+			pet.queue_free()
+			pet = null
+		pet_kind = want
+		if want != "":
+			pet = _make_pet(want)
+			pet.position = player.position
+			add_child(pet)
+	if pet:
+		var back := Vector3(sin(player.rotation.y), 0, cos(player.rotation.y))
+		var to := player.position - back * 1.3 + back.cross(Vector3.UP) * 0.9
+		to.y = absf(sin(Time.get_ticks_msec() * 0.008)) * 0.18
+		var step := to - pet.position
+		pet.position = pet.position.lerp(to, 0.12)
+		if Vector2(step.x, step.z).length() > 0.3:
+			pet.rotation.y = atan2(step.x, step.z)
+	var chests: Array = s.get("ores", []).filter(func(o): return o.type == "peti")
+	var show: bool = want == "burung" and s.get("mode", "") == "jelajah" and not chests.is_empty()
+	if not pointer:
+		var cone := CylinderMesh.new()
+		cone.top_radius = 0.0
+		cone.bottom_radius = 0.28
+		cone.height = 0.8
+		pointer = Node3D.new()
+		var tip := _mesh(cone, Color("fde047"), 1.5)
+		tip.rotation.x = PI / 2
+		pointer.add_child(tip)
+		add_child(pointer)
+	pointer.visible = show
+	if show:
+		var at := pos2()
+		chests.sort_custom(func(a, b): return at.distance_to(a.pos) < at.distance_to(b.pos))
+		var dir: Vector2 = (chests[0].pos - at).normalized()
+		pointer.position = player.position + Vector3(dir.x * 2.6, 0.7, dir.y * 2.6)
+		pointer.rotation.y = atan2(dir.x, dir.y)
+
+
 func impact(type: String, spots: Array) -> void:
 	for spot: Vector2 in spots:
 		burst(spot, Color("fb923c"), 30, 1.6 if type == "meteor" else 0.6)
@@ -1184,10 +1289,13 @@ func sync_ghosts(list: Array) -> void:
 		node.rotation.y = lerp_angle(node.rotation.y, seat.r, 0.3)
 		var look: Dictionary = RIGS[Data.CHARS[seat.char].rig]
 		var a: AnimationPlayer = node.get_meta("anim")
-		var want: String = look.run if moving else look.idle
-		if a.current_animation != want:
-			a.get_animation(want).loop_mode = Animation.LOOP_LINEAR
+		var down: bool = seat.hearts <= 0
+		var want: String = look.die if down else (look.run if moving else look.idle)
+		if a.current_animation != want and not (down and node.get_meta("down", false)):
+			if not down:
+				a.get_animation(want).loop_mode = Animation.LOOP_LINEAR
 			a.play(want, 0.15)
+		node.set_meta("down", down)
 
 
 func _make_prop(o: Dictionary, type: String) -> Node3D:
