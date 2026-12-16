@@ -1,7 +1,7 @@
-# Rimba Tycoon: Panduan Lengkap (v3.8.0)
+# Rimba Tycoon: Panduan Lengkap (v3.10.0)
 
 Dokumen ini menjelaskan cara bermain, fitur, dan cara kerja sistem. Tujuannya sebagai bahan diskusi dengan kolaborator dan AI.
-Terakhir diubah: Rabu, 16/12/2026 WIB. © 2026 Riyan.
+Terakhir diubah: Kamis, 17/12/2026 WIB. © 2026 Riyan.
 
 ## 1. Ringkasan
 
@@ -25,7 +25,8 @@ Terakhir diubah: Rabu, 16/12/2026 WIB. © 2026 Riyan.
 | Jurus | JURUS (saat penuh) | Q |
 | Lompat | LOMPAT | Spasi |
 | Hindar (meluncur, kebal sebentar, jeda 1,2 dtk) | HINDAR | Shift |
-| Jeda | Tombol X | Esc |
+| Jeda | Tombol jeda (dua garis) | Esc |
+| Perbesar peta kecil | Ketuk petanya | (klik) |
 
 Tombol SERANG otomatis memilih sasaran: musuh dulu, lalu benda teka-teki, lalu pohon atau batu terdekat. Cincin di tanah menunjukkan sasaran (merah musuh, kuning pohon/batu, biru teka-teki).
 Saat menyerang musuh sambil diam, kamera pelan-pelan mengarah ke sasaran (bisa dimatikan di Pengaturan).
@@ -36,7 +37,28 @@ Saat menyerang musuh sambil diam, kamera pelan-pelan mengarah ke sasaran (bisa d
 - **JURUS** terisi dari pohon tumbang, batu pecah, dan musuh kalah.
 - Musuh memberi aba-aba tanda `!` sebelum memukul. Menjauh atau lompat.
 - Pohon, batu, dan badan musuh tidak bisa ditembus.
-- **Power-up**: Kapak Emas, Sepatu Kilat, +10 detik, +1 nyawa, Magnet, Perisai, Beku, Bom, Koin x2.
+- **Power-up**: senjata emas, Sepatu Kilat, +10 detik, +1 nyawa, Magnet, Perisai, Beku, Bom, Koin x2.
+
+### Di layar permainan
+- **Peta kecil**: pulau bulat bergaya miring. Segitiga = pohon, wajik = tambang, titik merah = musuh (ungu = bos), panah putih = kamu, "U" = utara. Ketuk untuk memperbesar, ketuk lagi untuk mengecilkan. Permainan tetap jalan.
+- **Aba-aba musuh**: tanda `!` dan lingkaran merah di tanah menunjukkan daerah pukulan.
+- **Peluru**: punya inti terang, ekor, dan bayangan. Bola salju putih, sihir ungu, bos merah muda. Pukulan jarak dekat terlihat sebagai tiga garis cakaran.
+- **Senjata emas** (power-up atau bekal toko): senjata yang dipegang berubah emas 8 detik dan namanya mengikuti jenisnya (Kapak, Pedang, Belati, Tongkat, atau Busur Emas). Karakter tanpa senjata mendapat "Tenaga Emas": seluruh badan berselubung emas.
+
+### Animasi jurus
+Nama jurus melintas di layar. Karakter bersenjata: "Putaran <jenis senjata>" dengan bilah cahaya berputar. Karakter tanpa senjata:
+
+| Jurus | Animasi |
+|---|---|
+| Akar Hutan | Duri akar tumbuh dari tanah, juga di kaki tiap musuh |
+| Hujan Koin | Koin emas berjatuhan dari langit |
+| Auman | Gelombang suara bertubi-tubi dan hati yang naik |
+| Isap Darah | Tetes merah tersedot dari musuh |
+| Tabir Arwah | Arwah berputar mengelilingi kubah pelindung |
+| Gempa | Batu menyembul berlapis dari dalam ke luar |
+
+### Cara main di dalam game
+Pengaturan, Cara main. Enam tab: Dasar, Karakter, Senjata, Sumber daya, Musuh, Item. Selain Dasar, tiap isi punya gambar 3D berputar dan angka lengkapnya.
 
 ## 3. Mode permainan
 
@@ -50,6 +72,11 @@ Semua mode ada di tombol **MAIN**, masing-masing dengan kartu bergambar bergerak
 | Teka-teki Rimba | 9 peta tersambung portal, pecahkan teka-teki | Pingsan | MAIN |
 | Bertahan | Hidup selama mungkin, bos tiap 60 detik | Pingsan | MAIN |
 | Mabar Lomba Tebang | Skor tertinggi di babak yang sama | Waktu habis | MAIN atau Sosial |
+
+### Melanjutkan permainan
+Game menyimpan keadaan permainan tiap 3 detik, saat aplikasi ke latar belakang, saat kembali ke menu, dan saat keluar. Satu simpanan per mode (Babak, Bertahan, Perburuan, Sumber Daya, Teka-teki).
+Di layar MAIN kartu yang punya simpanan bertanda "Bisa dilanjutkan". Ketuk, lalu pilih **Lanjutkan** atau **Mulai baru**. Pemain dapat 2 detik kebal saat melanjutkan.
+Simpanan hilang bila permainan selesai, atau sesudah game di-update ke versi baru. Mabar tidak bisa dilanjutkan.
 
 ### Perburuan Bos (12 peta)
 Gerbang Rimba, Makam Sunyi, Teluk Perompak, Pasar Terbengkalai, Lembah Beku, Oasis Berduri, Terowongan Batu, Rimba Terlarang, Kuburan Berdarah, Benteng Es, Gurun Kutukan, Jantung Gunung.
@@ -87,17 +114,23 @@ Jenis: urutan kristal, tuas yang saling membalik, batu angka, dorong peti, cari 
 | Kerangka Insaf | pedang, kapak | Bilah Tulang |
 | Kerangka Lincah | belati, busur | Belati Kilat |
 | Kerangka Cilik | kapak, belati | Kapak Lincah |
+
+Layar Karakter menampilkan angkanya: nyawa (dasar 5), kecepatan lari, dan isi jurus dalam persen, berikut selisih dari karakter dasar, misalnya `110% (+10)`.
+
+### Toko
+"Jual hasil hutan" menampilkan kartu per hasil: gambar 3D, stok, harga per buah, dan tombol Jual dengan jumlah koin yang didapat.
+
 - **Upgrade**: Serangan, Pickaxe, Nyawa, Sepatu, Tenaga Jurus.
 - **Koin** didapat dari musuh, pohon, peti, menjual hasil, misi, bonus harian, dan kemenangan bos.
 
 ## 5. Sosial
 
-- **Profil**: nama, semboyan, provinsi, kota, kode teman 6 huruf, statistik. Provinsi dan kota bisa diisi otomatis dari lokasi HP (izin lokasi Android; koordinat tidak disimpan atau dikirim).
+- **Profil**: nama, semboyan, provinsi, kota, kode teman 6 huruf, statistik. Provinsi dan kota bisa diisi otomatis dari lokasi HP (izin lokasi Android; koordinat tidak disimpan atau dikirim) dengan animasi radar selama mencari, atau lewat **Pilih dari daftar** (38 provinsi, 514 kabupaten/kota).
 - **Cadangan progres**: otomatis ikut terkirim saat profil tersimpan ke server. Pulihkan di HP lain dengan kode pemulihan 16 karakter (rahasia). Dua HP dengan kode yang sama saling menimpa.
 - **Papan rekor**: Saya, Teman, atau Semua pemain; urut skor terbaik, peta bos, atau musuh kalah (lewat server).
 - **Teman**: tambah lewat kode, atau tombol "+ Teman" saat mabar. Sifatnya satu arah (daftar ikuti), belum ada permintaan pertemanan.
 - **Mabar**: maksimal 4 orang di Wi-Fi atau hotspot yang sama. Semua main peta yang sama (benih acak sama). Yang dibagikan hanya posisi dan skor; pohon dan musuh milik masing-masing.
-- **Undang** lewat WhatsApp.
+- **Undang teman**: membuka lembar Bagikan Android (WhatsApp, Telegram, medsos lain) berisi tautan unduh dan kode teman. Tautan itu langsung mengunduh APK terbaru. Tautan tidak bisa membuka game yang sudah terpasang.
 
 ## 6. Cara kerja sistem
 
@@ -112,6 +145,10 @@ main.gd      menu, HUD, kontrol sentuh, popup
 screens.gd   toko, misi, karakter, peta, daftar mode
 social.gd    profil, teman, lobi, panggilan server
 lokasi.gd    provinsi dan kota dari GPS (LocationManager + Geocoder Android)
+hias.gd      hiasan tombol, animasi menunggu, peta kecil
+fx.gd        efek 3D: peluru, cakaran, animasi jurus
+panduan.gd   popup Cara main bergambar
+lapor.gd     sebab aplikasi tertutup sendiri
 mabar.gd     lomba: daftar kursi dipegang host
 net.gd       jaringan LAN (ENet); fire.gd untuk online (belum diaktifkan)
 sfx.gd       suara dan simpanan pengaturan
@@ -129,8 +166,15 @@ Karena aturan tidak bergantung pada tampilan, aturan bisa dites tanpa layar.
 ### Simpanan
 `user://config.cfg` di HP: pengaturan, babak terbuka, bintang, dan profil. Menghapus data aplikasi menghapus progres (belum ada pemulihan dari server).
 
+### Lokasi
+Game meminta izin, lalu memakai titik terakhir yang diketahui HP bila umurnya di bawah 1 jam. Kalau tidak ada, HP diminta mencari titik baru dan game memeriksanya tiap detik sampai 20 detik. Nama daerah diambil dari Geocoder Android (perlu internet). Bila gagal, pesan menyebut langkah yang gagal.
+
+### Aplikasi tertutup sendiri (tanpa kabel USB)
+Android 11 ke atas mencatat sebab aplikasi berhenti (memori habis, galat mesin, macet, dan lain-lain). Saat game dibuka lagi, catatan itu dibaca bersama layar terakhir, pemakaian memori, model HP, dan baris galat dari log. Bila pemain sudah mengisi nama, laporan dikirim ke lembar **Laporan**. Laporan juga ikut pada pengaduan WhatsApp. Android 10 ke bawah tidak mendukung.
+
 ### Server profil
-Game memanggil Apps Script dengan lima perintah:
+Game memanggil Apps Script dengan enam perintah:
+- `crash`: laporan aplikasi tertutup sendiri (lembar Laporan).
 - `backup` / `restore`: simpan dan ambil cadangan progres (lembar Cadangan). Lembar Riwayat mencatat tiap perubahan profil.
 - `top`: papan peringkat; yang dikembalikan hanya nama, provinsi, dan angka.
 - `save`: kirim profil. Hanya setelah pemain mengisi nama. Pemilik dibuktikan dengan kunci rahasia di HP.
@@ -165,8 +209,9 @@ python rilis.py patch "sebelum => sesudah"       # bangun dan terbitkan
 - Model musuh baru (kelelawar, boneka salju, kaktus, golem) dirakit dari bentuk dasar.
 - Bos memakai model yang sama per tema; bedanya nama dan kekuatan.
 - Mabar online belum aktif.
-- Pencarian lokasi belum diuji di HP asli.
-- Progres hanya di HP.
+- Pencarian lokasi, laporan tertutup sendiri, dan lembar Undang belum diuji di HP asli.
+- Penyebab aplikasi tertutup sendiri belum diketahui; menunggu laporan pertama.
+- Progres tersimpan di HP; cadangan server hanya untuk pemain yang sudah mengisi nama.
 
 ## 8. Rencana pengembangan (bertahap)
 
@@ -174,7 +219,7 @@ Sudah ada: cincin target, hindar, bantu kamera, hit-stop, getar kamera, angka da
 
 | Tahap | Isi | Catatan |
 |---|---|---|
-| 1 | Tutorial interaktif pertama kali; cadangan dan pemulihan progres ke server | Paling menentukan pemain baru bertahan atau tidak |
+| 1 | Tutorial interaktif pertama kali | Paling menentukan pemain baru bertahan atau tidak |
 | 2 | Pola serang dan area bahaya khas tiap bos | Aturan di `game.gd`, gambar area di `world.gd` |
 | 3 | Markas Rimba: bangunan dari kayu, batu bara, emas, kristal; koin pasif dan buff | Murni di `meta.gd`, bisa dites; ini identitas "Tycoon" |
 | 4 | Skill pasif unik karakter bersenjata; modifikator tantangan sebelum ronde | Tambah kolom di `Data.CHARS` |

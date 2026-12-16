@@ -24,7 +24,8 @@ Godot is at `~/Godot472/bin/Godot_v4.7.2-stable_win64_console.exe`.
 - `puzzle.gd` — adventure puzzles (pure, used by `game.gd` mode "tualang"; maps in `data.gd` `MAPS`).
 - `mabar.gd` (race on a shared seed, host keeps the seat list), `net.gd` + `fire.gd` (LAN ENet / Firebase, copied from Nusapoli), `social.gd` (profile, friends, lobby). `server.txt` holds the database host: gitignored, never commit.
 - `gas/Code.gs` — profile/friend server (Apps Script, deploy with clasp); its URL is in `server_gas.txt` (gitignored, never commit). `SIMULASI-HP.bat` opens two phone-sized windows.
-- `../PANDUAN-GAME.md` — full game design/system doc; update it when features change.
+- `../PANDUAN-GAME.md` — full game design/system doc. **Every update**: add the full explanation of what changed (how to play it and how it works) and bump the version in its title.
+- `hias.gd` (button decoration, loading animation, minimap), `fx.gd` (3D effects and jurus animations), `panduan.gd` (in-game illustrated guide), `lapor.gd` (why the app closed by itself). `alat/foto.gd` keeps `Social.URL` empty so screenshots never send data.
 - `lokasi.gd` — province/city from Android GPS via JavaClassWrapper.
 - Server changes: `cd gas; clasp push -f; clasp deploy -i <existing deployment id>` (keeps the URL).
 - `world.gd` — 3D view only. `main.gd` — menu, HUD, touch controls, popups (settings, complaint, history).
