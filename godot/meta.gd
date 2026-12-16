@@ -1,4 +1,4 @@
-# Update terakhir: Kamis, 17/12/2026 00:04 WIB
+# Update terakhir: Kamis, 17/12/2026 01:13 WIB
 # Profil pemain di luar babak: koin, barang, upgrade, karakter, misi, rekor. Murni data.
 class_name Meta
 extends RefCounted
@@ -7,7 +7,8 @@ extends RefCounted
 static func fresh() -> Dictionary:
 	return {"coins": 0, "wood": 0, "coal": 0, "gold": 0, "kristal": 0, "up": {}, "owned": [0], "char": 0, "arms": [0], "weapon": 0,
 		"stats": {}, "claimed": {}, "daily": "", "board": [], "adv": {"solved": [], "at": 0, "seen": [0]},
-		"friends": [], "motto": "", "city": "", "province": "", "code": "", "key": "", "hunt": 0}
+		"friends": [], "motto": "", "city": "", "province": "", "code": "", "key": "", "hunt": 0,
+		"camp": {}, "meal": "", "charms": [], "slots": [], "pos_at": 0, "task": {}}
 
 
 # Lengkapi simpanan lama dengan kunci yang belum ada.
@@ -21,6 +22,7 @@ static func load_from(saved: Dictionary) -> Dictionary:
 	p.char = int(p.char)
 	p.weapon = int(p.weapon)
 	p.hunt = int(p.hunt)
+	p.pos_at = int(p.pos_at)
 	p.adv = {"solved": p.adv.get("solved", []).map(func(x): return int(x)), "at": int(p.adv.get("at", 0)), "seen": p.adv.get("seen", [0]).map(func(x): return int(x))}
 	return p
 
@@ -80,6 +82,8 @@ static func upgrade(p: Dictionary, key: String) -> bool:
 static func sell(p: Dictionary, good: String) -> int:
 	var bonus: float = Data.CHARS[p.char].get("sell", 1.0)
 	var got := int(p[good] * Data.PRICES[good] * bonus)
+	if good == "wood":
+		count(p, "sell_wood", int(p.wood))
 	p[good] = 0
 	p.coins += got
 	return got
@@ -120,6 +124,136 @@ static func daily(p: Dictionary, today: String) -> int:
 	p.daily = today
 	p.coins += Data.DAILY
 	return Data.DAILY
+
+
+# ---------- Markas Rimba ----------
+
+# Biaya: kunci sama dengan isi gudang ("wood", "coal", "gold", "kristal", "coins").
+static func can_pay(p: Dictionary, cost: Dictionary) -> bool:
+	return cost.keys().all(func(k): return int(p[k]) >= cost[k])
+
+
+static func pay(p: Dictionary, cost: Dictionary) -> bool:
+	if not can_pay(p, cost):
+		return false
+	for k in cost:
+		p[k] -= cost[k]
+	return true
+
+
+static func camp_level(p: Dictionary, key: String) -> int:
+	return int(p.camp.get(key, 0))
+
+
+static func camp_cost(p: Dictionary, key: String) -> Dictionary:
+	var out := {}
+	for k in Data.CAMP[key].cost:
+		out[k] = Data.CAMP[key].cost[k] * (camp_level(p, key) + 1)
+	return out
+
+
+static func build(p: Dictionary, key: String, now: int) -> bool:
+	if camp_level(p, key) >= Data.CAMP[key].max:
+		return false
+	var cost := camp_cost(p, key)
+	if not can_pay(p, cost):
+		return false
+	if key == "pos":
+		collect(p, now)  # hasil lama dihitung dengan level lama
+		p.pos_at = now
+	pay(p, cost)
+	p.camp[key] = camp_level(p, key) + 1
+	return true
+
+
+static func pos_pending(p: Dictionary, now: int) -> int:
+	var hours := clampf((now - int(p.pos_at)) / 3600.0, 0.0, Data.POS_HOURS)
+	return int(hours * Data.POS_RATE * camp_level(p, "pos"))
+
+
+static func collect(p: Dictionary, now: int) -> int:
+	var got := pos_pending(p, now)
+	if got > 0:
+		p.coins += got
+		p.pos_at = now
+	return got
+
+
+static func cook(p: Dictionary, meal: String) -> bool:
+	if p.meal != "" or camp_level(p, "dapur") < Data.MEALS[meal].need or not pay(p, Data.MEALS[meal].cost):
+		return false
+	p.meal = meal
+	return true
+
+
+static func slot_count(p: Dictionary) -> int:
+	var altar := camp_level(p, "altar")
+	return 0 if altar == 0 else (1 if altar < 3 else 2)
+
+
+# Buat jimat (sekali), lalu pasang atau lepas. Mengembalikan false bila tidak bisa.
+static func toggle_charm(p: Dictionary, id: String) -> bool:
+	if slot_count(p) == 0:
+		return false
+	if not id in p.charms:
+		if not pay(p, Data.CHARMS[id].cost):
+			return false
+		p.charms.append(id)
+	if id in p.slots:
+		p.slots.erase(id)
+		return true
+	p.slots.append(id)
+	while p.slots.size() > slot_count(p):
+		p.slots.pop_front()
+	return true
+
+
+# ---------- misi harian ----------
+
+# Tiga misi hari ini (sama sepanjang hari); hitungan diulang saat tanggal berganti.
+static func tasks(p: Dictionary, today: String) -> Array:
+	if p.task.get("date", "") != today:
+		var pool := range(Data.TASKS.size())
+		var picked := []
+		var seed_value := absi(today.hash())
+		for i in 3:
+			picked.append(pool.pop_at((seed_value + i * 7919) % pool.size()))
+		p.task = {"date": today, "ids": picked, "got": {}, "done": []}
+	return p.task.ids.map(func(i): return Data.TASKS[i])
+
+
+static func count(p: Dictionary, stat: String, n := 1) -> void:
+	if p.task.has("got"):
+		p.task.got[stat] = int(p.task.got.get(stat, 0)) + n
+
+
+static func claim_task(p: Dictionary, t: Array) -> int:
+	if t[0] in p.task.done or int(p.task.got.get(t[0], 0)) < t[2]:
+		return 0
+	p.task.done.append(t[0])
+	p.coins += t[3]
+	return t[3]
+
+
+# ---------- tawaran pedagang misterius (setengah harga) ----------
+
+static func deal(p: Dictionary, roll: int) -> Dictionary:
+	var open: Array = Data.UPGRADES.keys().filter(func(k): return level(p, k) < Data.UPGRADES[k].max)
+	var supplies := Data.SUPPLIES.keys()
+	if roll % 2 == 0 and not open.is_empty():
+		var key: String = open[roll / 2 % open.size()]
+		return {"up": key, "label": "%s level %d" % [Data.UPGRADES[key].name, level(p, key) + 1], "price": price(p, key) / 2}
+	var id: String = supplies[roll / 2 % supplies.size()]
+	return {"supply": id, "label": Data.SUPPLIES[id][0], "price": Data.SUPPLIES[id][1] / 2}
+
+
+static func take_deal(p: Dictionary, d: Dictionary) -> bool:
+	if p.coins < d.price:
+		return false
+	p.coins -= d.price
+	if d.has("up"):
+		p.up[d.up] = level(p, d.up) + 1
+	return true
 
 
 # Nama power-up emas dan jurus putaran mengikuti senjata yang dipegang.

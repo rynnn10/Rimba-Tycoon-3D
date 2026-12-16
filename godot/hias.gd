@@ -1,8 +1,154 @@
-# Update terakhir: Rabu, 16/12/2026 23:00 WIB
+# Update terakhir: Kamis, 17/12/2026 01:17 WIB
 # Gambar 2D buatan sendiri: hiasan tombol, animasi menunggu, dan peta kecil.
 extends RefCounted
 
 const GOLD := Color("ffd166")
+const BRONZE := Color("8a5a1b")
+const INK := Color("101a3a")
+
+
+static func _diamond(on: CanvasItem, at: Vector2, r: float, fill := GOLD) -> void:
+	var pts := PackedVector2Array([at + Vector2(0, -r), at + Vector2(r, 0), at + Vector2(0, r), at + Vector2(-r, 0)])
+	on.draw_colored_polygon(pts, fill)
+	on.draw_polyline(pts + PackedVector2Array([pts[0]]), BRONZE, 2.0, true)
+
+
+# Papan nama bersayap emas (bar atas dan pesan).
+static func ribbon(on: Control, wings := true) -> void:
+	var w := on.size.x
+	var h := on.size.y
+	var cut := minf(h * 0.45, 22.0)
+	var shape := PackedVector2Array([Vector2(cut, 0), Vector2(w - cut, 0), Vector2(w, h / 2), Vector2(w - cut, h), Vector2(cut, h), Vector2(0, h / 2)])
+	if wings:
+		for side in [-1.0, 1.0]:
+			var edge := 0.0 if side < 0 else w
+			for i in 3:  # bulu sayap bertingkat
+				var y := h * (0.12 + i * 0.22)
+				var feather := PackedVector2Array([Vector2(edge, y), Vector2(edge + side * (36.0 - i * 8.0), y - 8.0), Vector2(edge + side * (14.0 - i * 2.0), y + 9.0), Vector2(edge, y + 12.0)])
+				on.draw_colored_polygon(feather, GOLD.darkened(i * 0.14))
+	on.draw_colored_polygon(shape, Color(INK, 0.9))
+	var inner := PackedVector2Array()
+	for p in shape:
+		inner.append(p.lerp(Vector2(w / 2, h / 2), 0.04))
+	on.draw_polyline(shape + PackedVector2Array([shape[0]]), GOLD, 3.0, true)
+	on.draw_polyline(inner + PackedVector2Array([inner[0]]), Color(BRONZE, 0.9), 1.5, true)
+	_diamond(on, Vector2(w / 2, 0), 7.0, Color("5eead4"))
+	_diamond(on, Vector2(w / 2, h), 5.0)
+
+
+# Tombol bulat berbingkai emas: warna di tengah, ikon, dan tulisan di bawahnya.
+class Medal extends Control:
+	var color := Color("3b82f6")
+	var icon: Texture2D
+	var text := ""
+	var ornate := true  # false = joystick
+
+	static func make(radius: float, tint: Color, icon_name: String, words: String, font: Font) -> Medal:
+		var m := Medal.new()
+		m.size = Vector2.ONE * radius * 2
+		m.color = tint
+		m.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		m.pivot_offset = m.size / 2
+		if icon_name != "":
+			m.icon = load("res://icons/%s.svg" % icon_name)
+		var l := Label.new()
+		l.text = words
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+		l.add_theme_font_override("font", font)
+		l.add_theme_font_size_override("font_size", int(clampf(radius * 0.27, 14, 25)))
+		l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
+		l.add_theme_constant_override("outline_size", 7)
+		l.add_theme_constant_override("line_spacing", -5)
+		l.position = Vector2(0, 0)
+		l.size = Vector2(radius * 2, radius * 1.82)
+		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		m.add_child(l)
+		m.text = words
+		return m
+
+	func _draw() -> void:
+		var c := size / 2
+		var r := c.x
+		draw_circle(c + Vector2(0, 6), r, Color(0, 0, 0, 0.35))
+		draw_circle(c, r, BRONZE)
+		draw_circle(c, r - 2.0, GOLD)
+		draw_circle(c, r - 7.0, INK)
+		draw_circle(c, r - 10.0, color.darkened(0.45))
+		draw_circle(c + Vector2(0, -r * 0.06), r * 0.72, color)
+		draw_circle(c + Vector2(0, -r * 0.34), r * 0.4, Color(1, 1, 1, 0.13))
+		draw_arc(c, r - 12.0, 0, TAU, 48, Color(1, 1, 1, 0.35), 1.5, true)
+		for i in 4:
+			load("res://hias.gd")._diamond(self, c + Vector2.from_angle(i * PI / 2) * (r - 3.0), maxf(r * 0.1, 6.0))
+		if icon:
+			var side := r * 0.9
+			var box := Rect2(c - Vector2(side / 2, side * 0.72), Vector2.ONE * side)
+			draw_texture_rect(icon, Rect2(box.position + Vector2(0, 3), box.size), false, Color(0, 0, 0, 0.5))
+			draw_texture_rect(icon, box, false, Color("fff7e0"))
+
+
+# Joystick: cincin berukir dengan empat panah.
+class Stick extends Control:
+	var knob := false
+
+	func _draw() -> void:
+		var c := size / 2
+		var r := c.x
+		var glow := Color("5eead4")
+		if knob:
+			draw_circle(c + Vector2(0, 4), r, Color(0, 0, 0, 0.35))
+			draw_circle(c, r, Color("1b2b55"))
+			draw_arc(c, r - 3.0, 0, TAU, 40, glow, 3.0, true)
+			draw_circle(c, r * 0.55, Color(glow, 0.45))
+			for i in 4:
+				var d := Vector2.from_angle(i * PI / 2)
+				draw_colored_polygon(PackedVector2Array([c + d * r * 0.75, c + d * r * 0.45 + d.orthogonal() * 8.0, c + d * r * 0.45 - d.orthogonal() * 8.0]), Color.WHITE)
+			return
+		draw_circle(c, r, Color(0.06, 0.1, 0.22, 0.45))
+		draw_arc(c, r, 0, TAU, 64, Color("cbd5e1", 0.75), 7.0, true)
+		draw_arc(c, r - 10.0, 0, TAU, 64, Color(glow, 0.6), 2.0, true)
+		draw_arc(c, r * 0.62, 0, TAU, 48, Color(glow, 0.3), 2.0, true)
+		for i in 24:
+			var d := Vector2.from_angle(i * TAU / 24.0)
+			draw_line(c + d * (r - 22.0), c + d * (r - (14.0 if i % 3 else 10.0)), Color(1, 1, 1, 0.3), 2.0)
+		for i in 4:
+			var d := Vector2.from_angle(i * PI / 2)
+			draw_colored_polygon(PackedVector2Array([c + d * (r + 3.0), c + d * (r - 17.0) + d.orthogonal() * 11.0, c + d * (r - 17.0) - d.orthogonal() * 11.0]), glow)
+
+
+# Baris isi kantong: ikon kecil tiap hasil.
+class Stock extends Control:
+	var values: Array = []  # [jenis, teks]
+
+	func _draw() -> void:
+		var font := get_theme_default_font()
+		var total := 0.0
+		for v in values:
+			total += 26.0 + font.get_string_size(v[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x + 12.0
+		var x := (size.x - total) / 2
+		var y := size.y / 2
+		for v in values:
+			var c := Vector2(x + 9, y)
+			match v[0]:
+				"coins":
+					draw_circle(c, 8, Color("b45309"))
+					draw_circle(c, 6, Color("fbbf24"))
+				"wood":
+					draw_rect(Rect2(c - Vector2(9, 5), Vector2(15, 10)), Color("92551f"))
+					draw_circle(c + Vector2(6, 0), 5, Color("d9a066"))
+				"coal":
+					draw_colored_polygon(PackedVector2Array([c + Vector2(-8, 5), c + Vector2(-4, -6), c + Vector2(4, -7), c + Vector2(9, 4), c + Vector2(1, 8)]), Color("6b7280"))
+				"gold":
+					draw_colored_polygon(PackedVector2Array([c + Vector2(-9, 6), c + Vector2(-5, -5), c + Vector2(6, -5), c + Vector2(10, 6)]), Color("facc15"))
+				"kristal":
+					draw_colored_polygon(PackedVector2Array([c + Vector2(0, -9), c + Vector2(7, -1), c + Vector2(0, 9), c + Vector2(-7, -1)]), Color("22d3ee"))
+				"kill":
+					draw_circle(c, 7, Color("ef4444"))
+				"bag":
+					draw_rect(Rect2(c - Vector2(7, 4), Vector2(14, 11)), Color("a16207"))
+					draw_arc(c + Vector2(0, -4), 4, PI, TAU, 8, Color("a16207"), 2.5)
+			draw_string(font, Vector2(x + 22, y + 6), v[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color("f1f5f9"))
+			x += 26.0 + font.get_string_size(v[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x + 12.0
 
 
 # Hiasan tombol: kilau kaca di atas, dua titik cahaya, dan daun kecil di sudut.
@@ -91,6 +237,9 @@ class Radar extends Control:
 		var r := c.x
 		var k := 2.2 if large else 1.0
 		var ground: Array = Data.THEMES[s.theme].ground
+		draw_circle(c, r + 9.0, Color(INK, 0.85))  # bingkai kompas
+		draw_arc(c, r + 9.0, 0, TAU, 64, GOLD, 3.0, true)
+		draw_arc(c, r + 2.0, 0, TAU, 64, Color(BRONZE, 0.9), 2.0, true)
 		disc(c + Vector2(0, 9 * k), r, Color(0, 0, 0, 0.45))  # bayangan dan tebing pulau
 		disc(c + Vector2(0, 5 * k), r, Color(ground[0]).darkened(0.45))
 		disc(c, r, Color(ground[0]))
@@ -108,6 +257,12 @@ class Radar extends Control:
 			draw_colored_polygon(PackedVector2Array([p + Vector2(-h * 0.55, 0), p + Vector2(0, -h), p]), leaf.lightened(0.25))
 		for ore in s.ores:
 			var p := spot(ore.pos)
+			if ore.type == "peti":  # peti harta: kotak kuning
+				var half := Vector2(6, 4) * k * 0.8
+				draw_rect(Rect2(p - half, half * 2), Color("b45309"))
+				draw_rect(Rect2(p - half, half * 2), GOLD, false, 2.0)
+				draw_line(p + Vector2(-half.x, -1), p + Vector2(half.x, -1), GOLD, 2.0)
+				continue
 			var d := 5.0 * k * 0.7
 			var color := Color(Data.ORES[ore.type].color)
 			draw_colored_polygon(PackedVector2Array([p + Vector2(0, -d * 1.6), p + Vector2(d, -d * 0.4), p + Vector2(0, d * 0.5), p + Vector2(-d, -d * 0.4)]), color.lightened(0.2))
@@ -119,13 +274,16 @@ class Radar extends Control:
 		for gate in s.get("portals", []):
 			draw_arc(spot(gate.pos), 6.0 * k * 0.8, 0, TAU, 16, Color("4ade80") if gate.open else Color("f43f5e"), 3.0, true)
 		for o in s.get("puzzle", {}).get("objects", []):
-			draw_rect(Rect2(spot(o.pos) - Vector2(3, 6) * k * 0.7, Vector2(6, 6) * k * 0.7), Color("e879f9"))
+			var q := spot(o.pos)
+			load("res://hias.gd")._diamond(self, q + Vector2(0, -4), 6.0 * k * 0.8, Color("38bdf8"))
 		for foe in s.enemies:
 			var p := spot(foe.pos)
 			var big := 1.9 if foe.kind == "bos" else 1.0
 			disc(p + Vector2(0, 2), 4.0 * big * k * 0.8, Color(0, 0, 0, 0.4))
 			draw_circle(p + Vector2(0, -3 * k), 4.6 * big * k * 0.7, Color.WHITE)
 			draw_circle(p + Vector2(0, -3 * k), 3.4 * big * k * 0.7, Color("a855f7") if foe.kind == "bos" else Color("ef4444"))
+		if not s.trader.is_empty():
+			load("res://hias.gd")._diamond(self, spot(s.trader.pos), 8.0 * k * 0.8, Color("f97316"))
 		var me := spot(m.world.pos2())
 		var angle: float = m.world.player.rotation.y
 		var ahead := Vector2(sin(angle), cos(angle)).rotated(m.world.yaw)
@@ -133,13 +291,17 @@ class Radar extends Control:
 		disc(me + Vector2(0, 2), 6.0 * k * 0.7, Color(0, 0, 0, 0.4))
 		draw_colored_polygon(PackedVector2Array([me + ahead * tip, me + ahead.rotated(2.5) * tip * 0.75, me - ahead * tip * 0.25, me + ahead.rotated(-2.5) * tip * 0.75]), Color.WHITE)
 		var font := get_theme_default_font()
-		var north := spot(Vector2(0, -Game.ARENA * 0.9))
-		draw_string_outline(font, north + Vector2(-6, 6), "U", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, 6, Color.BLACK)
-		draw_string(font, north + Vector2(-6, 6), "U", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color.WHITE)
+		var letters := ["U", "T", "S", "B"]
+		for i in 4:  # mata angin ikut berputar dengan kamera
+			var d := Vector2.from_angle(-PI / 2 + i * PI / 2 + m.world.yaw)
+			var at := c + d * (r + 9.0)
+			draw_circle(at, 10.0, Color("b91c1c") if i == 0 else INK)
+			draw_arc(at, 10.0, 0, TAU, 20, GOLD, 2.0, true)
+			draw_string(font, at + Vector2(-5, 5), letters[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color.WHITE)
 		if large:
 			var x := 4.0
-			for part in [["kamu", Color.WHITE], ["musuh", Color("ef4444")], ["pohon", Color("4ade80")], ["tambang", Color("facc15")], ["item", Color("38bdf8")]]:
-				draw_circle(Vector2(x + 6, size.y + 18), 6.0, part[1])
-				draw_string_outline(font, Vector2(x + 16, size.y + 24), part[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 18, 8, Color.BLACK)
-				draw_string(font, Vector2(x + 16, size.y + 24), part[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color.WHITE)
-				x += 92.0
+			for part in [["kamu", Color.WHITE], ["musuh", Color("ef4444")], ["pohon", Color("4ade80")], ["tambang", Color("facc15")], ["teka-teki", Color("38bdf8")]]:
+				draw_circle(Vector2(x + 6, size.y + 30), 6.0, part[1])
+				draw_string_outline(font, Vector2(x + 16, size.y + 36), part[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 18, 8, Color.BLACK)
+				draw_string(font, Vector2(x + 16, size.y + 36), part[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color.WHITE)
+				x += 100.0

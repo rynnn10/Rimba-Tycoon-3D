@@ -1,4 +1,4 @@
-# Update terakhir: Kamis, 17/12/2026 00:04 WIB
+# Update terakhir: Kamis, 17/12/2026 01:13 WIB
 # godot --headless --path . --script tests.gd
 extends SceneTree
 
@@ -149,13 +149,13 @@ func _init() -> void:
 	check(Data.theme_of(1) == 0 and Data.theme_of(4) == 1 and Data.theme_of(22) == 0, "tema babak")
 
 	# profil: jual, upgrade, karakter, misi, rekor
-	var p := Meta.load_from({"coins": 100, "wood": 10})
-	check(Meta.sell(p, "wood") == 20 and p.coins == 120 and p.wood == 0, "jual")
+	var p := Meta.load_from({"coins": 220, "wood": 10})
+	check(Meta.sell(p, "wood") == 20 and p.coins == 240 and p.wood == 0, "jual")
 	check(Meta.upgrade(p, "pickaxe") and p.coins == 60 and Meta.level(p, "pickaxe") == 1, "beli pickaxe")
 	check(not Meta.upgrade(p, "hearts") and p.coins == 60, "koin kurang")
 	check(not Meta.pick_char(p, 3) and p.char == 0, "karakter mahal ditolak")
-	p.coins = 700
-	check(Meta.pick_char(p, 3) and p.coins == 100 and Meta.pick_char(p, 0) and p.coins == 100, "beli karakter sekali")
+	p.coins = 2100
+	check(Meta.pick_char(p, 3) and p.coins == 300 and Meta.pick_char(p, 0) and p.coins == 300, "beli karakter sekali")
 	var strong := Game.new()
 	strong.setup(1, 7, {"char": 3, "up": {"axe": 5, "hearts": 2}})
 	check(strong.s.max_hearts == Game.HEARTS + 3 and strong.s.damage == 3.0, "upgrade terpakai")
@@ -175,8 +175,8 @@ func _init() -> void:
 	var hit: Array = d.apply({"t": "chop", "id": dmg_tree.id, "at": dmg_tree.pos})
 	check(hit[0].dmg == 1.0 and Data.num(hit[0].dmg) == 10 and Data.num(1.4) == 14, "angka damage")
 
-	var w := Meta.load_from({"coins": 1000, "char": 3, "owned": [0, 3]})
-	check(not Meta.pick_weapon(w, 9) and Meta.pick_weapon(w, 7) and w.coins == 100 and Meta.axe_damage(w) == 2.0, "beli senjata")
+	var w := Meta.load_from({"coins": 3000, "char": 3, "owned": [0, 3]})
+	check(not Meta.pick_weapon(w, 9) and Meta.pick_weapon(w, 7) and w.coins == 300 and Meta.axe_damage(w) == 2.0, "beli senjata")
 	var armed := Game.new()
 	armed.setup(1, 7, w)
 	check(armed.s.reach == 3.2 and armed.s.damage == 2.0, "senjata terpakai")
@@ -327,6 +327,78 @@ func _init() -> void:
 	var archer := new_game()
 	archer._shoot(Vector2.ZERO, Vector2.RIGHT, "salju")
 	check(archer.s.shots[-1].kind == "salju", "peluru membawa jenis penembak")
+
+	check(Data.CHARS[1].price == 450 and Data.WEAPONS[1].price == 300 and Data.UPGRADES.axe.base == 240 and Data.REVIVE_COST == 200, "harga baru")
+
+	var trip_v11 := Game.new()
+	trip_v11.setup(0, 3, {"up": {"pickaxe": 1}}, "jelajah")
+	var vein_v11: Dictionary = trip_v11.s.ores[0]
+	var veins_v11: int = trip_v11.s.ores.size()
+	for i in 20:
+		trip_v11.apply({"t": "mine", "id": vein_v11.id, "at": vein_v11.pos})
+	check(trip_v11.s.ores.size() == veins_v11 - 1, "tambang jelajah tidak tumbuh lagi")
+	trip_v11.s.bag.wood = trip_v11.s.bag_max
+	var next_v11: Dictionary = trip_v11.s.ores[0]
+	check(trip_v11.s.bag_max == 40 and trip_v11.apply({"t": "mine", "id": next_v11.id, "at": next_v11.pos}) == [{"e": "full"}], "tas penuh menolak hasil")
+
+	var dodge_v11 := new_game()
+	var brute_v11 := dodge_v11.spawn_foe("kroco", Vector2(1, 0))
+	brute_v11.wake = 0.0
+	brute_v11.windup = 0.2
+	var got_v11 := dodge_v11.apply({"t": "dash", "at": Vector2.ZERO})
+	check(got_v11.size() == 2 and got_v11[1].e == "perfect" and dodge_v11.s.rage == 20.0, "hindar sempurna")
+	dodge_v11.s.dash = 0.0
+	brute_v11.windup = 0.55
+	check(dodge_v11.apply({"t": "dash", "at": Vector2.ZERO}).size() == 1, "hindar terlalu awal")
+
+	for theme in [0, 1, 4]:
+		var arena_v11 := Game.new()
+		arena_v11.setup(1, 5)
+		arena_v11.s.theme = theme
+		var boss_v11 := arena_v11.spawn_foe("bos", Vector2(4, 0))
+		boss_v11.wake = 0.0
+		boss_v11.special = 0.0
+		var hurt_v11 := false
+		for i in 60:
+			for hit_v11 in arena_v11._move_foes(0.05, Vector2.ZERO, false):
+				hurt_v11 = hurt_v11 or hit_v11.e == "hurt"
+		check(hurt_v11, "jurus bos " + Data.BOSS_CAST[theme])
+	var jumper_v11 := new_game()
+	jumper_v11.s.theme = 4
+	var giant_v11 := jumper_v11.spawn_foe("bos", Vector2(4, 0))
+	giant_v11.wake = 0.0
+	giant_v11.special = 0.0
+	var safe_air := true
+	for i in 60:
+		for air_v11 in jumper_v11._move_foes(0.05, Vector2.ZERO, true):
+			safe_air = safe_air and air_v11.e != "hurt"
+	check(safe_air, "gelombang bisa dilompati")
+
+	var fair_v11 := Game.new()
+	fair_v11.setup(0, 9, {}, "bertahan")
+	fair_v11.s.event_wait = 0.0
+	var news_v11 := fair_v11._events(0.1, Vector2.ZERO)
+	check(news_v11.size() == 1 and news_v11[0].e == "event", "peristiwa acak muncul")
+
+	var owner_v11 := Meta.load_from({"coins": 5000, "wood": 500, "coal": 100, "gold": 100, "kristal": 30})
+	check(Meta.build(owner_v11, "pos", 1000) and Meta.pos_pending(owner_v11, 1000 + 7200) == 24 and Meta.pos_pending(owner_v11, 1000 + 999999) == 96, "pos penebang")
+	check(not Meta.cook(owner_v11, "sup") and Meta.build(owner_v11, "dapur", 1000) and Meta.cook(owner_v11, "sup") and not Meta.cook(owner_v11, "sup"), "dapur")
+	check(not Meta.toggle_charm(owner_v11, "magnet") and Meta.build(owner_v11, "altar", 1000) and Meta.toggle_charm(owner_v11, "magnet") and Meta.toggle_charm(owner_v11, "kritis") and owner_v11.slots == ["kritis"], "altar satu slot")
+	var fed_v11 := Game.new()
+	fed_v11.setup(1, 4, owner_v11)
+	check(fed_v11.s.regen == 30.0 and fed_v11.s.crit > 0.0, "bekal dan jimat terpakai")
+
+	var chores_v11 := Meta.load_from({})
+	var today_v11 := Meta.tasks(chores_v11, "2026-12-17")
+	check(today_v11.size() == 3 and Meta.claim_task(chores_v11, today_v11[0]) == 0, "misi harian belum selesai")
+	Meta.count(chores_v11, today_v11[0][0], today_v11[0][2])
+	check(Meta.claim_task(chores_v11, today_v11[0]) == today_v11[0][3] and Meta.claim_task(chores_v11, today_v11[0]) == 0, "klaim misi harian sekali")
+
+	var rival_v11 := new_game()
+	rival_v11.apply({"t": "sabotage", "kind": "beku", "at": Vector2.ZERO})
+	for i in 8:
+		rival_v11.apply({"t": "struggle"})
+	check(rival_v11.s.stuck == 0.0, "lepas dari beku")
 
 	print("GAGAL: ", fail)
 	quit(1 if fail else 0)

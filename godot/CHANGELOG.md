@@ -1,5 +1,22 @@
 # Riwayat versi
 
+## 3.11.0 (2026-12-17)
+- Daftar Cara main melompat ke atas => Posisi daftar tetap
+- Musuh mirip karakter pemain => Warna musuh dibedakan
+- Item hanya bola dan kotak => Bentuk 3D berbeda tiap item, koin 3D
+- Jurus tanpa keterangan => Tab Jurus dengan peragaan
+- RAM tertulis 0 MB => Dibaca dari sistem Android
+- Tampilan permainan polos => Bingkai emas, tombol bulat berikon, peta kompas
+- Koin mudah dan harga murah => Harga 3 kali, koin lebih sedikit, tas terbatas
+- Hasil hutan hanya dijual => Markas Rimba: pos koin, dapur bekal, altar jimat
+- Bos hanya memukul => Terjang, hujan meteor, dan gelombang
+- Permainan panjang monoton => Pohon Emas, Kristal Meteor, Pedagang Misterius
+- Hindar tanpa hadiah => Hindar Sempurna mengisi JURUS
+- Letak tombol tetap => Bisa digeser dan diperbesar
+- Misi hanya jangka panjang => 3 misi harian
+- Karakter tidak bisa dicoba => Tombol Coba
+- Mabar hanya adu skor => Kirim gangguan ke lawan
+
 ## 3.10.0 (2026-12-17)
 - Lokasi sering tidak didapat => Cara mencari diganti, ada animasi radar, dan bisa pilih dari daftar
 - Permainan terputus hilang => Bisa dilanjutkan di tiap mode

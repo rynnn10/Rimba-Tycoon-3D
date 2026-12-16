@@ -1,4 +1,4 @@
-# Update terakhir: Rabu, 16/12/2026 22:00 WIB
+# Update terakhir: Kamis, 17/12/2026 01:13 WIB
 # Semua angka dan daftar game. Ubah keseimbangan permainan di sini.
 class_name Data
 extends RefCounted
@@ -73,7 +73,7 @@ const ORES := {"kristal": {"hp": 6.0, "color": "22d3ee"}, "emas": {"hp": 4.0, "c
 const PRICES := {"wood": 2, "coal": 6, "gold": 15, "kristal": 30}
 const GOODS := {"wood": "Kayu", "coal": "Batu bara", "gold": "Emas", "kristal": "Kristal"}
 # Toko keliling di mode Cari Sumber Daya: [nama, harga koin]
-const SUPPLIES := {"obat": ["Obat +2 nyawa", 30], "perisai": ["Perisai 8 detik", 40], "kapak": ["Kapak Emas 8 detik", 60], "bom": ["Bom area", 70]}
+const SUPPLIES := {"obat": ["Obat +2 nyawa", 60], "perisai": ["Perisai 8 detik", 80], "kapak": ["Kapak Emas 8 detik", 120], "bom": ["Bom area", 140]}
 
 # Perburuan Bos. Tambah peta baru cukup dengan menambah satu baris di sini.
 const HUNTS := [
@@ -91,15 +91,45 @@ const HUNTS := [
 	{"name": "Jantung Gunung", "theme": 6, "boss": "Titan Kristal"},
 ]
 const HUNT_WAVES := 3
-const REVIVE_COST := 100
+const BAG := 40  # muatan hasil di Cari Sumber Daya
+const BAG_UP := 20
+const CHESTS := 3  # peti harta per perjalanan Cari Sumber Daya
+# Jurus khas bos menurut tema: terjang, meteor, gelombang
+const BOSS_CAST := ["terjang", "meteor", "meteor", "terjang", "gelombang", "gelombang", "gelombang"]
+
+# ---------- Markas Rimba ----------
+const CAMP := {
+	"pos": {"name": "Pos Penebang", "info": "Menghasilkan koin walau game ditutup (maksimal 8 jam).", "max": 10, "cost": {"wood": 30, "coal": 8, "coins": 120}},
+	"dapur": {"name": "Dapur Rimba", "info": "Masak bekal untuk permainan berikutnya.", "max": 5, "cost": {"wood": 60, "coal": 12, "coins": 200}},
+	"altar": {"name": "Altar Relik", "info": "Membuka jimat permanen. Level 3 memberi 2 slot.", "max": 5, "cost": {"gold": 10, "kristal": 3, "coins": 300}},
+}
+const POS_RATE := 12  # koin per jam per level
+const POS_HOURS := 8
+const MEALS := {
+	"sup": {"name": "Sup Jamur", "info": "Pulih 1 nyawa berkala", "need": 1, "cost": {"wood": 15, "coins": 40}},
+	"kopi": {"name": "Kopi Rimba", "info": "JURUS lebih cepat penuh", "need": 2, "cost": {"wood": 25, "coins": 60}},
+}
+const CHARMS := {
+	"magnet": {"name": "Jimat Magnet", "info": "Koin di dekatmu selalu tertarik", "cost": {"gold": 15, "kristal": 2}},
+	"kritis": {"name": "Jimat Kritis", "info": "Kadang serangan 2 kali lipat", "cost": {"gold": 25, "kristal": 6}},
+	"tebang": {"name": "Jimat Tebang Cepat", "info": "Ayunan lebih cepat", "cost": {"gold": 20, "kristal": 4}},
+}
+# Misi harian: [id, judul, target, hadiah]. Tiap hari dipilih 3.
+const TASKS := [
+	["dash", "Pakai HINDAR", 10, 60], ["perfect", "Hindar Sempurna", 3, 100], ["jurus", "Pakai JURUS", 3, 70],
+	["boss", "Kalahkan bos", 1, 150], ["kill", "Kalahkan musuh", 25, 80], ["fall", "Tebang pohon", 40, 80],
+	["sell_wood", "Jual kayu di toko", 20, 60], ["ore", "Tambang batu atau peti", 8, 80],
+]
+const REVIVE_COST := 200
 
 # harga naik: base * (level sekarang + 1)
 const UPGRADES := {
-	"axe": {"name": "Serangan", "info": "Serangan lebih kuat", "max": 5, "base": 80},
-	"pickaxe": {"name": "Pickaxe", "info": "Wajib untuk menambang; tiap level hasil dan kuatnya naik", "max": 4, "base": 60},
-	"hearts": {"name": "Nyawa maksimum", "info": "+1 nyawa", "max": 3, "base": 200},
-	"boots": {"name": "Sepatu", "info": "Lari lebih cepat", "max": 4, "base": 100},
-	"jurus": {"name": "Tenaga jurus", "info": "JURUS lebih cepat penuh", "max": 4, "base": 120},
+	"axe": {"name": "Serangan", "info": "Serangan lebih kuat", "max": 5, "base": 240},
+	"pickaxe": {"name": "Pickaxe", "info": "Wajib untuk menambang; tiap level hasil dan kuatnya naik", "max": 4, "base": 180},
+	"hearts": {"name": "Nyawa maksimum", "info": "+1 nyawa", "max": 3, "base": 600},
+	"boots": {"name": "Sepatu", "info": "Lari lebih cepat", "max": 4, "base": 300},
+	"bag": {"name": "Tas", "info": "Muat hasil lebih banyak di Cari Sumber Daya", "max": 4, "base": 240},
+	"jurus": {"name": "Tenaga jurus", "info": "JURUS lebih cepat penuh", "max": 4, "base": 360},
 }
 
 # rig "mini" = karakter versi lama (2.3.0), "kaykit" = karakter baru.
@@ -107,26 +137,26 @@ const UPGRADES := {
 # "power" = karakter tanpa senjata: punya serangan dan jurus sendiri.
 const CHARS := [
 	{"name": "Penebang", "uses": ["kapak"], "start": 0, "model": "Barbarian", "rig": "kaykit", "price": 0, "info": "Seimbang. Jurus: Putaran Kapak"},
-	{"name": "Penjaga Hutan", "model": "old/chars/character", "rig": "mini", "price": 150, "info": "Koin +20%. Panah Daun jarak jauh. Jurus: Akar Hutan (musuh terikat)", "coin": 1.2,
+	{"name": "Penjaga Hutan", "model": "old/chars/character", "rig": "mini", "price": 450, "info": "Koin +20%. Panah Daun jarak jauh. Jurus: Akar Hutan (musuh terikat)", "coin": 1.2,
 		"power": {"damage": 0.9, "reach": 5.5, "wait": 0.45, "color": "4ade80", "jurus": "akar", "jurus_name": "Akar Hutan"}},
-	{"name": "Karyawan Toko", "model": "old/chars/char-employee", "rig": "mini", "price": 300, "info": "Harga jual +25%. Lempar Barang. Jurus: Hujan Koin", "sell": 1.25,
+	{"name": "Karyawan Toko", "model": "old/chars/char-employee", "rig": "mini", "price": 900, "info": "Harga jual +25%. Lempar Barang. Jurus: Hujan Koin", "sell": 1.25,
 		"power": {"damage": 1.0, "reach": 4.0, "wait": 0.40, "color": "facc15", "jurus": "koin", "jurus_name": "Hujan Koin"}},
-	{"name": "Ksatria", "uses": ["pedang", "kapak"], "start": 4, "model": "Knight", "rig": "kaykit", "price": 600, "info": "+1 nyawa. Jurus: Putaran Kapak", "hearts": 1},
-	{"name": "Penyihir", "uses": ["sihir", "belati"], "start": 8, "model": "Mage", "rig": "kaykit", "price": 900, "info": "Jurus +30% cepat penuh", "rage": 1.3},
-	{"name": "Pemburu", "uses": ["busur", "belati"], "start": 3, "model": "Rogue_Hooded", "rig": "kaykit", "price": 1200, "info": "Lari +10%", "speed": 1.1},
-	{"name": "Pengembara", "uses": ["belati", "kapak"], "start": 2, "model": "Rogue", "rig": "kaykit", "price": 1500, "info": "Lari +8%, koin +15%", "speed": 1.08, "coin": 1.15},
-	{"name": "Kerangka Insaf", "uses": ["pedang", "kapak"], "start": 5, "model": "Skeleton_Warrior", "rig": "kaykit", "price": 2000, "info": "+2 nyawa", "hearts": 2},
-	{"name": "Zombie Jinak", "model": "old/chars/char-zombie", "rig": "mini", "price": 800, "info": "+1 nyawa. Cakar. Jurus: Auman (pulih +2)", "hearts": 1, "coin": 1.1,
+	{"name": "Ksatria", "uses": ["pedang", "kapak"], "start": 4, "model": "Knight", "rig": "kaykit", "price": 1800, "info": "+1 nyawa. Jurus: Putaran Kapak", "hearts": 1},
+	{"name": "Penyihir", "uses": ["sihir", "belati"], "start": 8, "model": "Mage", "rig": "kaykit", "price": 2700, "info": "Jurus +30% cepat penuh", "rage": 1.3},
+	{"name": "Pemburu", "uses": ["busur", "belati"], "start": 3, "model": "Rogue_Hooded", "rig": "kaykit", "price": 3600, "info": "Lari +10%", "speed": 1.1},
+	{"name": "Pengembara", "uses": ["belati", "kapak"], "start": 2, "model": "Rogue", "rig": "kaykit", "price": 4500, "info": "Lari +8%, koin +15%", "speed": 1.08, "coin": 1.15},
+	{"name": "Kerangka Insaf", "uses": ["pedang", "kapak"], "start": 5, "model": "Skeleton_Warrior", "rig": "kaykit", "price": 6000, "info": "+2 nyawa", "hearts": 2},
+	{"name": "Zombie Jinak", "model": "old/chars/char-zombie", "rig": "mini", "price": 2400, "info": "+1 nyawa. Cakar. Jurus: Auman (pulih +2)", "hearts": 1, "coin": 1.1,
 		"power": {"damage": 1.3, "reach": 2.5, "wait": 0.40, "color": "84cc16", "jurus": "auman", "jurus_name": "Auman"}},
-	{"name": "Vampir Tobat", "model": "old/chars/char-vampire", "rig": "mini", "price": 1800, "info": "Gigitan Bayangan. Jurus: Isap Darah (nyawa pulih)", "rage": 1.2,
+	{"name": "Vampir Tobat", "model": "old/chars/char-vampire", "rig": "mini", "price": 5400, "info": "Gigitan Bayangan. Jurus: Isap Darah (nyawa pulih)", "rage": 1.2,
 		"power": {"damage": 1.1, "reach": 3.6, "wait": 0.38, "color": "f43f5e", "jurus": "isap", "jurus_name": "Isap Darah"}},
-	{"name": "Hantu Baik", "model": "old/chars/char-ghost", "rig": "mini", "price": 1400, "info": "Bola Arwah. Jurus: Tabir Arwah (kebal 8 detik)", "speed": 1.05,
+	{"name": "Hantu Baik", "model": "old/chars/char-ghost", "rig": "mini", "price": 4200, "info": "Bola Arwah. Jurus: Tabir Arwah (kebal 8 detik)", "speed": 1.05,
 		"power": {"damage": 0.9, "reach": 4.8, "wait": 0.42, "color": "a5f3fc", "jurus": "arwah", "jurus_name": "Tabir Arwah"}},
-	{"name": "Tengkorak Gembul", "model": "old/chars/char-skeleton", "rig": "mini", "price": 1100, "info": "Lempar Tulang. Jurus: Gempa (area luas)", "hearts": 1,
+	{"name": "Tengkorak Gembul", "model": "old/chars/char-skeleton", "rig": "mini", "price": 3300, "info": "Lempar Tulang. Jurus: Gempa (area luas)", "hearts": 1,
 		"power": {"damage": 1.2, "reach": 3.8, "wait": 0.46, "color": "f1f5f9", "jurus": "gempa", "jurus_name": "Gempa"}},
-	{"name": "Kerangka Lincah", "uses": ["belati", "busur"], "start": 3, "model": "Skeleton_Rogue", "rig": "kaykit", "price": 1600, "info": "Lari +15%", "speed": 1.15},
-	{"name": "Tulang Penyihir", "uses": ["sihir", "belati"], "start": 8, "model": "Skeleton_Mage", "rig": "kaykit", "price": 2200, "info": "Jurus +40% cepat penuh", "rage": 1.4},
-	{"name": "Kerangka Cilik", "uses": ["kapak", "belati"], "start": 2, "model": "Skeleton_Minion", "rig": "kaykit", "price": 500, "info": "Koin +10%", "coin": 1.1},
+	{"name": "Kerangka Lincah", "uses": ["belati", "busur"], "start": 3, "model": "Skeleton_Rogue", "rig": "kaykit", "price": 4800, "info": "Lari +15%", "speed": 1.15},
+	{"name": "Tulang Penyihir", "uses": ["sihir", "belati"], "start": 8, "model": "Skeleton_Mage", "rig": "kaykit", "price": 6600, "info": "Jurus +40% cepat penuh", "rage": 1.4},
+	{"name": "Kerangka Cilik", "uses": ["kapak", "belati"], "start": 2, "model": "Skeleton_Minion", "rig": "kaykit", "price": 1500, "info": "Koin +10%", "coin": 1.1},
 ]
 
 
@@ -146,15 +176,15 @@ const DAILY := 50
 # swing: "2h" ayunan dua tangan, "1h" satu tangan, "cast" sihir/tembak.
 const WEAPONS := [
 	{"name": "Kapak Penebang", "kind": "kapak", "model": "weapons/axe_2handed.gltf", "damage": 1.0, "reach": 2.6, "wait": 0.40, "swing": "2h", "price": 0, "info": "Andalan penebang"},
-	{"name": "Kapak Klasik", "kind": "kapak", "model": "old/tools/kapak.glb", "damage": 1.1, "reach": 2.5, "wait": 0.38, "swing": "1h", "price": 100, "info": "Kapak dari versi lama"},
-	{"name": "Kapak Lincah", "kind": "kapak", "model": "weapons/axe_1handed.gltf", "damage": 0.8, "reach": 2.5, "wait": 0.28, "swing": "1h", "price": 150, "info": "Ringan dan cepat"},
-	{"name": "Belati Kilat", "kind": "belati", "model": "weapons/dagger.gltf", "damage": 0.6, "reach": 2.3, "wait": 0.20, "swing": "1h", "price": 250, "info": "Paling cepat"},
-	{"name": "Pedang Ksatria", "kind": "pedang", "model": "weapons/sword_1handed.gltf", "damage": 1.3, "reach": 2.8, "wait": 0.36, "swing": "1h", "price": 400, "info": "Seimbang dan kuat"},
-	{"name": "Bilah Tulang", "kind": "pedang", "model": "weapons/Skeleton_Blade.gltf", "damage": 1.4, "reach": 2.7, "wait": 0.34, "swing": "1h", "price": 550, "info": "Rampasan kerangka"},
-	{"name": "Kapak Tulang", "kind": "kapak", "model": "weapons/Skeleton_Axe.gltf", "damage": 1.6, "reach": 2.7, "wait": 0.42, "swing": "2h", "price": 700, "info": "Tebasan berat"},
-	{"name": "Pedang Raksasa", "kind": "pedang", "model": "weapons/sword_2handed.gltf", "damage": 2.0, "reach": 3.2, "wait": 0.58, "swing": "2h", "price": 900, "info": "Lambat tapi dahsyat"},
-	{"name": "Tongkat Sihir", "kind": "sihir", "model": "weapons/staff.gltf", "damage": 1.2, "reach": 4.2, "wait": 0.50, "swing": "cast", "price": 1200, "info": "Jangkauan jauh"},
-	{"name": "Busur Silang", "kind": "busur", "model": "weapons/crossbow_2handed.gltf", "damage": 1.0, "reach": 6.5, "wait": 0.60, "swing": "cast", "price": 1600, "info": "Serang dari sangat jauh"},
+	{"name": "Kapak Klasik", "kind": "kapak", "model": "old/tools/kapak.glb", "damage": 1.1, "reach": 2.5, "wait": 0.38, "swing": "1h", "price": 300, "info": "Kapak dari versi lama"},
+	{"name": "Kapak Lincah", "kind": "kapak", "model": "weapons/axe_1handed.gltf", "damage": 0.8, "reach": 2.5, "wait": 0.28, "swing": "1h", "price": 450, "info": "Ringan dan cepat"},
+	{"name": "Belati Kilat", "kind": "belati", "model": "weapons/dagger.gltf", "damage": 0.6, "reach": 2.3, "wait": 0.20, "swing": "1h", "price": 750, "info": "Paling cepat"},
+	{"name": "Pedang Ksatria", "kind": "pedang", "model": "weapons/sword_1handed.gltf", "damage": 1.3, "reach": 2.8, "wait": 0.36, "swing": "1h", "price": 1200, "info": "Seimbang dan kuat"},
+	{"name": "Bilah Tulang", "kind": "pedang", "model": "weapons/Skeleton_Blade.gltf", "damage": 1.4, "reach": 2.7, "wait": 0.34, "swing": "1h", "price": 1650, "info": "Rampasan kerangka"},
+	{"name": "Kapak Tulang", "kind": "kapak", "model": "weapons/Skeleton_Axe.gltf", "damage": 1.6, "reach": 2.7, "wait": 0.42, "swing": "2h", "price": 2100, "info": "Tebasan berat"},
+	{"name": "Pedang Raksasa", "kind": "pedang", "model": "weapons/sword_2handed.gltf", "damage": 2.0, "reach": 3.2, "wait": 0.58, "swing": "2h", "price": 2700, "info": "Lambat tapi dahsyat"},
+	{"name": "Tongkat Sihir", "kind": "sihir", "model": "weapons/staff.gltf", "damage": 1.2, "reach": 4.2, "wait": 0.50, "swing": "cast", "price": 3600, "info": "Jangkauan jauh"},
+	{"name": "Busur Silang", "kind": "busur", "model": "weapons/crossbow_2handed.gltf", "damage": 1.0, "reach": 6.5, "wait": 0.60, "swing": "cast", "price": 4800, "info": "Serang dari sangat jauh"},
 ]
 
 

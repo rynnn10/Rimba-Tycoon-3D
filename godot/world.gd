@@ -1,8 +1,14 @@
-# Update terakhir: Kamis, 17/12/2026 00:04 WIB
+# Update terakhir: Kamis, 17/12/2026 01:17 WIB
 # Tampilan 3D: arena per tema, pemain, musuh, sumber daya, efek. Keadaan dibaca dari Game.s.
 extends Node3D
 
 const Fx := preload("res://fx.gd")
+const Barang := preload("res://barang.gd")
+# Warna selubung musuh, supaya tidak mirip karakter pemain yang modelnya sama.
+const TINT := {"old/chars/char-zombie": Color(0.42, 0.23, 0.08, 0.78), "old/chars/char-ghost": Color(0.65, 0.08, 0.3, 0.72),
+	"old/chars/char-vampire": Color(0.08, 0.08, 0.1, 0.75), "old/chars/char-skeleton": Color(0.35, 0.07, 0.07, 0.72),
+	"Skeleton_Minion": Color(0.16, 0.03, 0.22, 0.6), "Skeleton_Rogue": Color(0.16, 0.03, 0.22, 0.6),
+	"Skeleton_Warrior": Color(0.16, 0.03, 0.22, 0.6), "Skeleton_Mage": Color(0.16, 0.03, 0.22, 0.6)}
 const SPEED := 6.2
 const GRAVITY := 22.0
 const TREE_MODELS := [
@@ -89,6 +95,8 @@ var props := {}  # benda teka-teki
 var gates := {}  # portal
 var ghosts := {}  # pemain lain saat mabar
 var golden := false  # senjata sedang berwarna emas
+var traders := {}
+var casts := {}  # daerah merah jurus bos, per id bos
 
 
 static func model(name: String, scale_ := 1.0) -> Node3D:
@@ -360,6 +368,14 @@ func set_golden(on: bool) -> void:
 		gild(body, on, true)
 
 
+static func tint(node: Node3D, model_name: String) -> void:
+	if not TINT.has(model_name):
+		return
+	var mat := _paint(TINT[model_name])
+	for part in node.find_children("*", "MeshInstance3D", true, false):
+		part.material_overlay = mat
+
+
 static func swings_of(i: int, weapon: int) -> Array:
 	var look: Dictionary = Data.CHARS[i]
 	if look.rig == "mini":
@@ -383,7 +399,7 @@ func set_hero(i: int, weapon: int) -> void:
 	anim.play(rig.idle)
 
 
-func _particles(color: Color, amount: int, size: float) -> CPUParticles3D:
+static func _particles(color: Color, amount: int, size: float) -> CPUParticles3D:
 	var p := CPUParticles3D.new()
 	var box := BoxMesh.new()
 	box.size = Vector3(size, size * 0.4, size)
@@ -397,6 +413,10 @@ func _particles(color: Color, amount: int, size: float) -> CPUParticles3D:
 
 # Semburan sekali jalan: serpihan kayu, tulang, percikan.
 func burst(at: Vector2, color: Color, amount := 16, up := 1.0) -> void:
+	burst_on(self, at, color, amount, up)
+
+
+static func burst_on(parent: Node3D, at: Vector2, color: Color, amount := 16, up := 1.0) -> void:
 	var p := _particles(color, amount, 0.22)
 	p.position = Vector3(at.x, up, at.y)
 	p.one_shot = true
@@ -406,18 +426,22 @@ func burst(at: Vector2, color: Color, amount := 16, up := 1.0) -> void:
 	p.initial_velocity_max = 6.0
 	p.direction = Vector3.UP
 	p.spread = 70.0
-	add_child(p)
+	parent.add_child(p)
 	p.emitting = true
-	get_tree().create_timer(1.2).timeout.connect(p.queue_free)
+	parent.get_tree().create_timer(1.2).timeout.connect(p.queue_free)
 
 
 func ring(at: Vector2, radius: float, color: Color) -> void:
+	ring_on(self, at, radius, color)
+
+
+static func ring_on(parent: Node3D, at: Vector2, radius: float, color: Color) -> void:
 	var torus := TorusMesh.new()
 	torus.inner_radius = 0.85
 	torus.outer_radius = 1.0
 	var mesh := _mesh(torus, color, 2.0)
 	mesh.position = Vector3(at.x, 0.4, at.y)
-	add_child(mesh)
+	parent.add_child(mesh)
 	var tw := mesh.create_tween()
 	tw.tween_property(mesh, "scale", Vector3(radius, 1.0, radius), 0.35).from(Vector3(0.3, 1.0, 0.3)).set_ease(Tween.EASE_OUT)
 	tw.tween_callback(mesh.queue_free)
@@ -681,6 +705,9 @@ func sync(s: Dictionary) -> void:
 	_match(foes, s.get("enemies", []), _make_foe)
 	_match(coins, s.get("coins", []), _make_coin)
 	_match(shots, s.get("shots", []), _make_shot)
+	var trader: Dictionary = s.get("trader", {})
+	_match(traders, [] if trader.is_empty() else [trader], _make_trader)
+	_sync_casts(s.get("enemies", []))
 	_sync_puzzle(s)
 	bubble.visible = s.get("shield", 0.0) > 0.0
 	set_golden(s.get("golden", 0.0) > 0.0)
@@ -709,7 +736,7 @@ func sync(s: Dictionary) -> void:
 		logs[l.id].get_child(0).rotation.z -= l.vel.x * 0.02
 	for c in s.get("coins", []):
 		coins[c.id].position = Vector3(c.pos.x, 0.6, c.pos.y)
-		coins[c.id].rotation.y += 0.08
+		coins[c.id].rotation.y += 0.07
 	for shot in s.get("shots", []):
 		shots[shot.id].position = Vector3(shot.pos.x, 1.1, shot.pos.y)
 	for f in s.get("enemies", []):
@@ -806,6 +833,7 @@ func _make_foe(f: Dictionary) -> Node3D:
 	else:
 		root = Node3D.new()
 		var shape := model(look[0], look[1])
+		tint(shape, look[0])
 		root.add_child(shape)
 		var a := _animator(shape)
 		root.set_meta("anim", a)
@@ -914,6 +942,9 @@ func _make_tree(t: Dictionary) -> Node3D:
 	root.add_child(shape)
 	if t.rare:
 		_label(root, "★ x3", size * 1.6 + 0.6, Color("ffd166"), 30).no_depth_test = false
+	if t.has("until"):
+		gild(shape, true)
+		_label(root, "POHON EMAS", size * 1.6 + 1.3, Color("fde047"), 36)
 	var bar := plate(1.7, Color("fb923c"), 1.2)
 	root.add_child(bar)
 	root.set_meta("bar", bar)
@@ -940,6 +971,15 @@ func _make_ore(o: Dictionary) -> Node3D:
 			first = false
 		rock.scale = Vector3.ONE * (1.6 / maxf(maxf(box.size.x, box.size.z), 0.1))  # samakan lebar
 		root.add_child(rock)
+		if o.has("until"):
+			_label(root, "KRISTAL METEOR", 3.0, Color("a5f3fc"), 36)
+			var beam := CylinderMesh.new()
+			beam.top_radius = 0.15
+			beam.bottom_radius = 0.6
+			beam.height = 9.0
+			var light := _mesh(beam, Color(0.5, 0.95, 1.0, 0.3), 2.0)
+			light.position.y = 4.5
+			root.add_child(light)
 		var tag := _label(root, {"emas": "EMAS", "batu_bara": "BATU BARA", "kristal": "KRISTAL"}[o.type], 2.0, color.lightened(0.6 if o.type == "batu_bara" else 0.0), 28)
 		tag.no_depth_test = false
 		root.set_meta("tag", tag)
@@ -1009,32 +1049,100 @@ func _make_item(item: Dictionary) -> Node3D:
 	if item.type == "kapak" and not Data.CHARS[hero].has("power"):
 		var weapon: Node3D = load("res://assets/%s" % Data.WEAPONS[Meta.usable(hero, arm)].model).instantiate()
 		gild(weapon, true)
-		weapon.scale = Vector3.ONE * (1.6 if Data.WEAPONS[Meta.usable(hero, arm)].model.begins_with("old/") else 0.9)
-		gem = Node3D.new()
-		gem.add_child(weapon)
-	elif item.type in ["hati", "bom", "perisai"]:
-		gem = _ball(0.45, look[0], 1.0)
+		gem = Barang.fit(weapon, 1.3)
 	else:
-		var box := BoxMesh.new()
-		box.size = Vector3.ONE * 0.7
-		gem = _mesh(box, look[0], 1.4)
+		gem = Barang.make(item.type)
+		gem.scale = Vector3.ONE * 1.1
 	gem.position.y = 0.9
-	gem.rotation = Vector3(0.6, 0, 0.6)
 	root.add_child(gem)
+	var mark := CylinderMesh.new()  # alas bercahaya supaya terlihat dari jauh
+	mark.top_radius = 0.65
+	mark.bottom_radius = 0.65
+	mark.height = 0.02
+	var glow := _mesh(mark, Color(look[0], 0.35), 0.8)
+	glow.position.y = 0.04
+	root.add_child(glow)
 	_label(root, title, 1.9, look[0].lightened(0.3), 34)
 	return root
 
 
 func _make_coin(_c: Dictionary) -> Node3D:
-	var disc := CylinderMesh.new()
-	disc.top_radius = 0.3
-	disc.bottom_radius = 0.3
-	disc.height = 0.1
+	return Barang.coin(0.65)
+
+
+func _make_trader(t: Dictionary) -> Node3D:
 	var root := Node3D.new()
-	var coin := _mesh(disc, Color("fbbf24"), 0.8)
-	coin.rotation.x = PI / 2
-	root.add_child(coin)
+	root.position = Vector3(t.pos.x, 0, t.pos.y)
+	var man := model("old/chars/char-employee", 3.0)
+	root.add_child(man)
+	_animator(man).play("idle")
+	var cart := model("old/market/shopping-cart", 3.0)
+	cart.position = Vector3(1.4, 0, 0)
+	root.add_child(cart)
+	_label(root, "PEDAGANG\ndiskon 50%", 3.2, Color("fde047"), 40)
 	return root
+
+
+# Daerah merah jurus bos: garis terjang, lingkaran meteor, atau cincin gelombang.
+func _sync_casts(list: Array) -> void:
+	var keep := {}
+	for f in list:
+		var cast: Dictionary = f.get("cast", {})
+		if cast.is_empty():
+			continue
+		keep[f.id] = true
+		if not casts.has(f.id):
+			casts[f.id] = _make_cast(cast)
+			add_child(casts[f.id])
+		if cast.type == "gelombang":
+			var ring_node: Node3D = casts[f.id].get_node("cincin")
+			var r: float = maxf(cast.radius, 1.2 + absf(sin(Time.get_ticks_msec() * 0.01)) * 0.4)
+			ring_node.scale = Vector3(r, 1.0, r)
+	for id in casts.keys():
+		if not keep.has(id):
+			casts[id].queue_free()
+			casts.erase(id)
+
+
+func _make_cast(cast: Dictionary) -> Node3D:
+	var root := Node3D.new()
+	var red := Color(1.0, 0.12, 0.08, 0.34)
+	match cast.type:
+		"terjang":
+			var from := Vector3(cast.from.x, 0.07, cast.from.y)
+			var to := Vector3(cast.to.x, 0.07, cast.to.y)
+			var box := BoxMesh.new()
+			box.size = Vector3(3.0, 0.03, maxf(from.distance_to(to), 0.5))
+			var lane := _mesh(box, red, 0.9)
+			lane.position = (from + to) * 0.5
+			lane.rotation.y = atan2(to.x - from.x, to.z - from.z)
+			root.add_child(lane)
+		"meteor":
+			for spot in cast.spots:
+				var disc := CylinderMesh.new()
+				disc.top_radius = Game.METEOR_R
+				disc.bottom_radius = Game.METEOR_R
+				disc.height = 0.03
+				var mark := _mesh(disc, red, 0.9)
+				mark.position = Vector3(spot.x, 0.07, spot.y)
+				root.add_child(mark)
+		"gelombang":
+			var torus := TorusMesh.new()
+			torus.inner_radius = 0.9
+			torus.outer_radius = 1.0
+			var band := _mesh(torus, Color(1.0, 0.15, 0.1, 0.75), 1.4)
+			band.name = "cincin"
+			band.position = Vector3(cast.from.x, 0.25, cast.from.y)
+			root.add_child(band)
+	return root
+
+
+# Jurus mendarat: ledakan di tiap titiknya.
+func impact(type: String, spots: Array) -> void:
+	for spot: Vector2 in spots:
+		burst(spot, Color("fb923c"), 30, 1.6 if type == "meteor" else 0.6)
+		ring(spot, Game.METEOR_R, Color("ef4444"))
+	shake = 0.8
 
 
 func _make_shot(shot: Dictionary) -> Node3D:

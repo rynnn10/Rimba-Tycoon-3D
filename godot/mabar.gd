@@ -1,4 +1,4 @@
-# Update terakhir: Rabu, 16/12/2026 19:15 WIB
+# Update terakhir: Kamis, 17/12/2026 01:19 WIB
 # Mabar "Lomba Tebang": semua pemain main babak yang sama (benih sama) serentak,
 # saling melihat posisi dan skor. Host menyimpan daftar pemain dan menyiarkannya.
 extends Node
@@ -10,6 +10,9 @@ signal changed
 signal started(seed_value: int, level: int)
 signal failed(text: String)
 signal found(ip: String, host_name: String)
+signal sabotaged(kind: String)
+
+const PRANKS := ["musuh", "kabut", "beku"]
 
 var net: Node
 var seats := {}  # id -> {name, char, weapon, code, motto, x, y, r, score, hearts, done}
@@ -105,6 +108,25 @@ func report(pos: Vector2, facing: float, score: int, hearts: int, done := false)
 		seats[net.id] = mine.duplicate()
 
 
+# Kirim gangguan ke lawan dengan skor tertinggi. Mengembalikan namanya ("" bila tidak ada).
+func sabotage() -> String:
+	var rivals := others()
+	if not playing or rivals.is_empty():
+		return ""
+	rivals.sort_custom(func(a, b): return a.score > b.score)
+	var note := {"t": "ganggu", "game": GAME, "to": rivals[0].id, "kind": PRANKS[randi() % PRANKS.size()]}
+	if net.hosting:
+		net.publish(note)
+	else:
+		net.send(note)
+	return rivals[0].name
+
+
+func _prank(msg: Dictionary) -> void:
+	if str(msg.get("to")) == str(net.id) and str(msg.get("kind")) in PRANKS:
+		sabotaged.emit(str(msg.kind))
+
+
 # Pemain lain saja.
 func others() -> Array:
 	var out := []
@@ -148,6 +170,12 @@ func _on_message(from: String, msg: Dictionary) -> void:
 			seats.erase(from)
 		elif msg.get("game") != GAME:
 			return
+		elif msg.get("t") == "ganggu":  # teruskan ke sasarannya
+			if str(msg.get("to")) == str(net.id):
+				_prank(msg)
+			else:
+				net.publish(msg)
+			return
 		elif msg.get("t") == "join" and (seats.has(from) or seats.size() < Net.MAX_PLAYERS):
 			seats[from] = clean(msg)
 			seats[from].since = round_no  # lomba sebelum dia masuk tidak diikutkan
@@ -161,6 +189,8 @@ func _on_message(from: String, msg: Dictionary) -> void:
 			return
 		_publish()
 		changed.emit()
+	elif from == "h" and msg.get("t") == "ganggu" and msg.get("game") == GAME:
+		_prank(msg)
 	elif from == "h" and msg.get("t") == "room" and msg.get("game") == GAME:
 		var list = msg.get("seats")
 		if not list is Dictionary:

@@ -18,3 +18,5 @@ Semua aset berlisensi CC0 (domain publik), kecuali yang disebut.
 - Font judul dan tombol: Fredoka (SIL OFL), font/OFL-fredoka.txt.
 - Ikon: Lucide (lisensi ISC).
 - Font: Plus Jakarta Sans (SIL OFL).
+- Koin, tumpukan koin, kunci, botol obat (`assets/items/`): KayKit Dungeon Remastered 1.0, CC0.
+- Perisai (`assets/items/`): KayKit Adventurers 1.0, CC0. Bentuk item lain dirakit di `barang.gd`.

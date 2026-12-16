@@ -1,4 +1,4 @@
-# Update terakhir: Kamis, 17/12/2026 00:04 WIB
+# Update terakhir: Kamis, 17/12/2026 01:19 WIB
 # Popup di luar babak: toko, misi, karakter, rekor. `m` = main.gd (pembantu tombol/label ada di sana).
 extends RefCounted
 
@@ -71,6 +71,24 @@ static func missions(m) -> void:
 	var p: Dictionary = m.profile
 	var v: VBoxContainer = m.popup("Papan Misi  ·  %d koin" % p.coins, 1000)
 	var list: VBoxContainer = m._scroll(v, 500)
+	m._label(list, "Misi harian (ganti tiap hari)", 22, false, m.GOLD)
+	for task in Meta.tasks(p, today()):
+		var line: BoxContainer = m._box(m._card(list, m.CARD), false)
+		var words: VBoxContainer = m._box(line, true, 4)
+		var have := mini(int(p.task.got.get(task[0], 0)), task[2])
+		m._label(words, "%s %d×  ·  %d/%d" % [task[1], task[2], have, task[2]], 20, false)
+		var gauge: ProgressBar = m._progress(words, Color("38bdf8"), 14)
+		gauge.max_value = task[2]
+		gauge.value = have
+		var take: Button = m._button(line, "Diambil" if task[0] in p.task.done else "Ambil %d" % task[3], func():
+			if Meta.claim_task(p, task) > 0:
+				Sfx.play("win")
+			m.save_profile()
+			missions(m), "", "gold")
+		take.disabled = task[0] in p.task.done or have < task[2]
+		take.size_flags_horizontal = Control.SIZE_SHRINK_END
+		take.custom_minimum_size.x = 170
+	m._label(list, "Misi panjang", 22, false, m.GOLD)
 	for mission in Data.MISSIONS:
 		var row: BoxContainer = m._box(m._card(list, m.CARD), false)
 		var tier := Meta.tier(p, mission[0])
@@ -167,7 +185,7 @@ static func _picker(m, title: String, chosen: int, list: Array, owned: Array, us
 	left.get_parent().size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	left.get_parent().custom_minimum_size.x = 360
 	var item: Dictionary = list[chosen]
-	preview(m, left, char_i, weapon_i, Vector2(330, 205))
+	preview(m, left, char_i, weapon_i, Vector2(330, 175))
 	m._label(left, item.name, 26, true, m.GOLD)
 	m._label(left, item.info, 16, true, m.DIM).custom_minimum_size.y = 48
 	for line in lines:
@@ -184,12 +202,11 @@ static func _picker(m, title: String, chosen: int, list: Array, owned: Array, us
 			value.size_flags_horizontal = Control.SIZE_FILL
 			value.autowrap_mode = TextServer.AUTOWRAP_OFF
 			value.custom_minimum_size.x = 92
-	if chosen == used:  # tempatnya tetap ada supaya ukuran popup tidak berubah
-		var blank: Control = Control.new()
-		blank.custom_minimum_size.y = 58
-		left.add_child(blank)
-	else:
-		var button: Button = m._button(left, "Gunakan" if chosen in owned else "Beli %d koin" % item.price, func():
+	var actions: BoxContainer = m._box(left, false, 8)
+	if not m.playing:
+		m._button(actions, "Coba", m.start.bind(0, "latih", {"char": char_i, "weapon": weapon_i, "back": open.bind(chosen)}), "play", "blue")
+	if chosen != used:
+		var button: Button = m._button(actions, "Gunakan" if chosen in owned else "Beli %d koin" % item.price, func():
 			if take.call(chosen):
 				Sfx.play("power")
 				m.save_profile()
@@ -268,6 +285,73 @@ static func _skill_card(m) -> void:
 
 
 const BOARDS := [["best", "Skor terbaik"], ["hunt", "Peta bos"], ["kills", "Musuh kalah"]]
+
+
+# Markas Rimba: bangun fasilitas dari hasil hutan.
+static func _cost_text(cost: Dictionary) -> String:
+	var names := {"coins": "koin", "wood": "kayu", "coal": "bara", "gold": "emas", "kristal": "kristal"}
+	return ", ".join(cost.keys().map(func(k): return "%d %s" % [cost[k], names[k]]))
+
+
+static func _side_button(m, row: Node, text: String, action: Callable, on: bool, kind := "main") -> void:
+	var b: Button = m._button(row, text, action, "", kind)
+	b.disabled = not on
+	b.size_flags_horizontal = Control.SIZE_SHRINK_END
+	b.custom_minimum_size.x = 190
+
+
+static func camp(m) -> void:
+	var p: Dictionary = m.profile
+	var now := int(Time.get_unix_time_from_system())
+	var v: VBoxContainer = m.popup("Markas Rimba  ·  %d koin" % p.coins, 1000)
+	m._label(v, "Gudang: %d kayu  ·  %d bara  ·  %d emas  ·  %d kristal" % [p.wood, p.coal, p.gold, p.kristal], 18, true, m.DIM)
+	var list: VBoxContainer = m._scroll(v, 480)
+	for key in Data.CAMP:
+		var info: Dictionary = Data.CAMP[key]
+		var level := Meta.camp_level(p, key)
+		var card: VBoxContainer = m._card(list, m.CARD)
+		var row: BoxContainer = m._box(card, false)
+		var maxed: bool = level >= info.max
+		m._label(row, "%s  (Lv %d/%d)\n%s\n%s" % [info.name, level, info.max, info.info, "Sudah penuh" if maxed else "Biaya: " + _cost_text(Meta.camp_cost(p, key))], 18, false)
+		_side_button(m, row, "Penuh" if maxed else ("Bangun" if level == 0 else "Naikkan"), func():
+			if Meta.build(p, key, int(Time.get_unix_time_from_system())):
+				Sfx.play("power")
+			m.save_profile()
+			camp(m), not maxed and Meta.can_pay(p, Meta.camp_cost(p, key)))
+		if level == 0:
+			continue
+		if key == "pos":
+			var waiting := Meta.pos_pending(p, now)
+			var line: BoxContainer = m._box(card, false)
+			m._label(line, "%d koin per jam  ·  terkumpul %d koin" % [Data.POS_RATE * level, waiting], 18, false, m.GOLD)
+			_side_button(m, line, "Kumpulkan", func():
+				if Meta.collect(p, int(Time.get_unix_time_from_system())) > 0:
+					Sfx.play("win")
+				m.save_profile()
+				camp(m), waiting > 0, "gold")
+		elif key == "dapur":
+			for id in Data.MEALS:
+				var meal: Dictionary = Data.MEALS[id]
+				var line: BoxContainer = m._box(card, false)
+				var need: String = "" if level >= meal.need else "  (butuh Lv %d)" % meal.need
+				m._label(line, "%s: %s%s\n%s" % [meal.name, meal.info, need, _cost_text(meal.cost)], 17, false, m.GOLD)
+				_side_button(m, line, "Siap dipakai" if p.meal == id else "Masak", func():
+					if Meta.cook(p, id):
+						Sfx.play("power")
+					m.save_profile()
+					camp(m), p.meal == "" and level >= meal.need and Meta.can_pay(p, meal.cost), "gold")
+		else:
+			m._label(card, "Slot jimat: %d" % Meta.slot_count(p), 17, false, m.DIM)
+			for id in Data.CHARMS:
+				var charm: Dictionary = Data.CHARMS[id]
+				var line: BoxContainer = m._box(card, false)
+				var owned: bool = id in p.charms
+				m._label(line, "%s: %s\n%s" % [charm.name, charm.info, "Sudah dibuat" if owned else "Racik: " + _cost_text(charm.cost)], 17, false, m.GOLD)
+				_side_button(m, line, "Lepas" if id in p.slots else ("Pasang" if owned else "Racik"), func():
+					if Meta.toggle_charm(p, id):
+						Sfx.play("power")
+					m.save_profile()
+					camp(m), owned or Meta.can_pay(p, charm.cost), "blue" if id in p.slots else "gold")
 
 
 static func records(m, who := "me", by := "best") -> void:
@@ -491,9 +575,10 @@ static func _mode_card(m, parent: Node, card: Array, index: int) -> void:
 
 
 # Menu utama dikelompokkan: tiap kelompok punya popup sendiri.
-static func category(m, title: String, items: Array) -> void:
+static func category(m, title: String, items: Array) -> VBoxContainer:
 	var v: VBoxContainer = m.popup(title, 860)
 	for item in items:  # [judul, keterangan, ikon, warna, aksi]
 		var b: Button = m._button(v, "%s\n%s" % [item[0], item[1]], item[4], item[2], item[3])
 		b.custom_minimum_size.y = 74
 		b.add_theme_font_size_override("font_size", 19)
+	return v

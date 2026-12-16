@@ -149,7 +149,7 @@ func _ready() -> void:
 	m.show_menu()
 	m.profile.char = 3
 	m.profile.weapon = 4
-	for tab in 6:
+	for tab in 7:
 		Guide.open(m, tab, 1 if tab else 0)
 		await get_tree().create_timer(0.7).timeout
 		await _shot("cara%d" % tab)
@@ -196,6 +196,81 @@ func _ready() -> void:
 	await _shot("wilayah")
 	Screens.records(m, "all")
 	await _shot("rekor_muat")
+	# v3.11.0
+	m.profile = Meta.load_from({"key": "0123456789abcdef", "code": "ABC234", "coins": 4000, "wood": 900, "coal": 200, "gold": 200, "kristal": 60, "owned": [0, 8], "char": 8, "up": {"pickaxe": 2}})
+	m.show_menu()
+	for key in ["pos", "dapur", "dapur", "altar"]:
+		Meta.build(m.profile, key, 1000)
+	Screens.camp(m)
+	await _shot("markas")
+	Screens.missions(m)
+	await _shot("harian")
+	Guide.open(m, 6)
+	await get_tree().create_timer(0.7).timeout
+	await _shot("cara_item")
+	Guide.open(m, 1)
+	await get_tree().create_timer(0.5).timeout
+	var scroller: ScrollContainer = m.overlay.find_children("*", "ScrollContainer", true, false)[0]
+	scroller.scroll_vertical = 500
+	await get_tree().create_timer(0.3).timeout
+	m.overlay.find_children("*", "Button", true, false).filter(func(b): return b.text == Data.CHARS[11].name)[0].pressed.emit()
+	await get_tree().create_timer(0.8).timeout
+	await _shot("cara_gulir")
+	Guide.open(m, 3, 7)
+	await get_tree().create_timer(0.6).timeout
+	await _shot("cara_jurus")
+	m.start(1, "jelajah")
+	await get_tree().create_timer(2.0).timeout
+	var at: Vector2 = m.world.pos2()
+	m.game.s.enemies.clear()
+	var n := 0
+	for type in Data.ITEMS:
+		m.game.s.items.append({"id": 5000 + n, "type": type, "pos": at + Vector2(-5.0 + (n % 5) * 2.5, -3.0 - (n / 5) * 2.8)})
+		n += 1
+	for i in 5:
+		m.game.s.coins.append({"id": 6000 + i, "pos": at + Vector2(-3 + i * 1.5, 1.8), "value": 1})
+	m.game.spawn_foe("zombie", at + Vector2(2.2, 0)).wake = 0.0
+	m.game.spawn_foe("vampir", at + Vector2(-2.2, 0)).wake = 0.0
+	m.game.s.frozen = 30.0
+	m.world.zoom = 0.8
+	await get_tree().create_timer(0.6).timeout
+	await _shot("item")
+	m.game.s.frozen = 0.0
+	m.game.s.items.clear()
+	m.game.s.enemies.clear()
+	m.game.s.event_wait = 0.0
+	m.game.rng.seed = 4
+	m.game.s.trader = {"id": 7000, "pos": at + Vector2(3, -3), "left": 30.0, "roll": 1, "met": false}
+	await get_tree().create_timer(1.0).timeout
+	await _shot("peristiwa")
+	m.show_pause()
+	await _shot("jeda")
+	m.close_popup()
+	m._trader(2)
+	await _shot("pedagang")
+	m.show_layout()
+	await _shot("atur")
+	m.close_popup()
+	m.game.s.fog = 4.0
+	await get_tree().create_timer(0.2).timeout
+	await _shot("kabut")
+	for theme_boss in [[0, "terjang"], [1, "meteor"], [4, "gelombang"]]:
+		m.start(1)
+		await get_tree().create_timer(0.4).timeout
+		m.game.s.theme = theme_boss[0]
+		var boss: Dictionary = m.game.spawn_foe("bos", m.world.pos2() + Vector2(1, -7))
+		boss.wake = 0.0
+		boss.special = 0.0
+		await get_tree().create_timer(0.7 if theme_boss[1] != "gelombang" else 1.3).timeout
+		await _shot("bos_" + theme_boss[1])
+	m.show_menu()
+	Screens.characters(m, 3)
+	await get_tree().create_timer(0.8).timeout
+	m.start(0, "latih", {"char": 3, "weapon": 4, "back": Screens.characters.bind(m, 3)})
+	await get_tree().create_timer(1.0).timeout
+	await _shot("latih")
+	for how in ["babak", "jelajah"]:
+		m.forget(how)
 	m.start(1)
 	m.show_settings()
 	await _shot("setelan")
