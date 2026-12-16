@@ -88,6 +88,35 @@ func _ready() -> void:
 				i += 1
 		await get_tree().create_timer(0.6).timeout
 		await _shot("peta%d" % map)
+	m.profile.hunt = 3
+	m.profile.coins = 900
+	m.show_menu()
+	m._menu_modes()
+	await _shot("mode")
+	Screens.hunts(m)
+	await _shot("buru_daftar")
+	Screens.areas(m)
+	await _shot("daerah")
+	m.start(3, "buru")
+	await get_tree().create_timer(3.0).timeout
+	await _shot("buru")
+	m.profile.char = 1
+	m.profile.pickaxe = 1
+	m.start(5, "jelajah")
+	await get_tree().create_timer(2.6).timeout
+	m.game.s.ores[6].pos = m.world.pos2() + Vector2(3, -2)
+	m.game.spawn_foe("kaktus", m.world.pos2() + Vector2(-3, -3)).wake = 0.0
+	m.game.s.rage = 100.0
+	await get_tree().create_timer(0.3).timeout
+	await _shot("jelajah")
+	m._skill()
+	await get_tree().create_timer(0.2).timeout
+	await _shot("jurus")
+	m._field_shop()
+	await _shot("toko_keliling")
+	Screens.characters(m, 10)
+	await get_tree().create_timer(1.0).timeout
+	await _shot("karakter_baru")
 	m.show_menu()
 	m._intro()
 	await get_tree().create_timer(1.8).timeout

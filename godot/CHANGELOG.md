@@ -1,5 +1,15 @@
 # Riwayat versi
 
+## 3.7.0 (2026-12-16)
+- Tombol menu menumpuk => Dikelompokkan: Mode lain, Bekal, Sosial, Prestasi
+- Belum ada mode melawan bos bertahap => Perburuan Bos 12 peta: anak buah lalu bos, menang buka peta berikutnya
+- Belum ada mode bebas => Cari Sumber Daya: 7 daerah, kristal, dan toko keliling
+- Penjaga Hutan memegang kapak tidak natural => Karakter tanpa senjata punya serangan dan jurus sendiri
+- 10 karakter => 15 karakter
+- Teman hanya dari mabar => Tambah teman pakai kode dan profil tersimpan di server
+- Tidak ada info jaringan => FPS dan jeda jaringan (ms) kecil di layar
+- Pesan bertumpuk menutupi layar => Satu pesan saja di tempat yang tidak menutupi
+
 ## 3.6.1 (2026-12-16)
 - Cari room di Wi-Fi bisa gagal di sebagian HP => Izin Wi-Fi ditambahkan untuk menemukan room
 

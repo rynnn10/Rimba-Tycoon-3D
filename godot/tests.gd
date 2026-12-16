@@ -244,5 +244,51 @@ func _init() -> void:
 	twin_b.setup(1, 99)
 	check(twin_a.s.trees.map(func(x): return x.pos) == twin_b.s.trees.map(func(x): return x.pos), "benih sama, peta sama")
 
+	check(Data.HUNTS.size() >= 10 and Data.HUNTS.all(func(h): return h.theme < Data.THEMES.size() and h.boss != ""), "daftar perburuan sah")
+	var hunter := Game.new()
+	hunter.setup(2, 5, {}, "buru")
+	var waves := 0
+	for i in 400:
+		for happen in hunter.apply({"t": "tick", "dt": 0.25, "at": Vector2.ZERO}):
+			waves += 1 if happen.e == "wave" else 0
+		hunter.s.hearts = hunter.s.max_hearts
+		for target_foe in hunter.s.enemies.duplicate():
+			hunter._hurt_foe(target_foe, 999.0, Vector2.ZERO)
+		if hunter.s.over:
+			break
+	check(waves == Data.HUNT_WAVES and hunter.s.hunt.won and hunter.s.over, "perburuan: gelombang lalu bos")
+
+	var free := Game.new()
+	free.setup(5, 5, {}, "jelajah")
+	check(free.s.ores.any(func(o): return o.type == "kristal") and free.s.theme == 5, "jelajah punya kristal")
+	for i in 40:
+		free.apply({"t": "tick", "dt": 2.0, "at": Vector2.ZERO})
+		free.s.hearts = free.s.max_hearts
+	check(not free.s.over and free.s.enemies.size() <= 5, "jelajah tanpa batas waktu, musuh dibatasi")
+	free.s.hearts = 1
+	free.use_supply("obat")
+	check(free.s.hearts == 3, "obat memulihkan 2 nyawa")
+
+	for i in Data.CHARS.size():
+		if not Data.CHARS[i].has("power"):
+			continue
+		var solo_hero := Game.new()
+		solo_hero.setup(1, 5, {"char": i, "weapon": 7})
+		check(solo_hero.s.reach == float(Data.CHARS[i].power.reach), "senjata diabaikan " + Data.CHARS[i].name)
+		solo_hero.s.enemies.clear()
+		solo_hero.spawn_foe("golem", Vector2(2, 0))
+		solo_hero.s.hearts = 1
+		solo_hero.s.rage = Game.RAGE
+		var hp: float = solo_hero.s.enemies[0].hp
+		solo_hero.apply({"t": "skill", "at": Vector2.ZERO})
+		check(solo_hero.s.enemies.is_empty() or solo_hero.s.enemies[0].hp < hp, "jurus melukai " + Data.CHARS[i].name)
+
+	var stash := Meta.load_from({})
+	var haul := Game.new()
+	haul.setup(0, 5, stash, "jelajah")
+	haul.s.bag.kristal = 3
+	Meta.bank(stash, haul.s, 0, "x")
+	check(stash.kristal == 3 and stash.board.is_empty(), "kristal masuk gudang")
+
 	print("GAGAL: ", fail)
 	quit(1 if fail else 0)

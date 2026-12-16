@@ -1,13 +1,13 @@
-# Update terakhir: Rabu, 16/12/2026 18:40 WIB
+# Update terakhir: Rabu, 16/12/2026 20:00 WIB
 # Profil pemain di luar babak: koin, barang, upgrade, karakter, misi, rekor. Murni data.
 class_name Meta
 extends RefCounted
 
 
 static func fresh() -> Dictionary:
-	return {"coins": 0, "wood": 0, "coal": 0, "gold": 0, "up": {}, "owned": [0], "char": 0, "arms": [0], "weapon": 0,
+	return {"coins": 0, "wood": 0, "coal": 0, "gold": 0, "kristal": 0, "up": {}, "owned": [0], "char": 0, "arms": [0], "weapon": 0,
 		"stats": {}, "claimed": {}, "daily": "", "board": [], "adv": {"solved": [], "at": 0, "seen": [0]},
-		"friends": [], "motto": "", "city": "", "code": ""}
+		"friends": [], "motto": "", "city": "", "code": "", "key": "", "hunt": 0}
 
 
 # Lengkapi simpanan lama dengan kunci yang belum ada.
@@ -20,6 +20,7 @@ static func load_from(saved: Dictionary) -> Dictionary:
 	p.arms = p.arms.map(func(x): return int(x))
 	p.char = int(p.char)
 	p.weapon = int(p.weapon)
+	p.hunt = int(p.hunt)
 	p.adv = {"solved": p.adv.get("solved", []).map(func(x): return int(x)), "at": int(p.adv.get("at", 0)), "seen": p.adv.get("seen", [0]).map(func(x): return int(x))}
 	return p
 
@@ -29,7 +30,12 @@ static func level(p: Dictionary, key: String) -> int:
 
 
 static func axe_damage(p: Dictionary) -> float:
-	return (1.0 + 0.4 * level(p, "axe")) * Data.WEAPONS[int(p.weapon)].damage
+	return (1.0 + 0.4 * level(p, "axe")) * gear(p).damage
+
+
+# Serangan yang dipakai: senjata terpilih, atau jurus bawaan bagi karakter tanpa senjata.
+static func gear(p: Dictionary) -> Dictionary:
+	return Data.CHARS[int(p.char)].get("power", Data.WEAPONS[int(p.weapon)])
 
 
 # Beli (bila belum punya) lalu pakai.
@@ -103,14 +109,14 @@ static func daily(p: Dictionary, today: String) -> int:
 # Masukkan hasil satu babak. Mengembalikan peringkat di papan rekor (0 = tidak masuk).
 static func bank(p: Dictionary, s: Dictionary, stars: int, today: String) -> int:
 	var bonus := stars * 20
-	for k in ["wood", "coal", "gold"]:
-		p[k] += int(s.bag[k])
-		p.stats[k] = int(p.stats.get(k, 0)) + int(s.bag[k])
+	for k in Data.GOODS:
+		p[k] += int(s.bag.get(k, 0))
+		p.stats[k] = int(p.stats.get(k, 0)) + int(s.bag.get(k, 0))
 	p.coins += int(s.bag.coins) + bonus
 	p.stats["kills"] = int(p.stats.get("kills", 0)) + int(s.kills)
 	p.stats["bosses"] = int(p.stats.get("bosses", 0)) + int(s.bosses)
 	p.stats["stages"] = int(p.stats.get("stages", 0)) + (1 if stars > 0 else 0)
-	if s.score <= 0 or s.mode == "tualang":
+	if s.score <= 0 or not s.mode in ["babak", "bertahan"]:
 		return 0
 	var row := {"score": int(s.score), "label": "Bertahan %d dtk" % int(s.elapsed) if s.mode == "bertahan" else "Babak %d" % s.level, "date": today}
 	p.board.append(row)

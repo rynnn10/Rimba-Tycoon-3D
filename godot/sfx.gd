@@ -1,12 +1,12 @@
-# Update terakhir: Rabu, 16/12/2026 18:15 WIB
+# Update terakhir: Rabu, 16/12/2026 20:00 WIB
 # Suara, musik, dan pengaturan + rekor yang disimpan (pola sfx.gd Nusapoli).
 extends Node
 
-const CONFIG := "user://config.cfg"
+var CONFIG := "user://config.cfg"
 const NAMES := ["chop", "fall", "power", "hit", "jump", "tap", "win", "lose", "combo"]
 
 var opt := {"sfx": true, "music": true, "vibe": true, "mute": false, "sfx_vol": 1.0, "music_vol": 0.7,
-	"name": "", "unlocked": 1, "best": {}, "stars": {}, "profile": {}, "fps": false, "lite": false}
+	"name": "", "unlocked": 1, "best": {}, "stars": {}, "profile": {}, "fps": false, "lite": false, "meter": true}
 var streams := {}
 var players: Array[AudioStreamPlayer] = []
 var music: AudioStreamPlayer
@@ -14,6 +14,9 @@ var next := 0
 
 
 func _ready() -> void:
+	for arg in OS.get_cmdline_user_args():  # simulator di PC: "-- hp=2" jadi pemain tersendiri
+		if arg.begins_with("hp="):
+			CONFIG = "user://config_hp%d.cfg" % int(arg.trim_prefix("hp="))
 	var cfg := ConfigFile.new()
 	cfg.load(CONFIG)
 	for k in opt:

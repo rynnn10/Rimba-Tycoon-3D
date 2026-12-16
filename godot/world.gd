@@ -1,4 +1,4 @@
-# Update terakhir: Rabu, 16/12/2026 19:20 WIB
+# Update terakhir: Rabu, 16/12/2026 20:00 WIB
 # Tampilan 3D: arena per tema, pemain, musuh, sumber daya, efek. Keadaan dibaca dari Game.s.
 extends Node3D
 
@@ -299,6 +299,8 @@ static func build_hero(i: int, weapon: int) -> Node3D:
 	for part in node.find_children("*", "MeshInstance3D", true, false):
 		if WEAPON_NODES.any(func(word): return word in String(part.name)):
 			part.visible = false
+	if look.has("power"):  # karakter berjurus: tangan kosong
+		return node
 	var item: Node3D = load("res://assets/%s" % Data.WEAPONS[weapon].model).instantiate()
 	var skeletons := node.find_children("*", "Skeleton3D", true, false)
 	if skeletons.size() and skeletons[0].find_bone("handslot.r") >= 0:
@@ -429,8 +431,8 @@ func swing(at: Vector2) -> void:
 
 
 # Jejak tembakan sihir atau anak panah.
-func tracer(at: Vector2) -> void:
-	var bolt := _ball(0.22, Color("93c5fd"), 3.0)
+func tracer(at: Vector2, color := Color("93c5fd")) -> void:
+	var bolt := _ball(0.22, color, 3.0)
 	bolt.position = player.position + Vector3(0, 1.4, 0)
 	add_child(bolt)
 	var tw := bolt.create_tween()
@@ -438,11 +440,11 @@ func tracer(at: Vector2) -> void:
 	tw.tween_callback(bolt.queue_free)
 
 
-func spin() -> void:
+func spin(color := Color("fbbf24"), radius := Game.SKILL_REACH) -> void:
 	_once(rig.spin, 0.8)
-	ring(pos2(), Game.SKILL_REACH, Color("fbbf24"))
-	get_tree().create_timer(0.15).timeout.connect(func(): ring(pos2(), Game.SKILL_REACH * 0.7, Color("fde68a")))
-	burst(pos2(), Color("fbbf24"), 40)
+	ring(pos2(), radius, color)
+	get_tree().create_timer(0.15).timeout.connect(func(): ring(pos2(), radius * 0.7, color.lightened(0.4)))
+	burst(pos2(), color, 40)
 	shake = 0.6
 
 
@@ -609,6 +611,9 @@ func sync(s: Dictionary) -> void:
 			set_plate(bar, t.hp, t.max)
 			# hanya yang dekat atau sudah dipukul, supaya layar tidak penuh
 			bar.visible = t.hp < t.max or pos2().distance_to(t.pos) < 7.0
+			var node: Node3D = list[1][t.id]
+			if node.has_meta("tag"):  # nama hanya dari dekat supaya tidak menumpuk
+				node.get_meta("tag").visible = pos2().distance_to(t.pos) < 9.0
 	player_bar.visible = s.has("hearts")
 	if player_bar.visible:
 		player_bar.get_meta("mat").set_shader_parameter("ratio", float(s.hearts) / s.max_hearts)
@@ -836,16 +841,18 @@ func _make_ore(o: Dictionary) -> Node3D:
 		root.add_child(model("old/pirate/chest", 2.4))
 		_label(root, "PETI", 1.9, Color("facc15"), 48)
 	else:
-		var rock := model("old/chars/rock-a" if o.type == "emas" else "old/chars/rock-b", 1.0)
+		var rock := model("old/chars/rock-a" if o.type != "batu_bara" else "old/chars/rock-b", 1.0)
 		var box := AABB()
 		var first := true
 		for part in rock.find_children("*", "MeshInstance3D", true, false):
-			part.material_override = _paint(color, 0.5 if o.type == "emas" else 0.0)
+			part.material_override = _paint(color, 0.0 if o.type == "batu_bara" else 0.6)
 			box = part.get_aabb() if first else box.merge(part.get_aabb())
 			first = false
 		rock.scale = Vector3.ONE * (1.6 / maxf(maxf(box.size.x, box.size.z), 0.1))  # samakan lebar
 		root.add_child(rock)
-		_label(root, "EMAS" if o.type == "emas" else "BATU BARA", 2.0, Color("facc15") if o.type == "emas" else Color("cbd5e1"), 36).no_depth_test = false
+		var tag := _label(root, {"emas": "EMAS", "batu_bara": "BATU BARA", "kristal": "KRISTAL"}[o.type], 2.0, color.lightened(0.6 if o.type == "batu_bara" else 0.0), 36)
+		tag.no_depth_test = false
+		root.set_meta("tag", tag)
 	var bar := plate(1.4, Color("facc15"), 1.2)
 	root.add_child(bar)
 	root.set_meta("bar", bar)
@@ -1079,3 +1086,11 @@ func _sync_puzzle(s: Dictionary) -> void:
 		mat.albedo_color = color
 		mat.emission = color
 		node.get_meta("text").text = "%s%s" % [Data.MAPS[gate.id].name, "" if gate.open else "\n(terkunci)"]
+
+
+# Layar menu: tanpa papan darah, supaya bersih.
+func tidy() -> void:
+	player_bar.visible = false
+	for list in [foes, trees, ores]:
+		for node in list.values():
+			node.get_meta("bar").visible = false

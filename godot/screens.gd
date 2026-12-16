@@ -1,4 +1,4 @@
-# Update terakhir: Rabu, 16/12/2026 18:55 WIB
+# Update terakhir: Rabu, 16/12/2026 20:00 WIB
 # Popup di luar babak: toko, misi, karakter, rekor. `m` = main.gd (pembantu tombol/label ada di sana).
 extends RefCounted
 
@@ -11,6 +11,19 @@ static func shop(m) -> void:
 	var p: Dictionary = m.profile
 	var v: VBoxContainer = m.popup("Toko Desa  ·  %d koin" % p.coins, 1040)
 	var list: VBoxContainer = m._scroll(v, 500)
+	if m.playing and m.mode == "jelajah":
+		m._label(list, "Bekal perjalanan (langsung dipakai)", 22, false, m.GOLD)
+		var kit: BoxContainer = m._box(list, false)
+		for key in Data.SUPPLIES:
+			var item: Array = Data.SUPPLIES[key]
+			var buy: Button = m._button(kit, "%s\n%d koin" % item, func():
+				if p.coins < item[1]:
+					return
+				p.coins -= item[1]
+				m.save_profile()
+				m._react(m.game.use_supply(key))
+				shop(m), "", "blue")
+			buy.disabled = p.coins < item[1]
 	m._label(list, "Jual hasil hutan", 22, false, m.GOLD)
 	var sell: BoxContainer = m._box(list, false)
 	var bonus: float = Data.CHARS[p.char].get("sell", 1.0)
@@ -35,6 +48,8 @@ static func shop(m) -> void:
 		var buy: Button = m._button(row, "Penuh" if now >= info.max else "Beli %d" % Meta.price(p, key), func():
 			if Meta.upgrade(p, key):
 				Sfx.play("power")
+				if m.playing:  # beli di tengah jalan: langsung terasa
+					m.game.apply_gear(p)
 			m.save_profile()
 			shop(m), "", "main")
 		buy.disabled = now >= info.max or p.coins < Meta.price(p, key)
@@ -128,7 +143,7 @@ static func preview(m, parent: Node, char_i: int, weapon_i: int, size: Vector2, 
 
 
 # Layar pilih: preview besar di kiri, daftar di kanan.
-static func _picker(m, title: String, chosen: int, list: Array, owned: Array, used: int, open: Callable, take: Callable, char_i: int, weapon_i: int, lines: Array) -> void:
+static func _picker(m, title: String, chosen: int, list: Array, owned: Array, used: int, open: Callable, take: Callable, char_i: int, weapon_i: int, lines: Array, note := "") -> void:
 	var p: Dictionary = m.profile
 	var v: VBoxContainer = m.popup("%s  ·  %d koin" % [title, p.coins], 1120)
 	var row: BoxContainer = m._box(v, false, 14)
@@ -139,6 +154,8 @@ static func _picker(m, title: String, chosen: int, list: Array, owned: Array, us
 	preview(m, left, char_i, weapon_i, Vector2(330, 250))
 	m._label(left, item.name, 26, true, m.GOLD)
 	m._label(left, item.info, 18, true, m.DIM)
+	if note != "":
+		m._label(left, note, 16, true, Color("fda4af"))
 	for line in lines:
 		var stat: BoxContainer = m._box(left, false, 8)
 		var name: Label = m._label(stat, line[0], 16, false)
@@ -163,8 +180,8 @@ static func _picker(m, title: String, chosen: int, list: Array, owned: Array, us
 	m._scroll(row, 450).add_child(grid)
 	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	for i in list.size():
-		var state := "dipakai" if i == used else ("punya" if i in owned else "%d" % list[i].price)
-		var b: Button = m._button(grid, "%s\n%s" % [list[i].name.replace(" (klasik)", "*").replace(" ", "\n", ), state], open.bind(i), "",
+		var state: String = "dipakai" if i == used else ("punya" if i in owned else "%d" % list[i].price)
+		var b: Button = m._button(grid, "%s\n%s" % [list[i].name.replace(" ", "\n"), state], open.bind(i), "",
 			"gold" if i == chosen else ("main" if i == used else "soft"))
 		b.custom_minimum_size.y = 108
 		b.add_theme_font_size_override("font_size", 18)
@@ -189,7 +206,8 @@ static func weapons(m, chosen := -1) -> void:
 		func(i): weapons(m, i), func(i): return Meta.pick_weapon(p, i), p.char, chosen,
 		[["Damage", w.damage / 2.0, Color("f43f5e")],
 		["Cepat", 0.2 / w.wait, Color("facc15")],
-		["Jangkauan", w.reach / 6.5, Color("38bdf8")]])
+		["Jangkauan", w.reach / 6.5, Color("38bdf8")]],
+		"%s memakai jurus sendiri, senjata tidak dipakai." % Data.CHARS[p.char].name if Data.CHARS[p.char].has("power") else "")
 
 
 static func records(m) -> void:
@@ -291,3 +309,43 @@ static func atlas(m) -> void:
 	map.offset = -(Vector2(Data.MAPS[m.profile.adv.at].at) - Vector2(1, 1)) * Atlas.CELL * 0.6
 	m._label(v, "Geser dan cubit untuk melihat peta. Ketuk peta yang sudah dijelajahi untuk masuk.", 17, true, m.DIM)
 
+
+# Perburuan Bos: daftar peta, terbuka berurutan.
+static func hunts(m) -> void:
+	var cleared: int = m.profile.hunt
+	var v: VBoxContainer = m.popup("Perburuan Bos  ·  %d/%d" % [mini(cleared, Data.HUNTS.size()), Data.HUNTS.size()], 1080)
+	var g := GridContainer.new()
+	g.columns = 3
+	g.add_theme_constant_override("h_separation", 10)
+	g.add_theme_constant_override("v_separation", 10)
+	m._scroll(v, 480).add_child(g)
+	g.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for i in Data.HUNTS.size():
+		var h: Dictionary = Data.HUNTS[i]
+		var b: Button = m._button(g, "%d. %s\n%s" % [i + 1, h.name, "Bos: " + h.boss if i <= cleared else "terkunci"], m.start.bind(i, "buru"),
+			"" if i <= cleared else "lock", "main" if i < cleared else ("gold" if i == cleared else "soft"))
+		b.disabled = i > cleared
+		b.custom_minimum_size.y = 96
+
+
+# Cari Sumber Daya: pilih daerah, bebas tanpa batas waktu.
+static func areas(m) -> void:
+	var v: VBoxContainer = m.popup("Cari Sumber Daya", 900)
+	m._label(v, "Bebas tanpa batas waktu. Kumpulkan kayu, batu bara, emas, kristal. Toko keliling ada di tombol TOKO.", 19, true, m.DIM)
+	var g := GridContainer.new()
+	g.columns = 3
+	g.add_theme_constant_override("h_separation", 10)
+	g.add_theme_constant_override("v_separation", 10)
+	v.add_child(g)
+	for i in Data.THEMES.size():
+		var b: Button = m._button(g, Data.THEMES[i].name, m.start.bind(i, "jelajah"), "", "main")
+		b.custom_minimum_size.y = 84
+
+
+# Menu utama dikelompokkan: tiap kelompok punya popup sendiri.
+static func category(m, title: String, items: Array) -> void:
+	var v: VBoxContainer = m.popup(title, 860)
+	for item in items:  # [judul, keterangan, ikon, warna, aksi]
+		var b: Button = m._button(v, "%s\n%s" % [item[0], item[1]], item[4], item[2], item[3])
+		b.custom_minimum_size.y = 74
+		b.add_theme_font_size_override("font_size", 19)

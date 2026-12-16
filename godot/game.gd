@@ -1,4 +1,4 @@
-# Update terakhir: Rabu, 16/12/2026 18:40 WIB
+# Update terakhir: Rabu, 16/12/2026 20:00 WIB
 # Aturan "Rimba Rush": seluruh keadaan satu Dictionary `s`, semua perubahan lewat apply(). Tanpa node.
 class_name Game
 extends RefCounted
@@ -33,31 +33,67 @@ static func stars_for(felled: int, score: int, level: int) -> int:
 	return 3 if score >= t * 150 else (2 if score >= t * 90 else 1)
 
 
-# mode "babak" (60 detik), "bertahan" (sampai nyawa habis), atau "tualang" (level = nomor peta)
+# mode "babak" (60 detik), "bertahan" (sampai nyawa habis), "tualang" (teka-teki, level = nomor peta),
+# "buru" (level = nomor peta Perburuan Bos), "jelajah" (bebas cari sumber daya, level = nomor tema)
 func setup(level: int, seed_value := 0, profile := {}, mode := "babak") -> void:
 	if seed_value:
 		rng.seed = seed_value
 	else:
 		rng.randomize()
 	var p := Meta.load_from(profile)
-	var hero: Dictionary = Data.CHARS[p.char]
-	var max_hearts: int = HEARTS + Meta.level(p, "hearts") + int(hero.get("hearts", 0))
 	s = {"mode": mode, "level": level, "theme": Data.theme_of(level), "time": TIME, "elapsed": 0.0, "score": 0, "felled": 0, "combo": 0, "combo_left": 0.0,
 		"trees": [], "ores": [], "items": [], "logs": [], "enemies": [], "coins": [], "shots": [],
 		"golden": 0.0, "boots": 0.0, "safe": 0.0, "magnet": 0.0, "shield": 0.0, "frozen": 0.0, "double": 0.0,
 		"item_wait": 6.0, "log_wait": 5.0, "wave_wait": 3.0, "chest_wait": 18.0, "boss_wait": 60.0, "boss_done": false,
-		"hearts": max_hearts, "max_hearts": max_hearts, "rage": 0.0, "kills": 0, "bosses": 0, "revived": false, "next_id": 1, "over": false,
-		"bag": {"wood": 0, "coal": 0, "gold": 0, "coins": 0},
-		"damage": Meta.axe_damage(p), "reach": float(Data.WEAPONS[p.weapon].reach), "wait": float(Data.WEAPONS[p.weapon].wait), "pick": Meta.level(p, "pickaxe"),
-		"speed": (1.0 + 0.06 * Meta.level(p, "boots")) * float(hero.get("speed", 1.0)),
-		"rage_mult": (1.0 + 0.2 * Meta.level(p, "jurus")) * float(hero.get("rage", 1.0)),
-		"coin_mult": float(hero.get("coin", 1.0))}
+		"rage": 0.0, "kills": 0, "bosses": 0, "revived": false, "next_id": 1, "over": false,
+		"bag": {"wood": 0, "coal": 0, "gold": 0, "kristal": 0, "coins": 0}}
+	apply_gear(p)
+	s.hearts = s.max_hearts
+	var trees := TREES
+	var ores: Array = ["batu_bara", "emas", "batu_bara", "emas"]
 	if mode == "tualang":
 		_setup_map(level, p)
-	for i in TREES:
+	elif mode == "buru":
+		s.level = level + 1
+		s.theme = Data.HUNTS[level].theme
+		s.hunt = {"map": level, "wave": 0, "rest": 1.5, "boss": false, "won": false}
+		s.log_wait = INF
+		trees = 8
+		ores = []
+	elif mode == "jelajah":
+		s.level = 1
+		s.theme = level
+		s.log_wait = INF
+		trees = 24
+		ores = ["batu_bara", "batu_bara", "batu_bara", "emas", "emas", "emas", "kristal", "kristal"]
+	for i in trees:
 		_spawn_tree(Vector2.ZERO)
-	for i in ORE_COUNT:
-		_spawn_ore(Vector2.ZERO, "emas" if i % 2 else "batu_bara")
+	for type in ores:
+		_spawn_ore(Vector2.ZERO, type)
+
+
+# Kekuatan dari profil: dipakai saat mulai dan sesudah belanja di toko keliling.
+func apply_gear(p: Dictionary) -> void:
+	var hero: Dictionary = Data.CHARS[p.char]
+	var gear := Meta.gear(p)
+	s.max_hearts = HEARTS + Meta.level(p, "hearts") + int(hero.get("hearts", 0))
+	s.damage = Meta.axe_damage(p)
+	s.reach = float(gear.reach)
+	s.wait = float(gear.wait)
+	s.tracer = str(gear.get("color", "93c5fd"))
+	s.jurus = str(gear.get("jurus", "putar"))
+	s.pick = Meta.level(p, "pickaxe")
+	s.speed = (1.0 + 0.06 * Meta.level(p, "boots")) * float(hero.get("speed", 1.0))
+	s.rage_mult = (1.0 + 0.2 * Meta.level(p, "jurus")) * float(hero.get("rage", 1.0))
+	s.coin_mult = float(hero.get("coin", 1.0))
+
+
+# Belanja di toko keliling (koinnya diurus layar).
+func use_supply(kind: String) -> Array:
+	if kind == "obat":
+		s.hearts = mini(s.hearts + 2, s.max_hearts)
+		return []
+	return _use_item(kind)
 
 
 func _setup_map(map: int, p: Dictionary) -> void:
@@ -212,7 +248,7 @@ func _break(ore: Dictionary, at: Vector2) -> Dictionary:
 		_drop_coins(ore.pos, amount, 5)
 	else:
 		amount = 1 + (maxi(s.pick, 1) - 1) / 2
-		s.bag["gold" if ore.type == "emas" else "coal"] += amount
+		s.bag[{"emas": "gold", "batu_bara": "coal", "kristal": "kristal"}[ore.type]] += amount
 		_spawn_ore(at, ore.type)
 	_add_rage(10.0)
 	return {"e": "ore", "id": ore.id, "type": ore.type, "pos": ore.pos, "amount": amount, "points": points, "combo": s.combo}
@@ -263,14 +299,30 @@ func _skill(at: Vector2) -> Array:
 	s.safe = maxf(s.safe, 1.0)
 	_keep_combo()
 	var out := [{"e": "skill"}]
+	var reach := 9.0 if s.jurus in ["akar", "gempa"] else SKILL_REACH
+	var power: float = {"akar": 2.0 + s.damage * 1.5, "auman": 3.0 + s.damage, "gempa": 3.0 + s.damage}.get(s.jurus, 4.0 + s.damage * 2.0)
+	var stun: float = {"akar": 3.0, "auman": 2.0}.get(s.jurus, 0.0)
+	var struck := 0
 	for foe in s.enemies.duplicate():
-		if at.distance_to(foe.pos) <= SKILL_REACH:
-			out.append(_hurt_foe(foe, 4.0 + s.damage * 2.0, at))
+		if at.distance_to(foe.pos) <= reach:
+			struck += 1
+			out.append(_hurt_foe(foe, power, at))
+			if stun > 0.0 and foe.hp > 0.0:
+				foe.stun = stun
 	for tree in s.trees.duplicate():
 		if at.distance_to(tree.pos) <= SKILL_REACH:
 			var fell := _fell(tree, at)
 			out.append(fell)
 			out.append_array(_keys(fell))
+	match s.jurus:
+		"koin":
+			_drop_coins(at, 10, 3)
+		"auman":
+			s.hearts = mini(s.hearts + 2, s.max_hearts)
+		"isap":
+			s.hearts = mini(s.hearts + mini(struck, 3), s.max_hearts)
+		"arwah":
+			s.shield = 8.0
 	s.shots.clear()
 	s.rage = 0.0  # pohon dan musuh yang kena jurus tidak langsung mengisinya lagi
 	return out
@@ -311,6 +363,10 @@ func _wave_kinds() -> Array:
 		all.erase("bos")
 		return all.slice(0, mini(2 + int(s.elapsed) / 20, all.size()))
 	var list: Array = Data.THEMES[s.theme].foes
+	if s.mode == "buru":
+		return list.slice(0, mini(2 + s.hunt.wave + s.hunt.map / 4, list.size()))
+	if s.mode == "jelajah":
+		return list.slice(0, mini(2 + int(s.elapsed) / 45, list.size()))
 	if s.mode == "tualang":
 		return list.slice(0, mini(1 + s.level / 2, list.size()))
 	# babak pertama di tema baru mulai dari 1-2 jenis, lalu bertambah
@@ -322,11 +378,17 @@ func _foes(dt: float, at: Vector2, air: bool) -> Array:
 	var survive: bool = s.mode == "bertahan"
 	var roaming: bool = s.mode == "tualang"
 	var hardness: int = 1 + int(s.elapsed) / 30 if survive else s.level
+	if s.mode == "buru":
+		out.append_array(_hunt_waves(dt, at))
+		return out + _move_foes(dt, at, air)
+	if s.mode == "jelajah":
+		hardness = 1 + int(s.elapsed) / 60
+		s.level = hardness
 	if s.frozen <= 0.0:
 		s.wave_wait -= dt
 	if s.wave_wait <= 0.0:
-		s.wave_wait = 14.0 if roaming else maxf(8.0 - (s.elapsed / 30.0 if survive else 0.0), 3.5)
-		var room: int = mini(2 + (hardness / 2 if roaming else hardness), 9) - s.enemies.size()
+		s.wave_wait = 12.0 if roaming or s.mode == "jelajah" else maxf(8.0 - (s.elapsed / 30.0 if survive else 0.0), 3.5)
+		var room: int = mini(2 + (hardness / 2 if roaming else hardness), 5 if s.mode == "jelajah" else 9) - s.enemies.size()
 		var kinds := _wave_kinds()
 		for i in mini(1 + (hardness + 1) / 2, room):
 			var kind: String = kinds[rng.randi() % kinds.size()]
@@ -343,13 +405,45 @@ func _foes(dt: float, at: Vector2, air: bool) -> Array:
 		if Data.MAPS[s.map].get("boss", false) and not s.boss_done and s.elapsed > 4.0:
 			s.boss_done = true
 			boss_now = true
-	elif s.level % 3 == 0 and not s.boss_done and s.time <= TIME - 20.0:
+	elif s.mode == "babak" and s.level % 3 == 0 and not s.boss_done and s.time <= TIME - 20.0:
 		s.boss_done = true
 		boss_now = true
 	if boss_now:
 		spawn_foe("bos", _foe_spot(at))
 		out.append({"e": "boss"})
+	return out + _move_foes(dt, at, air)
 
+
+# Perburuan: habisi tiap gelombang anak buah, lalu bos muncul bersama pengawalnya.
+func _hunt_waves(dt: float, at: Vector2) -> Array:
+	var out := []
+	var h: Dictionary = s.hunt
+	if h.boss or not s.enemies.is_empty():
+		return out
+	h.rest -= dt
+	if h.rest > 0.0:
+		return out
+	h.rest = 2.0
+	var kinds := _wave_kinds()
+	var count := mini(3 + h.wave + h.map / 3, 8)
+	if h.wave >= Data.HUNT_WAVES:
+		h.boss = true
+		var boss := spawn_foe("bos", _foe_spot(at))
+		boss.hp *= 1.0 + 0.15 * h.map
+		boss.max = boss.hp
+		count = mini(2 + h.map / 3, 5)
+		out.append({"e": "boss"})
+	else:
+		h.wave += 1
+		out.append({"e": "wave", "n": h.wave})
+	for i in count:
+		var foe := spawn_foe(kinds[rng.randi() % kinds.size()], _foe_spot(at))
+		out.append({"e": "spawn", "id": foe.id})
+	return out
+
+
+func _move_foes(dt: float, at: Vector2, air: bool) -> Array:
+	var out := []
 	for foe in s.enemies.duplicate():
 		foe.moving = false
 		foe.cool = maf(foe.cool - dt)
@@ -491,7 +585,7 @@ func _tick(dt: float, at: Vector2, air: bool) -> Array:
 		s.item_wait = 7.0
 		if s.items.size() < 2:
 			var kinds: Array = Data.ITEMS.keys()
-			if s.mode == "bertahan":
+			if s.mode != "babak":
 				kinds.erase("jam")
 			s.items.append({"id": _id(), "type": kinds[rng.randi() % kinds.size()], "pos": _free_spot(at)})
 	for item in s.items.duplicate():
@@ -561,10 +655,17 @@ func _tick(dt: float, at: Vector2, air: bool) -> Array:
 	s.elapsed += dt
 	if s.mode == "babak":
 		s.time = maf(s.time - dt)
-	if s.time <= 0.0 or s.hearts <= 0:
+	if s.mode == "buru" and s.hunt.boss and not s.enemies.any(func(f): return f.kind == "bos"):
+		s.hunt.won = true
+	var won: bool = s.mode == "buru" and s.hunt.won and s.hearts > 0
+	if won or s.time <= 0.0 or s.hearts <= 0:
 		s.over = true
 		var fainted: bool = s.hearts <= 0
-		var stars := 0 if fainted or s.mode != "babak" else stars_for(s.felled, s.score, s.level)
+		var stars := 0
+		if won:
+			stars = 3 if s.hearts >= s.max_hearts * 0.8 else (2 if s.hearts >= s.max_hearts * 0.4 else 1)
+		elif not fainted and s.mode == "babak":
+			stars = stars_for(s.felled, s.score, s.level)
 		out.append({"e": "over", "stars": stars, "fainted": fainted})
 	return out
 
