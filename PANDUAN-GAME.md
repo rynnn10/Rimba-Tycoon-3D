@@ -1,4 +1,4 @@
-# Rimba Tycoon: Panduan Lengkap (v3.11.0)
+# Rimba Tycoon: Panduan Lengkap (v3.12.0)
 
 Dokumen ini menjelaskan cara bermain, fitur, dan cara kerja sistem. Tujuannya sebagai bahan diskusi dengan kolaborator dan AI.
 Terakhir diubah: Kamis, 17/12/2026 WIB. © 2026 Riyan.
@@ -14,7 +14,36 @@ Terakhir diubah: Kamis, 17/12/2026 WIB. © 2026 Riyan.
 | Koneksi | Bisa dimainkan tanpa internet. Internet dipakai untuk update, profil, dan cari teman |
 | Distribusi | GitHub Releases (`rynnn10/rimba-tycoon-rilis`), update otomatis di dalam game |
 
+### Alur aplikasi dari buka sampai keluar
+1. Dibuka: animasi judul dan karakter. Game membaca simpanan, memeriksa apakah sesi lalu tertutup sendiri, memberi bonus harian, lalu memeriksa versi baru.
+2. Pemain baru (belum punya statistik) langsung masuk **tutorial**. Pemain lama masuk **menu utama**.
+3. Menu utama, tombol **MAIN**: pilih mode. Mode yang punya simpanan menawarkan Lanjutkan. Babak dan Perburuan Bos menampilkan pilihan **Tantangan** lebih dulu.
+4. Selama main: aturan dihitung tiap frame, keadaan disimpan tiap 3 detik.
+5. Selesai: hasil masuk gudang, profil disimpan dan dikirim ke server (bila sudah mengisi nama), lalu kembali ke menu untuk belanja, membangun Markas, atau main lagi.
+6. Keluar: tekan Kembali dua kali, konfirmasi. Permainan yang belum selesai bisa dilanjutkan.
+
+### Lingkar permainan
+Main, kumpulkan koin dan hasil hutan, beli upgrade, karakter, atau senjata, bangun Markas (koin pasif, bekal, jimat, pet), lalu tantang peta, bos, dan tantangan yang lebih berat.
+
 ## 2. Cara bermain
+
+### Menu utama
+| Letak | Isi |
+|---|---|
+| Kiri atas | Papan gudang: koin, kayu, batu bara, emas, kristal. Tombol **+** membuka Toko |
+| Kanan atas | Kartu profil: karakter, nama, babak terbuka, Edit Profil |
+| Kiri | Logo, lalu MARKAS, BEKAL, SOSIAL, PRESTASI. Lencana merah: hadiah misi belum diambil, atau koin Pos Penebang menunggu (`!` bila sudah penuh 8 jam) |
+| Kiri bawah | Pengaturan, Suara, Bagikan, versi dan tanggal |
+| Kanan bawah | Tombol MAIN |
+
+### Tutorial 60 detik
+Jalan otomatis untuk pemain baru, bisa diulang di Pengaturan, Ulang tutorial. Panah kuning menunjuk tombol yang dimaksud.
+1. Tebang 2 pohon.
+2. Kalahkan 2 musuh.
+3. Bos mini: waktu melambat saat ia memberi aba-aba. Tekan HINDAR tepat waktu (GESIT!). Sebelum itu bos kebal.
+4. JURUS terisi penuh, pakai untuk menang.
+
+Hadiah: **Pos Penebang Lv 1 gratis**. Di tutorial pemain tidak bisa pingsan. Bisa dilewati lewat menu jeda (tanpa hadiah).
 
 ### Kontrol
 | Aksi | HP | PC |
@@ -41,6 +70,8 @@ Saat menyerang musuh sambil diam, kamera pelan-pelan mengarah ke sasaran (bisa d
 - Pohon, batu, dan badan musuh tidak bisa ditembus.
 - **Item** (bentuk 3D berbeda): senjata emas (senjatamu sendiri berwarna emas), sepatu bot, jam, hati, magnet tapal kuda, perisai, kepingan salju, bom bersumbu, tumpukan koin.
 - **Power-up**: senjata emas, Sepatu Kilat, +10 detik, +1 nyawa, Magnet, Perisai, Beku, Bom, Koin x2.
+- **Musik** dipercepat saat bos hidup atau waktu babak tinggal 10 detik.
+- **Tas penuh**: tulisan "TAS PENUH!" di atas karakter dan panah berkedip di tombol TOKO.
 
 ### Di layar permainan
 - **Peta kecil**: pulau bulat bergaya miring. Segitiga = pohon, wajik = tambang, titik merah = musuh (ungu = bos), panah putih = kamu, "U" = utara. Ketuk untuk memperbesar, ketuk lagi untuk mengecilkan. Permainan tetap jalan.
@@ -50,8 +81,8 @@ Saat menyerang musuh sambil diam, kamera pelan-pelan mengarah ke sasaran (bisa d
 
 ### Tampilan layar (HUD)
 Kiri atas: hati dengan batang nyawa, nama daerah atau combo, dan kekuatan serang. Tengah atas: pita emas berisi waktu, skor, tujuan, dan baris isi kantong berikon. Kanan atas: tombol TOKO (Cari Sumber Daya), jeda, dan peta berbingkai kompas (U, T, S, B). Tombol aksi bulat berbingkai emas berikon: SERANG, JURUS (dengan persen), HINDAR, LOMPAT. Pesan tampil di pita bersayap. Menu jeda berupa kartu berikon.
-**Atur tombol** (Pengaturan): seret SERANG, JURUS, HINDAR, LOMPAT ke tempat lain, perbesar atau perkecil (70% sampai 140%), atau kembalikan bawaan.
-Info RAM di pojok kiri bawah diambil dari sistem Android (`Debug.getPss`).
+**Atur tombol** (Pengaturan): seret SERANG, JURUS, HINDAR, LOMPAT ke tempat lain, perbesar atau perkecil (70% sampai 140%), atau kembalikan bawaan. Tombol yang sedang diatur diberi cincin emas berdenyut dan namanya beserta ukurannya tertulis di panel.
+Info RAM di pojok kiri bawah diambil dari sistem Android (`Debug.getPss`). Bila pemakaian melewati 1,2 GB, mode ringan menyala sendiri.
 
 ### Warna musuh
 Musuh yang modelnya sama dengan karakter pemain diberi warna lain: zombie coklat, hantu merah keunguan, vampir abu gelap, tengkorak merah gelap, kerangka ungu gelap. Warna karakter pemain tetap.
@@ -99,6 +130,7 @@ Semua mode ada di tombol **MAIN**, masing-masing dengan kartu bergambar bergerak
 | Teka-teki Rimba | 9 peta tersambung portal, pecahkan teka-teki | Pingsan | MAIN |
 | Bertahan | Hidup selama mungkin, bos tiap 60 detik | Pingsan | MAIN |
 | Mabar Lomba Tebang | Skor tertinggi di babak yang sama | Waktu habis | MAIN atau Sosial |
+| Mabar Lawan Bos Bersama | Kalahkan satu bos bareng teman | Bos kalah, atau semua pingsan | MAIN atau Sosial |
 
 ### Melanjutkan permainan
 Game menyimpan keadaan permainan tiap 3 detik, saat aplikasi ke latar belakang, saat kembali ke menu, dan saat keluar. Satu simpanan per mode (Babak, Bertahan, Perburuan, Sumber Daya, Teka-teki).
@@ -112,6 +144,8 @@ Peta terbuka berurutan. Makin jauh: musuh lebih banyak dan bos lebih kuat. Hadia
 ### Cari Sumber Daya
 Pilih salah satu dari 7 daerah. Sumber daya: kayu, batu bara, emas, kristal (menambang perlu Pickaxe), dan peti harta.
 Tombol **TOKO** menghentikan permainan: jual hasil, beli upgrade, atau beli bekal (Obat, Perisai, Kapak Emas, Bom).
+**Kurir Burung** datang tiap 2 menit dan menunggu 20 detik (titik putih di peta kecil). Dekati untuk menyetor isi tas ke gudang tanpa keluar peta.
+**Tambang habis** diingat per daerah selama **10 menit** waktu nyata: keluar lalu masuk lagi tidak mengisinya. Peti juga ikut dihitung.
 
 ### Teka-teki Rimba
 Jenis: urutan kristal, tuas yang saling membalik, batu angka, dorong peti, cari 3 kunci di pohon. Peta selesai membuka portal ke peta sebelah.
@@ -122,13 +156,49 @@ Di layar Karakter atau Senjata, tombol **Coba** membuka arena 30 detik berisi sa
 ### Gangguan mabar
 Saat combo x5 atau memakai jurus, lawan dengan skor tertinggi mendapat gangguan acak (paling cepat tiap 8 detik): 2 musuh di dekatnya, kabut 4 detik, atau kaki beku 4 detik (lepas dengan mengetuk SERANG atau LOMPAT berulang).
 
+### Lawan Bos Bersama (co-op)
+Di lobi mabar, host menekan **Lawan Bos: <nama bos>** (peta bos tertinggi yang sudah dibuka host). 2 sampai 4 pemain di Wi-Fi yang sama.
+- Tiap pemain menghabisi gelombang anak buahnya sendiri, lalu bosnya muncul.
+- **Nyawa bos dipakai bersama**: pukulan siapa pun mengurangi bos yang sama. Nyawa bos = biasa x (1 + 0,75 x (pemain - 1)). Posisi bos di tiap HP boleh berbeda.
+- Pemain yang pingsan menunggu **20 detik**. Teman berdiri di dekatnya dan **menahan SERANG 3 detik** untuk membangunkannya (bangun dengan 2 nyawa).
+- Menang bila bos tumbang, termasuk bagi yang sedang pingsan. Kalah bila semua pingsan.
+- Tantangan dan gangguan tidak berlaku di co-op.
+
+### Tantangan (sebelum Babak atau Perburuan Bos)
+Boleh tidak dipilih, paling banyak 2. Hadiah koin (koin yang dipungut, bonus bintang, dan hadiah bos) bertambah dan dijumlahkan.
+
+| Tantangan | Efek | Hadiah | Berlaku di |
+|---|---|---|---|
+| Mode Keras | Musuh 30% lebih cepat, pukulan dan jurus bos +1 nyawa | Koin +50%, bos 50% menjatuhkan 1 kristal | Babak, Perburuan |
+| Tanpa Bekal | Tanpa masakan, jimat, pet, dan item di tanah (masakan tidak terpakai) | Koin +35% | Babak, Perburuan |
+| Pacu Waktu | Waktu berkurang 15 detik | Koin +40% | Babak |
+
 ## 4. Karakter, senjata, ekonomi
+
+### Pasif karakter
+| Pasif | Efek | Karakter |
+|---|---|---|
+| Tukang tebang | Tebang 20% lebih kuat ke pohon, 20% peluang kayu ganda | Penebang, Tengkorak Gembul, Kerangka Cilik |
+| Perisai alami | Menahan 1 pukulan tiap 20 detik ("DITAHAN!") | Ksatria, Kerangka Insaf, Zombie Jinak |
+| Fokus | Tiap serangan yang kena musuh mengisi JURUS 2% lebih | Penyihir, Tulang Penyihir, Vampir Tobat |
+| Penembak | Jangkauan serangan jarak jauh +25% | Pemburu, Penjaga Hutan, Kerangka Lincah |
+| Pemikul | Lari 15% lebih cepat saat tas penuh | Pengembara, Karyawan Toko, Hantu Baik |
+
+### Pet pendamping (Kandang Rimba di Markas, satu yang aktif)
+| Pet | Level Kandang | Kemampuan |
+|---|---|---|
+| Tupai Lincah | 1 | Menarik dan memungut koin dalam radius 4 |
+| Serigala Hutan | 2 | Menggigit musuh terdekat dalam jangkauanmu, 1 kerusakan tiap 2 detik |
+| Burung Hantu | 3 | Panah kuning menunjuk peti harta terdekat di Cari Sumber Daya |
+
+### Modal awal pemula
+Tutorial memberi Pos Penebang Lv 1. Misi **Pemula: selesaikan babak** memberi 60, 80, dan 120 koin untuk 1, 2, dan 3 babak. Misi **Pemula: bangun Pos Penebang** memberi 100 koin.
 
 ### Ekonomi (diperketat di v3.11.0)
 - Harga karakter, senjata, dan upgrade **3 kali** harga lama. Karakter 450 sampai 6600 koin, senjata 300 sampai 4800 koin. Upgrade dasar: Serangan 240, Pickaxe 180, Nyawa 600, Sepatu 300, Tenaga Jurus 360, Tas 240 (naik tiap level).
 - Bekal toko 2 kali: Obat 60, Perisai 80, Senjata Emas 120, Bom 140. Hidup lagi 200.
 - Koin yang jatuh sekitar setengah dari sebelumnya. Peti: 3 sampai 5 koin berharga 4.
-- **Cari Sumber Daya**: tas menampung 40 hasil (+20 tiap level upgrade Tas), tambang yang habis tidak tumbuh lagi dalam perjalanan itu, dan peti hanya 3 per perjalanan. Tas penuh: tambang tidak bisa dipukul sampai hasil dibawa pulang lewat TOKO. Memulai perjalanan baru mengisi tambang lagi.
+- **Cari Sumber Daya**: tas menampung 40 hasil (+20 tiap level upgrade Tas), tambang yang habis tidak tumbuh lagi dalam perjalanan itu, dan peti hanya 3 per perjalanan. Tas penuh: tambang tidak bisa dipukul sampai hasil dibawa pulang lewat TOKO. Tambang daerah penuh lagi sesudah 10 menit.
 - Koin dan hasil yang sudah dimiliki pemain tidak dikurangi.
 
 ### Markas Rimba (tombol Markas di menu utama)
@@ -137,12 +207,17 @@ Saat combo x5 atau memakai jurus, lawan dengan skor tertinggi mendapat gangguan 
 | Pos Penebang | 10 | 30 kayu, 8 bara, 120 koin | 12 koin per jam per level, tersimpan sampai 8 jam, ambil dengan Kumpulkan |
 | Dapur Rimba | 5 | 60 kayu, 12 bara, 200 koin | Masak bekal untuk permainan berikutnya |
 | Altar Relik | 5 | 10 emas, 3 kristal, 300 koin | Jimat permanen: 1 slot, 2 slot mulai level 3 |
+| Kandang Rimba | 3 | 50 kayu, 10 bara, 250 koin | Membuka pet pendamping, satu per level |
 
 Bekal: **Sup Jamur** (Dapur Lv1; 15 kayu, 40 koin) memulihkan 1 nyawa tiap 30 detik di Lv1, makin cepat tiap level. **Kopi Rimba** (Dapur Lv2; 25 kayu, 60 koin) membuat JURUS 25% lebih cepat penuh, +5% tiap level.
 Jimat: **Magnet** (15 emas, 2 kristal), **Kritis** (25 emas, 6 kristal; kadang serangan 2 kali), **Tebang Cepat** (20 emas, 4 kristal). Efeknya menguat mengikuti level Altar.
 
 ### Misi harian
 Di Prestasi, Papan Misi: 3 misi acak yang berganti tiap hari (misalnya pakai HINDAR 10 kali, kalahkan bos, jual 20 kayu), hadiah 60 sampai 150 koin.
+
+### Koleksi dan prestasi
+**Prestasi, Koleksi**: 12 jenis musuh dan 7 bos, lengkap dengan model 3D dan jumlah dikalahkan. Yang belum pernah dikalahkan tampil sebagai bayangan "???". Latihan dan tutorial tidak dihitung.
+**Misi panjang** baru: Hindar Sempurna (25, 100) dan kumpulkan kristal (50, 200), selain kayu, emas, batu bara, musuh, bos, dan babak.
 
 - **15 karakter**. Sebagian memegang senjata pilihan. Karakter tanpa senjata punya serangan dan jurus sendiri:
 
@@ -178,11 +253,11 @@ Layar Karakter menampilkan angkanya: nyawa (dasar 5), kecepatan lari, dan isi ju
 
 ## 5. Sosial
 
-- **Profil**: nama, semboyan, provinsi, kota, kode teman 6 huruf, statistik. Provinsi dan kota bisa diisi otomatis dari lokasi HP (izin lokasi Android; koordinat tidak disimpan atau dikirim) dengan animasi radar selama mencari, atau lewat **Pilih dari daftar** (38 provinsi, 514 kabupaten/kota).
+- **Profil**: nama, semboyan, provinsi, kota, kode teman 6 huruf, statistik, serta koin, kayu, batu bara, emas, dan kristal yang dimiliki. Provinsi dan kota bisa diisi otomatis dari lokasi HP (izin lokasi Android; koordinat tidak disimpan atau dikirim) dengan animasi radar selama mencari, atau lewat **Pilih dari daftar** (38 provinsi, 514 kabupaten/kota).
 - **Cadangan progres**: otomatis ikut terkirim saat profil tersimpan ke server. Pulihkan di HP lain dengan kode pemulihan 16 karakter (rahasia). Dua HP dengan kode yang sama saling menimpa.
 - **Papan rekor**: Saya, Teman, atau Semua pemain; urut skor terbaik, peta bos, atau musuh kalah (lewat server).
 - **Teman**: tambah lewat kode, atau tombol "+ Teman" saat mabar. Sifatnya satu arah (daftar ikuti), belum ada permintaan pertemanan.
-- **Mabar**: maksimal 4 orang di Wi-Fi atau hotspot yang sama. Semua main peta yang sama (benih acak sama). Yang dibagikan hanya posisi dan skor; pohon dan musuh milik masing-masing.
+- **Mabar**: maksimal 4 orang di Wi-Fi atau hotspot yang sama. Semua main peta yang sama (benih acak sama). Di Lomba Tebang yang dibagikan hanya posisi dan skor; pohon dan musuh milik masing-masing. Di Lawan Bos Bersama juga total kerusakan ke bos dan pesan bangkit.
 - **Undang teman**: membuka lembar Bagikan Android (WhatsApp, Telegram, medsos lain) berisi tautan unduh dan kode teman. Tautan itu langsung mengunduh APK terbaru. Tautan tidak bisa membuka game yang sudah terpasang.
 
 ## 6. Cara kerja sistem
@@ -203,7 +278,7 @@ fx.gd        efek 3D: peluru, cakaran, animasi jurus
 panduan.gd   popup Cara main bergambar
 lapor.gd     sebab aplikasi tertutup sendiri
 barang.gd    bentuk 3D item dan koin
-mabar.gd     lomba: daftar kursi dipegang host
+mabar.gd     lomba dan co-op: daftar kursi dipegang host
 net.gd       jaringan LAN (ENet); fire.gd untuk online (belum diaktifkan)
 sfx.gd       suara dan simpanan pengaturan
 update.gd    update otomatis, bagikan APK, pengaduan
@@ -217,8 +292,22 @@ rilis.py     bangun APK dan terbitkan
 `main.gd` mengubah kejadian menjadi suara dan efek, lalu `world.sync(s)` menyamakan tampilan 3D dengan keadaan.
 Karena aturan tidak bergantung pada tampilan, aturan bisa dites tanpa layar.
 
+Mode dalam `game.gd`: `babak`, `bertahan`, `buru`, `jelajah`, `tualang`, `latih` (coba karakter), `ajar` (tutorial). Co-op adalah `buru` dengan `s.coop` = jumlah pemain.
+Co-op tidak punya "server permainan": tiap HP melaporkan total kerusakannya ke bos lewat data kursi yang dikirim berkala, lalu nyawa bos = maksimum dikurangi jumlah semua.
+
+### Alur data
+| Data | Disimpan di | Isi |
+|---|---|---|
+| Profil dan pengaturan | `user://config.cfg` | koin, gudang, upgrade, karakter, Markas, pet, misi, koleksi, tambang yang diingat |
+| Permainan terputus | `user://lanjut_<mode>.save` | seluruh `s`, posisi, kamera |
+| Cadangan dan profil publik | Google Sheet lewat Apps Script | hanya bila nama diisi |
+| Mabar | tidak disimpan | posisi, skor, nyawa, kerusakan bos |
+
 ### Simpanan
 `user://config.cfg` di HP: pengaturan, babak terbuka, bintang, dan profil. Menghapus data aplikasi menghapus progres di HP. Pemain yang sudah mengisi nama bisa memulihkannya dari cadangan server dengan kode pemulihan (lihat bagian Sosial).
+
+### Memori di HP
+Godot 4.7.2 punya bug di Android: renderer Compatibility dengan 3D MSAA bocor memori tiap frame ([godot#126228](https://github.com/godotengine/godot/issues/126228)), sehingga RAM bisa tembus 3 GB lalu aplikasi ditutup. MSAA dimatikan di HP (`project.godot`, `msaa_3d.mobile=0`). Nyalakan lagi hanya sesudah pindah ke Godot yang sudah memperbaikinya.
 
 ### Lokasi
 Game meminta izin, lalu memakai titik terakhir yang diketahui HP bila umurnya di bawah 1 jam. Kalau tidak ada, HP diminta mencari titik baru dan game memeriksanya tiap detik sampai 20 detik. Nama daerah diambil dari Geocoder Android (perlu internet). Bila gagal, pesan menyebut langkah yang gagal.
@@ -258,29 +347,27 @@ python rilis.py patch "sebelum => sesudah"       # bangun dan terbitkan
 
 ## 7. Keterbatasan saat ini
 
-- Belum diuji menyeluruh di berbagai HP (sentuh, kelancaran, rotasi, mabar antar HP).
-- Keseimbangan angka (harga baru, batas tas, Markas, damage, jurus bos) belum diuji oleh pemain.
-- Pembacaan RAM, gangguan mabar, dan geser tombol belum diuji di HP asli.
-- Keluar lalu memulai perjalanan baru di Cari Sumber Daya mengisi tambang lagi.
-- Model musuh baru (kelelawar, boneka salju, kaktus, golem) dirakit dari bentuk dasar.
+- Belum diuji menyeluruh di berbagai HP (sentuh, kelancaran, rotasi).
+- Perbaikan memori belum dibuktikan di HP asli. Di PC memori tetap datar dengan 30 musuh.
+- Co-op diuji dengan dua salinan game di satu PC, belum di dua HP sungguhan.
+- Di co-op posisi bos dan anak buah tidak disamakan antar HP.
+- Keseimbangan angka (harga, tantangan, pasif, pet, jurus bos) belum diuji oleh pemain.
+- Model musuh baru (kelelawar, boneka salju, kaktus, golem) dan pet dirakit dari bentuk dasar.
 - Bos memakai model yang sama per tema; bedanya nama dan kekuatan.
 - Mabar online belum aktif.
 - Pencarian lokasi, laporan tertutup sendiri, dan lembar Undang belum diuji di HP asli.
-- Penyebab aplikasi tertutup sendiri belum diketahui; menunggu laporan pertama.
 - Progres tersimpan di HP; cadangan server hanya untuk pemain yang sudah mengisi nama.
 
-## 8. Rencana pengembangan (bertahap)
+## 8. Rencana pengembangan (usulan)
 
-Sudah ada: cincin target, hindar, bantu kamera, hit-stop, getar kamera, angka damage melayang, pemilihan mode dalam satu tombol, pasif per karakter (nyawa, lari, jurus, koin).
+Sudah ada sejak v3.12.0: tutorial, pasif karakter, tantangan, pet, co-op bos, koleksi musuh, musik genting.
 
-| Tahap | Isi | Catatan |
+| Urutan | Isi | Catatan |
 |---|---|---|
-| 1 | Tutorial interaktif pertama kali | Paling menentukan pemain baru bertahan atau tidak |
-| 4 | Skill pasif unik karakter bersenjata; modifikator tantangan sebelum ronde | Tambah kolom di `Data.CHARS` |
-| 5 | Mabar: lawan bos bersama | Perlu pesan baru di `mabar.gd` |
-| 6 | Pet pendamping | Model sederhana, satu kemampuan per pet |
-
-Lainnya: musik berbeda saat bos, ukuran tombol bisa diatur, kostum, cerita singkat.
+| 1 | Uji di HP asli lalu atur ulang angka | Memori, co-op, harga, tingkat kesulitan |
+| 2 | Samakan posisi bos di co-op | Host memegang bos, perlu pesan baru |
+| 3 | Mabar online | `fire.gd` sudah ada, perlu `server.txt` |
+| 4 | Musik khusus bos, kostum, cerita singkat | Perlu aset baru |
 
 ## 9. Pertanyaan untuk didiskusikan
 
