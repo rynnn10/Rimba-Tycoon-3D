@@ -1,5 +1,17 @@
 # Riwayat versi
 
+## 3.4.0 (2026-12-16)
+- Satu jenis kapak => 10 senjata dengan damage, kecepatan, dan jangkauan berbeda
+- Penjaga Hutan tanpa senjata => Semua karakter memegang senjata pilihan, ditambah 4 karakter baru
+- Pilih karakter hanya tulisan => Preview bergerak untuk karakter dan senjata
+- Nyawa hanya angka => Papan darah di atas pemain, musuh, pohon, dan batu
+- Pohon dan musuh bisa ditembus => Pohon, batu, dan badan musuh padat
+- Gaya tulisan kaku => Gaya kartun dengan huruf Fredoka dan pita judul
+- Pembuka bawaan Godot => Animasi pembuka judul dan karakter
+- Layar tidak berbalik kalau rotasi otomatis mati => Landscape mengikuti kemiringan HP
+- Peta menu diam => Bisa digeser dan diperbesar
+- Hiasan digambar satu-satu => Digabung sehingga lebih ringan, ada mode grafis hemat dan pemantau FPS dan RAM
+
 ## 3.3.0 (2026-12-16)
 - Tombol datar dan polos => Tombol warna-warni timbul seperti arcade, membal saat ditekan, dengan ikon
 - Popup terkesan kaku => Popup modern bersudut bulat, berbayang, muncul dengan animasi

@@ -1,4 +1,4 @@
-# Update terakhir: Rabu, 16/12/2026 17:45 WIB
+# Update terakhir: Rabu, 16/12/2026 18:15 WIB
 # Popup di luar babak: toko, misi, karakter, rekor. `m` = main.gd (pembantu tombol/label ada di sana).
 extends RefCounted
 
@@ -66,26 +66,130 @@ static func missions(m) -> void:
 		claim.custom_minimum_size.x = 170
 
 
-static func characters(m) -> void:
+# Tokoh bergerak di dalam jendela kecil: diam, lalu memperagakan serangan.
+static func preview(m, parent: Node, char_i: int, weapon_i: int, size: Vector2, cheer := false) -> void:
+	var box := SubViewportContainer.new()
+	box.custom_minimum_size = size
+	box.stretch = true
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(box)
+	var view := SubViewport.new()
+	view.own_world_3d = true
+	view.transparent_bg = true
+	view.msaa_3d = Viewport.MSAA_2X
+	box.add_child(view)
+	var env := WorldEnvironment.new()
+	env.environment = Environment.new()
+	env.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.environment.ambient_light_color = Color("aab4ff")
+	env.environment.ambient_light_energy = 0.6
+	view.add_child(env)
+	var light := DirectionalLight3D.new()
+	light.rotation_degrees = Vector3(-35, 30, 0)
+	view.add_child(light)
+	var camera := Camera3D.new()
+	camera.fov = 40
+	view.add_child(camera)
+	camera.look_at_from_position(Vector3(0, 2.0, 6.0), Vector3(0, 1.0, 0))
+	var floor_mesh := CylinderMesh.new()
+	floor_mesh.top_radius = 1.25
+	floor_mesh.bottom_radius = 1.4
+	floor_mesh.height = 0.2
+	var stage: MeshInstance3D = m.World._mesh(floor_mesh, Color("7c8cff"), 0.25)
+	stage.position.y = -0.1
+	view.add_child(stage)
+	var hero: Node3D = m.World.build_hero(char_i, weapon_i)
+	view.add_child(hero)
+	var anim: AnimationPlayer = hero.find_children("*", "AnimationPlayer", true, false)[0]
+	var rig: Dictionary = m.World.RIGS[Data.CHARS[char_i].rig]
+	anim.get_animation(rig.idle).loop_mode = Animation.LOOP_LINEAR
+	var moves: Array = m.World.swings_of(char_i, weapon_i).duplicate()
+	moves.append_array([rig.spin, rig.win])
+	if cheer:
+		moves = [rig.win]
+	moves = moves.filter(func(a): return anim.has_animation(a))
+	var order := []
+	for move in moves:
+		order.append_array([rig.idle, move])
+	var step := [0]
+	var play := func():
+		var name: String = order[step[0] % order.size()]
+		step[0] += 1
+		anim.play(name, 0.15)
+		if name == rig.idle:  # animasi diam berulang: beri jeda lalu lanjut
+			anim.get_tree().create_timer(1.0).timeout.connect(func():
+				if is_instance_valid(anim):
+					anim.animation_finished.emit(name))
+	anim.animation_finished.connect(func(_n): play.call())
+	play.call()
+	var turn := hero.create_tween().set_loops()
+	turn.tween_property(hero, "rotation:y", 0.6, 2.4).set_trans(Tween.TRANS_SINE)
+	turn.tween_property(hero, "rotation:y", -0.6, 2.4).set_trans(Tween.TRANS_SINE)
+
+
+# Layar pilih: preview besar di kiri, daftar di kanan.
+static func _picker(m, title: String, chosen: int, list: Array, owned: Array, used: int, open: Callable, take: Callable, char_i: int, weapon_i: int, lines: Array) -> void:
 	var p: Dictionary = m.profile
-	var v: VBoxContainer = m.popup("Karakter  ·  %d koin" % p.coins, 1000)
+	var v: VBoxContainer = m.popup("%s  ·  %d koin" % [title, p.coins], 1120)
+	var row: BoxContainer = m._box(v, false, 14)
+	var left: VBoxContainer = m._card(row, m.CARD)
+	left.get_parent().size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	left.get_parent().custom_minimum_size.x = 360
+	var item: Dictionary = list[chosen]
+	preview(m, left, char_i, weapon_i, Vector2(330, 250))
+	m._label(left, item.name, 26, true, m.GOLD)
+	m._label(left, item.info, 18, true, m.DIM)
+	for line in lines:
+		var stat: BoxContainer = m._box(left, false, 8)
+		var name: Label = m._label(stat, line[0], 16, false)
+		name.size_flags_horizontal = Control.SIZE_FILL
+		name.custom_minimum_size.x = 90
+		var bar: ProgressBar = m._progress(stat, line[2], 14)
+		bar.value = line[1] * 100.0
+		bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var label := "Dipakai" if chosen == used else ("Pakai" if chosen in owned else "Beli %d koin" % item.price)
+	var button: Button = m._button(left, label, func():
+		if take.call(chosen):
+			Sfx.play("power")
+			m.save_profile()
+			m.show_menu()
+			open.call(chosen), "", "main")
+	button.disabled = chosen == used or (not chosen in owned and p.coins < item.price)
 	var grid := GridContainer.new()
 	grid.columns = 3
 	grid.add_theme_constant_override("h_separation", 10)
 	grid.add_theme_constant_override("v_separation", 10)
-	m._scroll(v, 430).add_child(grid)
+	m._scroll(row, 450).add_child(grid)
 	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	for i in Data.CHARS.size():
-		var c: Dictionary = Data.CHARS[i]
-		var state := "dipakai" if p.char == i else ("punya" if i in p.owned else "%d koin" % c.price)
-		var b: Button = m._button(grid, "%s\n%s\n%s" % [c.name, c.info, state], func():
-			if Meta.pick_char(p, i):
-				Sfx.play("power")
-				m.save_profile()
-				m.show_menu()
-				characters(m), "", "main" if p.char == i else "soft")
-		b.custom_minimum_size.y = 130
-		b.disabled = not i in p.owned and p.coins < c.price
+	for i in list.size():
+		var state := "dipakai" if i == used else ("punya" if i in owned else "%d" % list[i].price)
+		var b: Button = m._button(grid, "%s\n%s" % [list[i].name.replace(" (klasik)", "*").replace(" ", "\n", ), state], open.bind(i), "",
+			"gold" if i == chosen else ("main" if i == used else "soft"))
+		b.custom_minimum_size.y = 108
+		b.add_theme_font_size_override("font_size", 18)
+
+
+static func characters(m, chosen := -1) -> void:
+	var p: Dictionary = m.profile
+	chosen = p.char if chosen < 0 else chosen
+	var c: Dictionary = Data.CHARS[chosen]
+	_picker(m, "Karakter", chosen, Data.CHARS, p.owned, p.char,
+		func(i): characters(m, i), func(i): return Meta.pick_char(p, i), chosen, p.weapon,
+		[["Nyawa", (Game.HEARTS + c.get("hearts", 0)) / 8.0, Color("f43f5e")],
+		["Lari", c.get("speed", 1.0) / 1.2, Color("38bdf8")],
+		["Jurus", c.get("rage", 1.0) / 1.5, Color("a78bfa")]])
+
+
+static func weapons(m, chosen := -1) -> void:
+	var p: Dictionary = m.profile
+	chosen = p.weapon if chosen < 0 else chosen
+	var w: Dictionary = Data.WEAPONS[chosen]
+	_picker(m, "Senjata", chosen, Data.WEAPONS, p.arms, p.weapon,
+		func(i): weapons(m, i), func(i): return Meta.pick_weapon(p, i), p.char, chosen,
+		[["Damage", w.damage / 2.0, Color("f43f5e")],
+		["Cepat", 0.2 / w.wait, Color("facc15")],
+		["Jangkauan", w.reach / 6.5, Color("38bdf8")]])
 
 
 static func records(m) -> void:

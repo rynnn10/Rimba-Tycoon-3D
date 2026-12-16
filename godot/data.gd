@@ -1,4 +1,4 @@
-# Update terakhir: Rabu, 16/12/2026 17:40 WIB
+# Update terakhir: Rabu, 16/12/2026 18:00 WIB
 # Semua angka dan daftar game. Ubah keseimbangan permainan di sini.
 class_name Data
 extends RefCounted
@@ -50,12 +50,16 @@ const UPGRADES := {
 
 # rig "mini" = karakter versi lama (2.3.0), "kaykit" = karakter baru
 const CHARS := [
-	{"name": "Penebang", "model": "Barbarian", "rig": "kaykit", "price": 0, "info": "Seimbang", "show": ["2H_Axe", "Barbarian"]},
+	{"name": "Penebang", "model": "Barbarian", "rig": "kaykit", "price": 0, "info": "Seimbang"},
 	{"name": "Penjaga Hutan (klasik)", "model": "old/chars/character", "rig": "mini", "price": 150, "info": "Koin +20%", "coin": 1.2},
 	{"name": "Karyawan Toko (klasik)", "model": "old/chars/char-employee", "rig": "mini", "price": 300, "info": "Harga jual +25%", "sell": 1.25},
-	{"name": "Ksatria", "model": "Knight", "rig": "kaykit", "price": 600, "info": "+1 nyawa", "hearts": 1, "show": ["2H_Sword", "Knight"]},
-	{"name": "Penyihir", "model": "Mage", "rig": "kaykit", "price": 900, "info": "Jurus +30%", "rage": 1.3, "show": ["2H_Staff", "Mage"]},
-	{"name": "Pemburu", "model": "Rogue_Hooded", "rig": "kaykit", "price": 1200, "info": "Lari +10%", "speed": 1.1, "show": ["Knife", "Rogue"]},
+	{"name": "Ksatria", "model": "Knight", "rig": "kaykit", "price": 600, "info": "+1 nyawa", "hearts": 1},
+	{"name": "Penyihir", "model": "Mage", "rig": "kaykit", "price": 900, "info": "Jurus +30%", "rage": 1.3},
+	{"name": "Pemburu", "model": "Rogue_Hooded", "rig": "kaykit", "price": 1200, "info": "Lari +10%", "speed": 1.1},
+	{"name": "Pengembara", "model": "Rogue", "rig": "kaykit", "price": 1500, "info": "Lari +8%, koin +15%", "speed": 1.08, "coin": 1.15},
+	{"name": "Kerangka Insaf", "model": "Skeleton_Warrior", "rig": "kaykit", "price": 2000, "info": "+2 nyawa", "hearts": 2},
+	{"name": "Zombie Jinak", "model": "old/chars/char-zombie", "rig": "mini", "price": 800, "info": "+1 nyawa, koin +10%", "hearts": 1, "coin": 1.1},
+	{"name": "Vampir Tobat", "model": "old/chars/char-vampire", "rig": "mini", "price": 1800, "info": "Jurus +50%", "rage": 1.5},
 ]
 
 # [id, judul, statistik, target bertingkat, hadiah koin per tingkat]
@@ -69,6 +73,21 @@ const MISSIONS := [
 ]
 
 const DAILY := 50
+
+# damage = pengali kekuatan kapak; reach = jarak serang; wait = jeda antar ayunan (detik).
+# swing: "2h" ayunan dua tangan, "1h" satu tangan, "cast" sihir/tembak.
+const WEAPONS := [
+	{"name": "Kapak Penebang", "model": "weapons/axe_2handed.gltf", "damage": 1.0, "reach": 2.6, "wait": 0.40, "swing": "2h", "price": 0, "info": "Andalan penebang"},
+	{"name": "Kapak Klasik", "model": "old/tools/kapak.glb", "damage": 1.1, "reach": 2.5, "wait": 0.38, "swing": "1h", "price": 100, "info": "Kapak dari versi lama"},
+	{"name": "Kapak Lincah", "model": "weapons/axe_1handed.gltf", "damage": 0.8, "reach": 2.5, "wait": 0.28, "swing": "1h", "price": 150, "info": "Ringan dan cepat"},
+	{"name": "Belati Kilat", "model": "weapons/dagger.gltf", "damage": 0.6, "reach": 2.3, "wait": 0.20, "swing": "1h", "price": 250, "info": "Paling cepat"},
+	{"name": "Pedang Ksatria", "model": "weapons/sword_1handed.gltf", "damage": 1.3, "reach": 2.8, "wait": 0.36, "swing": "1h", "price": 400, "info": "Seimbang dan kuat"},
+	{"name": "Bilah Tulang", "model": "weapons/Skeleton_Blade.gltf", "damage": 1.4, "reach": 2.7, "wait": 0.34, "swing": "1h", "price": 550, "info": "Rampasan kerangka"},
+	{"name": "Kapak Tulang", "model": "weapons/Skeleton_Axe.gltf", "damage": 1.6, "reach": 2.7, "wait": 0.42, "swing": "2h", "price": 700, "info": "Tebasan berat"},
+	{"name": "Pedang Raksasa", "model": "weapons/sword_2handed.gltf", "damage": 2.0, "reach": 3.2, "wait": 0.58, "swing": "2h", "price": 900, "info": "Lambat tapi dahsyat"},
+	{"name": "Tongkat Sihir", "model": "weapons/staff.gltf", "damage": 1.2, "reach": 4.2, "wait": 0.50, "swing": "cast", "price": 1200, "info": "Jangkauan jauh"},
+	{"name": "Busur Silang", "model": "weapons/crossbow_2handed.gltf", "damage": 1.0, "reach": 6.5, "wait": 0.60, "swing": "cast", "price": 1600, "info": "Serang dari sangat jauh"},
+]
 
 
 # Angka nyawa dan damage di layar (dikali 10 supaya bulat). Aturan tetap memakai nilai asli.

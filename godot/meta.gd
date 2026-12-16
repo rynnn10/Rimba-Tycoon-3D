@@ -1,11 +1,11 @@
-# Update terakhir: Rabu, 16/12/2026 17:40 WIB
+# Update terakhir: Rabu, 16/12/2026 18:00 WIB
 # Profil pemain di luar babak: koin, barang, upgrade, karakter, misi, rekor. Murni data.
 class_name Meta
 extends RefCounted
 
 
 static func fresh() -> Dictionary:
-	return {"coins": 0, "wood": 0, "coal": 0, "gold": 0, "up": {}, "owned": [0], "char": 0,
+	return {"coins": 0, "wood": 0, "coal": 0, "gold": 0, "up": {}, "owned": [0], "char": 0, "arms": [0], "weapon": 0,
 		"stats": {}, "claimed": {}, "daily": "", "board": []}
 
 
@@ -15,6 +15,10 @@ static func load_from(saved: Dictionary) -> Dictionary:
 	for k in p:
 		if saved.has(k):
 			p[k] = saved[k].duplicate(true) if saved[k] is Dictionary or saved[k] is Array else saved[k]
+	p.owned = p.owned.map(func(x): return int(x))
+	p.arms = p.arms.map(func(x): return int(x))
+	p.char = int(p.char)
+	p.weapon = int(p.weapon)
 	return p
 
 
@@ -23,7 +27,18 @@ static func level(p: Dictionary, key: String) -> int:
 
 
 static func axe_damage(p: Dictionary) -> float:
-	return 1.0 + 0.4 * level(p, "axe")
+	return (1.0 + 0.4 * level(p, "axe")) * Data.WEAPONS[int(p.weapon)].damage
+
+
+# Beli (bila belum punya) lalu pakai.
+static func pick_weapon(p: Dictionary, i: int) -> bool:
+	if not i in p.arms:
+		if p.coins < Data.WEAPONS[i].price:
+			return false
+		p.coins -= Data.WEAPONS[i].price
+		p.arms.append(i)
+	p.weapon = i
+	return true
 
 
 static func price(p: Dictionary, key: String) -> int:

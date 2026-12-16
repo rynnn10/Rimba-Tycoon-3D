@@ -1,4 +1,4 @@
-# Update terakhir: Rabu, 16/12/2026 17:40 WIB
+# Update terakhir: Rabu, 16/12/2026 18:00 WIB
 # Aturan "Rimba Rush": seluruh keadaan satu Dictionary `s`, semua perubahan lewat apply(). Tanpa node.
 class_name Game
 extends RefCounted
@@ -48,7 +48,7 @@ func setup(level: int, seed_value := 0, profile := {}, mode := "babak") -> void:
 		"item_wait": 6.0, "log_wait": 5.0, "wave_wait": 3.0, "chest_wait": 18.0, "boss_wait": 60.0, "boss_done": false,
 		"hearts": max_hearts, "max_hearts": max_hearts, "rage": 0.0, "kills": 0, "bosses": 0, "revived": false, "next_id": 1, "over": false,
 		"bag": {"wood": 0, "coal": 0, "gold": 0, "coins": 0},
-		"damage": Meta.axe_damage(p), "pick": Meta.level(p, "pickaxe"),
+		"damage": Meta.axe_damage(p), "reach": float(Data.WEAPONS[p.weapon].reach), "wait": float(Data.WEAPONS[p.weapon].wait), "pick": Meta.level(p, "pickaxe"),
 		"speed": (1.0 + 0.06 * Meta.level(p, "boots")) * float(hero.get("speed", 1.0)),
 		"rage_mult": (1.0 + 0.2 * Meta.level(p, "jurus")) * float(hero.get("rage", 1.0)),
 		"coin_mult": float(hero.get("coin", 1.0))}
@@ -94,7 +94,7 @@ func _chop(id: int, at: Vector2) -> Array:
 	for tree in s.trees:
 		if tree.id != id:
 			continue
-		if at.distance_to(tree.pos) > REACH:
+		if at.distance_to(tree.pos) > s.reach:
 			return []
 		_keep_combo()  # tiap ayunan yang kena menjaga combo
 		var dealt: float = tree.hp if s.golden > 0.0 else s.damage
@@ -124,7 +124,7 @@ func _mine(id: int, at: Vector2) -> Array:
 	for ore in s.ores:
 		if ore.id != id:
 			continue
-		if at.distance_to(ore.pos) > REACH:
+		if at.distance_to(ore.pos) > s.reach:
 			return []
 		var chest: bool = ore.type == "peti"
 		if not chest and s.pick < 1:
@@ -185,7 +185,7 @@ func _drop_coins(from: Vector2, count: int, value: int) -> void:
 func _attack(at: Vector2) -> Array:
 	var out := []
 	for foe in s.enemies.duplicate():
-		if at.distance_to(foe.pos) <= REACH:
+		if at.distance_to(foe.pos) <= s.reach:
 			_keep_combo()
 			var damage: float = s.damage
 			if s.golden > 0.0:
@@ -338,11 +338,32 @@ func _act(foe: Dictionary, dt: float, at: Vector2, air: bool) -> Array:
 		return out
 	foe.moving = true
 	foe.pos = foe.pos.move_toward(at, minf(info.speed * dt, away - reach * 0.8))
+	if not info.get("flies", false) and not info.get("blink", false):
+		foe.pos = _avoid(foe.pos, at)
 	for other in s.enemies:  # jangan menumpuk
 		var d: float = foe.pos.distance_to(other.pos)
 		if other.id != foe.id and d < 1.1 and d > 0.001:
 			foe.pos += (foe.pos - other.pos) / d * (1.1 - d) * 0.5
 	return out
+
+
+# Jari-jari benda padat: tidak bisa ditembus pemain maupun musuh.
+static func solid_radius(o: Dictionary) -> float:
+	return 1.15 + float(o.get("size", 1)) * 0.15
+
+
+# Geser keluar dari pohon/batu, menyamping ke arah tujuan supaya tidak tersangkut.
+func _avoid(pos: Vector2, goal: Vector2) -> Vector2:
+	for solid in s.trees + s.ores:
+		var r := solid_radius(solid)
+		var d: float = pos.distance_to(solid.pos)
+		if d < r and d > 0.001:
+			var out: Vector2 = (pos - solid.pos) / d
+			var side := out.orthogonal()
+			if side.dot(goal - pos) < 0.0:
+				side = -side
+			pos = solid.pos + (out * r + side * 0.12).normalized() * r
+	return pos
 
 
 func _shoot(from: Vector2, dir: Vector2) -> void:

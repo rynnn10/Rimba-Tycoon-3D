@@ -1,4 +1,4 @@
-# Update terakhir: Rabu, 16/12/2026 17:40 WIB
+# Update terakhir: Rabu, 16/12/2026 18:15 WIB
 # Tampilan 3D: arena per tema, pemain, musuh, sumber daya, efek. Keadaan dibaca dari Game.s.
 extends Node3D
 
@@ -17,8 +17,14 @@ const PROPS := [
 	[["old/pirate/barrel", 16, 2.4], ["old/pirate/ship-wreck", 2, 1.3], ["old/pirate/palm-detailed-straight", 10, 1.6]],
 	[["old/market/shelf-boxes", 10, 2.6], ["old/market/shopping-cart", 8, 2.6], ["old/market/cash-register", 6, 2.6]],
 ]
+const WEAPON_NODES := ["Axe", "Sword", "Knife", "Crossbow", "Wand", "Staff", "Shield", "Mug", "Spellbook", "Throwable", "Offhand", "Blade", "Quiver"]
+const SWING_SETS := {
+	"2h": ["2H_Melee_Attack_Chop", "2H_Melee_Attack_Slice", "2H_Melee_Attack_Stab"],
+	"1h": ["1H_Melee_Attack_Slice_Diagonal", "1H_Melee_Attack_Chop", "1H_Melee_Attack_Stab"],
+	"cast": ["Spellcast_Shoot", "1H_Ranged_Shoot"],
+}
 const RIGS := {
-	"kaykit": {"idle": "Idle", "run": "Running_A", "jump": "Jump_Idle", "swings": ["2H_Melee_Attack_Chop", "2H_Melee_Attack_Slice", "1H_Melee_Attack_Slice_Diagonal"],
+	"kaykit": {"idle": "Idle", "run": "Running_A", "jump": "Jump_Idle",
 		"spin": "2H_Melee_Attack_Spinning", "hurt": "Hit_A", "win": "Cheer", "die": "Death_A"},
 	"mini": {"idle": "idle", "run": "sprint", "jump": "jump", "swings": ["attack-melee-right", "attack-melee-left"],
 		"spin": "attack-kick-right", "hurt": "emote-no", "win": "emote-yes", "die": "die"},
@@ -47,6 +53,12 @@ var dust: CPUParticles3D
 var bubble: MeshInstance3D  # perisai
 var theme_id := 0
 var hero := -1
+var arm := -1
+var swings: Array = []
+var bars := {}  # id -> papan darah pohon/batu
+var player_bar: Node3D
+var zoom := 1.0  # menu: cubit untuk memperbesar
+var pan := Vector2.ZERO  # menu: geser peta
 var yaw := 0.0  # diputar dengan menggeser layar
 var height := 0.0
 var fall_speed := 0.0
@@ -147,7 +159,9 @@ func _ready() -> void:
 	camera = Camera3D.new()
 	camera.fov = 58
 	add_child(camera)
-	set_hero(0)
+	player_bar = plate(2.6, Color("4ade80"), 1.5)
+	player.add_child(player_bar)
+	set_hero(0, 0)
 	set_theme(0)
 	_follow(1.0)
 
@@ -180,15 +194,15 @@ func set_theme(id: int) -> void:
 	var night := hour >= 18 or hour < 6
 	var look: Dictionary = Data.THEMES[id]
 	var sky: ProceduralSkyMaterial = environment.sky.sky_material
-	sky.sky_top_color = Color(look.sky[0]).darkened(0.7 if night else 0.0)
+	sky.sky_top_color = Color(look.sky[0]).darkened(0.6 if night else 0.0)
 	sky.sky_horizon_color = Color(look.sky[1]).darkened(0.6 if night else 0.0)
 	sky.ground_horizon_color = sky.sky_horizon_color
 	sky.ground_bottom_color = Color(look.ground[0])
 	environment.ambient_light_color = Color("8ea0d8") if night else Color("c8cfc0")
-	environment.ambient_light_energy = 0.4 if night else 0.32
+	environment.ambient_light_energy = 0.6 if night else 0.32
 	environment.fog_light_color = sky.sky_horizon_color.lerp(Color("9fc4dd"), 0.5).darkened(0.55 if night else 0.0)
 	sun.light_color = Color("a5b4fc") if night else Color("ffe6c0")
-	sun.light_energy = 0.5 if night else 0.85
+	sun.light_energy = 0.75 if night else 0.85
 
 	var noise := FastNoiseLite.new()
 	noise.frequency = 0.02
@@ -215,11 +229,11 @@ func set_theme(id: int) -> void:
 func _decorate(id: int) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 5 + id
+	var placed := {}  # nama model -> daftar letak, digambar sekaligus di akhir
 	var put := func(name: String, at: Vector2, size: float, y: float):
-		var n := model(name, size)
-		n.position = Vector3(at.x, y, at.y)
-		n.rotation.y = rng.randf() * TAU
-		scenery.add_child(n)
+		if not placed.has(name):
+			placed[name] = []
+		placed[name].append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * size), Vector3(at.x, y, at.y)))
 	var scatter := func(name: String, count: int, inner: float, outer: float, size: float):
 		for i in count:
 			put.call(name, Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(inner, outer), size * rng.randf_range(0.8, 1.25), 0.0)
@@ -239,24 +253,77 @@ func _decorate(id: int) -> void:
 		for flower in ["flower_redA", "flower_yellowB", "flower_purpleC"]:
 			scatter.call(flower, 20, 1.0, Game.ARENA, 2.2)
 	scatter.call("rock_smallB", 16, 1.0, Game.ARENA, 1.6)
+	for name in placed:
+		_batch(name, placed[name])
 
 
-func set_hero(i: int) -> void:
-	if i == hero:
+# Satu panggilan gambar per bagian model, berapa pun jumlahnya (ratusan rumput bikin HP patah-patah).
+func _batch(name: String, spots: Array) -> void:
+	var sample := model(name)
+	for part in sample.find_children("*", "MeshInstance3D", true, false):
+		var local := Transform3D.IDENTITY
+		var node: Node3D = part
+		while node != sample:
+			local = node.transform * local
+			node = node.get_parent()
+		var many := MultiMesh.new()
+		many.transform_format = MultiMesh.TRANSFORM_3D
+		many.mesh = part.mesh
+		many.instance_count = spots.size()
+		for i in spots.size():
+			many.set_instance_transform(i, spots[i] * local)
+		var instance := MultiMeshInstance3D.new()
+		instance.multimesh = many
+		if name.begins_with("grass") or name.begins_with("flower"):
+			instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		scenery.add_child(instance)
+	sample.free()
+
+
+# Tokoh beserta senjatanya. Dipakai juga oleh preview di layar Karakter dan Senjata.
+static func build_hero(i: int, weapon: int) -> Node3D:
+	var look: Dictionary = Data.CHARS[i]
+	var mini: bool = look.rig == "mini"
+	var node := model(look.model, 3.0 if mini else 0.95)
+	for part in node.find_children("*", "MeshInstance3D", true, false):
+		if WEAPON_NODES.any(func(word): return word in String(part.name)):
+			part.visible = false
+	var item: Node3D = load("res://assets/%s" % Data.WEAPONS[weapon].model).instantiate()
+	var skeletons := node.find_children("*", "Skeleton3D", true, false)
+	if skeletons.size() and skeletons[0].find_bone("handslot.r") >= 0:
+		var slot := BoneAttachment3D.new()
+		slot.bone_name = "handslot.r"
+		skeletons[0].add_child(slot)
+		slot.add_child(item)
+	else:  # karakter lama: tidak punya tulang tangan, tempel di simpul lengan kanan
+		var hand: Node3D = node.find_child("arm-right", true, false)
+		(hand if hand else node).add_child(item)
+		var old: bool = Data.WEAPONS[weapon].model.begins_with("old/")
+		item.scale = Vector3.ONE * (0.75 if old else 0.32)
+		item.position = Vector3(-0.09, -0.11, 0.03)
+		item.rotation = Vector3(PI / 2.4, 0, 0)
+	return node
+
+
+static func swings_of(i: int, weapon: int) -> Array:
+	var look: Dictionary = Data.CHARS[i]
+	if look.rig == "mini":
+		return RIGS.mini.swings
+	return SWING_SETS[Data.WEAPONS[weapon].swing]
+
+
+func set_hero(i: int, weapon: int) -> void:
+	if i == hero and weapon == arm:
 		return
 	hero = i
-	var look: Dictionary = Data.CHARS[i]
-	rig = RIGS[look.rig]
+	arm = weapon
+	rig = RIGS[Data.CHARS[i].rig]
 	if body:
 		body.queue_free()
-	body = model(look.model, 0.95 if look.rig == "kaykit" else 3.0)
+	body = build_hero(i, weapon)
 	player.add_child(body)
-	if look.has("show"):  # karakter KayKit membawa banyak senjata; tampilkan satu saja
-		var keep: Array = look.show
-		for part in body.find_children("*", "MeshInstance3D", true, false):
-			var label := String(part.name)
-			part.visible = label == keep[0] or (label.begins_with(keep[1]) and not label.ends_with("Shield") and not "Offhand" in label)
 	anim = _animator(body)
+	swings = swings_of(i, weapon).filter(func(a): return anim.has_animation(a))
 	anim.play(rig.idle)
 
 
@@ -309,6 +376,8 @@ func airborne() -> bool:
 
 
 func reset() -> void:
+	zoom = 1.0
+	pan = Vector2.ZERO
 	player.position = Vector3.ZERO
 	velocity = Vector2.ZERO
 	height = 0.0
@@ -344,7 +413,17 @@ func _once(label: String, seconds: float) -> void:
 func swing(at: Vector2) -> void:
 	face(at)
 	swing_count += 1
-	_once(rig.swings[swing_count % rig.swings.size()], 0.42)
+	_once(swings[swing_count % swings.size()], 0.42)
+
+
+# Jejak tembakan sihir atau anak panah.
+func tracer(at: Vector2) -> void:
+	var bolt := _ball(0.22, Color("93c5fd"), 3.0)
+	bolt.position = player.position + Vector3(0, 1.4, 0)
+	add_child(bolt)
+	var tw := bolt.create_tween()
+	tw.tween_property(bolt, "position", Vector3(at.x, 1.2, at.y), 0.18)
+	tw.tween_callback(bolt.queue_free)
 
 
 func spin() -> void:
@@ -386,9 +465,15 @@ func move(input: Vector2, delta: float, speed: float) -> void:
 	var dir := input.rotated(-yaw).limit_length(1.0)
 	velocity = velocity.lerp(dir * SPEED * speed, minf(delta * 12.0, 1.0))
 	var p := pos2() + velocity * delta
-	for solid in trees.values() + ores.values():
-		var c := Vector2(solid.position.x, solid.position.z)
-		if height < 0.5 and p.distance_to(c) < 0.9:
+	for list in [trees, ores]:
+		for solid in list.values():
+			var c := Vector2(solid.position.x, solid.position.z)
+			var r: float = solid.get_meta("radius")
+			if p.distance_to(c) < r:
+				p = c + (p - c).normalized() * r
+	for foe in foes.values():  # badan musuh juga padat (kecuali dilompati)
+		var c := Vector2(foe.position.x, foe.position.z)
+		if height < 0.5 and foe.get_meta("rig") != "bee" and p.distance_to(c) < 0.9 and p != c:
 			p = c + (p - c).normalized() * 0.9
 	p = p.limit_length(Game.ARENA)
 	player.position = Vector3(p.x, height, p.y)
@@ -407,7 +492,8 @@ func move(input: Vector2, delta: float, speed: float) -> void:
 func _follow(weight: float, delta := 0.0) -> void:
 	var back := Vector3(sin(yaw), 0, cos(yaw))
 	var flat := Vector3(player.position.x, 0, player.position.z)
-	var want := flat + back * 9.0 + Vector3(0, 6.2, 0)
+	flat += Vector3(pan.x, 0, pan.y)
+	var want := flat + (back * 9.0 + Vector3(0, 6.2, 0)) * zoom
 	camera.position = camera.position.lerp(want, minf(weight, 1.0))
 	camera.look_at(flat + Vector3(0, 1.3, 0) - back * 2.0)
 	shake = maxf(shake - delta * 1.6, 0.0)
@@ -430,8 +516,68 @@ func _label(parent: Node3D, text: String, y: float, color: Color, size := 64) ->
 	return l
 
 
-func _bar(hp: float, top: float) -> String:
-	return "♥ %d/%d" % [Data.num(hp), Data.num(top)]
+const PLATE := """shader_type spatial;
+render_mode unshaded, depth_test_disabled, cull_disabled, fog_disabled, shadows_disabled;
+uniform float ratio = 1.0;
+uniform vec4 tint : source_color = vec4(0.3, 0.9, 0.4, 1.0);
+uniform vec2 size = vec2(1.4, 0.22);
+void vertex() {
+	MODELVIEW_MATRIX = VIEW_MATRIX * mat4(INV_VIEW_MATRIX[0], INV_VIEW_MATRIX[1], INV_VIEW_MATRIX[2], MODEL_MATRIX[3]);
+}
+void fragment() {
+	vec2 p = UV * size;
+	vec2 q = abs(p - size * 0.5) - size * 0.5 + size.y * 0.5;
+	if (length(max(q, 0.0)) > size.y * 0.5) discard;
+	bool edge = min(min(p.x, size.x - p.x), min(p.y, size.y - p.y)) < 0.045;
+	vec3 c = UV.x < ratio ? tint.rgb * (UV.y < 0.45 ? 1.15 : 0.85) : vec3(0.08, 0.06, 0.12);
+	ALBEDO = edge ? vec3(0.04, 0.02, 0.08) : c;
+	ALPHA = 1.0;
+}
+"""
+static var plate_shader: Shader
+
+
+# Papan darah: batang yang selalu menghadap kamera, dengan angka di atasnya.
+static func plate(y: float, color: Color, width := 1.4) -> Node3D:
+	if not plate_shader:
+		plate_shader = Shader.new()
+		plate_shader.code = PLATE
+	var root := Node3D.new()
+	root.position.y = y
+	var quad := QuadMesh.new()
+	quad.size = Vector2(width, 0.22)
+	var mat := ShaderMaterial.new()
+	mat.shader = plate_shader
+	mat.set_shader_parameter("tint", color)
+	mat.set_shader_parameter("size", quad.size)
+	mat.render_priority = 1
+	quad.material = mat
+	var mesh := MeshInstance3D.new()
+	mesh.mesh = quad
+	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(mesh)
+	var text := Label3D.new()
+	text.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	text.no_depth_test = true
+	text.render_priority = 3
+	text.outline_render_priority = 2
+	text.pixel_size = 0.008
+	var face := FontVariation.new()
+	face.base_font = load("res://font/fredoka.ttf")
+	face.variation_opentype = {TextServerManager.get_primary_interface().name_to_tag("wght"): 700}
+	text.font = face
+	text.font_size = 48
+	text.outline_size = 12
+	text.position.y = 0.3
+	root.add_child(text)
+	root.set_meta("mat", mat)
+	root.set_meta("text", text)
+	return root
+
+
+static func set_plate(node: Node3D, hp: float, top: float, label := "") -> void:
+	node.get_meta("mat").set_shader_parameter("ratio", clampf(hp / maxf(top, 0.01), 0.0, 1.0))
+	node.get_meta("text").text = "%s%d/%d" % [label, Data.num(hp), Data.num(top)]
 
 
 # Samakan node dengan keadaan permainan. Kunci yang tidak ada dianggap kosong.
@@ -446,10 +592,14 @@ func sync(s: Dictionary) -> void:
 	bubble.visible = s.get("shield", 0.0) > 0.0
 	for list in [[s.get("trees", []), trees], [s.get("ores", []), ores]]:
 		for t in list[0]:
-			var bar: Label3D = list[1][t.id].get_meta("bar")
-			bar.text = _bar(t.hp, t.max)
-			# hanya yang dekat atau sudah dipukul, supaya angka tidak memenuhi layar
+			var bar: Node3D = list[1][t.id].get_meta("bar")
+			set_plate(bar, t.hp, t.max)
+			# hanya yang dekat atau sudah dipukul, supaya layar tidak penuh
 			bar.visible = t.hp < t.max or pos2().distance_to(t.pos) < 7.0
+	player_bar.visible = s.has("hearts")
+	if player_bar.visible:
+		player_bar.get_meta("mat").set_shader_parameter("ratio", float(s.hearts) / s.max_hearts)
+		player_bar.get_meta("text").text = "%d/%d" % [maxi(s.hearts, 0), s.max_hearts]
 	# pohon di antara kamera dan pemain merunduk supaya tidak menutupi
 	var back := Vector2(sin(yaw), cos(yaw))
 	for tree in trees.values():
@@ -523,7 +673,9 @@ func _make_foe(f: Dictionary) -> Node3D:
 	root.set_meta("rig", look[2])
 	root.set_meta("state", "wake")
 	var top := 2.6 if f.kind != "bos" else 5.0
-	root.set_meta("bar", _label(root, "", top, Color("f87171"), 48 if f.kind != "bos" else 72))
+	var bar := plate(top, Color("f87171") if f.kind != "bos" else Color("c084fc"), 1.3 if f.kind != "bos" else 3.0)
+	root.add_child(bar)
+	root.set_meta("bar", bar)
 	var warn := _label(root, "!", top + 0.6, Color("fde047"), 160)
 	warn.visible = false
 	root.set_meta("warn", warn)
@@ -539,8 +691,7 @@ func _pose_foe(f: Dictionary) -> void:
 		node.rotation.y = lerp_angle(node.rotation.y, atan2(to.x, to.y), 0.2)
 	var state: String = "wake" if f.wake > 0.0 else ("stun" if f.stun > 0.0 else ("windup" if f.windup > 0.0 else ("run" if f.moving else "idle")))
 	node.get_meta("warn").visible = state == "windup"
-	var bar: Label3D = node.get_meta("bar")
-	bar.text = ("BOS  %d/%d" % [Data.num(f.hp), Data.num(f.max)]) if f.kind == "bos" else _bar(f.hp, f.max)
+	set_plate(node.get_meta("bar"), f.hp, f.max, "BOS  " if f.kind == "bos" else "")
 	if node.get_meta("rig") == "bee":
 		node.get_child(0).position.y = 1.3 + sin(Time.get_ticks_msec() * 0.012 + f.id) * 0.2
 		return
@@ -599,11 +750,13 @@ func _make_tree(t: Dictionary) -> Node3D:
 	var root := Node3D.new()
 	root.position = Vector3(t.pos.x, 0, t.pos.y)
 	var size: float = 2.2 + t.size * 0.55
+	root.set_meta("radius", Game.solid_radius(t))
 	var shape := model("tree_detailed_fall" if t.rare else TREE_MODELS[theme_id][t.kind], size)
 	root.add_child(shape)
 	if t.rare:
 		_label(root, "★ x3", size * 1.6 + 0.6, Color("ffd166"), 40).no_depth_test = false
-	var bar := _label(root, "", 1.6, Color("ff6b6b"), 40)
+	var bar := plate(1.7, Color("fb923c"), 1.2)
+	root.add_child(bar)
 	root.set_meta("bar", bar)
 	shape.scale = Vector3.ONE * 0.1
 	shape.create_tween().tween_property(shape, "scale", Vector3.ONE * size, 0.35).set_trans(Tween.TRANS_BACK)
@@ -613,6 +766,7 @@ func _make_tree(t: Dictionary) -> Node3D:
 func _make_ore(o: Dictionary) -> Node3D:
 	var root := Node3D.new()
 	root.position = Vector3(o.pos.x, 0, o.pos.y)
+	root.set_meta("radius", Game.solid_radius(o))
 	var color := Color(Data.ORES[o.type].color)
 	if o.type == "peti":
 		root.add_child(model("old/pirate/chest", 2.4))
@@ -628,7 +782,8 @@ func _make_ore(o: Dictionary) -> Node3D:
 		rock.scale = Vector3.ONE * (1.6 / maxf(maxf(box.size.x, box.size.z), 0.1))  # samakan lebar
 		root.add_child(rock)
 		_label(root, "EMAS" if o.type == "emas" else "BATU BARA", 2.0, Color("facc15") if o.type == "emas" else Color("cbd5e1"), 36).no_depth_test = false
-	var bar := _label(root, "", 1.5, Color("fde68a"), 40)
+	var bar := plate(1.4, Color("facc15"), 1.2)
+	root.add_child(bar)
 	root.set_meta("bar", bar)
 	return root
 

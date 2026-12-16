@@ -1,4 +1,4 @@
-# Update terakhir: Rabu, 16/12/2026 17:40 WIB
+# Update terakhir: Rabu, 16/12/2026 18:00 WIB
 # godot --headless --path . --script tests.gd
 extends SceneTree
 
@@ -174,6 +174,16 @@ func _init() -> void:
 	var dmg_tree: Dictionary = d.s.trees[0]
 	var hit: Array = d.apply({"t": "chop", "id": dmg_tree.id, "at": dmg_tree.pos})
 	check(hit[0].dmg == 1.0 and Data.num(hit[0].dmg) == 10 and Data.num(1.4) == 14, "angka damage")
+
+	var w := Meta.load_from({"coins": 1000})
+	check(not Meta.pick_weapon(w, 9) and Meta.pick_weapon(w, 7) and w.coins == 100 and Meta.axe_damage(w) == 2.0, "beli senjata")
+	var armed := Game.new()
+	armed.setup(1, 7, w)
+	check(armed.s.reach == 3.2 and armed.s.damage == 2.0, "senjata terpakai")
+	var wall := new_game()
+	var post: Dictionary = wall.s.trees[0]
+	var pushed := wall._avoid(post.pos + Vector2(0.2, 0), post.pos + Vector2(-5, 0))
+	check(pushed.distance_to(post.pos) >= Game.solid_radius(post) - 0.01, "musuh tidak menembus pohon")
 
 	print("GAGAL: ", fail)
 	quit(1 if fail else 0)

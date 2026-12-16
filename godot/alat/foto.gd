@@ -32,15 +32,28 @@ func _ready() -> void:
 	await _shot("toko")
 	Screens.missions(m)
 	await _shot("misi")
-	Screens.characters(m)
+	m.show_menu()
+	Screens.characters(m, 1)
+	await get_tree().create_timer(0.8).timeout
 	await _shot("karakter")
-	m.start(1, "bertahan")
-	m.profile.char = 1
-	m.world.set_hero(1)
-	await get_tree().create_timer(0.5).timeout
-	await _shot("klasik")
-	m.world.set_hero(5)
-	await _shot("pemburu")
+	Screens.weapons(m, 7)
+	await get_tree().create_timer(2.0).timeout
+	await _shot("senjata")
+	for pair in [[0, 0], [1, 1], [2, 4], [8, 8]]:
+		m.profile.char = pair[0]
+		m.profile.weapon = pair[1]
+		m.start(1)
+		await get_tree().create_timer(0.6).timeout
+		m.game.s.trees[0].pos = m.world.pos2() + Vector2(2, -1)
+		m.game.spawn_foe("zombie", m.world.pos2() + Vector2(-2.5, -1)).wake = 0.0
+		await get_tree().create_timer(0.5).timeout
+		await _shot("pegang%d" % pair[0])
+	m.show_menu()
+	m._intro()
+	await get_tree().create_timer(1.8).timeout
+	await _shot("intro")
+	await get_tree().create_timer(2.0).timeout
+	m.start(1)
 	m.show_settings()
 	await _shot("setelan")
 	m.show_history()

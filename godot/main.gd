@@ -1,16 +1,16 @@
-# Update terakhir: Rabu, 16/12/2026 17:45 WIB
+# Update terakhir: Rabu, 16/12/2026 18:15 WIB
 # Menu, HUD, kontrol sentuh, popup. Aturan di game.gd, tampilan 3D di world.gd.
 extends Node
 
 const World := preload("res://world.gd")
 const Screens := preload("res://screens.gd")
-const BASE_FONT := preload("res://font/jakarta.ttf")
-const UPDATED := "Rabu, 16/12/2026 17:21 WIB"  # diisi otomatis oleh rilis.py
+const BASE_FONT := preload("res://font/fredoka.ttf")
+const UPDATED := "Rabu, 16/12/2026 18:06 WIB"  # diisi otomatis oleh rilis.py
 const INK := Color("f8fafc")
 const DIM := Color("a5b4cf")
 const GOLD := Color("ffd166")
 const CARD := Color(1, 1, 1, 0.07)
-const PANEL := Color("141c33")
+const PANEL := Color("2b2f6e")
 const KINDS := {"soft": Color("3b4a72"), "main": Color("10b981"), "gold": Color("f59e0b"), "red": Color("f43f5e"),
 	"blue": Color("3b82f6"), "violet": Color("8b5cf6")}
 const STICK := 90.0
@@ -49,6 +49,9 @@ var goal_bar: ProgressBar
 var radar: Control
 var profile := {}
 var mode := "babak"
+var fps_label: Label
+var slow := 0.0  # lama FPS rendah
+var menu_touch := {}  # jari yang menggeser peta menu
 var last_back := -10000  # waktu tombol kembali terakhir (ms)
 
 
@@ -58,6 +61,9 @@ func _ready() -> void:
 	profile = Meta.load_from(Sfx.opt.profile)
 	world = World.new()
 	add_child(world)
+	_orient()
+	_fps_overlay()
+	_graphics()
 	Update.message.connect(_toast)
 	show_menu()
 	Update.check()
@@ -65,11 +71,117 @@ func _ready() -> void:
 	if gift > 0:
 		save_profile()
 		_toast("Bonus harian: +%d koin" % gift)
+	if OS.get_cmdline_user_args().is_empty():  # alat foto/uji tidak perlu intro
+		_intro()
+
+
+# Landscape mengikuti kemiringan HP walau rotasi otomatis dimatikan.
+# Godot hanya memasang "userLandscape" (patuh kunci rotasi), jadi diganti ke sensorLandscape.
+func _orient() -> void:
+	if Engine.has_singleton("AndroidRuntime"):
+		Engine.get_singleton("AndroidRuntime").getActivity().setRequestedOrientation(6)
+
+
+# Animasi pembuka: huruf judul melompat satu-satu.
+func _intro() -> void:
+	var layer := CanvasLayer.new()
+	layer.layer = 20
+	add_child(layer)
+	var back := ColorRect.new()
+	back.theme = theme
+	back.color = Color("1b1f4b")
+	back.set_anchors_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(back)
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	back.add_child(center)
+	var column := _box(center, true, 6)
+	Screens.preview(self, column, profile.char, profile.weapon, Vector2(360, 330), true)
+	var word := _box(column, false, 2)
+	word.alignment = BoxContainer.ALIGNMENT_CENTER
+	var i := 0
+	for letter in "RIMBA TYCOON":
+		var l := _label(word, letter, 72, true, GOLD if i < 5 else Color("6ee7b7"))
+		l.autowrap_mode = TextServer.AUTOWRAP_OFF
+		l.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		l.custom_minimum_size.x = 24 if letter == " " else 0
+		l.add_theme_color_override("font_outline_color", Color("3b1d0f"))
+		l.add_theme_constant_override("outline_size", 18)
+		l.modulate.a = 0.0
+		var tw := l.create_tween()
+		tw.tween_interval(0.15 + i * 0.07)
+		tw.tween_callback(func():
+			l.pivot_offset = l.size / 2
+			Sfx.play("tap", 0.5, 0.9 + l.get_index() * 0.05))
+		tw.tween_property(l, "modulate:a", 1.0, 0.1)
+		tw.parallel().tween_property(l, "scale", Vector2.ONE, 0.35).from(Vector2.ONE * 2.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		i += 1
+	_label(column, "Tebang. Lawan. Bertualang.", 22, true, DIM)
+	var close := func():
+		if not is_instance_valid(back) or back.has_meta("tutup"):
+			return
+		back.set_meta("tutup", true)
+		var tw := back.create_tween()
+		tw.tween_property(back, "modulate:a", 0.0, 0.35)
+		tw.tween_callback(layer.queue_free)
+	back.gui_input.connect(func(e):
+		if e is InputEventMouseButton or e is InputEventScreenTouch:
+			close.call())
+	get_tree().create_timer(3.0).timeout.connect(close)
+
+
+# ---------- performa ----------
+
+# Memori yang dipakai aplikasi (MB). Di Android dibaca dari sistem.
+static func memory_mb() -> int:
+	var f := FileAccess.open("/proc/self/status", FileAccess.READ)
+	while f and not f.eof_reached():
+		var line := f.get_line()
+		if line.begins_with("VmRSS:"):
+			return int(line.to_int() / 1024)
+	return int(OS.get_static_memory_usage() / 1048576.0)
+
+
+func _fps_overlay() -> void:
+	var layer := CanvasLayer.new()
+	layer.layer = 15
+	add_child(layer)
+	fps_label = _label(layer, "", 16, false, Color.WHITE)
+	fps_label.add_theme_constant_override("outline_size", 6)
+	fps_label.add_theme_color_override("font_outline_color", Color.BLACK)
+	fps_label.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	fps_label.offset_top = -28
+	fps_label.offset_left = 10
+	var timer := Timer.new()
+	timer.wait_time = 0.5
+	timer.autostart = true
+	timer.timeout.connect(func():
+		fps_label.visible = Sfx.opt.fps
+		if Sfx.opt.fps:
+			fps_label.text = "FPS %d  ·  RAM %d MB  ·  grafis %d MB  ·  musuh %d" % [Engine.get_frames_per_second(), memory_mb(),
+				Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0, game.s.enemies.size() if game else 0]
+		# HP kewalahan: turunkan grafis sendiri
+		slow = slow + 0.5 if playing and not overlay and Engine.get_frames_per_second() < 30 else 0.0
+		if slow >= 5.0 and not Sfx.opt.lite:
+			Sfx.set_opt("lite", true)
+			_graphics()
+			_toast("Grafis hemat dinyalakan agar tidak patah-patah"))
+	add_child(timer)
+
+
+func _graphics() -> void:
+	var lite: bool = Sfx.opt.lite
+	world.sun.shadow_enabled = not lite
+	world.leaves.emitting = not lite
+	world.environment.glow_enabled = not lite
+	get_viewport().scaling_3d_scale = 0.7 if lite else 1.0
 
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
 		_back()
+	elif what == NOTIFICATION_APPLICATION_RESUMED:
+		_orient()
 	elif what == NOTIFICATION_APPLICATION_PAUSED and playing and not overlay:
 		show_pause()
 
@@ -122,7 +234,7 @@ func start(level: int, how := "babak") -> void:
 	game = Game.new()
 	game.setup(level, 0, profile, how)
 	menu_spin = false
-	world.set_hero(profile.char)
+	world.set_hero(profile.char, profile.weapon)
 	world.set_theme(game.s.theme)
 	world.reset()
 	world.sync(game.s)
@@ -174,17 +286,19 @@ func _swing() -> void:
 	for group in [[["attack", game.s.enemies]], [["chop", game.s.trees], ["mine", game.s.ores]]]:
 		for list in group:
 			for x in list[1]:
-				if at.distance_to(x.pos) <= Game.REACH and (target.is_empty() or at.distance_to(x.pos) < at.distance_to(target.pos)):
+				if at.distance_to(x.pos) <= game.s.reach and (target.is_empty() or at.distance_to(x.pos) < at.distance_to(target.pos)):
 					target = x
 					kind = list[0]
 		if not target.is_empty():
 			break
-	cooldown = 0.4
+	cooldown = game.s.wait
 	if target.is_empty():
 		world.swing(at + Vector2(sin(world.player.rotation.y), cos(world.player.rotation.y)))
 		return
 	world.swing(target.pos)
-	pending = {"action": {"t": kind, "id": target.id, "at": at}, "wait": 0.18}
+	if game.s.reach > 3.5:  # tongkat dan busur: tampakkan tembakannya
+		world.tracer(target.pos)
+	pending = {"action": {"t": kind, "id": target.id, "at": at}, "wait": minf(0.18, game.s.wait * 0.5)}
 
 
 func _skill() -> void:
@@ -410,7 +524,7 @@ func show_menu() -> void:
 	playing = false
 	menu_spin = true
 	game = null
-	world.set_hero(profile.char)
+	world.set_hero(profile.char, profile.weapon)
 	var level: int = Sfx.opt.unlocked
 	world.set_theme(Data.theme_of(level))
 	world.reset()
@@ -438,6 +552,7 @@ func show_menu() -> void:
 	var claimable := Data.MISSIONS.filter(func(x): return Meta.can_claim(profile, x)).size()
 	_button(g, "Misi (%d)" % claimable if claimable else "Misi", Screens.missions.bind(self), "book-open", "violet")
 	_button(g, "Karakter", Screens.characters.bind(self), "user", "blue")
+	_button(g, "Senjata", Screens.weapons.bind(self), "swords", "gold")
 	_button(g, "Rekor", Screens.records.bind(self), "trophy", "violet")
 	var row := _box(v, false)
 	_button(row, "Pengaturan", show_settings, "settings")
@@ -583,6 +698,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
 		_back()
 		return
+	if not game and not overlay:
+		_menu_map(event)
+		return
 	if not playing or overlay:
 		return
 	if event is InputEventScreenTouch:
@@ -622,21 +740,46 @@ func _unhandled_input(event: InputEvent) -> void:
 				world.yaw -= event.relative.x * 0.006
 
 
+# Menu: geser satu jari untuk menjelajah peta, cubit dua jari (atau roda tetikus) untuk zoom.
+func _menu_map(event: InputEvent) -> void:
+	var zoom := 1.0
+	if event is InputEventScreenTouch:
+		if event.pressed:
+			menu_touch[event.index] = event.position
+		else:
+			menu_touch.erase(event.index)
+	elif event is InputEventScreenDrag and menu_touch.has(event.index):
+		if menu_touch.size() == 1:
+			menu_spin = false
+			world.pan = (world.pan - (event.relative * 0.025 * world.zoom).rotated(-world.yaw)).limit_length(18.0)
+		else:
+			var other: Vector2
+			for i in menu_touch:
+				if i != event.index:
+					other = menu_touch[i]
+			zoom = other.distance_to(menu_touch[event.index]) / maxf(other.distance_to(event.position), 1.0)
+		menu_touch[event.index] = event.position
+	elif event is InputEventMouseButton and event.pressed:
+		zoom = 0.9 if event.button_index == MOUSE_BUTTON_WHEEL_UP else (1.1 if event.button_index == MOUSE_BUTTON_WHEEL_DOWN else 1.0)
+	world.zoom = clampf(world.zoom * zoom, 0.55, 2.6)
+	world.move(Vector2.ZERO, get_process_delta_time(), 1.0)
+
+
 # ---------- popup dasar ----------
 
-func _weight(w: int) -> Font:
+func _weight(w: int) -> Font:  # Fredoka: paling tebal 700
 	var f := FontVariation.new()
 	f.base_font = BASE_FONT
-	f.variation_opentype = {"wght": w}
+	f.variation_opentype = {TextServerManager.get_primary_interface().name_to_tag("wght"): w}
 	f.fallbacks = [ThemeDB.fallback_font]
 	return f
 
 
 func _make_theme() -> Theme:
-	bold = _weight(800)
+	bold = _weight(700)
 	var t := Theme.new()
-	t.default_font = _weight(700)
-	t.default_font_size = 21
+	t.default_font = _weight(600)
+	t.default_font_size = 22
 	for kind in KINDS:
 		var type: String = "Button" if kind == "soft" else "Button_" + kind
 		if kind != "soft":
@@ -654,14 +797,16 @@ func _make_theme() -> Theme:
 	for state in ["normal", "hover", "pressed", "disabled", "hover_pressed", "focus"]:
 		t.set_stylebox(state, "CheckButton", StyleBoxEmpty.new())
 	t.set_color("font_disabled_color", "Button", Color(1, 1, 1, 0.4))
-	t.set_color("font_outline_color", "Button", Color(0, 0, 0, 0.35))
-	t.set_constant("outline_size", "Button", 4)
+	t.set_color("font_outline_color", "Button", Color("1a1033"))
+	t.set_constant("outline_size", "Button", 6)
 	t.set_color("font_color", "Label", INK)
+	t.set_color("font_outline_color", "Label", Color("1a1033"))
+	t.set_constant("outline_size", "Label", 4)
 
-	var panel := _flat(Color(PANEL, 0.96), 30)
-	panel.set_content_margin_all(18)
-	panel.set_border_width_all(1)
-	panel.border_color = Color(1, 1, 1, 0.14)
+	var panel := _flat(Color(PANEL, 0.97), 36)
+	panel.set_content_margin_all(20)
+	panel.set_border_width_all(6)
+	panel.border_color = Color("7c8cff")
 	panel.shadow_color = Color(0, 0, 0, 0.45)
 	panel.shadow_size = 22
 	panel.shadow_offset = Vector2(0, 8)
@@ -672,6 +817,8 @@ func _make_theme() -> Theme:
 	hud.bg_color = Color(PANEL, 0.62)
 	hud.set_corner_radius_all(22)
 	hud.set_content_margin_all(10)
+	hud.set_border_width_all(3)
+	hud.border_color = Color(1, 1, 1, 0.5)
 	hud.shadow_size = 8
 	t.set_stylebox("panel", "Hud", hud)
 
@@ -694,9 +841,10 @@ func _make_theme() -> Theme:
 
 # Tombol bergaya tuts arcade: bibir gelap di bawah, amblas saat ditekan.
 func _key(c: Color, down := false) -> StyleBoxFlat:
-	var s := _flat(c, 20)
-	s.border_color = c.darkened(0.38)
-	s.border_width_bottom = 2 if down else 6
+	var s := _flat(c, 24)
+	s.border_color = Color("1a1033")  # garis tinta ala kartun
+	s.set_border_width_all(3)
+	s.border_width_bottom = 4 if down else 9
 	s.content_margin_top = 13 if down else 9
 	s.content_margin_bottom = 9 if down else 13
 	s.content_margin_left = 16
@@ -838,9 +986,13 @@ func popup(title: String, width := 760.0, closable := true) -> VBoxContainer:
 	var left := Control.new()  # penyeimbang tombol tutup supaya judul di tengah
 	left.custom_minimum_size.x = 64
 	head.add_child(left)
-	var heading := _label(head, title, 32, true, GOLD)
-	heading.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.5))
-	heading.add_theme_constant_override("outline_size", 6)
+	var ribbon := PanelContainer.new()  # pita judul
+	var style := _key(Color("ff8a3d"))
+	ribbon.add_theme_stylebox_override("panel", style)
+	ribbon.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(ribbon)
+	var heading := _label(ribbon, title, 32, true, Color.WHITE)
+	heading.add_theme_constant_override("outline_size", 12)
 	if closable:
 		_small(head, "x", close_popup).theme_type_variation = "Button_red"
 	else:
@@ -921,7 +1073,7 @@ func show_settings() -> void:
 	g.add_theme_constant_override("h_separation", 10)
 	g.add_theme_constant_override("v_separation", 10)
 	v.add_child(g)
-	_button(g, "Suara & getar", show_sound, "volume-2")
+	_button(g, "Suara & tampilan", show_sound, "volume-2")
 	_button(g, "Cara main", show_help, "book-open")
 	_button(g, "Pengaduan: bug, kritik, saran", _open_complaint, "flag", "gold")
 	_button(g, "Bagikan game (APK)", Update.share_app, "share-2")
@@ -932,12 +1084,15 @@ func show_settings() -> void:
 
 
 func show_sound() -> void:
-	var v := popup("Suara & getar", 700)
-	for part in [["mute", "Senyapkan semua"], ["music", "Musik latar"], ["sfx", "Efek suara"], ["vibe", "Getar"]]:
+	var v := popup("Suara & tampilan", 700)
+	for part in [["mute", "Senyapkan semua"], ["music", "Musik latar"], ["sfx", "Efek suara"], ["vibe", "Getar"],
+			["lite", "Grafis hemat (kalau patah-patah)"], ["fps", "Tampilkan FPS dan pemakaian RAM"]]:
 		var c := CheckButton.new()
 		c.text = part[1]
 		c.button_pressed = Sfx.opt[part[0]]
-		c.toggled.connect(func(on): Sfx.set_opt(part[0], on))
+		c.toggled.connect(func(on):
+			Sfx.set_opt(part[0], on)
+			_graphics())
 		v.add_child(c)
 	for part in [["music_vol", "Volume musik"], ["sfx_vol", "Volume efek"]]:
 		var line := _box(v, false)
@@ -954,7 +1109,7 @@ func show_sound() -> void:
 
 func show_help() -> void:
 	var v := popup("Cara main", 900)
-	_label(_scroll(v, 480), "Tebang pohon, tambang batu, dan kalahkan musuh. Di mode babak, capai target pohon dalam 60 detik tanpa pingsan untuk membuka babak berikutnya.\n\nMUSUH: tanda ! berarti mau memukul, menjauh atau lompati. Peluru ungu bisa dilompati, lebah tidak. Babak kelipatan 3 ada BOS.\nJURUS: terisi dari pohon dan musuh; putaran kapak menyapu sekitar.\nCOMBO: terus serang tanpa jeda lebih dari 2 detik, pengali sampai x5.\nPOWER-UP: Kapak Emas, Sepatu Kilat, +10 detik, +1 nyawa, Magnet, Perisai, Beku, Bom, Koin x2.\nTAMBANG: beli Pickaxe di Toko untuk emas dan batu bara. Peti harta cukup dipukul.\nTOKO: jual hasil jadi koin; beli upgrade. KARAKTER: tiap karakter punya keunggulan.\nMISI: ambil hadiah koin. BERTAHAN: tanpa batas waktu, bos tiap 60 detik.\nMulai babak 3 batang menggelinding: lompati.\n\nHP: joystick kiri, geser kanan untuk memutar kamera.\nPC: WASD, E serang, Q jurus, Spasi lompat.", 19, false)
+	_label(_scroll(v, 480), "Tebang pohon, tambang batu, dan kalahkan musuh. Di mode babak, capai target pohon dalam 60 detik tanpa pingsan untuk membuka babak berikutnya.\n\nMUSUH: tanda ! berarti mau memukul, menjauh atau lompati. Peluru ungu bisa dilompati, lebah tidak. Babak kelipatan 3 ada BOS.\nJURUS: terisi dari pohon dan musuh; putaran kapak menyapu sekitar.\nCOMBO: terus serang tanpa jeda lebih dari 2 detik, pengali sampai x5.\nPOWER-UP: Kapak Emas, Sepatu Kilat, +10 detik, +1 nyawa, Magnet, Perisai, Beku, Bom, Koin x2.\nTAMBANG: beli Pickaxe di Toko untuk emas dan batu bara. Peti harta cukup dipukul.\nTOKO: jual hasil jadi koin; beli upgrade. KARAKTER dan SENJATA: lihat gerakannya, lalu beli. Tiap senjata beda damage, kecepatan, jangkauan.\nMENU: geser peta dengan satu jari, cubit dua jari untuk zoom.\nMISI: ambil hadiah koin. BERTAHAN: tanpa batas waktu, bos tiap 60 detik.\nMulai babak 3 batang menggelinding: lompati.\n\nHP: joystick kiri, geser kanan untuk memutar kamera.\nPC: WASD, E serang, Q jurus, Spasi lompat.", 19, false)
 
 
 func show_credits() -> void:
