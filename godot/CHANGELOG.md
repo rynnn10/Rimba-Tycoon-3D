@@ -1,5 +1,12 @@
 # Riwayat versi
 
+## 3.5.0 (2026-12-16)
+- Hanya babak dan bertahan => Mode Petualangan: 9 peta tersambung lewat portal
+- Tidak ada teka-teki => 5 jenis teka-teki: urutan kristal, tuas, batu angka, dorong peti, cari kunci
+- Tidak ada peta dunia => Peta dunia bisa digeser dan diperbesar
+- 4 dunia => 7 dunia: tambah Salju, Gurun, Gua
+- 9 jenis musuh => Tambah kelelawar, boneka salju, kaktus hidup, golem batu
+
 ## 3.4.0 (2026-12-16)
 - Satu jenis kapak => 10 senjata dengan damage, kecepatan, dan jangkauan berbeda
 - Penjaga Hutan tanpa senjata => Semua karakter memegang senjata pilihan, ditambah 4 karakter baru

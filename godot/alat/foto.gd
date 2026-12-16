@@ -48,6 +48,23 @@ func _ready() -> void:
 		m.game.spawn_foe("zombie", m.world.pos2() + Vector2(-2.5, -1)).wake = 0.0
 		await get_tree().create_timer(0.5).timeout
 		await _shot("pegang%d" % pair[0])
+	m.profile.adv = {"solved": [0], "at": 1, "seen": [0, 1, 3]}
+	m.profile.char = 0
+	m.profile.weapon = 0
+	m.show_menu()
+	Screens.atlas(m)
+	await _shot("atlas")
+	for map in [0, 1, 3, 4, 6, 8]:
+		m.start(map, "tualang")
+		await get_tree().create_timer(3.4).timeout
+		m.world.player.position = Vector3(0, 0, 11)
+		if map >= 6:
+			var i := 0
+			for kind in Data.THEMES[Data.MAPS[map].theme].foes:
+				m.game.spawn_foe(kind, Vector2(-5 + i * 3.3, 7)).wake = 0.0
+				i += 1
+		await get_tree().create_timer(0.6).timeout
+		await _shot("peta%d" % map)
 	m.show_menu()
 	m._intro()
 	await get_tree().create_timer(1.8).timeout

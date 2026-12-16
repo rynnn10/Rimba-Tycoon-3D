@@ -1,4 +1,4 @@
-# Update terakhir: Rabu, 16/12/2026 18:00 WIB
+# Update terakhir: Rabu, 16/12/2026 18:40 WIB
 # Semua angka dan daftar game. Ubah keseimbangan permainan di sini.
 class_name Data
 extends RefCounted
@@ -13,6 +13,10 @@ const FOES := {
 	"hantu": {"name": "Hantu", "hp": 3.0, "speed": 2.1, "points": 60, "blink": true},
 	"vampir": {"name": "Vampir", "hp": 5.0, "speed": 2.8, "points": 80, "drain": true},
 	"penyihir": {"name": "Penyihir", "hp": 3.0, "speed": 1.6, "points": 70, "ranged": true},
+	"kelelawar": {"name": "Kelelawar", "hp": 2.0, "speed": 3.6, "points": 40, "flies": true, "drain": true},
+	"salju": {"name": "Boneka Salju", "hp": 4.0, "speed": 1.2, "points": 70, "ranged": true},
+	"kaktus": {"name": "Kaktus Hidup", "hp": 5.0, "speed": 2.0, "points": 60},
+	"golem": {"name": "Golem Batu", "hp": 10.0, "speed": 1.1, "points": 120},
 	"bos": {"name": "BOS", "hp": 14.0, "speed": 1.7, "points": 300},
 }
 
@@ -26,7 +30,38 @@ const THEMES := [
 		"ground": ["c2a163", "d9bd7f", "ead39c"], "sky": ["0369a1", "bae6fd"]},
 	{"name": "Pasar", "foes": ["zombie", "lebah", "penyihir", "vampir"], "boss": "summon",
 		"ground": ["7a6a58", "978675", "b3a291"], "sky": ["b45309", "fde68a"]},
+	{"name": "Salju", "foes": ["salju", "kroco", "pendekar", "kelelawar"], "boss": "volley",
+		"ground": ["c9d8ea", "e2ecf7", "ffffff"], "sky": ["1d4ed8", "dbeafe"]},
+	{"name": "Gurun", "foes": ["kaktus", "pencuri", "golem", "lebah"], "boss": "summon",
+		"ground": ["b7652f", "d8883f", "e9a85c"], "sky": ["7c2d12", "fdba74"]},
+	{"name": "Gua", "foes": ["kelelawar", "golem", "penyihir", "hantu"], "boss": "drain",
+		"ground": ["1f2233", "333a52", "49506b"], "sky": ["0b1020", "3b3f6b"]},
 ]
+
+# Petualangan: peta saling bersebelahan di grid. Indeks 0 = awal.
+const MAPS := [
+	{"name": "Desa Hutan", "theme": 0, "puzzle": "urutan", "at": Vector2i(0, 2)},
+	{"name": "Kuburan Tua", "theme": 1, "puzzle": "tuas", "at": Vector2i(1, 2)},
+	{"name": "Rimba Dalam", "theme": 0, "puzzle": "kunci", "at": Vector2i(2, 2)},
+	{"name": "Pantai Karam", "theme": 2, "puzzle": "balok", "at": Vector2i(2, 1)},
+	{"name": "Pasar Hantu", "theme": 3, "puzzle": "angka", "at": Vector2i(1, 1)},
+	{"name": "Padang Gurun", "theme": 5, "puzzle": "tuas", "at": Vector2i(0, 1)},
+	{"name": "Puncak Salju", "theme": 4, "puzzle": "balok", "at": Vector2i(0, 0)},
+	{"name": "Gua Kristal", "theme": 6, "puzzle": "urutan", "at": Vector2i(1, 0)},
+	{"name": "Benteng Akhir", "theme": 6, "puzzle": "angka", "at": Vector2i(2, 0), "boss": true},
+]
+const PORTAL_AT := {Vector2i(0, -1): Vector2(0, -19), Vector2i(0, 1): Vector2(0, 19), Vector2i(1, 0): Vector2(19, 0), Vector2i(-1, 0): Vector2(-19, 0)}
+const MAP_REWARD := 120
+
+
+# Peta tetangga: id -> arah dari peta `map`.
+static func neighbors(map: int) -> Dictionary:
+	var out := {}
+	for i in MAPS.size():
+		var d: Vector2i = MAPS[i].at - MAPS[map].at
+		if absi(d.x) + absi(d.y) == 1:
+			out[i] = d
+	return out
 
 const ITEMS := {
 	"kapak": [Color("ffd166"), "KAPAK EMAS"], "sepatu": [Color("38bdf8"), "SEPATU KILAT"], "jam": [Color("4ade80"), "+10 DETIK"],

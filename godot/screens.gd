@@ -1,4 +1,4 @@
-# Update terakhir: Rabu, 16/12/2026 18:15 WIB
+# Update terakhir: Rabu, 16/12/2026 18:55 WIB
 # Popup di luar babak: toko, misi, karakter, rekor. `m` = main.gd (pembantu tombol/label ada di sana).
 extends RefCounted
 
@@ -203,3 +203,91 @@ static func records(m) -> void:
 		m._label(row, "#%d   %s" % [i + 1, p.board[i].label], 21, false, m.GOLD if i < 3 else m.INK)
 		m._label(row, "%d" % p.board[i].score, 24, true)
 		m._label(row, p.board[i].date, 16, true, m.DIM)
+
+
+# Peta dunia petualangan: bisa digeser dan diperbesar.
+class Atlas extends Control:
+	const CELL := Vector2(280, 190)
+	const NODE := Vector2(230, 120)
+	var m
+	var offset := Vector2.ZERO
+	var zoom := 1.0
+	var fingers := {}
+	var moved := 0.0
+
+	func centre(i: int) -> Vector2:
+		return (size / 2 + offset + (Vector2(Data.MAPS[i].at) - Vector2(1, 1)) * CELL * zoom)
+
+	func _draw() -> void:
+		var adv: Dictionary = m.profile.adv
+		var font := get_theme_default_font()
+		draw_rect(Rect2(Vector2.ZERO, size), Color("123b4a"))
+		for i in Data.MAPS.size():
+			for to in Data.neighbors(i):
+				if to > i:
+					var open: bool = i in adv.solved or to in adv.solved
+					draw_line(centre(i), centre(to), Color("fde68a") if open else Color(1, 1, 1, 0.18), 10.0 * zoom, true)
+		for i in Data.MAPS.size():
+			var map: Dictionary = Data.MAPS[i]
+			var box := Rect2(centre(i) - NODE * zoom / 2, NODE * zoom)
+			var known: bool = i in adv.seen
+			var style := StyleBoxFlat.new()
+			style.bg_color = Color(Data.THEMES[map.theme].ground[1]).darkened(0.25) if known else Color("334155")
+			style.set_corner_radius_all(int(28 * zoom))
+			style.set_border_width_all(int(maxf(6 * zoom, 2)))
+			style.border_color = Color("4ade80") if i in adv.solved else (Color("ffd166") if i == adv.at else Color("1a1033"))
+			style.shadow_color = Color(0, 0, 0, 0.4)
+			style.shadow_size = 8
+			draw_style_box(style, box)
+			var lines := [map.name if known else "???", "selesai" if i in adv.solved else ("kamu di sini" if i == adv.at else ("belum selesai" if known else "belum dijelajahi"))]
+			for n in 2:
+				var text_size := int((26 if n == 0 else 18) * zoom)
+				var at := Vector2(box.position.x, centre(i).y + (-6 if n == 0 else 30) * zoom)
+				draw_string_outline(font, at, lines[n], HORIZONTAL_ALIGNMENT_CENTER, box.size.x, text_size, 8, Color("1a1033"))
+				draw_string(font, at, lines[n], HORIZONTAL_ALIGNMENT_CENTER, box.size.x, text_size, Color.WHITE)
+
+	func _gui_input(event: InputEvent) -> void:
+		var factor := 1.0
+		if event is InputEventScreenTouch:
+			if event.pressed:
+				if fingers.is_empty():
+					moved = 0.0
+				fingers[event.index] = event.position
+			else:
+				fingers.erase(event.index)
+				if fingers.is_empty() and moved < 14.0:
+					_tap(event.position)
+		elif event is InputEventScreenDrag and fingers.has(event.index):
+			moved += event.relative.length()
+			if fingers.size() == 1:
+				offset += event.relative
+			else:
+				for i in fingers:
+					if i != event.index:
+						factor = fingers[i].distance_to(event.position) / maxf(fingers[i].distance_to(fingers[event.index]), 1.0)
+			fingers[event.index] = event.position
+		elif event is InputEventMouseButton and event.pressed:
+			factor = 1.1 if event.button_index == MOUSE_BUTTON_WHEEL_UP else (0.9 if event.button_index == MOUSE_BUTTON_WHEEL_DOWN else 1.0)
+		zoom = clampf(zoom * factor, 0.45, 1.8)
+		offset = offset.limit_length(600.0 * zoom)
+		queue_redraw()
+
+	func _tap(at: Vector2) -> void:
+		for i in Data.MAPS.size():
+			if i in m.profile.adv.seen and Rect2(centre(i) - NODE * zoom / 2, NODE * zoom).has_point(at):
+				Sfx.play("tap")
+				m.start(i, "tualang")
+				return
+
+
+static func atlas(m) -> void:
+	var v: VBoxContainer = m.popup("Petualangan  ·  %d/%d peta" % [m.profile.adv.solved.size(), Data.MAPS.size()], 1180)
+	var map := Atlas.new()
+	map.m = m
+	map.custom_minimum_size.y = minf(470, m.get_viewport().get_visible_rect().size.y - 230)
+	map.clip_contents = true
+	v.add_child(map)
+	# mulai dengan peta posisi sekarang di tengah
+	map.offset = -(Vector2(Data.MAPS[m.profile.adv.at].at) - Vector2(1, 1)) * Atlas.CELL * 0.6
+	m._label(v, "Geser dan cubit untuk melihat peta. Ketuk peta yang sudah dijelajahi untuk masuk.", 17, true, m.DIM)
+

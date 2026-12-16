@@ -1,4 +1,4 @@
-# Update terakhir: Rabu, 16/12/2026 18:00 WIB
+# Update terakhir: Rabu, 16/12/2026 18:40 WIB
 # Profil pemain di luar babak: koin, barang, upgrade, karakter, misi, rekor. Murni data.
 class_name Meta
 extends RefCounted
@@ -6,7 +6,8 @@ extends RefCounted
 
 static func fresh() -> Dictionary:
 	return {"coins": 0, "wood": 0, "coal": 0, "gold": 0, "up": {}, "owned": [0], "char": 0, "arms": [0], "weapon": 0,
-		"stats": {}, "claimed": {}, "daily": "", "board": []}
+		"stats": {}, "claimed": {}, "daily": "", "board": [], "adv": {"solved": [], "at": 0, "seen": [0]},
+		"friends": [], "motto": "", "city": "", "code": ""}
 
 
 # Lengkapi simpanan lama dengan kunci yang belum ada.
@@ -19,6 +20,7 @@ static func load_from(saved: Dictionary) -> Dictionary:
 	p.arms = p.arms.map(func(x): return int(x))
 	p.char = int(p.char)
 	p.weapon = int(p.weapon)
+	p.adv = {"solved": p.adv.get("solved", []).map(func(x): return int(x)), "at": int(p.adv.get("at", 0)), "seen": p.adv.get("seen", [0]).map(func(x): return int(x))}
 	return p
 
 
@@ -108,7 +110,7 @@ static func bank(p: Dictionary, s: Dictionary, stars: int, today: String) -> int
 	p.stats["kills"] = int(p.stats.get("kills", 0)) + int(s.kills)
 	p.stats["bosses"] = int(p.stats.get("bosses", 0)) + int(s.bosses)
 	p.stats["stages"] = int(p.stats.get("stages", 0)) + (1 if stars > 0 else 0)
-	if s.score <= 0:
+	if s.score <= 0 or s.mode == "tualang":
 		return 0
 	var row := {"score": int(s.score), "label": "Bertahan %d dtk" % int(s.elapsed) if s.mode == "bertahan" else "Babak %d" % s.level, "date": today}
 	p.board.append(row)

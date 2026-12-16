@@ -1,4 +1,4 @@
-# Update terakhir: Rabu, 16/12/2026 18:00 WIB
+# Update terakhir: Rabu, 16/12/2026 18:40 WIB
 # godot --headless --path . --script tests.gd
 extends SceneTree
 
@@ -146,7 +146,7 @@ func _init() -> void:
 	endless.setup(1, 7, {}, "bertahan")
 	endless.apply({"t": "tick", "dt": 61.0, "at": Vector2.ZERO})
 	check(not endless.s.over and endless.s.time == Game.TIME and endless.s.enemies.any(func(x): return x.kind == "bos"), "mode bertahan")
-	check(Data.theme_of(1) == 0 and Data.theme_of(4) == 1 and Data.theme_of(13) == 0, "tema babak")
+	check(Data.theme_of(1) == 0 and Data.theme_of(4) == 1 and Data.theme_of(22) == 0, "tema babak")
 
 	# profil: jual, upgrade, karakter, misi, rekor
 	var p := Meta.load_from({"coins": 100, "wood": 10})
@@ -184,6 +184,56 @@ func _init() -> void:
 	var post: Dictionary = wall.s.trees[0]
 	var pushed := wall._avoid(post.pos + Vector2(0.2, 0), post.pos + Vector2(-5, 0))
 	check(pushed.distance_to(post.pos) >= Game.solid_radius(post) - 0.01, "musuh tidak menembus pohon")
+
+	# teka-teki: tiap jenis bisa diselesaikan
+	var dice := RandomNumberGenerator.new()
+	dice.seed = 3
+	var order := Puzzle.make("urutan", dice)
+	check(Puzzle.use(order, (order.seq[0] + 1) % 4, Vector2.ZERO).back().e == "wrong" and order.step == 0, "urutan salah diulang")
+	for n in order.seq:
+		Puzzle.use(order, n, Vector2.ZERO)
+	check(order.solved, "urutan selesai")
+	var lever := Puzzle.make("tuas", dice)
+	for mask in 32:
+		var copy: Dictionary = lever.duplicate(true)
+		for i in 5:
+			if mask & (1 << i) and not copy.solved:
+				Puzzle.use(copy, i, Vector2.ZERO)
+		if copy.solved:
+			lever = copy
+			break
+	check(lever.solved, "tuas bisa diselesaikan")
+	var numbers := Puzzle.make("angka", dice)
+	for n in numbers.seq:
+		for o in numbers.objects:
+			if o.v == n:
+				Puzzle.use(numbers, o.id, Vector2.ZERO)
+	check(numbers.solved, "angka selesai")
+	var crates := Puzzle.make("balok", dice)
+	# peti 0: (-4,2) ke (-4,-4); peti 1: (4,2) ke (4,-4); peti 2: (-4,4) ke (0,4)
+	for push in [[0, Vector2(0, 2)], [0, Vector2(0, 2)], [0, Vector2(0, 2)], [1, Vector2(0, 2)], [1, Vector2(0, 2)], [1, Vector2(0, 2)], [2, Vector2(-2, 0)], [2, Vector2(-2, 0)]]:
+		Puzzle.use(crates, push[0], crates.objects[push[0]].pos + push[1])
+	check(crates.solved, "balok selesai")
+
+	var trip := Game.new()
+	trip.setup(0, 5, {}, "tualang")
+	check(trip.s.portals.size() == 2 and not trip.s.portals[0].open and trip.s.time == Game.TIME, "peta awal, portal terkunci")
+	for n in trip.s.puzzle.seq:
+		trip.apply({"t": "use", "id": n, "at": trip.s.puzzle.objects[n].pos})
+	check(trip.s.puzzle.solved and trip.s.portals.all(func(x): return x.open) and trip.s.bag.coins == Data.MAP_REWARD, "peta selesai, portal terbuka")
+	var gate: Dictionary = trip.s.portals[0]
+	check(trip.apply({"t": "tick", "dt": 0.1, "at": gate.pos}).any(func(x): return x.e == "portal" and x.to == gate.id), "lewat portal")
+	var hunt := Game.new()
+	hunt.setup(2, 5, {}, "tualang")
+	for i in 14:
+		if not hunt.s.puzzle.solved:
+			var t: Dictionary = hunt.s.trees[0]
+			t.hp = 0.1
+			hunt.apply({"t": "chop", "id": t.id, "at": t.pos})
+	check(hunt.s.puzzle.solved, "kunci ditemukan")
+	var back := Game.new()
+	back.setup(1, 5, {"adv": {"solved": [0], "at": 1, "seen": [0, 1]}}, "tualang")
+	check(back.s.portals.any(func(x): return x.id == 0 and x.open) and back.s.level == 2 and back.entry(0) != Vector2.ZERO, "portal pulang terbuka")
 
 	print("GAGAL: ", fail)
 	quit(1 if fail else 0)

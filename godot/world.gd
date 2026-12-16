@@ -1,4 +1,4 @@
-# Update terakhir: Rabu, 16/12/2026 18:15 WIB
+# Update terakhir: Rabu, 16/12/2026 18:55 WIB
 # Tampilan 3D: arena per tema, pemain, musuh, sumber daya, efek. Keadaan dibaca dari Game.s.
 extends Node3D
 
@@ -9,6 +9,9 @@ const TREE_MODELS := [
 	["tree_default_dark", "tree_oak_dark", "tree_fat_darkh", "tree_thin_dark", "tree_pineTallB_detailed"],
 	["tree_palm", "tree_palmTall", "tree_palmDetailedTall", "tree_palmBend", "tree_palmShort"],
 	["tree_default_fall", "tree_oak_fall", "tree_thin_fall", "tree_simple_fall", "tree_small_fall"],
+	["tree_pineDefaultA", "tree_pineSmallB", "tree_pineRoundC", "tree_cone_dark", "tree_pineTallB_detailed"],
+	["cactus_tall", "cactus_short", "tree_palmShort", "cactus_tall", "tree_palmBend"],
+	["tree_cone_dark", "tree_blocks_dark", "tree_thin_dark", "tree_fat_darkh", "tree_default_dark"],
 ]
 # properti tema dari versi lama (kit Kenney): [model, jumlah, skala]
 const PROPS := [
@@ -16,6 +19,9 @@ const PROPS := [
 	[["old/graveyard/gravestone-cross", 14, 2.6], ["old/graveyard/gravestone-bevel", 14, 2.6], ["old/graveyard/crypt-small", 4, 3.0], ["old/graveyard/iron-fence", 12, 2.6]],
 	[["old/pirate/barrel", 16, 2.4], ["old/pirate/ship-wreck", 2, 1.3], ["old/pirate/palm-detailed-straight", 10, 1.6]],
 	[["old/market/shelf-boxes", 10, 2.6], ["old/market/shopping-cart", 8, 2.6], ["old/market/cash-register", 6, 2.6]],
+	[["rock_largeA", 8, 2.0], ["log_stack", 6, 2.5], ["dungeon/barrel_large", 6, 1.0]],
+	[["rock_tallC", 10, 2.4], ["cactus_short", 14, 2.4], ["dungeon/box_stacked", 6, 1.0]],
+	[["dungeon/pillar", 14, 1.0], ["dungeon/column", 10, 1.2], ["dungeon/torch_lit", 12, 1.6], ["dungeon/banner_red", 8, 1.0], ["dungeon/box_large", 8, 1.0]],
 ]
 const WEAPON_NODES := ["Axe", "Sword", "Knife", "Crossbow", "Wand", "Staff", "Shield", "Mug", "Spellbook", "Throwable", "Offhand", "Blade", "Quiver"]
 const SWING_SETS := {
@@ -36,8 +42,10 @@ const FOE_MODELS := {
 	"kroco": ["Skeleton_Minion", 0.85, "skel"], "pencuri": ["Skeleton_Rogue", 0.85, "skel"], "pendekar": ["Skeleton_Warrior", 1.05, "skel"],
 	"penyihir": ["Skeleton_Mage", 0.85, "skel"], "zombie": ["old/chars/char-zombie", 3.0, "mini"], "hantu": ["old/chars/char-ghost", 2.7, "mini"],
 	"vampir": ["old/chars/char-vampire", 2.9, "mini"], "lebah": ["", 1.0, "bee"],
+	"kelelawar": ["", 1.0, "bat"], "salju": ["", 1.0, "snow"], "kaktus": ["", 1.0, "cactus"], "golem": ["", 1.0, "golem"],
 }
-const BOSSES := [["Skeleton_Warrior", 2.0, "skel"], ["old/chars/char-vampire", 5.5, "mini"], ["old/chars/char-skeleton", 5.5, "mini"], ["old/chars/char-zombie", 5.5, "mini"]]
+const BOSSES := [["Skeleton_Warrior", 2.0, "skel"], ["old/chars/char-vampire", 5.5, "mini"], ["old/chars/char-skeleton", 5.5, "mini"], ["old/chars/char-zombie", 5.5, "mini"],
+	["", 3.0, "snow"], ["", 3.0, "cactus"], ["", 2.6, "golem"]]
 
 var player: Node3D
 var body: Node3D
@@ -73,10 +81,12 @@ var logs := {}
 var foes := {}
 var coins := {}
 var shots := {}
+var props := {}  # benda teka-teki
+var gates := {}  # portal
 
 
 static func model(name: String, scale_ := 1.0) -> Node3D:
-	var path := "res://assets/%s.glb" % name if name.begins_with("old/") else "res://assets/models/%s.glb" % name
+	var path := "res://assets/%s.glb" % name if "/" in name else "res://assets/models/%s.glb" % name
 	var n: Node3D = load(path).instantiate()
 	n.scale = Vector3.ONE * scale_
 	return n
@@ -465,7 +475,7 @@ func move(input: Vector2, delta: float, speed: float) -> void:
 	var dir := input.rotated(-yaw).limit_length(1.0)
 	velocity = velocity.lerp(dir * SPEED * speed, minf(delta * 12.0, 1.0))
 	var p := pos2() + velocity * delta
-	for list in [trees, ores]:
+	for list in [trees, ores, props]:
 		for solid in list.values():
 			var c := Vector2(solid.position.x, solid.position.z)
 			var r: float = solid.get_meta("radius")
@@ -473,7 +483,7 @@ func move(input: Vector2, delta: float, speed: float) -> void:
 				p = c + (p - c).normalized() * r
 	for foe in foes.values():  # badan musuh juga padat (kecuali dilompati)
 		var c := Vector2(foe.position.x, foe.position.z)
-		if height < 0.5 and foe.get_meta("rig") != "bee" and p.distance_to(c) < 0.9 and p != c:
+		if height < 0.5 and not foe.get_meta("rig") in ["bee", "bat"] and p.distance_to(c) < 0.9 and p != c:
 			p = c + (p - c).normalized() * 0.9
 	p = p.limit_length(Game.ARENA)
 	player.position = Vector3(p.x, height, p.y)
@@ -589,6 +599,7 @@ func sync(s: Dictionary) -> void:
 	_match(foes, s.get("enemies", []), _make_foe)
 	_match(coins, s.get("coins", []), _make_coin)
 	_match(shots, s.get("shots", []), _make_shot)
+	_sync_puzzle(s)
 	bubble.visible = s.get("shield", 0.0) > 0.0
 	for list in [[s.get("trees", []), trees], [s.get("ores", []), ores]]:
 		for t in list[0]:
@@ -652,11 +663,60 @@ func _make_bee() -> Node3D:
 	return root
 
 
+# Musuh tanpa model jadi: dirakit dari bentuk dasar.
+func _make_critter(kind: String, size: float) -> Node3D:
+	if kind == "bee":
+		return _make_bee()
+	var root := Node3D.new()
+	var body_ := Node3D.new()
+	root.add_child(body_)
+	var put := func(node: MeshInstance3D, at: Vector3, scale_ := Vector3.ONE):
+		node.position = at
+		node.scale = scale_
+		body_.add_child(node)
+	match kind:
+		"bat":
+			body_.position.y = 1.5
+			put.call(_ball(0.3, Color("3b1d5e")), Vector3.ZERO)
+			for side in [-1.0, 1.0]:
+				put.call(_ball(0.4, Color("6d28d9")), Vector3(side * 0.55, 0.05, -0.05), Vector3(1.3, 0.12, 0.7))
+				put.call(_ball(0.07, Color("f43f5e"), 3.0), Vector3(side * 0.11, 0.06, 0.27))
+				put.call(_ball(0.1, Color("3b1d5e")), Vector3(side * 0.17, 0.28, 0), Vector3(0.6, 1.6, 0.6))
+		"snow":
+			put.call(_ball(0.55, Color("f8fafc")), Vector3(0, 0.5, 0))
+			put.call(_ball(0.4, Color("f1f5f9")), Vector3(0, 1.22, 0))
+			put.call(_ball(0.28, Color("f8fafc")), Vector3(0, 1.78, 0))
+			put.call(_ball(0.09, Color("fb923c"), 0.6), Vector3(0, 1.76, 0.32), Vector3(0.7, 0.7, 2.0))
+			for side in [-1.0, 1.0]:
+				put.call(_ball(0.05, Color("111827")), Vector3(side * 0.1, 1.87, 0.25))
+				put.call(_ball(0.12, Color("78350f")), Vector3(side * 0.6, 1.3, 0), Vector3(2.4, 0.4, 0.4))
+		"cactus":
+			put.call(_ball(0.45, Color("15803d")), Vector3(0, 0.95, 0), Vector3(1.0, 2.1, 1.0))
+			for side in [-1.0, 1.0]:
+				put.call(_ball(0.22, Color("16a34a")), Vector3(side * 0.62, 1.15 + side * 0.15, 0), Vector3(1.0, 1.8, 1.0))
+				put.call(_ball(0.08, Color("fde047"), 2.0), Vector3(side * 0.16, 1.35, 0.41))
+			put.call(_ball(0.16, Color("ec4899"), 0.5), Vector3(0, 1.95, 0))
+		"golem":
+			for part in [[0.6, Vector3(0, 0.85, 0)], [0.34, Vector3(0, 1.65, 0.05)], [0.3, Vector3(-0.78, 0.8, 0.1)], [0.3, Vector3(0.78, 0.8, 0.1)],
+					[0.26, Vector3(-0.3, 0.24, 0)], [0.26, Vector3(0.3, 0.24, 0)]]:
+				var stone := SphereMesh.new()
+				stone.radius = part[0]
+				stone.height = part[0] * 2
+				stone.radial_segments = 7
+				stone.rings = 3
+				put.call(_mesh(stone, Color("78716c")), part[1])
+			for side in [-1.0, 1.0]:
+				put.call(_ball(0.07, Color("22d3ee"), 3.0), Vector3(side * 0.13, 1.72, 0.36))
+	root.scale = Vector3.ONE * size
+	return root
+
+
 func _make_foe(f: Dictionary) -> Node3D:
 	var look: Array = BOSSES[f.theme] if f.kind == "bos" else FOE_MODELS[f.kind]
 	var root: Node3D
-	if look[2] == "bee":
-		root = _make_bee()
+	if look[0] == "":
+		root = Node3D.new()
+		root.add_child(_make_critter(look[2], look[1]))
 	else:
 		root = Node3D.new()
 		var shape := model(look[0], look[1])
@@ -692,8 +752,10 @@ func _pose_foe(f: Dictionary) -> void:
 	var state: String = "wake" if f.wake > 0.0 else ("stun" if f.stun > 0.0 else ("windup" if f.windup > 0.0 else ("run" if f.moving else "idle")))
 	node.get_meta("warn").visible = state == "windup"
 	set_plate(node.get_meta("bar"), f.hp, f.max, "BOS  " if f.kind == "bos" else "")
-	if node.get_meta("rig") == "bee":
-		node.get_child(0).position.y = 1.3 + sin(Time.get_ticks_msec() * 0.012 + f.id) * 0.2
+	if not node.has_meta("anim"):  # rakitan: cukup melayang / melompat-lompat
+		var wave := sin(Time.get_ticks_msec() * 0.012 + f.id)
+		var flying: bool = node.get_meta("rig") in ["bee", "bat"]
+		node.get_child(0).position.y = wave * 0.2 if flying else (absf(wave) * 0.2 if f.moving else 0.0)
 		return
 	var a: AnimationPlayer = node.get_meta("anim")
 	var old: String = node.get_meta("state")
@@ -738,7 +800,7 @@ func kill(id: int, at: Vector2, points: int, combo: int, boss: bool) -> void:
 	foes.erase(id)
 	node.get_meta("bar").visible = false
 	node.get_meta("warn").visible = false
-	if node.get_meta("rig") == "bee":
+	if not node.has_meta("anim"):
 		node.queue_free()
 		return
 	var names: Dictionary = SKEL if node.get_meta("rig") == "skel" else MINI
@@ -883,3 +945,106 @@ func _make_log(_entry: Dictionary) -> Node3D:
 	mesh.rotation.y = PI / 2  # panjang batang melintang arah gelinding
 	spin_node.add_child(mesh)
 	return root
+
+
+func _make_prop(o: Dictionary, type: String) -> Node3D:
+	var root := Node3D.new()
+	root.position = Vector3(o.pos.x, 0, o.pos.y)
+	root.set_meta("radius", 1.0)
+	var lamp: MeshInstance3D
+	match type:
+		"urutan":
+			var prism := CylinderMesh.new()
+			prism.top_radius = 0.0
+			prism.bottom_radius = 0.55
+			prism.height = 1.8
+			prism.radial_segments = 6
+			lamp = _mesh(prism, Color(Puzzle.COLORS[o.v]))
+			lamp.position.y = 0.9
+		"tuas":
+			var post := CylinderMesh.new()
+			post.top_radius = 0.18
+			post.bottom_radius = 0.4
+			post.height = 1.0
+			var stand := _mesh(post, Color("57534e"))
+			stand.position.y = 0.5
+			root.add_child(stand)
+			lamp = _ball(0.42, Color("f43f5e"))
+			lamp.position.y = 1.3
+		"angka":
+			var block := BoxMesh.new()
+			block.size = Vector3(1.2, 1.2, 0.6)
+			lamp = _mesh(block, Color("78716c"))
+			lamp.position.y = 0.6
+			var number := _label(root, str(o.v), 1.75, Color.WHITE, 130)
+			number.no_depth_test = false
+		"balok":
+			root.add_child(model("dungeon/box_large", 0.85))
+			lamp = _ball(0.18, Color("78716c"))
+			lamp.position.y = 1.7
+	root.add_child(lamp)
+	root.set_meta("lamp", lamp)
+	return root
+
+
+func _make_gate(gate: Dictionary) -> Node3D:
+	var root := Node3D.new()
+	root.position = Vector3(gate.pos.x, 0, gate.pos.y)
+	var torus := TorusMesh.new()
+	torus.inner_radius = 1.2
+	torus.outer_radius = 1.55
+	var hoop := _mesh(torus, Color("f43f5e"), 1.5)
+	hoop.position.y = 1.6
+	hoop.rotation.x = PI / 2
+	if absf(gate.pos.x) > absf(gate.pos.y):
+		hoop.rotation.y = PI / 2
+	root.add_child(hoop)
+	root.set_meta("hoop", hoop)
+	var text := _label(root, "", 3.7, Color.WHITE, 56)
+	text.no_depth_test = false
+	root.set_meta("text", text)
+	return root
+
+
+func _sync_puzzle(s: Dictionary) -> void:
+	var puzzle: Dictionary = s.get("puzzle", {})
+	var type: String = puzzle.get("type", "")
+	_match(props, puzzle.get("objects", []), _make_prop.bind(type))
+	_match(gates, s.get("portals", []), _make_gate)
+	if type == "balok" and not has_node("plates"):
+		var holder := Node3D.new()
+		holder.name = "plates"
+		add_child(holder)
+		for spot in Puzzle.PLATES:
+			var disc := CylinderMesh.new()
+			disc.top_radius = 1.1
+			disc.bottom_radius = 1.1
+			disc.height = 0.08
+			var plate_ := _mesh(disc, Color("fbbf24"), 0.6)
+			plate_.position = Vector3(spot.x, 0.04, spot.y)
+			holder.add_child(plate_)
+	elif type != "balok" and has_node("plates"):
+		var old := get_node("plates")
+		remove_child(old)
+		old.queue_free()
+	var flash := Puzzle.flashing(puzzle) if type == "urutan" else -1
+	for o in puzzle.get("objects", []):
+		var node: Node3D = props[o.id]
+		node.position = node.position.lerp(Vector3(o.pos.x, 0, o.pos.y), 0.25)
+		var lamp: MeshInstance3D = node.get_meta("lamp")
+		var lit: bool = o.on or flash == o.v
+		var mat: StandardMaterial3D = lamp.mesh.material
+		if type == "tuas" or type == "balok" or type == "angka":
+			mat.albedo_color = Color("4ade80") if lit else (Color("f43f5e") if type == "tuas" else Color("78716c"))
+		mat.emission_enabled = lit
+		mat.emission = mat.albedo_color
+		mat.emission_energy_multiplier = 2.5
+		if type == "urutan":
+			lamp.scale = Vector3.ONE * (1.35 if flash == o.v else 1.0)
+	for gate in s.get("portals", []):
+		var node: Node3D = gates[gate.id]
+		var color := Color("4ade80") if gate.open else Color("f43f5e")
+		var mat: StandardMaterial3D = node.get_meta("hoop").mesh.material
+		mat.albedo_color = color
+		mat.emission = color
+		node.get_meta("text").text = "%s%s" % [Data.MAPS[gate.id].name, "" if gate.open else "\n(terkunci)"]

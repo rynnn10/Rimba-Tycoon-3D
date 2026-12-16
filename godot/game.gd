@@ -1,4 +1,4 @@
-# Update terakhir: Rabu, 16/12/2026 18:00 WIB
+# Update terakhir: Rabu, 16/12/2026 18:40 WIB
 # Aturan "Rimba Rush": seluruh keadaan satu Dictionary `s`, semua perubahan lewat apply(). Tanpa node.
 class_name Game
 extends RefCounted
@@ -33,7 +33,7 @@ static func stars_for(felled: int, score: int, level: int) -> int:
 	return 3 if score >= t * 150 else (2 if score >= t * 90 else 1)
 
 
-# mode "babak" (60 detik) atau "bertahan" (tanpa batas waktu sampai nyawa habis)
+# mode "babak" (60 detik), "bertahan" (sampai nyawa habis), atau "tualang" (level = nomor peta)
 func setup(level: int, seed_value := 0, profile := {}, mode := "babak") -> void:
 	if seed_value:
 		rng.seed = seed_value
@@ -52,10 +52,41 @@ func setup(level: int, seed_value := 0, profile := {}, mode := "babak") -> void:
 		"speed": (1.0 + 0.06 * Meta.level(p, "boots")) * float(hero.get("speed", 1.0)),
 		"rage_mult": (1.0 + 0.2 * Meta.level(p, "jurus")) * float(hero.get("rage", 1.0)),
 		"coin_mult": float(hero.get("coin", 1.0))}
+	if mode == "tualang":
+		_setup_map(level, p)
 	for i in TREES:
 		_spawn_tree(Vector2.ZERO)
 	for i in ORE_COUNT:
 		_spawn_ore(Vector2.ZERO, "emas" if i % 2 else "batu_bara")
+
+
+func _setup_map(map: int, p: Dictionary) -> void:
+	var info: Dictionary = Data.MAPS[map]
+	var adv: Dictionary = p.adv
+	var solved: Array = adv.solved.map(func(x): return int(x))
+	s.map = map
+	s.level = 1 + solved.size()  # makin banyak peta selesai, makin keras
+	s.theme = info.theme
+	s.log_wait = INF
+	s.puzzle = Puzzle.make(info.puzzle, rng)
+	s.puzzle.solved = map in solved
+	if s.puzzle.solved:
+		for o in s.puzzle.objects:
+			o.on = true
+		s.puzzle.show = 0.0
+		s.boss_done = true
+	s.portals = []
+	var around := Data.neighbors(map)
+	for to in around:
+		s.portals.append({"id": to, "pos": Data.PORTAL_AT[around[to]], "open": s.puzzle.solved or to in solved})
+
+
+# Titik masuk di peta baru: sedikit di depan portal menuju peta asal.
+func entry(from_map: int) -> Vector2:
+	for gate in s.get("portals", []):
+		if gate.id == from_map:
+			return gate.pos * 0.82
+	return Vector2.ZERO
 
 
 # aksi: {"t": "tick", "dt", "at": Vector2, "air": bool}, {"t": "chop", "id", "at"},
@@ -75,6 +106,8 @@ func apply(a: Dictionary) -> Array:
 			return _attack(a.at)
 		"skill":
 			return _skill(a.at)
+		"use":
+			return _use(int(a.id), a.at)
 	return []
 
 
@@ -90,6 +123,21 @@ func revive() -> bool:
 	return true
 
 
+func _use(i: int, at: Vector2) -> Array:
+	if not s.has("puzzle") or i < 0 or i >= s.puzzle.objects.size() or at.distance_to(s.puzzle.objects[i].pos) > s.reach:
+		return []
+	return _after_puzzle(Puzzle.use(s.puzzle, i, at))
+
+
+func _after_puzzle(events: Array) -> Array:
+	if events.any(func(x): return x.e == "solved"):
+		for gate in s.portals:
+			gate.open = true
+		s.bag.coins += Data.MAP_REWARD  # langsung masuk kantong: tidak hilang saat pindah peta
+		s.score += 500
+	return events
+
+
 func _chop(id: int, at: Vector2) -> Array:
 	for tree in s.trees:
 		if tree.id != id:
@@ -103,7 +151,7 @@ func _chop(id: int, at: Vector2) -> Array:
 			return [{"e": "chop", "id": id, "pos": tree.pos, "dmg": dealt}]
 		var fell := _fell(tree, at)
 		fell.dmg = dealt
-		return [fell]
+		return [fell] + _keys(fell)
 	return []
 
 
@@ -115,9 +163,24 @@ func _fell(tree: Dictionary, at: Vector2) -> Dictionary:
 	_add_rage(12.0)
 	s.trees.erase(tree)
 	_spawn_tree(at)
+	var found := false
+	if s.has("puzzle") and s.puzzle.type == "kunci" and not s.puzzle.solved:
+		if rng.randf() < 0.3 or s.felled >= (s.puzzle.step + 1) * 4:  # pasti ketemu tiap 4 pohon
+			found = true
 	if tree.rare or rng.randf() < 0.35:
 		_drop_coins(tree.pos, 3 if tree.rare else 1, 3)
-	return {"e": "fall", "id": tree.id, "pos": tree.pos, "points": points, "combo": s.combo, "wood": wood}
+	return {"e": "fall", "id": tree.id, "pos": tree.pos, "points": points, "combo": s.combo, "wood": wood, "key": found}
+
+
+func _keys(fell: Dictionary) -> Array:
+	if not fell.key:
+		return []
+	s.puzzle.step += 1
+	s.puzzle.solved = s.puzzle.step >= 3
+	var out := [{"e": "key", "pos": fell.pos, "count": s.puzzle.step}]
+	if s.puzzle.solved:
+		out.append({"e": "solved"})
+	return _after_puzzle(out)
 
 
 func _mine(id: int, at: Vector2) -> Array:
@@ -205,7 +268,9 @@ func _skill(at: Vector2) -> Array:
 			out.append(_hurt_foe(foe, 4.0 + s.damage * 2.0, at))
 	for tree in s.trees.duplicate():
 		if at.distance_to(tree.pos) <= SKILL_REACH:
-			out.append(_fell(tree, at))
+			var fell := _fell(tree, at)
+			out.append(fell)
+			out.append_array(_keys(fell))
 	s.shots.clear()
 	s.rage = 0.0  # pohon dan musuh yang kena jurus tidak langsung mengisinya lagi
 	return out
@@ -246,6 +311,8 @@ func _wave_kinds() -> Array:
 		all.erase("bos")
 		return all.slice(0, mini(2 + int(s.elapsed) / 20, all.size()))
 	var list: Array = Data.THEMES[s.theme].foes
+	if s.mode == "tualang":
+		return list.slice(0, mini(1 + s.level / 2, list.size()))
 	# babak pertama di tema baru mulai dari 1-2 jenis, lalu bertambah
 	return list.slice(0, mini(1 + (s.level - 1) % 3 + mini(s.theme, 1), list.size()))
 
@@ -253,12 +320,13 @@ func _wave_kinds() -> Array:
 func _foes(dt: float, at: Vector2, air: bool) -> Array:
 	var out := []
 	var survive: bool = s.mode == "bertahan"
+	var roaming: bool = s.mode == "tualang"
 	var hardness: int = 1 + int(s.elapsed) / 30 if survive else s.level
 	if s.frozen <= 0.0:
 		s.wave_wait -= dt
 	if s.wave_wait <= 0.0:
-		s.wave_wait = maxf(8.0 - (s.elapsed / 30.0 if survive else 0.0), 3.5)
-		var room: int = mini(2 + hardness, 9) - s.enemies.size()
+		s.wave_wait = 14.0 if roaming else maxf(8.0 - (s.elapsed / 30.0 if survive else 0.0), 3.5)
+		var room: int = mini(2 + (hardness / 2 if roaming else hardness), 9) - s.enemies.size()
 		var kinds := _wave_kinds()
 		for i in mini(1 + (hardness + 1) / 2, room):
 			var kind: String = kinds[rng.randi() % kinds.size()]
@@ -270,6 +338,10 @@ func _foes(dt: float, at: Vector2, air: bool) -> Array:
 		if s.boss_wait <= 0.0:
 			s.boss_wait = 60.0
 			s.theme = (s.theme + 1) % Data.THEMES.size()  # bos bergiliran gayanya
+			boss_now = true
+	elif roaming:
+		if Data.MAPS[s.map].get("boss", false) and not s.boss_done and s.elapsed > 4.0:
+			s.boss_done = true
 			boss_now = true
 	elif s.level % 3 == 0 and not s.boss_done and s.time <= TIME - 20.0:
 		s.boss_done = true
@@ -479,13 +551,20 @@ func _tick(dt: float, at: Vector2, air: bool) -> Array:
 
 	out.append_array(_foes(dt, at, air))
 
+	if s.has("puzzle"):
+		s.puzzle.show = maf(s.puzzle.show - dt)
+		for gate in s.portals:
+			if gate.open and at.distance_to(gate.pos) < 1.6:
+				out.append({"e": "portal", "to": gate.id})
+				break
+
 	s.elapsed += dt
 	if s.mode == "babak":
 		s.time = maf(s.time - dt)
 	if s.time <= 0.0 or s.hearts <= 0:
 		s.over = true
 		var fainted: bool = s.hearts <= 0
-		var stars := 0 if fainted or s.mode == "bertahan" else stars_for(s.felled, s.score, s.level)
+		var stars := 0 if fainted or s.mode != "babak" else stars_for(s.felled, s.score, s.level)
 		out.append({"e": "over", "stars": stars, "fainted": fainted})
 	return out
 
@@ -517,6 +596,8 @@ func _free_spot(player: Vector2) -> Vector2:
 	for attempt in 60:
 		spot = Vector2.from_angle(rng.randf() * TAU) * sqrt(rng.randf()) * (ARENA - 1.0)
 		if spot.distance_to(player) < 4.0:
+			continue
+		if s.mode == "tualang" and (spot.length() < 9.0 or s.get("portals", []).any(func(x): return x.pos.distance_to(spot) < 5.0)):
 			continue
 		if s.trees.all(func(t): return t.pos.distance_to(spot) > 3.0) and s.ores.all(func(o): return o.pos.distance_to(spot) > 3.0):
 			break

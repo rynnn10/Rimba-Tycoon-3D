@@ -12,6 +12,8 @@ Semua aset berlisensi CC0 (domain publik), kecuali yang disebut.
 - Suara tombol dan menang/kalah: Interface Sounds, Kenney, CC0. opengameart.org/content/interface-sounds
 - Musik: "Forest Stage", MintoDog, CC0. opengameart.org/content/forest-stage
 - Senjata dan karakter Rogue: KayKit (CC0), sumber sama dengan di atas.
+- Peti, pilar, obor, tong, panji: KayKit Dungeon Remastered 1.0, CC0.
+  github.com/KayKit-Game-Assets/KayKit-Dungeon-Remastered-1.0
 - Kapak Klasik: Survival Kit, Kenney, CC0.
 - Font judul dan tombol: Fredoka (SIL OFL), font/OFL-fredoka.txt.
 - Ikon: Lucide (lisensi ISC).
