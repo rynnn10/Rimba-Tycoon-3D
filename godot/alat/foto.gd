@@ -9,6 +9,7 @@ var m
 
 func _ready() -> void:
 	Sfx.opt.mute = true
+	load("res://social.gd").URL = ""  # alat foto tidak boleh mengirim data ke server
 	m = load("res://main.tscn").instantiate()
 	add_child(m)
 	await _shot("menu")
@@ -144,6 +145,57 @@ func _ready() -> void:
 	await get_tree().create_timer(1.6).timeout
 	await _shot("intro")
 	await get_tree().create_timer(2.5).timeout
+	var Guide = load("res://panduan.gd")
+	m.show_menu()
+	m.profile.char = 3
+	m.profile.weapon = 4
+	for tab in 6:
+		Guide.open(m, tab, 1 if tab else 0)
+		await get_tree().create_timer(0.7).timeout
+		await _shot("cara%d" % tab)
+	Screens.shop(m)
+	await get_tree().create_timer(0.7).timeout
+	await _shot("toko_baru")
+	m.start(1)
+	await get_tree().create_timer(0.8).timeout
+	m.game.s.golden = 8.0
+	m.game.s.items.append({"id": 9999, "type": "kapak", "pos": m.world.pos2() + Vector2(2.5, -1)})
+	m.game.spawn_foe("penyihir", m.world.pos2() + Vector2(-3, -3)).wake = 0.0
+	m.game.spawn_foe("zombie", m.world.pos2() + Vector2(0, -1.4)).wake = 0.0
+	m.game._shoot(m.world.pos2() + Vector2(4, -3), Vector2(-0.3, 0.1), "salju")
+	await get_tree().create_timer(0.35).timeout
+	await _shot("emas")
+	m.radar.toggle()
+	await _shot("peta_besar")
+	for pair in [[3, 0.25], [1, 0.5], [2, 0.4], [8, 0.3], [9, 0.5], [10, 0.6], [11, 0.3]]:
+		m.profile.char = pair[0]
+		m.profile.weapon = 4
+		m.start(1)
+		await get_tree().create_timer(0.6).timeout
+		for i in 3:
+			m.game.spawn_foe("golem", m.world.pos2() + Vector2(-3 + i * 3, -3)).wake = 0.0
+		m.game.s.rage = 100.0
+		await get_tree().create_timer(0.2).timeout
+		m._skill()
+		await get_tree().create_timer(pair[1]).timeout
+		await _shot("jurus%d" % pair[0])
+	m.start(1)
+	await get_tree().create_timer(0.5).timeout
+	m.keep()
+	m.show_menu()
+	m.enter("babak", m.show_levels)
+	await _shot("lanjut")
+	Screens.play_menu(m)
+	await get_tree().create_timer(0.8).timeout
+	await _shot("mode_lanjut")
+	m.resume("babak")
+	await get_tree().create_timer(0.8).timeout
+	await _shot("dilanjutkan")
+	m.forget("babak")
+	load("res://social.gd").regions(m)
+	await _shot("wilayah")
+	Screens.records(m, "all")
+	await _shot("rekor_muat")
 	m.start(1)
 	m.show_settings()
 	await _shot("setelan")

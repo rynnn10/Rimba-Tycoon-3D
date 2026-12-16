@@ -1,4 +1,4 @@
-# Update terakhir: Rabu, 16/12/2026 21:46 WIB
+# Update terakhir: Kamis, 17/12/2026 00:04 WIB
 # Menu, HUD, kontrol sentuh, popup. Aturan di game.gd, tampilan 3D di world.gd.
 extends Node
 
@@ -7,8 +7,11 @@ const Screens := preload("res://screens.gd")
 const Social := preload("res://social.gd")
 const Mabar := preload("res://mabar.gd")
 const Lokasi := preload("res://lokasi.gd")
+const Lapor := preload("res://lapor.gd")
+const Hias := preload("res://hias.gd")
+const Panduan := preload("res://panduan.gd")
 const BASE_FONT := preload("res://font/fredoka.ttf")
-const UPDATED := "Rabu, 16/12/2026 21:49 WIB"  # diisi otomatis oleh rilis.py
+const UPDATED := "Kamis, 17/12/2026 00:13 WIB"  # diisi otomatis oleh rilis.py
 const INK := Color("f8fafc")
 const DIM := Color("a5b4cf")
 const GOLD := Color("ffd166")
@@ -67,6 +70,9 @@ var probe_at := -10000
 var slow := 0.0  # lama FPS rendah
 var menu_touch := {}  # jari yang menggeser peta menu
 var last_back := -10000  # waktu tombol kembali terakhir (ms)
+var save_wait := 0.0  # jeda simpan otomatis (detik)
+var last_popup := "menu"  # untuk jejak bila aplikasi tertutup sendiri
+var big_popup := false
 
 
 func _ready() -> void:
@@ -92,6 +98,11 @@ func _ready() -> void:
 		_mabar_changed())
 	lokasi = Lokasi.new()
 	add_child(lokasi)
+	var crash := Lapor.read(int(Sfx.opt.crash_seen))  # baca sebelum jejak baru ditulis
+	if not crash.is_empty():
+		Sfx.set_opt("crash_seen", crash.at)
+		Sfx.set_opt("crash", crash.text)
+		Social.report(self)
 	_orient()
 	_fps_overlay()
 	_graphics()
@@ -245,8 +256,10 @@ func _notification(what: int) -> void:
 		_back()
 	elif what == NOTIFICATION_APPLICATION_RESUMED:
 		_orient()
-	elif what == NOTIFICATION_APPLICATION_PAUSED and playing and not overlay:
-		show_pause()
+	elif what == NOTIFICATION_APPLICATION_PAUSED and playing:
+		keep()  # Android bisa mematikan aplikasi di latar belakang
+		if not overlay:
+			show_pause()
 
 
 # Sekali: mundur satu langkah. Dua kali dalam 2 detik: tanya mau keluar.
@@ -277,8 +290,9 @@ func _ask_quit() -> void:
 	get_tree().call_group("pesan", "queue_free")  # jangan menutupi tombol
 	var v := popup("Keluar dari game?", 640, false)
 	overlay.set_meta("keluar", true)
-	if playing:
-		_label(v, "Hasil babak yang sedang dimainkan tidak disimpan.", 18, true, DIM)
+	if playing and not racing:
+		keep()
+		_label(v, "Permainan bisa dilanjutkan dari menu MAIN.", 18, true, DIM)
 	_button(v, "Ya, keluar", get_tree().quit, "x", "red")
 	_button(v, "Tidak", _stay, "play", "main")
 
@@ -294,6 +308,7 @@ func _stay() -> void:
 # how "tualang": level = nomor peta; carry = keadaan yang dibawa dari peta sebelumnya.
 func start(level: int, how := "babak", carry := {}, seed_value := 0) -> void:
 	close_popup()
+	save_wait = 3.0
 	racing = how == "babak" and seed_value != 0
 	mode = how
 	game = Game.new()
@@ -360,6 +375,7 @@ func _bank_trip() -> void:
 		game.s.kills = 0
 		game.s.bosses = 0
 		save_profile()
+		keep()  # kantong sudah masuk gudang, simpanan lanjutan ikut diperbarui
 
 
 func _travel(to: int) -> void:
@@ -390,12 +406,92 @@ func _solved() -> void:
 	_toast("PETUALANGAN TAMAT! Kamu juara rimba!" if done else "Terpecahkan! +%d koin, portal terbuka" % Data.MAP_REWARD)
 
 
+# ---------- lanjutkan permainan yang terputus ----------
+
+static func save_path(how: String) -> String:
+	return "user://lanjut_%s.save" % how
+
+
+func level_arg() -> int:
+	match mode:
+		"tualang":
+			return map_id
+		"buru":
+			return game.s.hunt.map
+		"jelajah":
+			return game.s.theme
+	return game.s.level
+
+
+func keep() -> void:
+	if not game or not playing or racing or game.s.over:
+		return
+	var f := FileAccess.open(save_path(mode), FileAccess.WRITE)
+	if f:
+		f.store_var({"v": Update.version(), "arg": level_arg(), "at": world.pos2(), "yaw": world.yaw, "game": game.snapshot()})
+
+
+# Kosong bila tidak ada, atau dibuat versi lain.
+func saved(how: String) -> Dictionary:
+	var f := FileAccess.open(save_path(how), FileAccess.READ)
+	var data = f.get_var() if f else null
+	return data if data is Dictionary and data.get("v") == Update.version() else {}
+
+
+func forget(how: String) -> void:
+	DirAccess.remove_absolute(save_path(how))
+
+
+# Kartu mode: tawarkan melanjutkan bila ada simpanan, kalau tidak langsung jalan.
+func enter(how: String, fresh: Callable) -> void:
+	var data := saved(how)
+	if data.is_empty():
+		fresh.call()
+		return
+	var s: Dictionary = data.game.s
+	var where := {"babak": "Babak %d" % s.level, "bertahan": "Bertahan %d detik" % int(s.elapsed),
+		"tualang": Data.MAPS[data.arg if how == "tualang" else 0].name, "buru": Data.HUNTS[data.arg if how == "buru" else 0].name,
+		"jelajah": Data.THEMES[s.theme].name}[how] as String
+	var v := popup("Lanjutkan permainan?", 700)
+	_label(v, "%s\nNyawa %d/%d  ·  skor %d%s" % [where, s.hearts, s.max_hearts, s.score, "  ·  sisa %d detik" % int(s.time) if how == "babak" else ""], 24)
+	_button(v, "Lanjutkan", resume.bind(how), "play", "main")
+	_button(v, "Mulai baru", func():
+		forget(how)
+		close_popup()
+		fresh.call(), "refresh-cw")
+
+
+func resume(how: String) -> void:
+	var data := saved(how)
+	if data.is_empty():
+		return
+	start(data.arg, how)
+	if not game.resume(data.game):
+		forget(how)
+		_toast("Simpanan lama tidak bisa dibuka, mulai baru")
+		return
+	game.apply_gear(profile)
+	game.s.hearts = clampi(game.s.hearts, 1, game.s.max_hearts)
+	world.reset()
+	world.set_theme(game.s.theme)
+	world.player.position = Vector3(data.at.x, 0, data.at.y)
+	world.yaw = data.yaw
+	game.s.safe = maxf(game.s.safe, 2.0)  # waktu bersiap
+	world.sync(game.s)
+	_toast("Permainan dilanjutkan")
+
+
 func save_profile() -> void:
 	Sfx.set_opt("profile", profile.duplicate(true))
 
 
 func _process(delta: float) -> void:
 	_ping()
+	save_wait -= delta
+	if save_wait <= 0.0:
+		save_wait = 3.0
+		Lapor.mark("%s%s" % ["mode " + mode if playing else "layar", "" if not overlay else " (popup %s)" % last_popup], memory_mb())
+		keep()
 	if menu_spin:
 		world.yaw += delta * 0.15
 		world.move(Vector2.ZERO, delta, 1.0)
@@ -485,7 +581,7 @@ func _swing() -> void:
 		return
 	world.swing(target.pos)
 	if game.s.reach > 3.5:  # serangan jarak jauh: tampakkan tembakannya
-		world.tracer(target.pos, Color(game.s.tracer))
+		world.tracer(target.pos, Color("fbbf24") if game.s.golden > 0.0 else Color(game.s.tracer))
 	pending = {"action": {"t": kind, "id": target.id, "at": at}, "wait": minf(0.18, game.s.wait * 0.5)}
 
 
@@ -493,10 +589,28 @@ func _skill() -> void:
 	if game.s.rage < Game.RAGE:
 		return
 	var special: bool = game.s.jurus != "putar"
-	world.spin(Color(game.s.tracer) if special else Color("fbbf24"), 9.0 if game.s.jurus in ["akar", "gempa"] else Game.SKILL_REACH)
+	var radius := 9.0 if game.s.jurus in ["akar", "gempa"] else Game.SKILL_REACH
+	var at := world.pos2()
+	var hit: Array = game.s.enemies.filter(func(f): return at.distance_to(f.pos) <= radius).map(func(f): return f.pos)
+	world.spin(Color(game.s.tracer) if special else Color("fbbf24"), radius, game.s.jurus, hit)
+	_banner(Meta.jurus_name(profile) + "!", Color(game.s.tracer) if special else GOLD)
 	cooldown = 0.8
 	pending = {}
-	_react(game.apply({"t": "skill", "at": world.pos2()}))
+	_react(game.apply({"t": "skill", "at": at}))
+
+
+# Nama jurus melintas besar di tengah layar.
+func _banner(text: String, color: Color) -> void:
+	var l := _label(root, text.to_upper(), 46, true, color)
+	l.add_theme_constant_override("outline_size", 14)
+	l.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	l.offset_top = 215
+	l.pivot_offset = Vector2(root.size.x / 2, 30)
+	var tw := l.create_tween()
+	tw.tween_property(l, "scale", Vector2.ONE, 0.3).from(Vector2.ONE * 2.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_interval(0.7)
+	tw.tween_property(l, "modulate:a", 0.0, 0.3)
+	tw.tween_callback(l.queue_free)
 
 
 # Berhenti sekejap saat pukulan telak, supaya terasa berbobot.
@@ -545,7 +659,7 @@ func _react(events: Array) -> void:
 				world.topple(ev.id, ev.points, ev.combo, ev.wood)
 			"item":
 				Sfx.play("power")
-				world.popup_text(world.pos2(), Data.ITEMS[ev.type][1], Data.ITEMS[ev.type][0].lightened(0.3))
+				world.popup_text(world.pos2(), Meta.gold_name(profile) if ev.type == "kapak" else Data.ITEMS[ev.type][1], Data.ITEMS[ev.type][0].lightened(0.3))
 				if ev.type == "bom":
 					world.ring(world.pos2(), 12.0, Color("f97316"))
 					world.shake = 0.9
@@ -579,6 +693,8 @@ func _react(events: Array) -> void:
 				for f in game.s.enemies:
 					if f.id == ev.id:
 						world.burst(f.pos, Color("8b6b4a"), 20, 0.1)
+			"strike":
+				world.strike(ev.pos, ev.to, ev.kind == "bos")
 			"windup":
 				Sfx.play("tap", 0.7, 0.6)
 			"foe_hit":
@@ -623,6 +739,8 @@ func _finish(stars: int, fainted: bool) -> void:
 	playing = false
 	touches.clear()
 	pending = {}
+	if not racing:
+		forget(mode)  # sudah selesai: tidak ada yang dilanjutkan
 	world.celebrate(stars > 0 or (mode in ["bertahan", "jelajah"] and not fainted))
 	var finished := game
 	await get_tree().create_timer(1.3).timeout  # beri waktu animasi menang/pingsan
@@ -761,7 +879,7 @@ func show_pause() -> void:
 	_button(v, "Menu utama", show_menu, "arrow-left")
 	if mode == "tualang" and not game.s.puzzle.solved:
 		_label(v, "Teka-teki: " + Puzzle.HINTS[game.s.puzzle.type], 18, true, GOLD)
-	_label(v, "Hasil yang dikumpulkan tetap disimpan." if mode in ["tualang", "jelajah"] else "Keluar di tengah babak: hasil yang dibawa tidak disimpan.", 16, true, DIM)
+	_label(v, "Keluar sekarang pun bisa dilanjutkan dari menu MAIN.", 16, true, DIM)
 
 
 # ---------- layar ----------
@@ -800,6 +918,7 @@ func _panel(h: int, v: int, width: float) -> VBoxContainer:
 
 func show_menu() -> void:
 	_bank_trip()
+	keep()
 	racing = false
 	playing = false
 	get_tree().call_group("pesan", "queue_free")  # pesan dari permainan tidak menimpa menu
@@ -847,6 +966,7 @@ func _menu_gear() -> void:
 
 func _menu_social() -> void:
 	Screens.category(self, "Sosial", [
+		["Undang teman", "Kirim tautan unduh ke WhatsApp atau medsos", "share-2", "gold", Social.invite.bind(self)],
 		["Mabar", "Lomba skor bareng teman", "swords", "red", Social.lobby.bind(self)],
 		["Teman", "Daftar dan tambah teman", "user", "blue", Social.friends.bind(self)],
 		["Profil", "Nama, semboyan, kode teman", "user", "violet", Social.profile.bind(self)]])
@@ -867,31 +987,31 @@ func _hud() -> void:
 	root.add_child(flash)
 	var top := _panel(1, 0, 640)
 	var line := _box(top, false, 24)
-	hud_time = _label(line, "", 34)
-	hud_score = _label(line, "", 34, true, GOLD)
-	hud_goal = _label(line, "", 24)
-	hud_bag = _label(top, "", 17, true, DIM)
+	hud_time = _label(line, "", 26)
+	hud_score = _label(line, "", 26, true, GOLD)
+	hud_goal = _label(line, "", 19)
+	hud_bag = _label(top, "", 14, true, DIM)
 	var left := _panel(0, 0, 210)
-	hud_hearts = _label(left, "", 24, true, Color("fecdd3"))
+	hud_hearts = _label(left, "", 19, true, Color("fecdd3"))
 	hp_bar = _progress(left, KINDS.red, 14)
-	hud_combo = _label(left, "", 22, true, GOLD)
+	hud_combo = _label(left, "", 16, true, GOLD)
 	var side := _panel(2, 0, 70)
-	_small(side, "x", show_pause)
+	_small(side, "pause", show_pause)
 	if mode == "jelajah":
 		_button(side, "TOKO", _field_shop, "cart", "gold")
 	goal_bar = _progress(top, GOLD, 8)
 	goal_bar.visible = mode == "babak"
-	hud_power = _label(top, "", 17, true, Color("7dd3fc"))
+	hud_power = _label(top, "", 14, true, Color("7dd3fc"))
 	var view := root.get_viewport_rect().size
 	board_label = _label(root, "", 20, false, GOLD)
 	board_label.position = Vector2(20, 185)
 	board_label.size = Vector2(260, 120)
 	radar_y = 104.0 if mode != "jelajah" else 190.0
-	radar = Control.new()
+	radar = Hias.Radar.new()
+	radar.m = self
 	radar.position = Vector2(view.x - 166, radar_y)
 	radar.size = Vector2(150, 150)
 	radar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	radar.draw.connect(_draw_radar)
 	root.add_child(radar)
 	chop_btn = _round(Vector2(view.x - 130, view.y - 130), 90, KINDS.main, "SERANG")
 	skill_btn = _round(Vector2(view.x - 110, view.y - 300), 62, KINDS.gold, "JURUS")
@@ -902,24 +1022,6 @@ func _hud() -> void:
 	stick_base = _round(Vector2(170, view.y - 170), STICK, Color(1, 1, 1, 0.14), "")
 	stick_knob = _round(Vector2(170, view.y - 170), 40, Color(1, 1, 1, 0.5), "")
 	_refresh_hud()
-
-
-# Peta kecil: atas = arah hadap kamera.
-func _draw_radar() -> void:
-	if not game:
-		return
-	var center := radar.size / 2
-	var scale_: float = center.x / Game.ARENA
-	radar.draw_circle(center, center.x, Color(0, 0.08, 0.05, 0.6))
-	radar.draw_arc(center, center.x, 0, TAU, 48, Color(GOLD, 0.5), 2.0)
-	for layer in [[game.s.trees, Color("4ade80"), 2.0], [game.s.ores, Color("fbbf24"), 3.0], [game.s.items, Color("38bdf8"), 3.5], [game.s.enemies, Color("ef4444"), 3.5]]:
-		for x in layer[0]:
-			radar.draw_circle(center + x.pos.rotated(world.yaw) * scale_, layer[2], layer[1])
-	for gate in game.s.get("portals", []):
-		radar.draw_arc(center + gate.pos.rotated(world.yaw) * scale_, 6.0, 0, TAU, 12, Color("4ade80") if gate.open else Color("f43f5e"), 3.0)
-	for o in game.s.get("puzzle", {}).get("objects", []):
-		radar.draw_rect(Rect2(center + o.pos.rotated(world.yaw) * scale_ - Vector2(3, 3), Vector2(6, 6)), Color("e879f9"))
-	radar.draw_circle(center + world.pos2().rotated(world.yaw) * scale_, 4.5, Color.WHITE)
 
 
 func _refresh_hud() -> void:
@@ -952,7 +1054,7 @@ func _refresh_hud() -> void:
 		hud_goal.text = boss_text
 	hud_combo.text = "COMBO x%d" % s.combo if s.combo > 1 else title
 	var power: Array[String] = []
-	for part in [["golden", "Kapak Emas"], ["boots", "Sepatu Kilat"], ["magnet", "Magnet"], ["shield", "Perisai"], ["frozen", "Beku"], ["double", "Koin x2"]]:
+	for part in [["golden", Meta.gold_name(profile).capitalize()], ["boots", "Sepatu Kilat"], ["magnet", "Magnet"], ["shield", "Perisai"], ["frozen", "Beku"], ["double", "Koin x2"]]:
 		if s[part[0]] > 0:
 			power.append("%s %d" % [part[1], ceili(s[part[0]])])
 	hud_hearts.text = "♥ %d/%d" % [maxi(s.hearts, 0), s.max_hearts]
@@ -1041,6 +1143,9 @@ func _unhandled_input(event: InputEvent) -> void:
 				stick_base.position = Vector2(170, root.size.y - 170) - stick_base.size / 2
 				stick_knob.position = Vector2(170, root.size.y - 170) - stick_knob.size / 2
 			touches.erase(event.index)
+		elif Rect2(radar.position, radar.size).has_point(event.position):
+			touches[event.index] = "map"
+			radar.toggle()
 		elif _inside(chop_btn, event.position):
 			touches[event.index] = "chop"
 			_bounce(chop_btn, 0.88)
@@ -1244,6 +1349,7 @@ func _button(parent: Node, text: String, action: Callable, icon := "", kind := "
 	# membal saat disentuh
 	b.button_down.connect(_bounce.bind(b, 0.94))
 	b.button_up.connect(_bounce.bind(b, 1.0))
+	b.draw.connect(Hias.decorate.bind(b))
 	b.pressed.connect(func():
 		Sfx.play("tap")
 		action.call())
@@ -1290,6 +1396,8 @@ func _card(parent: Node, color: Color) -> VBoxContainer:
 func popup(title: String, width := 760.0, closable := true) -> VBoxContainer:
 	var fresh := overlay == null  # popup yang digambar ulang (mis. sesudah beli) tidak dianimasikan lagi
 	close_popup()
+	last_popup = title
+	big_popup = width >= 900.0  # popup berisi banyak: ukurannya selalu sama, tidak berubah saat diklik
 	var layer := CanvasLayer.new()
 	layer.layer = 5
 	add_child(layer)
@@ -1306,7 +1414,8 @@ func popup(title: String, width := 760.0, closable := true) -> VBoxContainer:
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
 	overlay.add_child(center)
 	var panel := PanelContainer.new()
-	panel.custom_minimum_size.x = minf(width, get_viewport().get_visible_rect().size.x - 24)
+	var view := get_viewport().get_visible_rect().size
+	panel.custom_minimum_size = Vector2(minf(1120.0 if big_popup else width, view.x - 24), view.y - 40 if big_popup else 0.0)
 	center.add_child(panel)
 	var v := _box(panel, true, 12)
 	if fresh:
@@ -1334,7 +1443,14 @@ func popup(title: String, width := 760.0, closable := true) -> VBoxContainer:
 
 func _scroll(parent: Node, height: float) -> VBoxContainer:
 	var s := ScrollContainer.new()
-	s.custom_minimum_size.y = minf(height, get_viewport().get_visible_rect().size.y - 240)
+	s.custom_minimum_size.y = minf(height, 240.0 if big_popup else get_viewport().get_visible_rect().size.y - 240)
+	if big_popup:  # isi daftar memenuhi sisa tinggi popup
+		s.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		var above := parent
+		while above and above != overlay:
+			if above is Control:
+				above.size_flags_vertical = Control.SIZE_EXPAND_FILL
+			above = above.get_parent()
 	s.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	s.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	s.scroll_deadzone = 18
@@ -1377,7 +1493,7 @@ func _toast(text: String) -> void:
 	l.add_theme_stylebox_override("panel", pill)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	holder.add_child(l)
-	var words := _label(l, text, 23, true, GOLD)
+	var words := _label(l, text, 19, true, GOLD)
 	words.autowrap_mode = TextServer.AUTOWRAP_OFF
 	words.add_theme_font_override("font", bold)
 	var tw := l.create_tween()
@@ -1409,14 +1525,14 @@ func show_levels() -> void:
 
 
 func show_settings() -> void:
-	var v := popup("Pengaturan", 920)
+	var v := popup("Pengaturan", 860)
 	var g := GridContainer.new()
 	g.columns = 2
 	g.add_theme_constant_override("h_separation", 10)
 	g.add_theme_constant_override("v_separation", 10)
 	v.add_child(g)
 	_button(g, "Suara & tampilan", show_sound, "volume-2")
-	_button(g, "Cara main", show_help, "book-open")
+	_button(g, "Cara main", Panduan.open.bind(self), "book-open")
 	_button(g, "Pengaduan: bug, kritik, saran", _open_complaint, "flag", "gold")
 	_button(g, "Bagikan game (APK)", Update.share_app, "share-2")
 	_button(g, "Riwayat versi (v%s)" % Update.version(), show_history, "book-open")
@@ -1449,14 +1565,14 @@ func show_sound() -> void:
 		line.add_child(s)
 
 
-func show_help() -> void:
-	var v := popup("Cara main", 900)
-	_label(_scroll(v, 480), "Tebang pohon, tambang batu, dan kalahkan musuh. Di mode babak, capai target pohon dalam 60 detik tanpa pingsan untuk membuka babak berikutnya.\n\nMUSUH: tanda ! berarti mau memukul, menjauh atau lompati. Peluru ungu bisa dilompati, lebah tidak. Babak kelipatan 3 ada BOS.\nJURUS: terisi dari pohon dan musuh; putaran kapak menyapu sekitar.\nCOMBO: terus serang tanpa jeda lebih dari 2 detik, pengali sampai x5.\nPOWER-UP: Kapak Emas, Sepatu Kilat, +10 detik, +1 nyawa, Magnet, Perisai, Beku, Bom, Koin x2.\nTAMBANG: beli Pickaxe di Toko untuk emas dan batu bara. Peti harta cukup dipukul.\nTOKO: jual hasil jadi koin; beli upgrade. KARAKTER dan SENJATA: lihat gerakannya, lalu beli. Tiap senjata beda damage, kecepatan, jangkauan.\nMABAR: buat atau gabung room, lalu lomba skor di babak yang sama. PROFIL dan TEMAN: nama, kode, daftar teman.\nPETUALANGAN: 9 peta tersambung lewat portal; pecahkan teka-teki untuk membukanya.\nPERBURUAN BOS: habisi 3 gelombang anak buah, lalu bosnya; menang membuka peta berikutnya.\\nCARI SUMBER DAYA: peta bebas, tombol TOKO untuk belanja.\\nKARAKTER TANPA SENJATA punya serangan dan jurus sendiri.\\nMENU: geser peta dengan satu jari, cubit dua jari untuk zoom.\nMISI: ambil hadiah koin. BERTAHAN: tanpa batas waktu, bos tiap 60 detik.\nMulai babak 3 batang menggelinding: lompati.\n\nHINDAR: meluncur singkat dan kebal sebentar, pakai saat muncul tanda !.\nCincin di tanah: merah musuh, kuning pohon atau batu, biru teka-teki.\n\nHP: joystick kiri, geser kanan untuk memutar kamera.\nPC: WASD, E serang, Q jurus, Spasi lompat, Shift hindar.", 19, false)
-
-
 func show_credits() -> void:
 	var v := popup("Kredit aset", 900)
-	_label(_scroll(v, 420), "Rimba Tycoon © 2026 Riyan. Hak cipta dilindungi.\n\n" + FileAccess.get_file_as_string("res://assets/CREDITS.md"), 19, false)
+	var list := _scroll(v, 420)
+	Panduan.section(self, list, "Rimba Tycoon", ["© 2026 Riyan. Hak cipta dilindungi."])
+	for part in FileAccess.get_file_as_string("res://assets/CREDITS.md").split("\n## "):
+		var lines := Array(part.split("\n")).map(func(l): return l.strip_edges().trim_prefix("# ").trim_prefix("- ")).filter(func(l): return l != "")
+		if lines.size() > 1:
+			Panduan.section(self, list, lines[0], lines.slice(1))
 
 
 # ---------- riwayat: sebelum -> sesudah tiap versi ----------
@@ -1559,6 +1675,8 @@ func _send_complaint() -> void:
 			img.resize(1600, img.get_height() * 1600 / img.get_width())
 		img.convert(Image.FORMAT_RGB8)
 		img.save_jpg(path, 0.85)
+	if Sfx.opt.crash != "":
+		body += "\n\n[Laporan tertutup sendiri]\n" + str(Sfx.opt.crash).left(500)
 	Update.send_complaint(body, path)
 
 

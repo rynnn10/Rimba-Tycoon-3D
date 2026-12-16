@@ -1,4 +1,4 @@
-# Update terakhir: Rabu, 16/12/2026 21:38 WIB
+# Update terakhir: Kamis, 17/12/2026 00:04 WIB
 # Profil pemain di luar babak: koin, barang, upgrade, karakter, misi, rekor. Murni data.
 class_name Meta
 extends RefCounted
@@ -120,6 +120,24 @@ static func daily(p: Dictionary, today: String) -> int:
 	p.daily = today
 	p.coins += Data.DAILY
 	return Data.DAILY
+
+
+# Nama power-up emas dan jurus putaran mengikuti senjata yang dipegang.
+static func gold_name_of(char_i: int, weapon: int) -> String:
+	if Data.CHARS[char_i].has("power"):
+		return "TENAGA EMAS"
+	return {"kapak": "KAPAK EMAS", "pedang": "PEDANG EMAS", "belati": "BELATI EMAS", "sihir": "TONGKAT EMAS", "busur": "BUSUR EMAS"}[Data.WEAPONS[usable(char_i, weapon)].kind]
+
+
+static func gold_name(p: Dictionary) -> String:
+	return gold_name_of(int(p.char), int(p.weapon))
+
+
+static func jurus_name(p: Dictionary) -> String:
+	var hero: Dictionary = Data.CHARS[int(p.char)]
+	if hero.has("power"):
+		return hero.power.jurus_name
+	return "Putaran " + {"kapak": "Kapak", "pedang": "Pedang", "belati": "Belati", "sihir": "Tongkat", "busur": "Panah"}[Data.WEAPONS[usable(int(p.char), int(p.weapon))].kind]
 
 
 # Cadangan progres <-> teks padat untuk server.

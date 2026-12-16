@@ -1,31 +1,42 @@
-# Update terakhir: Rabu, 16/12/2026 22:00 WIB
+# Update terakhir: Rabu, 16/12/2026 23:00 WIB
 # Provinsi dan kota dari lokasi HP: LocationManager + Geocoder bawaan Android (tanpa plugin).
 # Koordinat tidak disimpan dan tidak dikirim ke mana pun; yang dipakai hanya nama provinsi dan kota.
+# Sengaja tanpa callback dari Android: HP diminta mencari, lalu game mengintip hasilnya tiap detik.
 extends Node
 
 signal done(province: String, city: String, note: String)  # note terisi bila gagal
 
 const FINE := "android.permission.ACCESS_FINE_LOCATION"
 const COARSE := "android.permission.ACCESS_COARSE_LOCATION"
-const WAIT := 15.0  # detik menunggu titik lokasi baru sebelum memakai yang terakhir
+const WAIT := 20.0  # detik mencari sebelum menyerah
+const FRESH := 3600.0  # titik yang umurnya di bawah ini langsung dipakai
+const FLAG_MUTABLE := 0x02000000  # wajib di Android 12+ untuk PendingIntent lokasi
 
 var activity
 var manager
-var listener
+var pending  # PendingIntent yang dipakai meminta lokasi baru
 var waiting := false
+var step := ""  # langkah yang sedang jalan, ikut ditampilkan bila gagal
+var left := 0.0
+var tick := 0.0
+
+
+func _ready() -> void:
+	get_tree().on_request_permissions_result.connect(_permission)
 
 
 func ask() -> void:
 	if waiting:
 		return
 	if not Engine.has_singleton("AndroidRuntime"):
-		done.emit("", "", "Lokasi otomatis hanya ada di HP Android")
+		done.emit("", "", "Lokasi otomatis hanya ada di HP Android. Pilih dari daftar saja.")
 		return
-	if _granted():
-		_locate()
-		return
-	get_tree().on_request_permissions_result.connect(_permission)
-	OS.request_permissions()  # Android 12+: izin teliti dan kira-kira harus diminta bersamaan
+	waiting = true
+	left = WAIT
+	tick = 1.0
+	step = "izin"
+	if not _granted():
+		OS.request_permissions()  # Android 12+: izin teliti dan kira-kira diminta bersamaan
 
 
 func _granted() -> bool:
@@ -34,100 +45,82 @@ func _granted() -> bool:
 
 
 func _permission(permission: String, granted: bool) -> void:
-	if permission != FINE and permission != COARSE:
-		return
-	if granted or permission == COARSE:
-		get_tree().on_request_permissions_result.disconnect(_permission)
-		if _granted():
-			_locate()
-		else:
-			done.emit("", "", "Izin lokasi ditolak. Aktifkan di setelan aplikasi.")
+	if waiting and step == "izin" and permission == COARSE and not granted and not _granted():
+		_finish("", "", "Izin lokasi ditolak. Aktifkan di Setelan HP, atau pilih dari daftar.")
 
 
-func _providers() -> Array:
-	var out := []
-	var list = manager.getProviders(true)
-	for i in list.size():
-		var name := str(list.get(i))
-		if name != "passive":
-			out.append(name)
-	return out
-
-
-func _locate() -> void:
-	activity = Engine.get_singleton("AndroidRuntime").getActivity()
-	manager = activity.getSystemService("location")
-	var providers := _providers()
-	if providers.is_empty():
-		done.emit("", "", "Nyalakan lokasi (GPS) di HP dulu")
-		return
-	waiting = true
-	listener = JavaClassWrapper.create_proxy(self, PackedStringArray(["android.location.LocationListener"]))
-	var looper = JavaClassWrapper.wrap("android.os.Looper").getMainLooper()
-	for name in providers:
-		manager.requestSingleUpdate(name, listener, looper)
-		JavaClassWrapper.get_exception()  # penyedia yang ditolak dilewati
-	get_tree().create_timer(WAIT).timeout.connect(_give_up)
-
-
-# Dipanggil Android (utas lain): dilempar balik ke utas game.
-func onLocationChanged(value) -> void:
-	_found.call_deferred(value)
-
-
-func onProviderEnabled(_name) -> void:
-	pass
-
-
-func onProviderDisabled(_name) -> void:
-	pass
-
-
-func onStatusChanged(_name, _status, _extras) -> void:
-	pass
-
-
-func onFlushComplete(_code) -> void:
-	pass
-
-
-# Tidak dapat titik baru: pakai lokasi terakhir yang diketahui HP.
-func _give_up() -> void:
+func _process(delta: float) -> void:
 	if not waiting:
 		return
+	left -= delta
+	tick += delta
+	if step == "izin":
+		if _granted():
+			_start()
+	elif step == "gps" and tick >= 1.0:
+		tick = 0.0
+		var best = _last()
+		# titik lama baru dipakai kalau 8 detik tidak ada yang lebih segar
+		if best and (Time.get_unix_time_from_system() - best.getTime() / 1000.0 < FRESH or left < WAIT - 8.0):
+			_name_place(best)
+			return
+	if waiting and left <= 0.0:
+		_finish("", "", "Lokasi belum didapat (langkah: %s). Coba di dekat jendela, atau pilih dari daftar." % step)
+
+
+func _start() -> void:
+	step = "buka layanan lokasi"
+	activity = Engine.get_singleton("AndroidRuntime").getActivity()
+	manager = activity.getSystemService("location")
+	if manager.getProviders(true).size() <= 1:  # hanya "passive" = lokasi HP mati
+		_finish("", "", "Nyalakan Lokasi di HP dulu, lalu coba lagi.")
+		return
+	left = WAIT
+	step = "minta titik baru"
+	var intent = JavaClassWrapper.wrap("android.content.Intent").Intent("com.rimba.tycoon.LOKASI")
+	intent.setPackage(activity.getPackageName())
+	pending = JavaClassWrapper.wrap("android.app.PendingIntent").getBroadcast(activity, 0, intent, FLAG_MUTABLE)
+	JavaClassWrapper.get_exception()
+	if pending:
+		var providers = manager.getProviders(true)
+		for i in providers.size():
+			manager.requestSingleUpdate(str(providers.get(i)), pending)
+			JavaClassWrapper.get_exception()  # penyedia yang ditolak dilewati
+	step = "gps"
+
+
+# Titik terbaru yang diketahui HP dari semua penyedia.
+func _last():
 	var best = null
-	for name in _providers():
-		var last = manager.getLastKnownLocation(name)
+	var providers = manager.getProviders(true)
+	for i in providers.size():
+		var found = manager.getLastKnownLocation(str(providers.get(i)))
 		JavaClassWrapper.get_exception()
-		if last and (not best or last.getTime() > best.getTime()):
-			best = last
-	if best:
-		_found(best)
-		return
-	_stop()
-	done.emit("", "", "Lokasi belum didapat. Coba di tempat terbuka.")
+		if found and (not best or found.getTime() > best.getTime()):
+			best = found
+	return best
 
 
-func _stop() -> void:
-	waiting = false
-	manager.removeUpdates(listener)
-
-
-func _found(value) -> void:
-	if not waiting or not value:
-		return
-	if not value.has_java_method("getLatitude"):  # Android baru bisa mengirim daftar
-		value = value.get(0)
-	_stop()
+func _name_place(point) -> void:
+	step = "cari nama daerah"
 	# ponytail: geocoder berjalan di utas game (sekejap tersendat); pindahkan ke thread bila terasa
 	var geocoder = JavaClassWrapper.wrap("android.location.Geocoder").Geocoder(activity)
-	var list = geocoder.getFromLocation(value.getLatitude(), value.getLongitude(), 1)
+	var list = geocoder.getFromLocation(point.getLatitude(), point.getLongitude(), 1)
 	if JavaClassWrapper.get_exception() or not list or list.size() == 0:
-		done.emit("", "", "Nama daerah butuh internet. Coba lagi atau isi sendiri.")
+		_finish("", "", "Titik didapat, tapi nama daerah butuh internet. Coba lagi atau pilih dari daftar.")
 		return
 	var address = list.get(0)
 	var city = address.getSubAdminArea()
 	if not city:
 		city = address.getLocality()
 	var province = address.getAdminArea()
-	done.emit(str(province) if province else "", str(city) if city else "", "")
+	_finish(str(province) if province else "", str(city) if city else "", "")
+
+
+func _finish(province: String, city: String, note: String) -> void:
+	waiting = false
+	if manager and pending:
+		manager.removeUpdates(pending)
+		JavaClassWrapper.get_exception()
+		pending = null
+	done.emit(province, city, note)

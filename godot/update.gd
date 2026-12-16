@@ -1,4 +1,4 @@
-# Update terakhir: Rabu, 16/12/2026 15:30 WIB
+# Update terakhir: Kamis, 17/12/2026 00:04 WIB
 extends Node
 # Update dari GitHub Releases (repo publik berisi APK) dan "Bagikan aplikasi".
 
@@ -392,6 +392,22 @@ func share_app() -> void:
 	var error := _java_error()
 	if error != "":
 		message.emit("Gagal membagikan: " + error.left(160))
+
+
+# Bagikan teks ke aplikasi apa saja (WhatsApp, Telegram, Facebook, ...).
+func share_text(text: String) -> void:
+	var activity = _activity()
+	if activity == null:
+		DisplayServer.clipboard_set(text)
+		message.emit("Undangan disalin, tempel di medsosmu")
+		return
+	var builder = JavaClassWrapper.wrap("androidx.core.app.ShareCompat$IntentBuilder").from(activity)
+	builder.setType("text/plain")
+	builder.setText(text)
+	builder.setChooserTitle("Undang teman")
+	builder.startChooser()
+	if _java_error() != "":
+		OS.shell_open("https://wa.me/?text=" + text.uri_encode())
 
 
 # Nomor aduan ada di aduan.txt (ikut APK, tidak ikut git karena repo kode publik).

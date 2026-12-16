@@ -1,7 +1,8 @@
-# Update terakhir: Rabu, 16/12/2026 22:00 WIB
+# Update terakhir: Kamis, 17/12/2026 00:04 WIB
 # Tampilan 3D: arena per tema, pemain, musuh, sumber daya, efek. Keadaan dibaca dari Game.s.
 extends Node3D
 
+const Fx := preload("res://fx.gd")
 const SPEED := 6.2
 const GRAVITY := 22.0
 const TREE_MODELS := [
@@ -87,6 +88,7 @@ var shots := {}
 var props := {}  # benda teka-teki
 var gates := {}  # portal
 var ghosts := {}  # pemain lain saat mabar
+var golden := false  # senjata sedang berwarna emas
 
 
 static func model(name: String, scale_ := 1.0) -> Node3D:
@@ -313,6 +315,7 @@ static func build_hero(i: int, weapon: int) -> Node3D:
 	if look.has("power"):  # karakter berjurus: tangan kosong
 		return node
 	var item: Node3D = load("res://assets/%s" % Data.WEAPONS[weapon].model).instantiate()
+	node.set_meta("senjata", item)
 	var skeletons := node.find_children("*", "Skeleton3D", true, false)
 	if skeletons.size() and skeletons[0].find_bone("handslot.r") >= 0:
 		var slot := BoneAttachment3D.new()
@@ -327,6 +330,34 @@ static func build_hero(i: int, weapon: int) -> Node3D:
 		item.position = Vector3(-0.09, -0.11, 0.03)
 		item.rotation = Vector3(PI / 2.4, 0, 0)
 	return node
+
+
+# Warnai emas: senjatanya saja, atau (tanpa senjata) selubung emas di seluruh badan.
+static func gild(node: Node3D, on: bool, overlay := false) -> void:
+	var mat: StandardMaterial3D = null
+	if on:
+		mat = _paint(Color(1.0, 0.82, 0.2, 0.45 if overlay else 1.0), 0.9)
+		if not overlay:
+			mat.metallic = 0.7
+			mat.roughness = 0.25
+	var parts := node.find_children("*", "MeshInstance3D", true, false)
+	if node is MeshInstance3D:
+		parts.append(node)
+	for part in parts:
+		if overlay:
+			part.material_overlay = mat
+		else:
+			part.material_override = mat
+
+
+func set_golden(on: bool) -> void:
+	if on == golden:
+		return
+	golden = on
+	if body.has_meta("senjata"):
+		gild(body.get_meta("senjata"), on)
+	else:
+		gild(body, on, true)
 
 
 static func swings_of(i: int, weapon: int) -> Array:
@@ -344,6 +375,7 @@ func set_hero(i: int, weapon: int) -> void:
 	rig = RIGS[Data.CHARS[i].rig]
 	if body:
 		body.queue_free()
+	golden = false
 	body = build_hero(i, weapon)
 	player.add_child(body)
 	anim = _animator(body)
@@ -462,22 +494,33 @@ func swing(at: Vector2) -> void:
 	_once(swings[swing_count % swings.size()], 0.42)
 
 
-# Jejak tembakan sihir atau anak panah.
+# Tembakan pemain: anak panah atau bola tenaga, meledak kecil di sasaran.
 func tracer(at: Vector2, color := Color("93c5fd")) -> void:
-	var bolt := _ball(0.22, color, 3.0)
+	var look: Dictionary = Data.CHARS[hero]
+	var arrow: bool = not look.has("power") and Data.WEAPONS[Meta.usable(hero, arm)].kind == "busur"
+	var bolt: Node3D = Fx.bolt(self, arrow, color)
 	bolt.position = player.position + Vector3(0, 1.4, 0)
+	var d := at - pos2()
+	bolt.rotation.y = atan2(d.x, d.y)
 	add_child(bolt)
 	var tw := bolt.create_tween()
 	tw.tween_property(bolt, "position", Vector3(at.x, 1.2, at.y), 0.18)
+	tw.tween_callback(func(): burst(at, color, 10, 1.2))
 	tw.tween_callback(bolt.queue_free)
 
 
-func spin(color := Color("fbbf24"), radius := Game.SKILL_REACH) -> void:
+func strike(at: Vector2, to: Vector2, boss: bool) -> void:
+	Fx.slash(self, at, to, Color("c084fc") if boss else Color("fecaca"))
+
+
+# Jurus: gerakan memutar, cincin, lalu animasi khas tiap jurus.
+func spin(color := Color("fbbf24"), radius := Game.SKILL_REACH, kind := "putar", hit: Array = []) -> void:
 	_once(rig.spin, 0.8)
 	ring(pos2(), radius, color)
 	get_tree().create_timer(0.15).timeout.connect(func(): ring(pos2(), radius * 0.7, color.lightened(0.4)))
 	burst(pos2(), color, 40)
-	shake = 0.6
+	Fx.jurus(self, kind, color, radius, hit)
+	shake = maxf(shake, 0.6)
 
 
 func hurt() -> void:
@@ -615,9 +658,9 @@ static func plate(y: float, color: Color, width := 1.4) -> Node3D:
 	face.base_font = load("res://font/fredoka.ttf")
 	face.variation_opentype = {TextServerManager.get_primary_interface().name_to_tag("wght"): 700}
 	text.font = face
-	text.font_size = 48
-	text.outline_size = 12
-	text.position.y = 0.3
+	text.font_size = 34
+	text.outline_size = 9
+	text.position.y = 0.26
 	root.add_child(text)
 	root.set_meta("mat", mat)
 	root.set_meta("text", text)
@@ -640,6 +683,7 @@ func sync(s: Dictionary) -> void:
 	_match(shots, s.get("shots", []), _make_shot)
 	_sync_puzzle(s)
 	bubble.visible = s.get("shield", 0.0) > 0.0
+	set_golden(s.get("golden", 0.0) > 0.0)
 	for list in [[s.get("trees", []), trees], [s.get("ores", []), ores]]:
 		for t in list[0]:
 			var bar: Node3D = list[1][t.id].get_meta("bar")
@@ -778,7 +822,16 @@ func _make_foe(f: Dictionary) -> Node3D:
 	var bar := plate(top, Color("f87171") if f.kind != "bos" else Color("c084fc"), 1.3 if f.kind != "bos" else 3.0)
 	root.add_child(bar)
 	root.set_meta("bar", bar)
-	var warn := _label(root, "!", top + 0.6, Color("fde047"), 160)
+	var zone := CylinderMesh.new()  # daerah bahaya pukulan, muncul saat aba-aba
+	zone.top_radius = 2.6 if f.kind == "bos" else 1.7
+	zone.bottom_radius = zone.top_radius
+	zone.height = 0.03
+	var danger := _mesh(zone, Color(1.0, 0.15, 0.1, 0.28), 0.8)
+	danger.position.y = 0.05
+	danger.visible = false
+	root.add_child(danger)
+	root.set_meta("zone", danger)
+	var warn := _label(root, "!", top + 0.5, Color("fde047"), 110)
 	warn.visible = false
 	root.set_meta("warn", warn)
 	return root
@@ -793,6 +846,7 @@ func _pose_foe(f: Dictionary) -> void:
 		node.rotation.y = lerp_angle(node.rotation.y, atan2(to.x, to.y), 0.2)
 	var state: String = "wake" if f.wake > 0.0 else ("stun" if f.stun > 0.0 else ("windup" if f.windup > 0.0 else ("run" if f.moving else "idle")))
 	node.get_meta("warn").visible = state == "windup"
+	node.get_meta("zone").visible = state == "windup" and not Data.FOES[f.kind].get("ranged", false)
 	set_plate(node.get_meta("bar"), f.hp, f.max, "BOS  " if f.kind == "bos" else "")
 	if not node.has_meta("anim"):  # rakitan: cukup melayang / melompat-lompat
 		var wave := sin(Time.get_ticks_msec() * 0.012 + f.id)
@@ -842,6 +896,7 @@ func kill(id: int, at: Vector2, points: int, combo: int, boss: bool) -> void:
 	foes.erase(id)
 	node.get_meta("bar").visible = false
 	node.get_meta("warn").visible = false
+	node.get_meta("zone").visible = false
 	if not node.has_meta("anim"):
 		node.queue_free()
 		return
@@ -858,7 +913,7 @@ func _make_tree(t: Dictionary) -> Node3D:
 	var shape := model("tree_detailed_fall" if t.rare else TREE_MODELS[theme_id][t.kind], size)
 	root.add_child(shape)
 	if t.rare:
-		_label(root, "★ x3", size * 1.6 + 0.6, Color("ffd166"), 40).no_depth_test = false
+		_label(root, "★ x3", size * 1.6 + 0.6, Color("ffd166"), 30).no_depth_test = false
 	var bar := plate(1.7, Color("fb923c"), 1.2)
 	root.add_child(bar)
 	root.set_meta("bar", bar)
@@ -874,7 +929,7 @@ func _make_ore(o: Dictionary) -> Node3D:
 	var color := Color(Data.ORES[o.type].color)
 	if o.type == "peti":
 		root.add_child(model("old/pirate/chest", 2.4))
-		_label(root, "PETI", 1.9, Color("facc15"), 48)
+		_label(root, "PETI", 1.9, Color("facc15"), 32)
 	else:
 		var rock := model("old/chars/rock-a" if o.type != "batu_bara" else "old/chars/rock-b", 1.0)
 		var box := AABB()
@@ -885,7 +940,7 @@ func _make_ore(o: Dictionary) -> Node3D:
 			first = false
 		rock.scale = Vector3.ONE * (1.6 / maxf(maxf(box.size.x, box.size.z), 0.1))  # samakan lebar
 		root.add_child(rock)
-		var tag := _label(root, {"emas": "EMAS", "batu_bara": "BATU BARA", "kristal": "KRISTAL"}[o.type], 2.0, color.lightened(0.6 if o.type == "batu_bara" else 0.0), 36)
+		var tag := _label(root, {"emas": "EMAS", "batu_bara": "BATU BARA", "kristal": "KRISTAL"}[o.type], 2.0, color.lightened(0.6 if o.type == "batu_bara" else 0.0), 28)
 		tag.no_depth_test = false
 		root.set_meta("tag", tag)
 	var bar := plate(1.4, Color("facc15"), 1.2)
@@ -930,10 +985,10 @@ func topple(id: int, points: int, combo: int, wood: int) -> void:
 
 # Angka damage: kecil, di samping sasaran, cepat hilang.
 func damage_text(at: Vector2, text: String, color: Color) -> void:
-	popup_text(at + Vector2(randf_range(-0.7, 0.7), 0.0), text, color, 1.4, 72)
+	popup_text(at + Vector2(randf_range(-0.7, 0.7), 0.0), text, color, 1.4, 44)
 
 
-func popup_text(at: Vector2, text: String, color: Color, y := 2.5, size := 80) -> void:
+func popup_text(at: Vector2, text: String, color: Color, y := 2.5, size := 40) -> void:
 	var holder := Node3D.new()
 	holder.position = Vector3(at.x, y, at.y)
 	add_child(holder)
@@ -947,8 +1002,17 @@ func _make_item(item: Dictionary) -> Node3D:
 	var root := Node3D.new()
 	root.position = Vector3(item.pos.x, 0, item.pos.y)
 	var look: Array = Data.ITEMS[item.type]
-	var gem: MeshInstance3D
-	if item.type in ["hati", "bom", "perisai"]:
+	var gem: Node3D
+	var title: String = look[1]
+	if item.type == "kapak":
+		title = Meta.gold_name_of(hero, arm)
+	if item.type == "kapak" and not Data.CHARS[hero].has("power"):
+		var weapon: Node3D = load("res://assets/%s" % Data.WEAPONS[Meta.usable(hero, arm)].model).instantiate()
+		gild(weapon, true)
+		weapon.scale = Vector3.ONE * (1.6 if Data.WEAPONS[Meta.usable(hero, arm)].model.begins_with("old/") else 0.9)
+		gem = Node3D.new()
+		gem.add_child(weapon)
+	elif item.type in ["hati", "bom", "perisai"]:
 		gem = _ball(0.45, look[0], 1.0)
 	else:
 		var box := BoxMesh.new()
@@ -957,7 +1021,7 @@ func _make_item(item: Dictionary) -> Node3D:
 	gem.position.y = 0.9
 	gem.rotation = Vector3(0.6, 0, 0.6)
 	root.add_child(gem)
-	_label(root, look[1], 1.9, look[0].lightened(0.3), 48)
+	_label(root, title, 1.9, look[0].lightened(0.3), 34)
 	return root
 
 
@@ -973,10 +1037,8 @@ func _make_coin(_c: Dictionary) -> Node3D:
 	return root
 
 
-func _make_shot(_shot: Dictionary) -> Node3D:
-	var root := Node3D.new()
-	root.add_child(_ball(0.28, Color("d946ef"), 2.5))
-	return root
+func _make_shot(shot: Dictionary) -> Node3D:
+	return Fx.shot(self, str(shot.get("kind", "")))
 
 
 func _make_log(_entry: Dictionary) -> Node3D:
@@ -999,7 +1061,7 @@ func _make_ghost(seat: Dictionary) -> Node3D:
 	var a := _animator(body_)
 	a.play(RIGS[Data.CHARS[seat.char].rig].idle)
 	root.set_meta("anim", a)
-	_label(root, seat.name, 3.1, Color("7dd3fc"), 56)
+	_label(root, seat.name, 3.1, Color("7dd3fc"), 40)
 	return root
 
 
@@ -1073,7 +1135,7 @@ func _make_gate(gate: Dictionary) -> Node3D:
 		hoop.rotation.y = PI / 2
 	root.add_child(hoop)
 	root.set_meta("hoop", hoop)
-	var text := _label(root, "", 3.7, Color.WHITE, 56)
+	var text := _label(root, "", 3.7, Color.WHITE, 40)
 	text.no_depth_test = false
 	root.set_meta("text", text)
 	return root

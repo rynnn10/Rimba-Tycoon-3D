@@ -1,6 +1,8 @@
-# Update terakhir: Rabu, 16/12/2026 22:00 WIB
+# Update terakhir: Kamis, 17/12/2026 00:04 WIB
 # Popup di luar babak: toko, misi, karakter, rekor. `m` = main.gd (pembantu tombol/label ada di sana).
 extends RefCounted
+
+const Hias := preload("res://hias.gd")
 
 
 static func today() -> String:
@@ -16,7 +18,8 @@ static func shop(m) -> void:
 		var kit: BoxContainer = m._box(list, false)
 		for key in Data.SUPPLIES:
 			var item: Array = Data.SUPPLIES[key]
-			var buy: Button = m._button(kit, "%s\n%d koin" % item, func():
+			var label: String = "%s 8 detik" % Meta.gold_name(p).capitalize() if key == "kapak" else item[0]
+			var buy: Button = m._button(kit, "%s\n%d koin" % [label, item[1]], func():
 				if p.coins < item[1]:
 					return
 				p.coins -= item[1]
@@ -28,11 +31,18 @@ static func shop(m) -> void:
 	var sell: BoxContainer = m._box(list, false)
 	var bonus: float = Data.CHARS[p.char].get("sell", 1.0)
 	for good in Data.GOODS:
-		var b: Button = m._button(sell, "%s %d\njual %d koin" % [Data.GOODS[good], p[good], int(p[good] * Data.PRICES[good] * bonus)], func():
-			if Meta.sell(p, good) > 0:
+		var card: VBoxContainer = m._card(sell, m.CARD)
+		m.Panduan.thing(m, card, m.Panduan.good(m, good), Vector2(200, 110))
+		m._label(card, Data.GOODS[good], 21, true, m.GOLD)
+		m._label(card, "Stok %d  ·  %d koin" % [p[good], Data.PRICES[good]], 16, true, m.DIM)
+		var total := int(p[good] * Data.PRICES[good] * bonus)
+		var b: Button = m._button(card, "Jual +%d" % total, func():
+			var got := Meta.sell(p, good)
+			if got > 0:
 				Sfx.play("win", 0.7)
+				m._toast("Terjual, +%d koin" % got)
 			m.save_profile()
-			shop(m))
+			shop(m), "", "gold")
 		b.disabled = p[good] == 0
 	m._label(list, "Upgrade", 22, false, m.GOLD)
 	for key in Data.UPGRADES:
@@ -82,7 +92,8 @@ static func missions(m) -> void:
 
 
 # Tokoh bergerak di dalam jendela kecil: diam, lalu memperagakan serangan.
-static func preview(m, parent: Node, char_i: int, weapon_i: int, size: Vector2, cheer := false) -> void:
+# Panggung 3D kecil: lampu dan kamera siap, tinggal tambah benda.
+static func stage(m, parent: Node, size: Vector2) -> SubViewport:
 	var box := SubViewportContainer.new()
 	box.custom_minimum_size = size
 	box.stretch = true
@@ -91,7 +102,7 @@ static func preview(m, parent: Node, char_i: int, weapon_i: int, size: Vector2, 
 	var view := SubViewport.new()
 	view.own_world_3d = true
 	view.transparent_bg = true
-	view.msaa_3d = Viewport.MSAA_2X
+	view.msaa_3d = Viewport.MSAA_DISABLED if Sfx.opt.lite else Viewport.MSAA_2X
 	box.add_child(view)
 	var env := WorldEnvironment.new()
 	env.environment = Environment.new()
@@ -106,6 +117,11 @@ static func preview(m, parent: Node, char_i: int, weapon_i: int, size: Vector2, 
 	camera.fov = 40
 	view.add_child(camera)
 	camera.look_at_from_position(Vector3(0, 2.0, 6.0), Vector3(0, 1.0, 0))
+	return view
+
+
+static func preview(m, parent: Node, char_i: int, weapon_i: int, size: Vector2, cheer := false) -> void:
+	var view := stage(m, parent, size)
 	var floor_mesh := CylinderMesh.new()
 	floor_mesh.top_radius = 1.25
 	floor_mesh.bottom_radius = 1.4
@@ -132,9 +148,9 @@ static func preview(m, parent: Node, char_i: int, weapon_i: int, size: Vector2, 
 		step[0] += 1
 		anim.play(name, 0.15)
 		if name == rig.idle:  # animasi diam berulang: beri jeda lalu lanjut
-			anim.get_tree().create_timer(1.0).timeout.connect(func():
-				if is_instance_valid(anim):
-					anim.animation_finished.emit(name))
+			var rest := anim.create_tween()  # ikut mati bersama tokohnya
+			rest.tween_interval(1.0)
+			rest.tween_callback(func(): anim.animation_finished.emit(name))
 	anim.animation_finished.connect(func(_n): play.call())
 	play.call()
 	var turn := hero.create_tween().set_loops()
@@ -151,9 +167,9 @@ static func _picker(m, title: String, chosen: int, list: Array, owned: Array, us
 	left.get_parent().size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	left.get_parent().custom_minimum_size.x = 360
 	var item: Dictionary = list[chosen]
-	preview(m, left, char_i, weapon_i, Vector2(330, 250))
+	preview(m, left, char_i, weapon_i, Vector2(330, 205))
 	m._label(left, item.name, 26, true, m.GOLD)
-	m._label(left, item.info, 18, true, m.DIM)
+	m._label(left, item.info, 16, true, m.DIM).custom_minimum_size.y = 48
 	for line in lines:
 		var stat: BoxContainer = m._box(left, false, 8)
 		var name: Label = m._label(stat, line[0], 16, false)
@@ -163,7 +179,16 @@ static func _picker(m, title: String, chosen: int, list: Array, owned: Array, us
 		bar.value = line[1] * 100.0
 		bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	if chosen != used:  # yang sedang aktif tidak perlu tombol
+		if line.size() > 3:
+			var value: Label = m._label(stat, line[3], 16, false, m.GOLD)
+			value.size_flags_horizontal = Control.SIZE_FILL
+			value.autowrap_mode = TextServer.AUTOWRAP_OFF
+			value.custom_minimum_size.x = 92
+	if chosen == used:  # tempatnya tetap ada supaya ukuran popup tidak berubah
+		var blank: Control = Control.new()
+		blank.custom_minimum_size.y = 58
+		left.add_child(blank)
+	else:
 		var button: Button = m._button(left, "Gunakan" if chosen in owned else "Beli %d koin" % item.price, func():
 			if take.call(chosen):
 				Sfx.play("power")
@@ -191,11 +216,20 @@ static func characters(m, chosen := -1) -> void:
 	var p: Dictionary = m.profile
 	chosen = p.char if chosen < 0 else chosen
 	var c: Dictionary = Data.CHARS[chosen]
+	var hearts := int(c.get("hearts", 0))
+	var speed: float = c.get("speed", 1.0)
+	var rage: float = c.get("rage", 1.0)
 	_picker(m, "Karakter", chosen, Data.CHARS, p.owned, p.char,
 		func(i): characters(m, i), func(i): return Meta.pick_char(p, i), chosen, p.weapon,
-		[["Nyawa", (Game.HEARTS + c.get("hearts", 0)) / 8.0, Color("f43f5e")],
-		["Lari", c.get("speed", 1.0) / 1.2, Color("38bdf8")],
-		["Jurus", c.get("rage", 1.0) / 1.5, Color("a78bfa")]], range(Data.CHARS.size()))
+		[["Nyawa", (Game.HEARTS + hearts) / 8.0, Color("f43f5e"), "%d%s" % [Game.HEARTS + hearts, " (+%d)" % hearts if hearts else ""]],
+		["Lari", speed / 1.2, Color("38bdf8"), _percent(speed)],
+		["Jurus", rage / 1.5, Color("a78bfa"), _percent(rage)]], range(Data.CHARS.size()))
+
+
+# "110% (+10)": dibandingkan karakter dasar.
+static func _percent(v: float) -> String:
+	var extra := roundi(v * 100.0) - 100
+	return "%d%%%s" % [100 + extra, " (%+d)" % extra if extra else ""]
 
 
 static func weapons(m, chosen := -1) -> void:
@@ -210,9 +244,9 @@ static func weapons(m, chosen := -1) -> void:
 	var w: Dictionary = Data.WEAPONS[chosen]
 	_picker(m, "Senjata " + hero.name, chosen, Data.WEAPONS, p.arms + [hero.start], used,
 		func(i): weapons(m, i), func(i): return Meta.pick_weapon(p, i), p.char, chosen,
-		[["Damage", w.damage / 2.0, Color("f43f5e")],
-		["Cepat", 0.2 / w.wait, Color("facc15")],
-		["Jangkauan", w.reach / 6.5, Color("38bdf8")]], shown)
+		[["Damage", w.damage / 2.0, Color("f43f5e"), "%d%%" % roundi(w.damage * 100)],
+		["Cepat", 0.2 / w.wait, Color("facc15"), "%.2f dtk" % w.wait],
+		["Jangkauan", w.reach / 6.5, Color("38bdf8"), "%.1f" % w.reach]], shown)
 
 
 # Karakter berjurus tidak memakai senjata: tampilkan kemampuannya.
@@ -253,10 +287,14 @@ static func records(m, who := "me", by := "best") -> void:
 		for i in p.board.size():
 			_rank_row(m, list, i + 1, p.board[i].label, p.board[i].score, p.board[i].date, false)
 		return
-	var status: Label = m._label(list, "Mengambil data...", 20)
+	var busy := Hias.Busy.new()
+	busy.kind = "rekor"
+	list.add_child(busy)
+	var status: Label = m._label(list, "Mengambil data dari server...", 20)
 	m.Social.leaderboard(m, who, by, func(data):
 		if not is_instance_valid(status):  # popup sudah ditutup atau diganti
 			return
+		busy.queue_free()
 		if data.has("error"):
 			status.text = str(data.error)
 			return
@@ -406,11 +444,11 @@ static func play_menu(m) -> void:
 	m._scroll(v, 500).add_child(g)
 	g.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var cards := [
-		["babak", "Babak Tebang", "Lanjut babak %d" % Sfx.opt.unlocked, "main", m.show_levels],
-		["buru", "Perburuan Bos", "%d peta" % Data.HUNTS.size(), "red", hunts.bind(m)],
-		["jelajah", "Cari Sumber Daya", "Bebas + toko", "gold", areas.bind(m)],
-		["teka", "Teka-teki Rimba", "%d peta portal" % Data.MAPS.size(), "blue", atlas.bind(m)],
-		["bertahan", "Bertahan", "Tanpa batas waktu", "violet", m.start.bind(1, "bertahan")],
+		["babak", "Babak Tebang", "Babak %d terbuka" % Sfx.opt.unlocked, "main", m.enter.bind("babak", m.show_levels), "babak"],
+		["buru", "Perburuan Bos", "%d peta" % Data.HUNTS.size(), "red", m.enter.bind("buru", hunts.bind(m)), "buru"],
+		["jelajah", "Cari Sumber Daya", "Bebas + toko", "gold", m.enter.bind("jelajah", areas.bind(m)), "jelajah"],
+		["teka", "Teka-teki Rimba", "%d peta portal" % Data.MAPS.size(), "blue", m.enter.bind("tualang", atlas.bind(m)), "tualang"],
+		["bertahan", "Bertahan", "Tanpa batas waktu", "violet", m.enter.bind("bertahan", m.start.bind(1, "bertahan")), "bertahan"],
 		["mabar", "Mabar", "Lomba bareng teman", "red", m.Social.lobby.bind(m)]]
 	for i in cards.size():
 		_mode_card(m, g, cards[i], i)
@@ -448,7 +486,8 @@ static func _mode_card(m, parent: Node, card: Array, index: int) -> void:
 	words.offset_bottom = -8
 	b.add_child(words)
 	m._label(words, card[1], 24)
-	m._label(words, card[2], 16)
+	var waiting: bool = card.size() > 5 and not m.saved(card[5]).is_empty()
+	m._label(words, "▶ Bisa dilanjutkan" if waiting else card[2], 16, true, m.GOLD if waiting else m.INK)
 
 
 # Menu utama dikelompokkan: tiap kelompok punya popup sendiri.

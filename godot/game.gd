@@ -1,4 +1,4 @@
-# Update terakhir: Rabu, 16/12/2026 22:00 WIB
+# Update terakhir: Kamis, 17/12/2026 00:04 WIB
 # Aturan "Rimba Rush": seluruh keadaan satu Dictionary `s`, semua perubahan lewat apply(). Tanpa node.
 class_name Game
 extends RefCounted
@@ -153,6 +153,21 @@ func apply(a: Dictionary) -> Array:
 			s.safe = maxf(s.safe, DASH_SAFE)
 			return [{"e": "dash"}]
 	return []
+
+
+# Simpanan untuk melanjutkan permainan yang terputus.
+func snapshot() -> Dictionary:
+	return {"s": s.duplicate(true), "rng": rng.state}
+
+
+# Ditolak bila bentuknya tidak cocok dengan permainan yang baru disiapkan (mode beda, simpanan lama).
+func resume(data: Dictionary) -> bool:
+	var saved = data.get("s")
+	if not saved is Dictionary or saved.get("mode") != s.mode or not saved.has_all(s.keys()) or saved.over:
+		return false
+	s = saved.duplicate(true)
+	rng.state = int(data.get("rng", 0))
+	return true
 
 
 # Sekali per babak, sesudah nyawa habis (bayarnya diurus layar).
@@ -484,7 +499,7 @@ func _act(foe: Dictionary, dt: float, at: Vector2, air: bool) -> Array:
 				out.append({"e": "spawn", "id": minion.id})
 		elif trick == "volley":
 			for angle in [-0.35, 0.0, 0.35]:
-				_shoot(foe.pos, (at - foe.pos).normalized().rotated(angle))
+				_shoot(foe.pos, (at - foe.pos).normalized().rotated(angle), foe.kind)
 
 	var reach := 2.4 if boss else 1.5
 	var ranged: bool = info.get("ranged", false)
@@ -495,7 +510,7 @@ func _act(foe: Dictionary, dt: float, at: Vector2, air: bool) -> Array:
 		if foe.windup <= 0.0:
 			foe.cool = 2.4 if ranged else 1.4
 			if ranged:
-				_shoot(foe.pos, (at - foe.pos).normalized())
+				_shoot(foe.pos, (at - foe.pos).normalized(), foe.kind)
 				out.append({"e": "shoot"})
 			elif (not air or info.get("flies", false)) and at.distance_to(foe.pos) <= reach + 0.5:
 				var hit := _hurt_player(2 if boss else 1)
@@ -503,6 +518,8 @@ func _act(foe: Dictionary, dt: float, at: Vector2, air: bool) -> Array:
 					out.append(hit)
 					if info.get("drain", false) or trick == "drain":
 						foe.hp = minf(foe.hp + (4.0 if boss else 1.0), foe.max)
+			if not ranged:  # tebasan terlihat walau meleset
+				out.append({"e": "strike", "pos": foe.pos, "to": at, "kind": foe.kind})
 		return out
 	var away: float = at.distance_to(foe.pos)
 	if away <= reach:
@@ -540,8 +557,8 @@ func _avoid(pos: Vector2, goal: Vector2) -> Vector2:
 	return pos
 
 
-func _shoot(from: Vector2, dir: Vector2) -> void:
-	s.shots.append({"id": _id(), "pos": from, "vel": dir * 7.5, "life": 3.0})
+func _shoot(from: Vector2, dir: Vector2, kind := "") -> void:
+	s.shots.append({"id": _id(), "pos": from, "vel": dir * 7.5, "life": 3.0, "kind": kind})
 
 
 # Kosong bila pemain sedang kebal.

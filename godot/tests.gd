@@ -1,4 +1,4 @@
-# Update terakhir: Rabu, 16/12/2026 21:38 WIB
+# Update terakhir: Kamis, 17/12/2026 00:04 WIB
 # godot --headless --path . --script tests.gd
 extends SceneTree
 
@@ -308,6 +308,25 @@ func _init() -> void:
 	check(copy.unlocked == 4 and Meta.load_from(copy.profile) == kept, "cadangan utuh setelah dipulihkan")
 	kept.coins = "banyak"
 	check(Meta.unpack(Meta.pack({"profile": kept, "name": "A", "unlocked": 1, "stars": {}, "best": {}})).is_empty() and Meta.unpack("bukan cadangan").is_empty(), "cadangan rusak ditolak")
+
+	var swordsman := Meta.load_from({"char": 3, "weapon": 4})
+	check(Meta.gold_name(swordsman) == "PEDANG EMAS" and Meta.jurus_name(swordsman) == "Putaran Pedang", "nama emas ikut senjata")
+	var keeper := Meta.load_from({"char": 1})
+	check(Meta.gold_name(keeper) == "TENAGA EMAS" and Meta.jurus_name(keeper) == "Akar Hutan", "nama emas karakter berjurus")
+
+	var live := new_game()
+	live.s.trees[0].hp = 0.5
+	live.s.score = 321
+	var box: Dictionary = bytes_to_var(var_to_bytes(live.snapshot()))
+	var resumed := new_game()
+	check(resumed.resume(box) and resumed.s.score == 321 and resumed.s.trees[0].hp == 0.5 and resumed.rng.state == live.rng.state, "lanjutkan permainan")
+	var other := Game.new()
+	other.setup(0, 1, {}, "buru")
+	check(not other.resume(box) and not resumed.resume({"s": {"mode": "babak"}}), "simpanan tidak cocok ditolak")
+
+	var archer := new_game()
+	archer._shoot(Vector2.ZERO, Vector2.RIGHT, "salju")
+	check(archer.s.shots[-1].kind == "salju", "peluru membawa jenis penembak")
 
 	print("GAGAL: ", fail)
 	quit(1 if fail else 0)

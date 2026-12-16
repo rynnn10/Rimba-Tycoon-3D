@@ -1,8 +1,9 @@
-# Update terakhir: Rabu, 16/12/2026 21:38 WIB
+# Update terakhir: Kamis, 17/12/2026 00:04 WIB
 # Profil, teman, dan lobi mabar. `m` = main.gd.
 extends RefCounted
 
 const Screens := preload("res://screens.gd")
+const Hias := preload("res://hias.gd")
 
 
 # Alamat server Apps Script (server_gas.txt tidak ikut git). Kosong = fitur server mati.
@@ -139,6 +140,37 @@ static func leaderboard(m, who: String, by: String, done: Callable) -> void:
 	sync_profile(m, true, func(): ask(m, params, done))
 
 
+# Aplikasi tertutup sendiri: kirim sebabnya supaya bisa diperbaiki (hanya bila sudah mengisi nama).
+static func report(m) -> void:
+	if URL == "" or Sfx.opt.name == "" or Sfx.opt.crash == "":
+		return
+	ask(m, {"action": "crash", "key": m.profile.key, "version": Update.version(), "hp": OS.get_model_name(), "report": str(Sfx.opt.crash).left(1200)}, func(_answer): pass)
+
+
+# Pilih provinsi lalu kabupaten / kota dari daftar (cadangan bila GPS gagal).
+static func regions(m, province := "") -> void:
+	var all: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://wilayah.json"))
+	var v: VBoxContainer = m.popup("Pilih provinsi" if province == "" else province, 1100)
+	var g := GridContainer.new()
+	g.columns = 3
+	g.add_theme_constant_override("h_separation", 8)
+	g.add_theme_constant_override("v_separation", 8)
+	m._scroll(v, 480).add_child(g)
+	g.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for name: String in (all.keys() if province == "" else all[province]):
+		var b: Button = m._button(g, name, func():
+			if province == "":
+				regions(m, name)
+			else:
+				m.profile.province = province
+				m.profile.city = name
+				m.save_profile()
+				profile(m))
+		b.add_theme_font_size_override("font_size", 17)
+		b.clip_text = true
+	m._button(v, "Kembali", profile.bind(m) if province == "" else regions.bind(m), "arrow-left")
+
+
 static func add_by_code(m, code: String) -> void:
 	code = code.strip_edges().to_upper()
 	if code.length() != 6 or code == m.profile.code:
@@ -209,13 +241,18 @@ static func profile(m) -> void:
 	var second: BoxContainer = m._box(form, false)
 	var province := _field(m, m._box(second, true, 2), "Provinsi", p.province, 30)
 	var city := _field(m, m._box(second, true, 2), "Kota / kabupaten", p.city, 40)
-	var locate: Button = m._button(form, "Pakai lokasiku sekarang", func(): pass, "search", "gold")
+	var where: BoxContainer = m._box(form, false)
+	var locate: Button = m._button(where, "Pakai lokasiku sekarang", func(): pass, "search", "gold")
 	var note: Label = m._label(form, "", 15, true, Color("fda4af"))
 	note.visible = false
+	var busy := Hias.Busy.new()
+	busy.visible = false
+	form.add_child(busy)
 	var filled := func(found_province: String, found_city: String, problem: String):
 		if not is_instance_valid(note):
 			return
 		locate.disabled = false
+		busy.visible = false
 		locate.text = "Pakai lokasiku sekarang"
 		note.visible = problem != ""
 		note.text = problem
@@ -229,6 +266,8 @@ static func profile(m) -> void:
 	locate.pressed.connect(func():
 		locate.disabled = true
 		locate.text = "Mencari lokasi..."
+		note.visible = false
+		busy.visible = true
 		m.lokasi.ask())
 	var keep := func():
 		Sfx.set_opt("name", name_edit.text.strip_edges())
@@ -236,6 +275,9 @@ static func profile(m) -> void:
 		p.province = province.text.strip_edges()
 		p.city = city.text.strip_edges()
 		m.save_profile()
+	m._button(where, "Pilih dari daftar", func():
+		keep.call()
+		regions(m), "flag", "blue")
 	m._button(form, "Simpan profil", func():
 		keep.call()
 		sync_profile(m)
@@ -253,7 +295,7 @@ static func profile(m) -> void:
 			keep.call()
 			backup_popup(m), "", "gold")
 	if URL != "":
-		m._label(form, "Menyimpan = nama, semboyan, provinsi, kota, statistik, dan cadangan progres dikirim ke server pembuat game. Koordinat tidak dikirim.", 13, true, m.DIM)
+		m._label(form, "Menyimpan = nama, semboyan, provinsi, kota, statistik, cadangan progres, dan laporan bila aplikasi tertutup sendiri dikirim ke server pembuat game. Koordinat tidak dikirim.", 13, true, m.DIM)
 
 
 static func add_friend(m, seat: Dictionary) -> void:
@@ -271,17 +313,18 @@ static func is_friend(m, code: String) -> bool:
 
 
 static func invite(m) -> void:
-	var text := "Ayo mabar Rimba Tycoon! Unduh: https://github.com/%s/releases/latest/download/RimbaTycoon.apk" % m.Update.REPO
+	var text := "Ayo main Rimba Tycoon bareng aku! Ketuk tautan ini, APK terbaru langsung terunduh:\nhttps://github.com/%s/releases/latest/download/RimbaTycoon.apk\nKode temanku: %s" % [m.Update.REPO, m.profile.code]
 	var net: Node = m.mabar.net
 	if net.backend == "online" and net.code != "":
 		text += "\nKode room: %s (menu Mabar, Gabung online)" % net.code
-	OS.shell_open("https://wa.me/?text=" + text.uri_encode())
+	m.Update.share_text(text)
 
 
 static func friends(m) -> void:
 	var p: Dictionary = m.profile
 	var v: VBoxContainer = m.popup("Teman  ·  %d" % p.friends.size(), 960)
 	m._label(v, "Kode temanmu: " + p.code, 22, true, m.GOLD)
+	m._button(v, "Undang teman (WhatsApp, medsos)", invite.bind(m), "share-2", "main")
 	if URL != "":
 		var find: BoxContainer = m._box(v, false)
 		var input := LineEdit.new()
@@ -304,7 +347,6 @@ static func friends(m) -> void:
 			friends(m), "x", "red")
 		remove.size_flags_horizontal = Control.SIZE_SHRINK_END
 		remove.custom_minimum_size.x = 160
-	m._button(v, "Undang teman lewat WhatsApp", invite.bind(m), "share-2", "main")
 
 
 static func lobby_key(m) -> String:

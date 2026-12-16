@@ -1,4 +1,4 @@
-// Update terakhir: Rabu, 16/12/2026 21:38 WIB
+// Update terakhir: Kamis, 17/12/2026 00:04 WIB
 // Server profil dan pertemanan Rimba Tycoon. Data tersimpan di Script Properties dan disalin ke Google Sheet.
 // "p_<kunci>" = sidik data terakhir pemain, "c_<kode teman>" = data publik yang boleh dicari orang lain.
 // Lembar: Profil (keadaan terbaru), Riwayat (tiap perubahan), Cadangan (progres untuk dipulihkan).
@@ -14,6 +14,7 @@ function doGet(e) {
     else if (q.action === 'top') out = top(q);
     else if (q.action === 'backup') out = backup(q);
     else if (q.action === 'restore') out = restore(q);
+    else if (q.action === 'crash') out = crash(q);
     else out = { error: 'Perintah tidak dikenal' };
   } catch (err) {
     out = { error: 'Server sibuk, coba lagi' };
@@ -104,6 +105,20 @@ function restore(q) {
   var row = find_row(sh, fingerprint(q.key));
   if (!row) return { error: 'Cadangan tidak ditemukan' };
   return { data: String(sh.getRange(row, 3).getValue()) };
+}
+
+// Laporan aplikasi tertutup sendiri: sebab dari Android, layar terakhir, dan baris galat.
+function crash(q) {
+  if (!/^[0-9a-f]{16}$/.test(q.key || '')) return { error: 'Kode tidak valid' };
+  var lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    tab('Laporan', ['ID', 'Waktu', 'Versi', 'HP', 'Laporan']).appendRow(safe([fingerprint(q.key), new Date().toISOString(),
+      text(q.version, 12), text(q.hp, 60), String(q.report || '').slice(0, 1500)]));
+    return { ok: true };
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 function hash(value) {

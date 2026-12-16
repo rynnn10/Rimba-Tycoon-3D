@@ -1,5 +1,23 @@
 # Riwayat versi
 
+## 3.10.0 (2026-12-17)
+- Lokasi sering tidak didapat => Cara mencari diganti, ada animasi radar, dan bisa pilih dari daftar
+- Permainan terputus hilang => Bisa dilanjutkan di tiap mode
+- Sebab aplikasi tertutup tidak diketahui => Laporan otomatis dari HP
+- Jual hasil hanya tulisan => Gambar 3D, stok, dan harga
+- Undang hanya WhatsApp => Bagikan ke medsos apa saja
+- Ambil rekor tanpa tanda => Animasi memuat
+- Jurus polos => Animasi khas tiap jurus dan nama jurusnya
+- Peluru bola polos => Peluru berekor, cakaran, dan daerah bahaya
+- Kapak Emas tidak terlihat => Senjata berubah emas sesuai jenisnya
+- Peta kecil titik saja => Peta bergaya 3D yang bisa diperbesar
+- Tombol jeda huruf X => Ikon jeda
+- Cara main satu tulisan panjang => Panduan bergambar
+- Teks permainan besar => Lebih kecil
+- Ukuran popup berubah-ubah => Seragam
+- Sifat karakter hanya batang => Ada angkanya
+- Tombol polos => Tombol berhias
+
 ## 3.9.1 (2026-12-16)
 - Layar pembuka hanya tulisan judul => Layar polos, lalu animasi judul dan karakter
 
