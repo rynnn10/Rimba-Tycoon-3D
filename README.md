@@ -13,6 +13,7 @@
 **Babak** 60 detik: capai target pohon untuk membuka babak berikutnya; skor menentukan bintang.
 **Bertahan**: tanpa batas waktu, gelombang makin ramai, bos tiap 60 detik.
 
+- **Mabar** lewat Wi-Fi/hotspot (lomba skor, maksimal 4 orang), **profil** dan **daftar teman**.
 - **Petualangan**: 9 peta saling tersambung lewat portal, dengan 5 jenis teka-teki.
 - **10 senjata** dan 10 karakter, dengan preview bergerak.
 - **7 dunia** berganti tiap 3 babak: Hutan, Kuburan, Bajak Laut, Pasar, Salju, Gurun, Gua. Siang/malam mengikuti jam HP.

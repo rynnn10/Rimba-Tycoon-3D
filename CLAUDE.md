@@ -22,6 +22,7 @@ Godot is at `~/Godot472/bin/Godot_v4.7.2-stable_win64_console.exe`.
 - `game.gd` — pure rules: one Dictionary `s`, all changes through `apply()`. Add a check in `tests.gd` for rule changes.
 - `data.gd` — all tables (foes, themes, items, characters, shop, missions). `meta.gd` — pure profile logic (coins, shop, missions, board), saved in `Sfx.opt.profile`. `screens.gd` — shop/mission/character/record popups.
 - `puzzle.gd` — adventure puzzles (pure, used by `game.gd` mode "tualang"; maps in `data.gd` `MAPS`).
+- `mabar.gd` (race on a shared seed, host keeps the seat list), `net.gd` + `fire.gd` (LAN ENet / Firebase, copied from Nusapoli), `social.gd` (profile, friends, lobby). `server.txt` holds the database host: gitignored, never commit.
 - `world.gd` — 3D view only. `main.gd` — menu, HUD, touch controls, popups (settings, complaint, history).
 - `update.gd` — auto update from GitHub Releases (`rynnn10/rimba-tycoon-rilis`), share APK, WhatsApp complaint.
 - `sfx.gd` — sound, music, saved options and records. `alat/tutorial.gd` — records `media/cara-update.ogv`.
