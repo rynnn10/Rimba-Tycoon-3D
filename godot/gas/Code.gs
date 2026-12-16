@@ -1,4 +1,4 @@
-// Update terakhir: Rabu, 16/12/2026 22:00 WIB
+// Update terakhir: Rabu, 16/12/2026 21:35 WIB
 // Server profil dan pertemanan Rimba Tycoon. Data tersimpan di Script Properties dan disalin ke Google Sheet.
 // "p_<kunci>" = profil milik pemain, "c_<kode teman>" = data publik yang boleh dicari orang lain.
 
@@ -18,10 +18,9 @@ function doGet(e) {
   return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
 }
 
-// Teks dari pemain: dibersihkan, dipotong, dan tidak boleh dibaca Sheet sebagai rumus.
+// Teks dari pemain: dibersihkan dan dipotong.
 function text(v, max) {
-  var s = String(v || '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, max);
-  return /^[=+\-@]/.test(s) ? "'" + s : s;
+  return String(v || '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, max);
 }
 
 function num(v) {
@@ -104,7 +103,9 @@ function sheet() {
 // Satu baris per pemain: ubah bila sudah ada, tambah bila baru.
 function sheetRow(d) {
   var sh = sheet();
-  var row = [d.id, d.code, d.name, d.char, d.city, d.motto, d.coins, d.stage, d.maps, d.hunt, d.kills, d.bosses, d.version, d.updated, d.province, d.best];
+  var row = [d.id, d.code, d.name, d.char, d.city, d.motto, d.coins, d.stage, d.maps, d.hunt, d.kills, d.bosses, d.version, d.updated, d.province, d.best]
+    // tanda ' memaksa Sheet membaca sebagai teks: bukan rumus, bukan tanggal ("3.8.0" jangan jadi 3 Agustus)
+    .map(function (v) { return typeof v === 'string' ? "'" + v : v; });
   var hit = sh.getRange(1, 1, sh.getLastRow(), 1).createTextFinder(d.id).matchEntireCell(true).findNext();
   if (hit) sh.getRange(hit.getRow(), 1, 1, row.length).setValues([row]);
   else sh.appendRow(row);
