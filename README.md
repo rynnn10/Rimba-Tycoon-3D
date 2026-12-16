@@ -13,11 +13,13 @@
 **Babak** 60 detik: capai target pohon untuk membuka babak berikutnya; skor menentukan bintang.
 **Bertahan**: tanpa batas waktu, gelombang makin ramai, bos tiap 60 detik.
 
-- **4 dunia** berganti tiap 3 babak: Hutan, Kuburan, Bajak Laut, Pasar. Siang/malam mengikuti jam HP.
+- **Petualangan**: 9 peta saling tersambung lewat portal, dengan 5 jenis teka-teki.
+- **10 senjata** dan 10 karakter, dengan preview bergerak.
+- **7 dunia** berganti tiap 3 babak: Hutan, Kuburan, Bajak Laut, Pasar, Salju, Gurun, Gua. Siang/malam mengikuti jam HP.
 - **Musuh**: kerangka, pencuri, pendekar, lebah, zombie, hantu (berpindah), vampir (menyedot nyawa), penyihir (menembak), bos. Tanda ! berarti mau menyerang.
 - **Sumber daya**: kayu, emas, batu bara (butuh pickaxe), koin, peti harta.
 - **Toko**: jual hasil, upgrade kapak, pickaxe, nyawa, sepatu, jurus.
-- **Karakter**: 6 tokoh (2 dari versi klasik), masing-masing punya keunggulan.
+- **Karakter**: 10 tokoh (2 dari versi klasik), masing-masing punya keunggulan.
 - **Misi**, bonus harian, papan rekor, hidup lagi.
 - **Power-up**: Kapak Emas, Sepatu Kilat, +10 detik, +1 nyawa, Magnet, Perisai, Beku, Bom, Koin x2.
 - **Combo** sampai x5 dan **JURUS** putaran kapak.
