@@ -1,5 +1,8 @@
 # Riwayat versi
 
+## 3.6.1 (2026-12-16)
+- Cari room di Wi-Fi bisa gagal di sebagian HP => Izin Wi-Fi ditambahkan untuk menemukan room
+
 ## 3.6.0 (2026-12-16)
 - Main sendiri saja => Mabar lomba tebang lewat Wi-Fi atau hotspot, maksimal 4 orang
 - Tidak ada profil => Profil: nama, semboyan, kota, kode teman, dan statistik
