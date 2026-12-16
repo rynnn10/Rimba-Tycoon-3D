@@ -54,6 +54,29 @@ func _ready() -> void:
 	m.show_menu()
 	Screens.atlas(m)
 	await _shot("atlas")
+	var Social = load("res://social.gd")
+	Sfx.opt.name = "Budi"
+	m.profile.motto = "Tebang terus"
+	m.profile.code = "ABC234"
+	m.profile.friends = [{"code": "XYZ789", "name": "Sari", "char": 1, "motto": "", "last": "2026-12-16"}]
+	m.show_menu()
+	await _shot("menu_baru")
+	Social.profile(m)
+	await _shot("profil")
+	Social.friends(m)
+	await _shot("teman")
+	Social.lobby(m)
+	await _shot("lobi")
+	m.mabar.host(false, Social.me(m))
+	m.mabar.seats["t"] = m.mabar.clean({"name": "Sari", "char": 1, "code": "XYZ999", "motto": "Siap"})
+	Social.lobby(m)
+	await _shot("lobi_room")
+	m.mabar.start(1)
+	await get_tree().create_timer(3.4).timeout
+	m.mabar.seats["t"].merge({"x": 3.0, "y": -3.0, "score": 240}, true)
+	await get_tree().create_timer(0.6).timeout
+	await _shot("lomba")
+	m.mabar.leave()
 	for map in [0, 1, 3, 4, 6, 8]:
 		m.start(map, "tualang")
 		await get_tree().create_timer(3.4).timeout

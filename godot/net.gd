@@ -1,0 +1,340 @@
+extends Node
+# Update terakhir: Rabu, 16/12/2026 19:10 WIB
+# Disalin dari Nusapoli (tanpa suara dan profil server).
+# Mabar. Host memegang permainan: pemain mengirim aksi lewat send(), host menyiarkan lewat publish().
+#  - LAN / hotspot: ENet langsung antar HP, tanpa internet.
+#  - Online: Firebase Realtime Database (fire.gd), perubahan didorong server.
+#    rooms/<kode> = {host, state, acts/<id> = {p, m}}. Profil tetap di Google Apps Script (gas/Code.gs).
+
+signal connected  # room siap (host) atau berhasil masuk (pemain)
+signal message(from: String, msg: Dictionary)
+signal status(text: String)
+signal failed(text: String)
+signal found(ip: String, host_name: String)
+
+const PORT := 7777
+const BEACON_PORT := 7778
+const TAG := "RIMBA"
+const MAX_PLAYERS := 4
+
+var backend := ""  # "", lan, online
+var host_label := "Pemain"
+var hosting := false
+var id := ""
+var code := ""
+
+var udp: PacketPeerUDP
+var beacon := false
+var tick := 0.0
+var peers := {}  # LAN: peer id -> id pemain
+var last_state := {}
+
+var writer: Fire  # kirim aksi / state
+var reader: Fire  # aliran perubahan dari server
+var pending_state := ""  # hanya state terbaru yang perlu dikirim
+var done_acts := {}  # aksi yang sudah diproses host
+var seq := 0
+
+
+func _ready() -> void:
+	id = "%08x%08x" % [randi(), randi()]
+	multiplayer.peer_connected.connect(func(peer):
+		if hosting and not last_state.is_empty():
+			_down.rpc_id(peer, last_state))
+	multiplayer.peer_disconnected.connect(func(peer):
+		if hosting and peers.has(peer):
+			message.emit(peers[peer], {"t": "bye"})
+			peers.erase(peer))
+	multiplayer.connected_to_server.connect(func(): connected.emit())
+	multiplayer.connection_failed.connect(func(): _fail("Gagal terhubung ke host."))
+	multiplayer.server_disconnected.connect(func(): _fail("Host keluar."))
+
+
+static func pack(d: Dictionary) -> String:
+	return Marshalls.raw_to_base64(JSON.stringify(d).to_utf8_buffer().compress(FileAccess.COMPRESSION_GZIP))
+
+
+static func unpack(text: String):
+	var raw := Marshalls.base64_to_raw(text)
+	if raw.is_empty():
+		return null
+	return JSON.parse_string(raw.decompress_dynamic(200000, FileAccess.COMPRESSION_GZIP).get_string_from_utf8())
+
+
+func send(msg: Dictionary) -> void:
+	if backend == "lan":
+		_up.rpc_id(1, id, msg)
+	elif backend == "online":
+		seq += 1
+		writer.request(HTTPClient.METHOD_PUT, "rooms/%s/acts/%s-%d-%d" % [code, id, Time.get_ticks_msec(), seq],
+			JSON.stringify({"p": id, "m": JSON.stringify(msg)}), _written)
+
+
+func publish(msg: Dictionary) -> void:
+	last_state = msg
+	if backend == "lan":
+		if not multiplayer.get_peers().is_empty():
+			_down.rpc(msg)
+	elif backend == "online":
+		pending_state = pack(msg)
+
+
+func stop() -> void:
+	if backend == "online" and code != "":
+		# pamit; node terpisah supaya tidak terpotong reset. Host menghapus room: tamu tahu host keluar.
+		var h := HTTPRequest.new()
+		add_child(h)
+		h.request_completed.connect(func(_a, _b, _c, _d): h.queue_free())
+		if hosting:
+			h.request(Fire.url("rooms/" + code), [], HTTPClient.METHOD_DELETE)
+		else:
+			h.request(Fire.url("rooms/%s/acts/bye-%s-%d" % [code, id, Time.get_ticks_msec()]), [], HTTPClient.METHOD_PUT, JSON.stringify({"p": id, "m": '{"t":"bye"}'}))
+	if multiplayer.multiplayer_peer is ENetMultiplayerPeer:
+		multiplayer.multiplayer_peer.close()
+		multiplayer.multiplayer_peer = null
+	if udp:
+		udp.close()
+		udp = null
+	for f in [writer, reader]:
+		if f:
+			f.close()
+	writer = null
+	reader = null
+	backend = ""
+	code = ""
+	hosting = false
+	beacon = false
+	pending_state = ""
+	peers.clear()
+	last_state = {}
+	done_acts.clear()
+
+
+func _fail(text: String) -> void:
+	code = ""  # room sudah tidak ada, tidak usah pamit
+	stop()
+	failed.emit(text)
+
+
+# ---------- LAN / hotspot ----------
+
+func host_lan() -> void:
+	stop()
+	var peer := ENetMultiplayerPeer.new()
+	if peer.create_server(PORT, MAX_PLAYERS - 1) != OK:
+		failed.emit("Port %d sedang dipakai." % PORT)
+		return
+	multiplayer.multiplayer_peer = peer
+	backend = "lan"
+	hosting = true
+	udp = PacketPeerUDP.new()
+	udp.set_broadcast_enabled(true)
+	beacon = true
+	connected.emit()
+
+
+func search_lan() -> void:
+	stop()
+	udp = PacketPeerUDP.new()
+	if udp.bind(BEACON_PORT) != OK:
+		udp = null
+		status.emit("Tidak bisa mencari otomatis, ketik IP host.")
+		return
+	status.emit("Mencari host di Wi-Fi/hotspot... (atau ketik IP host)")
+
+
+func join_lan(ip: String) -> void:
+	stop()
+	var peer := ENetMultiplayerPeer.new()
+	if not ip.is_valid_ip_address() or peer.create_client(ip, PORT) != OK:
+		failed.emit("IP tidak valid.")
+		return
+	multiplayer.multiplayer_peer = peer
+	backend = "lan"
+	status.emit("Menghubungkan ke %s..." % ip)
+
+
+func local_ips() -> PackedStringArray:
+	var a := PackedStringArray()
+	for ip in IP.get_local_addresses():
+		if ip.begins_with("192.168.") or ip.begins_with("10.") or ip.begins_with("172."):
+			a.append(ip)
+	return a
+
+
+@rpc("authority", "reliable")
+func _down(msg: Dictionary) -> void:
+	message.emit("h", msg)
+
+
+@rpc("any_peer", "reliable")
+func _up(from: String, msg: Dictionary) -> void:
+	if not hosting:
+		return
+	var peer := multiplayer.get_remote_sender_id()
+	if not peers.has(peer):
+		peers[peer] = from.left(32)
+	message.emit(peers[peer], msg)  # satu koneksi tidak bisa menyamar jadi pemain lain
+
+
+# ---------- Online (Firebase) ----------
+
+func online_create() -> void:
+	if Fire.HOST == "":
+		failed.emit("Server online belum disiapkan.")
+		return
+	_begin()
+	hosting = true
+	status.emit("Membuat room...")
+	_try_create()
+
+
+func _try_create() -> void:
+	var room := str(randi_range(100000, 999999))
+	writer.request(HTTPClient.METHOD_GET, "rooms/%s/host" % room, "", func(http_code: int, used):
+		if not _ok(http_code):
+			return
+		if used != null:  # kode sudah dipakai orang lain
+			_try_create()
+			return
+		writer.request(HTTPClient.METHOD_PUT, "rooms/" + room, JSON.stringify({"host": id, "state": ""}), func(put_code: int, _data):
+			if not _ok(put_code):
+				return
+			code = room
+			reader.listen("rooms/%s/acts" % room, _on_acts)
+			connected.emit()))
+
+
+func online_join(room: String) -> void:
+	if not room.is_valid_int() or room.length() != 6:
+		failed.emit("Kode room harus 6 angka.")
+		return
+	_begin()
+	status.emit("Masuk room...")
+	writer.request(HTTPClient.METHOD_GET, "rooms/%s/host" % room, "", func(http_code: int, used):
+		if not _ok(http_code):
+			return
+		if used == null:
+			_fail("Room tidak ditemukan atau sudah berakhir")
+			return
+		code = room
+		reader.listen("rooms/%s" % room, _on_room)
+		connected.emit())
+
+
+func _begin() -> void:
+	stop()
+	backend = "online"
+	writer = Fire.new()
+	reader = Fire.new()
+
+
+func _ok(http_code: int) -> bool:
+	if http_code == 200:
+		return true
+	_fail("Server online menolak (kode %d)." % http_code)
+	return false
+
+
+func _written(http_code: int, _data) -> void:
+	_ok(http_code)
+
+
+# Host: aksi pemain. Data pertama berisi semua aksi, berikutnya satu per satu.
+func _on_acts(kind: String, data) -> void:
+	if kind == "error":
+		_fail("Server online menolak (kode %d)." % int(data))
+		return
+	if not data is Dictionary or not data.data is Dictionary:
+		return
+	var acts: Dictionary = data.data if data.path == "/" else {str(data.path).trim_prefix("/"): data.data}
+	var keys := acts.keys()
+	keys.sort()
+	for key in keys:
+		var act = acts[key]
+		if done_acts.has(key) or not act is Dictionary or backend != "online":
+			continue
+		done_acts[key] = false  # false = belum dihapus dari server
+		var msg = JSON.parse_string(str(act.get("m", "")))
+		if msg is Dictionary:
+			message.emit(str(act.get("p", "")), msg)
+
+
+# Tamu: seluruh room {host, state, acts}. Dari acts hanya suara pemain lain yang dipakai. null = room dihapus.
+func _on_room(kind: String, data) -> void:
+	if kind == "error":
+		_fail("Server online menolak (kode %d)." % int(data))
+		return
+	if not data is Dictionary:
+		return
+	var changes := {}
+	var base := str(data.path).trim_prefix("/")
+	if data.data is Dictionary and (base == "" or base == "acts"):
+		for key in data.data:  # kunci patch boleh berupa "acts/xyz"
+			changes[key if base == "" else base + "/" + key] = data.data[key]
+	elif base == "":
+		_fail("Host keluar.")
+		return
+	else:
+		changes[base] = data.data
+	var live: bool = base != ""  # data awal berisi suara lama: tidak diputar
+	for key in changes:
+		var value = changes[key]
+		if key == "acts" and value is Dictionary:
+			continue
+		if key == "state":
+			if value == null:
+				_fail("Host keluar.")
+				return
+			var state = unpack(str(value)) if str(value) != "" else null
+			if state is Dictionary:
+				message.emit("h", state)
+		elif live and str(key).begins_with("acts/") and value is Dictionary:
+			var msg = JSON.parse_string(str(value.get("m", "")))
+			if msg is Dictionary and msg.get("t") == "v":  # sisa fitur suara, diabaikan
+				message.emit("h", msg)
+		if backend != "online":
+			return
+
+
+# Host: kirim state terbaru, sekalian membuang aksi yang sudah diproses.
+func _publish_online() -> void:
+	var patch := {}
+	if pending_state != "":
+		patch.state = pending_state
+	pending_state = ""
+	for key in done_acts:
+		if not done_acts[key]:
+			patch["acts/" + key] = null
+			done_acts[key] = true
+	writer.request(HTTPClient.METHOD_PATCH, "rooms/" + code, JSON.stringify(patch), _written)
+
+
+func _process(delta: float) -> void:
+	tick += delta
+	if udp and beacon and tick >= 1.0:
+		tick = 0.0
+		var targets := ["255.255.255.255"]
+		for ip in local_ips():
+			targets.append(ip.get_slice(".", 0) + "." + ip.get_slice(".", 1) + "." + ip.get_slice(".", 2) + ".255")
+		for t in targets:
+			udp.set_dest_address(t, BEACON_PORT)
+			udp.put_packet((TAG + "|" + host_label.left(14)).to_utf8_buffer())
+	elif udp and not beacon:
+		var host_ip := ""
+		var host_name := ""
+		while udp.get_available_packet_count() > 0:
+			var packet := udp.get_packet().get_string_from_utf8()
+			if packet.begins_with(TAG):
+				host_ip = udp.get_packet_ip()
+				host_name = packet.get_slice("|", 1)
+		if host_ip != "":  # dikirim sesudah loop: penerimanya menutup udp (dulu aplikasi mental)
+			found.emit(host_ip, host_name)
+	if backend == "online":
+		if hosting and code != "" and writer.queue.is_empty() and (pending_state != "" or done_acts.values().count(false) > 6):
+			_publish_online()
+		writer.poll(delta)
+		if backend == "online":  # bisa berhenti di tengah jawaban
+			reader.poll(delta)
+		if backend == "online" and maxi(writer.fails, reader.fails) == 4:
+			status.emit("Koneksi ke server bermasalah, mencoba lagi...")

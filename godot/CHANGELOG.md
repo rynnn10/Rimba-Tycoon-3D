@@ -1,5 +1,11 @@
 # Riwayat versi
 
+## 3.6.0 (2026-12-16)
+- Main sendiri saja => Mabar lomba tebang lewat Wi-Fi atau hotspot, maksimal 4 orang
+- Tidak ada profil => Profil: nama, semboyan, kota, kode teman, dan statistik
+- Tidak ada pertemanan => Daftar teman dan undangan lewat WhatsApp
+- Tidak terlihat pemain lain => Teman terlihat bergerak di peta dengan papan skor langsung
+
 ## 3.5.0 (2026-12-16)
 - Hanya babak dan bertahan => Mode Petualangan: 9 peta tersambung lewat portal
 - Tidak ada teka-teki => 5 jenis teka-teki: urutan kristal, tuas, batu angka, dorong peti, cari kunci

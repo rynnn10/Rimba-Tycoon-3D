@@ -1,0 +1,198 @@
+# Update terakhir: Rabu, 16/12/2026 19:15 WIB
+# Mabar "Lomba Tebang": semua pemain main babak yang sama (benih sama) serentak,
+# saling melihat posisi dan skor. Host menyimpan daftar pemain dan menyiarkannya.
+extends Node
+
+const Net := preload("res://net.gd")
+const GAME := "rimba"
+
+signal changed
+signal started(seed_value: int, level: int)
+signal failed(text: String)
+signal found(ip: String, host_name: String)
+
+var net: Node
+var seats := {}  # id -> {name, char, weapon, code, motto, x, y, r, score, hearts, done}
+var mine := {}
+var level := 1
+var seed_value := 0
+var round_no := 0  # naik tiap lomba dimulai
+var playing := false
+var tick := 0.0
+
+
+func _ready() -> void:
+	net = Net.new()
+	net.name = "Net"
+	add_child(net)
+	net.connected.connect(_on_connected)
+	net.message.connect(_on_message)
+	net.found.connect(func(ip, host_name): found.emit(ip, host_name))
+	net.status.connect(func(text): failed.emit(text))
+	net.failed.connect(func(text):
+		_reset()
+		failed.emit(text)
+		changed.emit())
+
+
+func in_room() -> bool:
+	return net.backend != "" and seats.has(net.id)
+
+
+func busy() -> bool:
+	return net.backend != ""
+
+
+func host(online: bool, me: Dictionary) -> void:
+	_reset()
+	mine = clean(me)
+	net.host_label = mine.name
+	if online:
+		net.online_create()
+	else:
+		net.host_lan()
+
+
+func join(online: bool, target: String, me: Dictionary) -> void:
+	_reset()
+	mine = clean(me)
+	if online:
+		net.online_join(target)
+	else:
+		net.join_lan(target)
+
+
+func leave() -> void:
+	net.stop()
+	_reset()
+	changed.emit()
+
+
+func _reset() -> void:
+	seats = {}
+	round_no = 0
+	playing = false
+
+
+# Data dari jaringan tidak dipercaya: dibatasi sebelum dipakai.
+static func clean(d: Dictionary) -> Dictionary:
+	return {"name": str(d.get("name", "Pemain")).strip_edges().left(14), "code": str(d.get("code", "")).left(8), "motto": str(d.get("motto", "")).left(40),
+		"char": clampi(int(d.get("char", 0)), 0, Data.CHARS.size() - 1), "weapon": clampi(int(d.get("weapon", 0)), 0, Data.WEAPONS.size() - 1),
+		"x": clampf(float(d.get("x", 0)), -30, 30), "y": clampf(float(d.get("y", 0)), -30, 30), "r": float(d.get("r", 0)),
+		"score": maxi(int(d.get("score", 0)), 0), "hearts": clampi(int(d.get("hearts", 5)), 0, 20), "done": bool(d.get("done", false)), "since": maxi(int(d.get("since", 0)), 0)}
+
+
+func start(at_level: int) -> void:
+	if not net.hosting:
+		return
+	level = at_level
+	seed_value = randi() % 1000000 + 1
+	round_no += 1
+	for id in seats:
+		seats[id].score = 0
+		seats[id].done = false
+	mine.score = 0
+	mine.done = false
+	_publish()
+	playing = true
+	started.emit(seed_value, level)
+
+
+# Keadaan saya selama lomba (dikirim berkala).
+func report(pos: Vector2, facing: float, score: int, hearts: int, done := false) -> void:
+	mine.merge({"x": pos.x, "y": pos.y, "r": facing, "score": score, "hearts": hearts, "done": done}, true)
+	if net.hosting and seats.has(net.id):
+		seats[net.id] = mine.duplicate()
+
+
+# Pemain lain saja.
+func others() -> Array:
+	var out := []
+	for id in seats:
+		if id != net.id:
+			var seat: Dictionary = seats[id].duplicate()
+			seat.id = id
+			out.append(seat)
+	return out
+
+
+func ranking() -> Array:
+	var list: Array = seats.values()
+	list.sort_custom(func(a, b): return a.score > b.score)
+	return list
+
+
+func _publish() -> void:
+	net.publish({"t": "room", "game": GAME, "seats": seats, "level": level, "seed": seed_value, "round": round_no})
+
+
+func _on_connected() -> void:
+	if net.hosting:
+		seats[net.id] = mine.duplicate()
+		_publish()
+	else:
+		net.send(_packet("join"))
+	changed.emit()
+
+
+func _packet(kind: String) -> Dictionary:
+	var d := mine.duplicate()
+	d.t = kind
+	d.game = GAME
+	return d
+
+
+func _on_message(from: String, msg: Dictionary) -> void:
+	if net.hosting:
+		if msg.get("t") == "bye":
+			seats.erase(from)
+		elif msg.get("game") != GAME:
+			return
+		elif msg.get("t") == "join" and (seats.has(from) or seats.size() < Net.MAX_PLAYERS):
+			seats[from] = clean(msg)
+			seats[from].since = round_no  # lomba sebelum dia masuk tidak diikutkan
+		elif msg.get("t") == "pos" and seats.has(from):
+			var since: int = seats[from].since
+			seats[from] = clean(msg)
+			seats[from].since = since
+			if playing:  # disiarkan berkala oleh _process
+				return
+		else:
+			return
+		_publish()
+		changed.emit()
+	elif from == "h" and msg.get("t") == "room" and msg.get("game") == GAME:
+		var list = msg.get("seats")
+		if not list is Dictionary:
+			return
+		seats = {}
+		for id in list:
+			if list[id] is Dictionary:
+				seats[str(id)] = clean(list[id])
+		level = maxi(int(msg.get("level", 1)), 1)
+		seed_value = int(msg.get("seed", 1))
+		var latest := int(msg.get("round", 0))
+		if seats.has(net.id) and latest > maxi(round_no, seats[net.id].since):
+			round_no = latest
+			playing = true
+			started.emit(seed_value, level)
+		changed.emit()
+
+
+func _process(delta: float) -> void:
+	if not busy():
+		return
+	tick += delta
+	var every := 0.15 if net.backend == "lan" else 0.7
+	if tick < every:
+		return
+	tick = 0.0
+	if net.hosting:
+		if playing and seats.has(net.id):
+			_publish()
+	elif not seats.has(net.id):
+		if net.backend == "online" and net.code != "" or net.backend == "lan" and multiplayer.multiplayer_peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED:
+			net.send(_packet("join"))  # ulangi sampai host mencatat
+			tick = -1.0
+	elif playing and (net.backend == "lan" or net.writer.queue.size() < 3):  # internet lambat: lewati
+		net.send(_packet("pos"))

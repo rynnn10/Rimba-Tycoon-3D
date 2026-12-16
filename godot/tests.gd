@@ -235,5 +235,14 @@ func _init() -> void:
 	back.setup(1, 5, {"adv": {"solved": [0], "at": 1, "seen": [0, 1]}}, "tualang")
 	check(back.s.portals.any(func(x): return x.id == 0 and x.open) and back.s.level == 2 and back.entry(0) != Vector2.ZERO, "portal pulang terbuka")
 
+	var Mabar = load("res://mabar.gd")
+	var seat: Dictionary = Mabar.clean({"name": "x".repeat(99), "char": 999, "weapon": -5, "x": 1e9, "score": -3})
+	check(seat.name.length() == 14 and seat.char == Data.CHARS.size() - 1 and seat.weapon == 0 and seat.x == 30.0 and seat.score == 0, "data jaringan dibatasi")
+	var twin_a := Game.new()
+	var twin_b := Game.new()
+	twin_a.setup(1, 99)
+	twin_b.setup(1, 99)
+	check(twin_a.s.trees.map(func(x): return x.pos) == twin_b.s.trees.map(func(x): return x.pos), "benih sama, peta sama")
+
 	print("GAGAL: ", fail)
 	quit(1 if fail else 0)

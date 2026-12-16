@@ -1,11 +1,13 @@
-# Update terakhir: Rabu, 16/12/2026 18:55 WIB
+# Update terakhir: Rabu, 16/12/2026 19:20 WIB
 # Menu, HUD, kontrol sentuh, popup. Aturan di game.gd, tampilan 3D di world.gd.
 extends Node
 
 const World := preload("res://world.gd")
 const Screens := preload("res://screens.gd")
+const Social := preload("res://social.gd")
+const Mabar := preload("res://mabar.gd")
 const BASE_FONT := preload("res://font/fredoka.ttf")
-const UPDATED := "Rabu, 16/12/2026 18:17 WIB"  # diisi otomatis oleh rilis.py
+const UPDATED := "Rabu, 16/12/2026 18:26 WIB"  # diisi otomatis oleh rilis.py
 const INK := Color("f8fafc")
 const DIM := Color("a5b4cf")
 const GOLD := Color("ffd166")
@@ -49,6 +51,10 @@ var goal_bar: ProgressBar
 var radar: Control
 var profile := {}
 var mode := "babak"
+var mabar: Node
+var racing := false  # babak ini lomba mabar
+var found_host := ""  # IP room yang ditemukan di Wi-Fi
+var board_label: Label
 var map_id := 0  # peta petualangan yang sedang dijelajahi
 var fps_label: Label
 var slow := 0.0  # lama FPS rendah
@@ -62,6 +68,19 @@ func _ready() -> void:
 	profile = Meta.load_from(Sfx.opt.profile)
 	world = World.new()
 	add_child(world)
+	if profile.code == "":
+		profile.code = Social.new_code()
+		save_profile()
+	mabar = Mabar.new()
+	mabar.name = "Mabar"  # nama simpul harus sama di semua HP (RPC)
+	add_child(mabar)
+	mabar.changed.connect(_mabar_changed)
+	mabar.failed.connect(_toast)
+	mabar.started.connect(_race)
+	mabar.found.connect(func(ip, host_name):
+		found_host = ip
+		_toast("Room %s ditemukan, tekan Gabung" % host_name)
+		_mabar_changed())
 	_orient()
 	_fps_overlay()
 	_graphics()
@@ -230,11 +249,12 @@ func _stay() -> void:
 # ---------- permainan ----------
 
 # how "tualang": level = nomor peta; carry = keadaan yang dibawa dari peta sebelumnya.
-func start(level: int, how := "babak", carry := {}) -> void:
+func start(level: int, how := "babak", carry := {}, seed_value := 0) -> void:
 	close_popup()
+	racing = how == "babak" and seed_value != 0
 	mode = how
 	game = Game.new()
-	game.setup(level, 0, profile, how)
+	game.setup(level, seed_value, profile, how)
 	if how == "tualang":
 		map_id = level
 		profile.adv.at = level
@@ -260,6 +280,28 @@ func start(level: int, how := "babak", carry := {}) -> void:
 		_toast("%s  ·  %s" % [Data.MAPS[level].name, "sudah selesai" if game.s.puzzle.solved else Puzzle.HINTS[game.s.puzzle.type]])
 	else:
 		_toast("Mode Bertahan" if how == "bertahan" else "Babak %d  ·  %s" % [level, Data.THEMES[game.s.theme].name])
+
+
+func _race(seed_value: int, level: int) -> void:
+	start(level, "babak", {}, seed_value)
+	_toast("Lomba dimulai! Skor tertinggi menang")
+
+
+# Perbarui lobi atau papan hasil bila sedang tampil.
+func _mabar_changed() -> void:
+	if overlay and overlay.has_meta("lobi"):
+		if overlay.get_meta("lobi") != Social.lobby_key(self):
+			Social.lobby(self)
+	elif overlay and overlay.has_meta("juara"):
+		overlay.get_meta("juara").text = _ranking_text()
+
+
+func _ranking_text() -> String:
+	var lines: Array[String] = []
+	var list: Array = mabar.ranking()
+	for i in list.size():
+		lines.append("%d. %s  %d%s" % [i + 1, list[i].name, list[i].score, "" if list[i].done else "  (masih main)"])
+	return "\n".join(lines)
 
 
 # Masukkan isi kantong perjalanan ke gudang (sekali saja).
@@ -318,7 +360,10 @@ func _process(delta: float) -> void:
 			_react(game.apply(pending.action))
 			pending = {}
 	_react(game.apply({"t": "tick", "dt": delta, "at": world.pos2(), "air": world.airborne()}))
+	if racing:
+		mabar.report(world.pos2(), world.player.rotation.y, game.s.score, game.s.hearts, game.s.over)
 	world.sync(game.s)
+	world.sync_ghosts(mabar.others() if racing else [])
 	_refresh_hud()
 
 
@@ -484,7 +529,7 @@ func _finish(stars: int, fainted: bool) -> void:
 	await get_tree().create_timer(1.3).timeout  # beri waktu animasi menang/pingsan
 	if game != finished or playing:
 		return
-	if fainted and not game.s.revived and profile.coins >= Data.REVIVE_COST:
+	if fainted and not racing and not game.s.revived and profile.coins >= Data.REVIVE_COST:
 		var v := popup("Kamu pingsan", 700, false)
 		_label(v, "Hidup lagi dengan 3 nyawa? Koinmu: %d" % profile.coins, 22)
 		_button(v, "Hidup lagi (%d koin)" % Data.REVIVE_COST, _revive, "refresh-cw", "gold")
@@ -534,6 +579,19 @@ func _results(stars: int, fainted: bool) -> void:
 	_label(v, "Skor %d%s" % [game.s.score, "  ·  peringkat #%d" % rank if rank > 0 else ""], 30)
 	_label(v, "Pohon %d%s  ·  Musuh kalah %d" % [game.s.felled, "" if endless else " dari target %d" % Game.target_for(level), game.s.kills], 22, true, DIM)
 	_label(v, "Dapat: %d koin, %d kayu, %d batu bara, %d emas" % [int(game.s.bag.coins) + stars * 20, game.s.bag.wood, game.s.bag.coal, game.s.bag.gold], 22, true, GOLD)
+	if racing:
+		mabar.report(world.pos2(), world.player.rotation.y, game.s.score, game.s.hearts, true)
+		var table := _label(v, _ranking_text(), 24)
+		overlay.set_meta("juara", table)
+		for seat in mabar.others():
+			if not Social.is_friend(self, seat.code):
+				_button(v, "+ Teman: %s" % seat.name, Social.add_friend.bind(self, seat), "user", "violet")
+		var again := _box(v, false)
+		_button(again, "Menu", show_menu, "arrow-left")
+		_button(again, "Kembali ke lobi", func():
+			show_menu()
+			Social.lobby(self), "play", "main")
+		return
 	var row := _box(v, false)
 	_button(row, "Menu", show_menu, "arrow-left")
 	_button(row, "Toko", Screens.shop.bind(self))
@@ -549,7 +607,8 @@ func show_pause() -> void:
 	stick = Vector2.ZERO
 	var v := popup("Jeda", 760, false)
 	_button(v, "Lanjut", close_popup, "play", "main")
-	_button(v, "Ulangi", start.bind(map_id if mode == "tualang" else game.s.level, mode), "refresh-cw")
+	if not racing:
+		_button(v, "Ulangi", start.bind(map_id if mode == "tualang" else game.s.level, mode), "refresh-cw")
 	if mode == "tualang":
 		_button(v, "Peta dunia", func():
 			_bank_trip()
@@ -595,6 +654,7 @@ func _panel(h: int, v: int, width: float) -> VBoxContainer:
 
 func show_menu() -> void:
 	_bank_trip()
+	racing = false
 	playing = false
 	menu_spin = true
 	game = null
@@ -629,6 +689,12 @@ func show_menu() -> void:
 	_button(g, "Senjata", Screens.weapons.bind(self), "swords", "gold")
 	_button(g, "Rekor", Screens.records.bind(self), "trophy", "violet")
 	_button(g, "Petualangan", Screens.atlas.bind(self), "flag", "main")
+	_button(g, "Mabar", Social.lobby.bind(self), "swords", "red")
+	_button(g, "Teman", Social.friends.bind(self), "user", "blue")
+	for b in g.get_children():
+		b.custom_minimum_size.y = 52
+	var chip := _panel(2, 0, 250)
+	_button(chip, "%s\nEdit profil" % Social.my_name(), Social.profile.bind(self), "user", "violet")
 	var row := _box(v, false)
 	_button(row, "Pengaturan", show_settings, "settings")
 	_small(row, "share-2", Update.share_app)
@@ -659,6 +725,9 @@ func _hud() -> void:
 	goal_bar.visible = mode == "babak"
 	hud_power = _label(top, "", 17, true, Color("7dd3fc"))
 	var view := root.get_viewport_rect().size
+	board_label = _label(root, "", 20, false, GOLD)
+	board_label.position = Vector2(20, 185)
+	board_label.size = Vector2(260, 120)
 	radar = Control.new()
 	radar.position = Vector2(view.x - 166, 104)
 	radar.size = Vector2(150, 150)
@@ -727,6 +796,7 @@ func _refresh_hud() -> void:
 	skill_btn.scale = Vector2.ONE * (1.0 + (sin(Time.get_ticks_msec() * 0.008) * 0.08 if full else 0.0))
 	if roaming and not s.puzzle.solved:
 		power.push_front(Puzzle.HINTS[s.puzzle.type])
+	board_label.text = _ranking_text().replace("  (masih main)", "") if racing else ""
 	hud_power.text = "  ·  ".join(power)
 	hud_power.visible = not power.is_empty()
 	radar.queue_redraw()
@@ -1194,7 +1264,7 @@ func show_sound() -> void:
 
 func show_help() -> void:
 	var v := popup("Cara main", 900)
-	_label(_scroll(v, 480), "Tebang pohon, tambang batu, dan kalahkan musuh. Di mode babak, capai target pohon dalam 60 detik tanpa pingsan untuk membuka babak berikutnya.\n\nMUSUH: tanda ! berarti mau memukul, menjauh atau lompati. Peluru ungu bisa dilompati, lebah tidak. Babak kelipatan 3 ada BOS.\nJURUS: terisi dari pohon dan musuh; putaran kapak menyapu sekitar.\nCOMBO: terus serang tanpa jeda lebih dari 2 detik, pengali sampai x5.\nPOWER-UP: Kapak Emas, Sepatu Kilat, +10 detik, +1 nyawa, Magnet, Perisai, Beku, Bom, Koin x2.\nTAMBANG: beli Pickaxe di Toko untuk emas dan batu bara. Peti harta cukup dipukul.\nTOKO: jual hasil jadi koin; beli upgrade. KARAKTER dan SENJATA: lihat gerakannya, lalu beli. Tiap senjata beda damage, kecepatan, jangkauan.\nPETUALANGAN: 9 peta tersambung lewat portal; pecahkan teka-teki untuk membukanya.\nMENU: geser peta dengan satu jari, cubit dua jari untuk zoom.\nMISI: ambil hadiah koin. BERTAHAN: tanpa batas waktu, bos tiap 60 detik.\nMulai babak 3 batang menggelinding: lompati.\n\nHP: joystick kiri, geser kanan untuk memutar kamera.\nPC: WASD, E serang, Q jurus, Spasi lompat.", 19, false)
+	_label(_scroll(v, 480), "Tebang pohon, tambang batu, dan kalahkan musuh. Di mode babak, capai target pohon dalam 60 detik tanpa pingsan untuk membuka babak berikutnya.\n\nMUSUH: tanda ! berarti mau memukul, menjauh atau lompati. Peluru ungu bisa dilompati, lebah tidak. Babak kelipatan 3 ada BOS.\nJURUS: terisi dari pohon dan musuh; putaran kapak menyapu sekitar.\nCOMBO: terus serang tanpa jeda lebih dari 2 detik, pengali sampai x5.\nPOWER-UP: Kapak Emas, Sepatu Kilat, +10 detik, +1 nyawa, Magnet, Perisai, Beku, Bom, Koin x2.\nTAMBANG: beli Pickaxe di Toko untuk emas dan batu bara. Peti harta cukup dipukul.\nTOKO: jual hasil jadi koin; beli upgrade. KARAKTER dan SENJATA: lihat gerakannya, lalu beli. Tiap senjata beda damage, kecepatan, jangkauan.\nMABAR: buat atau gabung room, lalu lomba skor di babak yang sama. PROFIL dan TEMAN: nama, kode, daftar teman.\nPETUALANGAN: 9 peta tersambung lewat portal; pecahkan teka-teki untuk membukanya.\nMENU: geser peta dengan satu jari, cubit dua jari untuk zoom.\nMISI: ambil hadiah koin. BERTAHAN: tanpa batas waktu, bos tiap 60 detik.\nMulai babak 3 batang menggelinding: lompati.\n\nHP: joystick kiri, geser kanan untuk memutar kamera.\nPC: WASD, E serang, Q jurus, Spasi lompat.", 19, false)
 
 
 func show_credits() -> void:

@@ -1,4 +1,4 @@
-# Update terakhir: Rabu, 16/12/2026 18:55 WIB
+# Update terakhir: Rabu, 16/12/2026 19:20 WIB
 # Tampilan 3D: arena per tema, pemain, musuh, sumber daya, efek. Keadaan dibaca dari Game.s.
 extends Node3D
 
@@ -83,6 +83,7 @@ var coins := {}
 var shots := {}
 var props := {}  # benda teka-teki
 var gates := {}  # portal
+var ghosts := {}  # pemain lain saat mabar
 
 
 static func model(name: String, scale_ := 1.0) -> Node3D:
@@ -397,6 +398,7 @@ func reset() -> void:
 	bubble.visible = false
 	anim.play(rig.idle)
 	sync({})  # buang sisa babak sebelumnya
+	sync_ghosts([])
 
 
 func jump() -> bool:
@@ -945,6 +947,35 @@ func _make_log(_entry: Dictionary) -> Node3D:
 	mesh.rotation.y = PI / 2  # panjang batang melintang arah gelinding
 	spin_node.add_child(mesh)
 	return root
+
+
+func _make_ghost(seat: Dictionary) -> Node3D:
+	var root := Node3D.new()
+	var body_ := build_hero(seat.char, seat.weapon)
+	root.add_child(body_)
+	root.position = Vector3(seat.x, 0, seat.y)
+	var a := _animator(body_)
+	a.play(RIGS[Data.CHARS[seat.char].rig].idle)
+	root.set_meta("anim", a)
+	_label(root, seat.name, 3.1, Color("7dd3fc"), 56)
+	return root
+
+
+# Pemain lain: hanya tampilan, tidak padat.
+func sync_ghosts(list: Array) -> void:
+	_match(ghosts, list, _make_ghost)
+	for seat in list:
+		var node: Node3D = ghosts[seat.id]
+		var to := Vector3(seat.x, 0, seat.y)
+		var moving := node.position.distance_to(to) > 0.15
+		node.position = node.position.lerp(to, 0.2)
+		node.rotation.y = lerp_angle(node.rotation.y, seat.r, 0.3)
+		var look: Dictionary = RIGS[Data.CHARS[seat.char].rig]
+		var a: AnimationPlayer = node.get_meta("anim")
+		var want: String = look.run if moving else look.idle
+		if a.current_animation != want:
+			a.get_animation(want).loop_mode = Animation.LOOP_LINEAR
+			a.play(want, 0.15)
 
 
 func _make_prop(o: Dictionary, type: String) -> Node3D:
