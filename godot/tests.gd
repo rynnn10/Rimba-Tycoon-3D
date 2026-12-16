@@ -1,4 +1,4 @@
-# Update terakhir: Rabu, 16/12/2026 22:00 WIB
+# Update terakhir: Rabu, 16/12/2026 21:38 WIB
 # godot --headless --path . --script tests.gd
 extends SceneTree
 
@@ -302,6 +302,12 @@ func _init() -> void:
 	for i in 30:
 		dodger.apply({"t": "tick", "dt": 0.05, "at": Vector2.ZERO})
 	check(not dodger.apply({"t": "dash"}).is_empty(), "hindar siap lagi")
+
+	var kept := Meta.load_from({"coins": 77, "char": 3, "owned": [0, 3]})
+	var copy := Meta.unpack(Meta.pack({"profile": kept, "name": "A", "unlocked": 4, "stars": {"1": 3}, "best": {}}))
+	check(copy.unlocked == 4 and Meta.load_from(copy.profile) == kept, "cadangan utuh setelah dipulihkan")
+	kept.coins = "banyak"
+	check(Meta.unpack(Meta.pack({"profile": kept, "name": "A", "unlocked": 1, "stars": {}, "best": {}})).is_empty() and Meta.unpack("bukan cadangan").is_empty(), "cadangan rusak ditolak")
 
 	print("GAGAL: ", fail)
 	quit(1 if fail else 0)

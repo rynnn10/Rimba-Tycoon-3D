@@ -1,4 +1,4 @@
-# Update terakhir: Rabu, 16/12/2026 22:00 WIB
+# Update terakhir: Rabu, 16/12/2026 21:38 WIB
 # Profil, teman, dan lobi mabar. `m` = main.gd.
 extends RefCounted
 
@@ -42,8 +42,89 @@ static func sync_profile(m, retry := true, then := Callable()) -> void:
 				m.save_profile()
 				sync_profile(m, false, then)
 				return
+			if data.has("ok"):
+				backup(m)
 			if then.is_valid():
 				then.call())
+
+
+# Cadangan progres di server. Kuncinya (kode pemulihan) tidak ikut di dalam isi.
+static func backup(m, done := Callable()) -> void:
+	if URL == "" or Sfx.opt.name == "":
+		if done.is_valid():
+			done.call({"error": "Isi nama di Profil dulu"})
+		return
+	var profile: Dictionary = m.profile.duplicate(true)
+	profile.erase("key")
+	var data := Meta.pack({"profile": profile, "name": Sfx.opt.name, "unlocked": Sfx.opt.unlocked, "stars": Sfx.opt.stars, "best": Sfx.opt.best})
+	ask(m, {"action": "backup", "key": m.profile.key, "data": data}, func(answer):
+		if done.is_valid():
+			done.call(answer))
+
+
+# Ganti progres di HP ini dengan cadangan milik kode pemulihan itu.
+static func restore(m, code: String, done: Callable) -> void:
+	var key := code.replace("-", "").replace(" ", "").to_lower()
+	if URL == "" or key.length() != 16 or not key.is_valid_hex_number():
+		done.call({"error": "Kode pemulihan berisi 16 huruf/angka"})
+		return
+	ask(m, {"action": "restore", "key": key}, func(answer):
+		if answer.has("error"):
+			done.call(answer)
+			return
+		var data := Meta.unpack(str(answer.get("data", "")))
+		if data.is_empty():
+			done.call({"error": "Cadangan rusak, progres di HP ini tidak diubah"})
+			return
+		var p := Meta.load_from(data.profile)
+		p.key = key
+		m.profile = p
+		for k in ["name", "unlocked", "stars", "best"]:
+			Sfx.set_opt(k, data[k])
+		m.save_profile()
+		done.call({"ok": true}))
+
+
+static func backup_popup(m) -> void:
+	var v: VBoxContainer = m.popup("Cadangan progres", 900)
+	var code := "-".join(range(4).map(func(i): return m.profile.key.substr(i * 4, 4).to_upper()))
+	m._label(v, "Kode pemulihanmu", 18, true, m.DIM)
+	m._label(v, code, 34, true, m.GOLD)
+	m._label(v, "Catat dan RAHASIAKAN. Siapa pun yang punya kode ini bisa mengambil progresmu.", 16, true, Color("fda4af"))
+	var row: BoxContainer = m._box(v, false)
+	m._button(row, "Salin kode", func():
+		DisplayServer.clipboard_set(code)
+		m._toast("Kode disalin"), "", "blue")
+	var status: Label
+	m._button(row, "Cadangkan sekarang", func():
+		status.text = "Mengirim..."
+		backup(m, func(answer):
+			if is_instance_valid(status):
+				status.text = str(answer.get("error", "Tersimpan di server"))), "", "main")
+	m._label(v, "Pindah HP atau pasang ulang? Masukkan kode lama:", 18, true)
+	var input := LineEdit.new()
+	input.placeholder_text = "XXXX-XXXX-XXXX-XXXX"
+	input.max_length = 19
+	v.add_child(input)
+	var armed := [false]  # tekan dua kali: pemulihan menimpa progres di HP ini
+	var load_btn: Button = m._button(v, "Pulihkan", func(): pass, "", "gold")
+	load_btn.pressed.connect(func():
+		if not armed[0]:
+			armed[0] = true
+			load_btn.text = "Progres di HP ini akan diganti. Tekan lagi"
+			return
+		armed[0] = false
+		load_btn.text = "Pulihkan"
+		status.text = "Mengambil cadangan..."
+		restore(m, input.text, func(answer):
+			if answer.has("error"):
+				if is_instance_valid(status):
+					status.text = str(answer.error)
+				return
+			sync_profile(m)
+			m.show_menu()
+			m._toast("Progres dipulihkan")))
+	status = m._label(v, "Cadangan juga terkirim otomatis tiap profil tersimpan ke server.", 15, true, m.DIM)
 
 
 # Papan peringkat: kirim dulu angka terbaru, baru ambil daftarnya.
@@ -168,7 +249,11 @@ static func profile(m) -> void:
 		keep.call()
 		friends(m), "", "violet")
 	if URL != "":
-		m._label(form, "Menyimpan = nama, semboyan, provinsi, kota, dan statistik dikirim ke server pembuat game. Koordinat tidak dikirim.", 13, true, m.DIM)
+		m._button(more, "Cadangan", func():
+			keep.call()
+			backup_popup(m), "", "gold")
+	if URL != "":
+		m._label(form, "Menyimpan = nama, semboyan, provinsi, kota, statistik, dan cadangan progres dikirim ke server pembuat game. Koordinat tidak dikirim.", 13, true, m.DIM)
 
 
 static func add_friend(m, seat: Dictionary) -> void:

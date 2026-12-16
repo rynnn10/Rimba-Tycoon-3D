@@ -12,7 +12,7 @@ func _ready() -> void:
 	m = load("res://main.tscn").instantiate()
 	add_child(m)
 	await _shot("menu")
-	m.profile = Meta.load_from({"coins": 900, "wood": 40, "gold": 5, "up": {"pickaxe": 1}, "stats": {"kills": 40}})
+	m.profile = Meta.load_from({"key": "0123456789abcdef", "coins": 900, "wood": 40, "gold": 5, "up": {"pickaxe": 1}, "stats": {"kills": 40}})
 	m.show_menu()
 	await _shot("menu")
 	for level in [3, 4, 7, 10]:
@@ -129,6 +129,8 @@ func _ready() -> void:
 	Social2.profile(m)
 	await get_tree().create_timer(1.0).timeout
 	await _shot("profil_baru")
+	Social2.backup_popup(m)
+	await _shot("cadangan")
 	m.start(1)
 	await get_tree().create_timer(0.6).timeout
 	m.game.spawn_foe("golem", m.world.pos2() + Vector2(1.5, -1.5)).wake = 0.0

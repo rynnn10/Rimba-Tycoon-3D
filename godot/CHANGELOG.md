@@ -1,5 +1,9 @@
 # Riwayat versi
 
+## 3.9.0 (2026-12-16)
+- Progres hilang bila ganti HP atau pasang ulang => Cadangan di server, dipulihkan dengan kode pemulihan rahasia
+- Server hanya menyimpan angka terbaru => Tiap perubahan profil juga tercatat di riwayat server
+
 ## 3.8.0 (2026-12-16)
 - Animasi pembuka hanya tulisan judul => Dihapus, langsung ke menu
 - Tombol Main babak dan Mode lain terpisah => Satu tombol MAIN berisi semua mode dengan gambar bergerak

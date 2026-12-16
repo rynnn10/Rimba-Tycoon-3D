@@ -1,6 +1,7 @@
-// Update terakhir: Rabu, 16/12/2026 21:35 WIB
+// Update terakhir: Rabu, 16/12/2026 21:38 WIB
 // Server profil dan pertemanan Rimba Tycoon. Data tersimpan di Script Properties dan disalin ke Google Sheet.
-// "p_<kunci>" = profil milik pemain, "c_<kode teman>" = data publik yang boleh dicari orang lain.
+// "p_<kunci>" = sidik data terakhir pemain, "c_<kode teman>" = data publik yang boleh dicari orang lain.
+// Lembar: Profil (keadaan terbaru), Riwayat (tiap perubahan), Cadangan (progres untuk dipulihkan).
 
 var COLUMNS = ['ID', 'Kode teman', 'Nama', 'Karakter', 'Kota', 'Semboyan', 'Koin', 'Babak', 'Peta teka-teki', 'Peta buru', 'Musuh', 'Bos', 'Versi', 'Diperbarui', 'Provinsi', 'Skor terbaik'];
 
@@ -11,6 +12,8 @@ function doGet(e) {
     if (q.action === 'save') out = save(q);
     else if (q.action === 'find') out = find(q);
     else if (q.action === 'top') out = top(q);
+    else if (q.action === 'backup') out = backup(q);
+    else if (q.action === 'restore') out = restore(q);
     else out = { error: 'Perintah tidak dikenal' };
   } catch (err) {
     out = { error: 'Server sibuk, coba lagi' };
@@ -41,9 +44,11 @@ function save(q) {
       kills: num(q.kills), bosses: num(q.bosses), version: text(q.version, 12), updated: new Date().toISOString(),
       province: text(q.province, 30), best: num(q.best)
     };
-    props.setProperty('p_' + q.key, JSON.stringify(d));
+    var mark = hash(JSON.stringify(d, function (k, v) { return k === 'updated' ? undefined : v; }));
+    var changed = props.getProperty('p_' + q.key) !== mark;
+    props.setProperty('p_' + q.key, mark);
     props.setProperty('c_' + q.code, JSON.stringify({ owner: d.id, name: d.name, motto: d.motto }));
-    sheetRow(d);
+    sheetRow(d, changed);
     return { ok: true };
   } finally {
     lock.releaseLock();
@@ -79,9 +84,35 @@ function top(q) {
   };
 }
 
+// Cadangan progres. Isinya teks padat buatan game; hanya pemegang kunci (kode pemulihan) yang bisa mengambilnya.
+function backup(q) {
+  var data = String(q.data || '');
+  if (!/^[0-9a-f]{16}$/.test(q.key || '') || data.length > 45000 || !/^H4sI[A-Za-z0-9+\/=]+$/.test(data)) return { error: 'Cadangan tidak valid' };
+  var lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    put(tab('Cadangan', ['ID', 'Diperbarui', 'Data']), [fingerprint(q.key), new Date().toISOString(), data]);
+    return { ok: true };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function restore(q) {
+  if (!/^[0-9a-f]{16}$/.test(q.key || '')) return { error: 'Kode pemulihan tidak valid' };
+  var sh = tab('Cadangan', ['ID', 'Diperbarui', 'Data']);
+  var row = find_row(sh, fingerprint(q.key));
+  if (!row) return { error: 'Cadangan tidak ditemukan' };
+  return { data: String(sh.getRange(row, 3).getValue()) };
+}
+
+function hash(value) {
+  return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, value)
+    .map(function (b) { return ('0' + (b & 255).toString(16)).slice(-2); }).join('');
+}
+
 function fingerprint(key) {
-  return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, key)
-    .slice(0, 4).map(function (b) { return ('0' + (b & 255).toString(16)).slice(-2); }).join('');
+  return hash(key).slice(0, 8);
 }
 
 function sheet() {
@@ -100,15 +131,41 @@ function sheet() {
   return sh;
 }
 
-// Satu baris per pemain: ubah bila sudah ada, tambah bila baru.
-function sheetRow(d) {
-  var sh = sheet();
-  var row = [d.id, d.code, d.name, d.char, d.city, d.motto, d.coins, d.stage, d.maps, d.hunt, d.kills, d.bosses, d.version, d.updated, d.province, d.best]
-    // tanda ' memaksa Sheet membaca sebagai teks: bukan rumus, bukan tanggal ("3.8.0" jangan jadi 3 Agustus)
-    .map(function (v) { return typeof v === 'string' ? "'" + v : v; });
-  var hit = sh.getRange(1, 1, sh.getLastRow(), 1).createTextFinder(d.id).matchEntireCell(true).findNext();
-  if (hit) sh.getRange(hit.getRow(), 1, 1, row.length).setValues([row]);
+// Lembar tambahan di buku yang sama; dibuat saat pertama dipakai.
+function tab(name, header) {
+  var book = sheet().getParent();
+  var sh = book.getSheetByName(name);
+  if (!sh) {
+    sh = book.insertSheet(name);
+    sh.appendRow(header);
+    sh.setFrozenRows(1);
+  }
+  return sh;
+}
+
+function find_row(sh, id) {
+  var hit = sh.getRange(1, 1, sh.getLastRow(), 1).createTextFinder(id).matchEntireCell(true).findNext();
+  return hit ? hit.getRow() : 0;
+}
+
+// Satu baris per ID (kolom pertama): ubah bila sudah ada, tambah bila baru.
+function put(sh, row) {
+  var at = find_row(sh, row[0]);
+  row = safe(row);
+  if (at) sh.getRange(at, 1, 1, row.length).setValues([row]);
   else sh.appendRow(row);
+}
+
+// tanda ' memaksa Sheet membaca sebagai teks: bukan rumus, bukan tanggal ("3.8.0" jangan jadi 3 Agustus)
+function safe(row) {
+  return row.map(function (v) { return typeof v === 'string' ? "'" + v : v; });
+}
+
+// ponytail: Riwayat tumbuh terus (batas Sheet 10 juta sel = ratusan ribu baris); hapus baris lama bila perlu.
+function sheetRow(d, changed) {
+  var row = [d.id, d.code, d.name, d.char, d.city, d.motto, d.coins, d.stage, d.maps, d.hunt, d.kills, d.bosses, d.version, d.updated, d.province, d.best];
+  put(sheet(), row);
+  if (changed) tab('Riwayat', COLUMNS).appendRow(safe(row));
 }
 
 // Jalankan SEKALI dari editor Apps Script: memberi izin Sheet dan membuat lembarnya. Alamatnya muncul di log.

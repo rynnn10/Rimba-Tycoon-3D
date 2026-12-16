@@ -1,4 +1,4 @@
-# Update terakhir: Rabu, 16/12/2026 22:00 WIB
+# Update terakhir: Rabu, 16/12/2026 21:38 WIB
 # Profil pemain di luar babak: koin, barang, upgrade, karakter, misi, rekor. Murni data.
 class_name Meta
 extends RefCounted
@@ -120,6 +120,33 @@ static func daily(p: Dictionary, today: String) -> int:
 	p.daily = today
 	p.coins += Data.DAILY
 	return Data.DAILY
+
+
+# Cadangan progres <-> teks padat untuk server.
+static func pack(data: Dictionary) -> String:
+	return Marshalls.raw_to_base64(var_to_bytes(data).compress(FileAccess.COMPRESSION_GZIP))
+
+
+# Kosong bila rusak atau bentuknya tidak cocok, supaya simpanan di HP tidak ikut rusak.
+static func unpack(text: String) -> Dictionary:
+	if not text.begins_with("H4sI"):
+		return {}
+	var bytes := Marshalls.base64_to_raw(text).decompress_dynamic(1 << 20, FileAccess.COMPRESSION_GZIP)
+	var data = bytes_to_var(bytes) if bytes.size() > 0 else null  # tanpa objek, hanya data
+	if not data is Dictionary:
+		return {}
+	var shape := {"profile": {}, "name": "", "unlocked": 1, "stars": {}, "best": {}}
+	for k in shape:
+		if typeof(data.get(k)) != typeof(shape[k]):
+			return {}
+	var blank := fresh()
+	for k in data.profile:
+		if blank.has(k) and typeof(data.profile[k]) != typeof(blank[k]):
+			return {}
+	var p := load_from(data.profile)
+	if p.char < 0 or p.char >= Data.CHARS.size() or p.weapon < 0 or p.weapon >= Data.WEAPONS.size():
+		return {}
+	return data
 
 
 # Skor terbaik yang pernah tercatat.
