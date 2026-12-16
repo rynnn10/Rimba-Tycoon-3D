@@ -93,6 +93,7 @@ Jenis: urutan kristal, tuas yang saling membalik, batu angka, dorong peti, cari 
 ## 5. Sosial
 
 - **Profil**: nama, semboyan, provinsi, kota, kode teman 6 huruf, statistik. Provinsi dan kota bisa diisi otomatis dari lokasi HP (izin lokasi Android; koordinat tidak disimpan atau dikirim).
+- **Cadangan progres**: otomatis ikut terkirim saat profil tersimpan ke server. Pulihkan di HP lain dengan kode pemulihan 16 karakter (rahasia). Dua HP dengan kode yang sama saling menimpa.
 - **Papan rekor**: Saya, Teman, atau Semua pemain; urut skor terbaik, peta bos, atau musuh kalah (lewat server).
 - **Teman**: tambah lewat kode, atau tombol "+ Teman" saat mabar. Sifatnya satu arah (daftar ikuti), belum ada permintaan pertemanan.
 - **Mabar**: maksimal 4 orang di Wi-Fi atau hotspot yang sama. Semua main peta yang sama (benih acak sama). Yang dibagikan hanya posisi dan skor; pohon dan musuh milik masing-masing.
@@ -129,7 +130,8 @@ Karena aturan tidak bergantung pada tampilan, aturan bisa dites tanpa layar.
 `user://config.cfg` di HP: pengaturan, babak terbuka, bintang, dan profil. Menghapus data aplikasi menghapus progres (belum ada pemulihan dari server).
 
 ### Server profil
-Game memanggil Apps Script dengan tiga perintah:
+Game memanggil Apps Script dengan lima perintah:
+- `backup` / `restore`: simpan dan ambil cadangan progres (lembar Cadangan). Lembar Riwayat mencatat tiap perubahan profil.
 - `top`: papan peringkat; yang dikembalikan hanya nama, provinsi, dan angka.
 - `save`: kirim profil. Hanya setelah pemain mengisi nama. Pemilik dibuktikan dengan kunci rahasia di HP.
 - `find`: cari kode teman; yang dikembalikan hanya nama dan semboyan.
