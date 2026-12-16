@@ -1,0 +1,63 @@
+# Riwayat versi
+
+## 3.1.0 (2026-12-16)
+- Game masih polos tanpa lawan => Pasukan kerangka menyerang, ada bos tiap babak kelipatan 3
+- Tidak ada nyawa => 5 nyawa, serangan musuh diberi tanda ! dan bisa dilompati
+- Hanya menebang => Ada JURUS putaran kapak yang menyapu musuh dan pohon
+- Tampilan datar => Langit senja, gunung, tanah bertekstur, kamera lebih dekat
+- Gerakan kaku => Serangan bervariasi, lari condong, serpihan, debu, daun, dan layar bergetar
+
+## 3.0.0 (2026-12-16)
+- Game tycoon santai (kumpulkan kayu, jual, upgrade) => Game arcade Rimba Rush: babak 60 detik, combo, bintang, rekor
+- Three.js di dalam WebView => Dibuat ulang dengan Godot 4
+- Karakter dan hutan lama => Karakter Barbarian beranimasi, hutan dan musik baru
+- Tidak ada tantangan => Power-up (Kapak Emas, Sepatu Kilat, +10 detik) dan batang menggelinding
+- Update harus pasang APK manual => Update otomatis dari dalam game
+- Tidak bisa membagikan game => Bagikan APK ke WhatsApp dan medsos
+- Tidak ada tempat lapor => Pengaduan bug, kritik, saran lewat WhatsApp
+- Perubahan versi tidak terlihat pemain => Popup riwayat sebelum dan sesudah
+
+## 2.3.0 (2026-07-26)
+- Karakter hanya jalan, lari, lompat => Ada emote, jongkok, dan duduk santai
+
+## 2.2.0
+- Peta besar hanya bisa dilihat => Bisa diketuk untuk memberi pin penanda
+
+## 2.1.0
+- Alat berganti otomatis => Pohon wajib pakai kapak, batu wajib pakai pickaxe
+
+## 2.0.0
+- Satu map hutan => 4 level tema: Hutan, Kuburan, Bajak Laut, Pasar, dengan papan misi
+
+## 1.10.0
+- Harga jual tidak terlihat => Harga per barang tampil di toko, ada tombol ganti senjata
+
+## 1.9.0
+- Toko bisa membuat game beku => Toko stabil
+
+## 1.8.0
+- Karakter menembus bukit pembatas => Tidak tembus; pickaxe jadi alat terpisah
+
+## 1.7.0
+- Hanya bisa "jual semua" => Bisa memilih jumlah jual, ada bar darah batu tambang
+
+## 1.6.0
+- Hanya menebang pohon => Ada tambang emas dan batu bara, peta besar bisa digeser
+
+## 1.5.0
+- Obrolan hanya di toko => Balon obrolan di atas kepala, tenda dan api unggun
+
+## 1.4.0
+- Kamera tidak mau diam saat jalan => Kamera stabil, ada NPC karyawan toko
+
+## 1.3.0
+- Satu karakter => 6 pilihan karakter
+
+## 1.2.0
+- Batu bisa ditembus => Batu padat, footer versi di layar
+
+## 1.1.0
+- Ikon emoji => Ikon rapi, animasi menebang dan memegang kapak
+
+## 1.0.0
+- Game web => Aplikasi Android yang bisa main offline
