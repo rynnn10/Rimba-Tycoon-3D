@@ -10,14 +10,17 @@
 
 ## Cara main
 
-Babak 60 detik. Capai target pohon untuk membuka babak berikutnya; skor menentukan bintang.
+**Babak** 60 detik: capai target pohon untuk membuka babak berikutnya; skor menentukan bintang.
+**Bertahan**: tanpa batas waktu, gelombang makin ramai, bos tiap 60 detik.
 
-- **Combo**: terus tebang tanpa jeda lebih dari 2 detik, pengali naik sampai x5.
-- **Power-up**: Kapak Emas, Sepatu Kilat, +10 detik.
-- **Pohon berbintang**: skor x3.
-- **Pasukan kerangka** menyerang: tanda ! berarti mau memukul, menjauh atau lompati. Nyawa 5; babak kelipatan 3 ada **bos**.
-- **JURUS**: terisi dari pohon dan musuh yang kalah, putaran kapak menyapu sekitar.
-- Mulai babak 3 ada batang menggelinding: lompati, atau waktu berkurang 5 detik.
+- **4 dunia** berganti tiap 3 babak: Hutan, Kuburan, Bajak Laut, Pasar. Siang/malam mengikuti jam HP.
+- **Musuh**: kerangka, pencuri, pendekar, lebah, zombie, hantu (berpindah), vampir (menyedot nyawa), penyihir (menembak), bos. Tanda ! berarti mau menyerang.
+- **Sumber daya**: kayu, emas, batu bara (butuh pickaxe), koin, peti harta.
+- **Toko**: jual hasil, upgrade kapak, pickaxe, nyawa, sepatu, jurus.
+- **Karakter**: 6 tokoh (2 dari versi klasik), masing-masing punya keunggulan.
+- **Misi**, bonus harian, papan rekor, hidup lagi.
+- **Power-up**: Kapak Emas, Sepatu Kilat, +10 detik, +1 nyawa, Magnet, Perisai, Beku, Bom, Koin x2.
+- **Combo** sampai x5 dan **JURUS** putaran kapak.
 - HP: joystick kiri, geser kanan untuk memutar kamera. PC: WASD, E serang, Q jurus, Spasi lompat.
 
 ## Fitur aplikasi
@@ -45,5 +48,6 @@ python rilis.py patch "Sebelum ... => Sesudah ...; butir lain => hasilnya"
 `godot/kunci/` berisi kunci tanda tangan dan tidak ikut git. **Cadangkan**: tanpa kunci yang sama, update tidak bisa dipasang.
 
 Versi lama (web Three.js + WebView, v2.3.0) disimpan di `DATA GAME/` dan `android-app/` sebagai arsip.
+APK-nya untuk perbandingan: https://github.com/rynnn10/rimba-tycoon-rilis/releases/tag/v2.3.0-klasik
 
 Riwayat versi: [godot/CHANGELOG.md](godot/CHANGELOG.md). Aset dan lisensi: [godot/assets/CREDITS.md](godot/assets/CREDITS.md).
