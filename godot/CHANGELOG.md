@@ -1,5 +1,18 @@
 # Riwayat versi
 
+## 3.8.0 (2026-12-16)
+- Animasi pembuka hanya tulisan judul => Dihapus, langsung ke menu
+- Tombol Main babak dan Mode lain terpisah => Satu tombol MAIN berisi semua mode dengan gambar bergerak
+- Kota diketik sendiri => Provinsi dan kota bisa diisi dari lokasi HP
+- Semua senjata tampil untuk semua karakter => Hanya senjata yang cocok
+- karakter berjurus menampilkan jurusnya
+- Tulisan dipakai dan punya => Tanda centang dan gembok
+- Rekor hanya milik sendiri => Bandingkan dengan teman dan semua pemain
+- Menghindar hanya dengan lompat => Tombol HINDAR: meluncur dan kebal sebentar
+- Sasaran tidak terlihat => Cincin warna di tanah dan bantu kamera
+- Teks profil berantakan => Tabel rapi
+- Belum ada hak cipta => © 2026 Riyan
+
 ## 3.7.0 (2026-12-16)
 - Tombol menu menumpuk => Dikelompokkan: Mode lain, Bekal, Sosial, Prestasi
 - Belum ada mode melawan bos bertahap => Perburuan Bos 12 peta: anak buah lalu bos, menang buka peta berikutnya

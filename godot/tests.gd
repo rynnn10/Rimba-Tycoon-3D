@@ -1,4 +1,4 @@
-# Update terakhir: Rabu, 16/12/2026 18:40 WIB
+# Update terakhir: Rabu, 16/12/2026 22:00 WIB
 # godot --headless --path . --script tests.gd
 extends SceneTree
 
@@ -175,7 +175,7 @@ func _init() -> void:
 	var hit: Array = d.apply({"t": "chop", "id": dmg_tree.id, "at": dmg_tree.pos})
 	check(hit[0].dmg == 1.0 and Data.num(hit[0].dmg) == 10 and Data.num(1.4) == 14, "angka damage")
 
-	var w := Meta.load_from({"coins": 1000})
+	var w := Meta.load_from({"coins": 1000, "char": 3, "owned": [0, 3]})
 	check(not Meta.pick_weapon(w, 9) and Meta.pick_weapon(w, 7) and w.coins == 100 and Meta.axe_damage(w) == 2.0, "beli senjata")
 	var armed := Game.new()
 	armed.setup(1, 7, w)
@@ -289,6 +289,19 @@ func _init() -> void:
 	haul.s.bag.kristal = 3
 	Meta.bank(stash, haul.s, 0, "x")
 	check(stash.kristal == 3 and stash.board.is_empty(), "kristal masuk gudang")
+
+	for i in Data.CHARS.size():
+		var c: Dictionary = Data.CHARS[i]
+		check(c.has("power") or (Meta.can_use(i, c.start) and range(Data.WEAPONS.size()).filter(func(k): return Meta.can_use(i, k)).size() >= 2), "senjata cocok " + c.name)
+	var mage := Meta.load_from({"coins": 5000, "char": 4, "weapon": 7})
+	check(Meta.usable(4, 7) == 8 and Meta.gear(mage).swing == "cast" and not Meta.pick_weapon(mage, 7) and mage.coins == 5000, "penyihir tidak memakai pedang raksasa")
+
+	var dodger := new_game()
+	check(dodger.apply({"t": "dash"})[0].e == "dash" and dodger.s.safe >= Game.DASH_SAFE, "hindar memberi kebal")
+	check(dodger._hurt_player(1).is_empty() and dodger.apply({"t": "dash"}).is_empty(), "kebal saat meluncur, ada jeda")
+	for i in 30:
+		dodger.apply({"t": "tick", "dt": 0.05, "at": Vector2.ZERO})
+	check(not dodger.apply({"t": "dash"}).is_empty(), "hindar siap lagi")
 
 	print("GAGAL: ", fail)
 	quit(1 if fail else 0)

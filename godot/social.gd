@@ -1,4 +1,4 @@
-# Update terakhir: Rabu, 16/12/2026 20:00 WIB
+# Update terakhir: Rabu, 16/12/2026 22:00 WIB
 # Profil, teman, dan lobi mabar. `m` = main.gd.
 extends RefCounted
 
@@ -27,18 +27,35 @@ static func ask(m, params: Dictionary, done: Callable) -> void:
 
 
 # Kirim profil ke server. Hanya sesudah pemain mengisi nama (tanda setuju).
-static func sync_profile(m, retry := true) -> void:
+static func sync_profile(m, retry := true, then := Callable()) -> void:
 	if URL == "" or Sfx.opt.name == "":
+		if then.is_valid():
+			then.call()
 		return
 	var p: Dictionary = m.profile
 	ask(m, {"action": "save", "key": p.key, "code": p.code, "name": my_name(), "motto": p.motto, "city": p.city,
-		"char": Data.CHARS[p.char].name, "coins": p.coins, "stage": Sfx.opt.unlocked, "maps": p.adv.solved.size(), "hunt": p.hunt,
+		"province": p.province, "best": Meta.best(p), "char": Data.CHARS[p.char].name, "coins": p.coins, "stage": Sfx.opt.unlocked, "maps": p.adv.solved.size(), "hunt": p.hunt,
 		"kills": int(p.stats.get("kills", 0)), "bosses": int(p.stats.get("bosses", 0)), "version": Update.version()},
 		func(data):
 			if data.get("error") == "code_taken" and retry:  # kode teman kebetulan sama dengan orang lain
 				p.code = new_code()
 				m.save_profile()
-				sync_profile(m, false))
+				sync_profile(m, false, then)
+				return
+			if then.is_valid():
+				then.call())
+
+
+# Papan peringkat: kirim dulu angka terbaru, baru ambil daftarnya.
+static func leaderboard(m, who: String, by: String, done: Callable) -> void:
+	if URL == "":
+		done.call({"error": "Server belum disiapkan"})
+		return
+	var p: Dictionary = m.profile
+	var params := {"action": "top", "by": by, "me": p.code}
+	if who == "friends":
+		params.codes = ",".join(p.friends.map(func(f): return f.code) + [p.code])
+	sync_profile(m, true, func(): ask(m, params, done))
 
 
 static func add_by_code(m, code: String) -> void:
@@ -86,24 +103,56 @@ static func _field(m, parent: Node, title: String, text: String, limit: int) -> 
 
 static func profile(m) -> void:
 	var p: Dictionary = m.profile
-	var v: VBoxContainer = m.popup("Profil", 1040)
+	var v: VBoxContainer = m.popup("Profil", 1100)
 	var row: BoxContainer = m._box(v, false, 18)
 	var left: VBoxContainer = m._card(row, m.CARD)
 	left.get_parent().size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	Screens.preview(m, left, p.char, p.weapon, Vector2(280, 240), true)
+	Screens.preview(m, left, p.char, p.weapon, Vector2(300, 220), true)
 	m._label(left, "Kode teman: " + p.code, 22, true, m.GOLD)
-	var best := 0
-	for r in p.board:
-		best = maxi(best, int(r.score))
-	m._label(left, "Babak selesai %d  ·  Musuh %d  ·  Bos %d\nPeta %d/%d  ·  Skor terbaik %d" % [p.stats.get("stages", 0), p.stats.get("kills", 0),
-		p.stats.get("bosses", 0), p.adv.solved.size(), Data.MAPS.size(), best], 17, true, m.DIM)
-	var form: BoxContainer = m._box(row, true, 4)
-	var name_edit := _field(m, form, "Nama", Sfx.opt.name, 14)
-	var motto := _field(m, form, "Semboyan", p.motto, 40)
-	var city := _field(m, form, "Kota asal", p.city, 30)
+	# statistik sebagai tabel dua kolom supaya rapi
+	var table := GridContainer.new()
+	table.columns = 2
+	table.add_theme_constant_override("h_separation", 24)
+	table.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	left.add_child(table)
+	for line in [["Babak selesai", p.stats.get("stages", 0)], ["Musuh kalah", p.stats.get("kills", 0)], ["Bos tumbang", p.stats.get("bosses", 0)],
+			["Peta bos", "%d/%d" % [p.hunt, Data.HUNTS.size()]], ["Teka-teki", "%d/%d" % [p.adv.solved.size(), Data.MAPS.size()]], ["Skor terbaik", Meta.best(p)]]:
+		for i in 2:
+			var cell: Label = m._label(table, str(line[i]), 17, false, m.DIM if i == 0 else m.INK)
+			cell.autowrap_mode = TextServer.AUTOWRAP_OFF
+			cell.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if i == 0 else HORIZONTAL_ALIGNMENT_RIGHT
+	var form: BoxContainer = m._box(row, true, 6)
+	var first: BoxContainer = m._box(form, false)
+	var name_edit := _field(m, m._box(first, true, 2), "Nama", Sfx.opt.name, 14)
+	var motto := _field(m, m._box(first, true, 2), "Semboyan", p.motto, 40)
+	var second: BoxContainer = m._box(form, false)
+	var province := _field(m, m._box(second, true, 2), "Provinsi", p.province, 30)
+	var city := _field(m, m._box(second, true, 2), "Kota / kabupaten", p.city, 40)
+	var locate: Button = m._button(form, "Pakai lokasiku sekarang", func(): pass, "search", "gold")
+	var note: Label = m._label(form, "", 15, true, Color("fda4af"))
+	note.visible = false
+	var filled := func(found_province: String, found_city: String, problem: String):
+		if not is_instance_valid(note):
+			return
+		locate.disabled = false
+		locate.text = "Pakai lokasiku sekarang"
+		note.visible = problem != ""
+		note.text = problem
+		if problem == "":
+			province.text = found_province
+			city.text = found_city
+			m._toast("Lokasi ditemukan, tekan Simpan")
+	for old in m.lokasi.done.get_connections():  # popup lama tidak ikut mendengar
+		m.lokasi.done.disconnect(old.callable)
+	m.lokasi.done.connect(filled)
+	locate.pressed.connect(func():
+		locate.disabled = true
+		locate.text = "Mencari lokasi..."
+		m.lokasi.ask())
 	var keep := func():
 		Sfx.set_opt("name", name_edit.text.strip_edges())
 		p.motto = motto.text.strip_edges()
+		p.province = province.text.strip_edges()
 		p.city = city.text.strip_edges()
 		m.save_profile()
 	m._button(form, "Simpan profil", func():
@@ -111,8 +160,6 @@ static func profile(m) -> void:
 		sync_profile(m)
 		m.show_menu()
 		m._toast("Profil tersimpan"), "user", "main")
-	if URL != "":
-		m._label(form, "Dengan menyimpan, nama, semboyan, kota, dan statistik dikirim ke server pembuat game.", 14, true, m.DIM)
 	var more: BoxContainer = m._box(form, false)
 	m._button(more, "Ganti karakter", func():
 		keep.call()
@@ -120,6 +167,8 @@ static func profile(m) -> void:
 	m._button(more, "Teman (%d)" % p.friends.size(), func():
 		keep.call()
 		friends(m), "", "violet")
+	if URL != "":
+		m._label(form, "Menyimpan = nama, semboyan, provinsi, kota, dan statistik dikirim ke server pembuat game. Koordinat tidak dikirim.", 13, true, m.DIM)
 
 
 static func add_friend(m, seat: Dictionary) -> void:

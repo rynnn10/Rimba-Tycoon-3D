@@ -1,4 +1,4 @@
-# Update terakhir: Rabu, 16/12/2026 20:00 WIB
+# Update terakhir: Rabu, 16/12/2026 22:00 WIB
 # Semua angka dan daftar game. Ubah keseimbangan permainan di sini.
 class_name Data
 extends RefCounted
@@ -103,18 +103,19 @@ const UPGRADES := {
 }
 
 # rig "mini" = karakter versi lama (2.3.0), "kaykit" = karakter baru.
+# "uses" = jenis senjata yang bisa dipakai; "start" = senjata bawaan gratis.
 # "power" = karakter tanpa senjata: punya serangan dan jurus sendiri.
 const CHARS := [
-	{"name": "Penebang", "model": "Barbarian", "rig": "kaykit", "price": 0, "info": "Seimbang. Jurus: Putaran Kapak"},
+	{"name": "Penebang", "uses": ["kapak"], "start": 0, "model": "Barbarian", "rig": "kaykit", "price": 0, "info": "Seimbang. Jurus: Putaran Kapak"},
 	{"name": "Penjaga Hutan", "model": "old/chars/character", "rig": "mini", "price": 150, "info": "Koin +20%. Panah Daun jarak jauh. Jurus: Akar Hutan (musuh terikat)", "coin": 1.2,
 		"power": {"damage": 0.9, "reach": 5.5, "wait": 0.45, "color": "4ade80", "jurus": "akar", "jurus_name": "Akar Hutan"}},
 	{"name": "Karyawan Toko", "model": "old/chars/char-employee", "rig": "mini", "price": 300, "info": "Harga jual +25%. Lempar Barang. Jurus: Hujan Koin", "sell": 1.25,
 		"power": {"damage": 1.0, "reach": 4.0, "wait": 0.40, "color": "facc15", "jurus": "koin", "jurus_name": "Hujan Koin"}},
-	{"name": "Ksatria", "model": "Knight", "rig": "kaykit", "price": 600, "info": "+1 nyawa. Jurus: Putaran Kapak", "hearts": 1},
-	{"name": "Penyihir", "model": "Mage", "rig": "kaykit", "price": 900, "info": "Jurus +30% cepat penuh", "rage": 1.3},
-	{"name": "Pemburu", "model": "Rogue_Hooded", "rig": "kaykit", "price": 1200, "info": "Lari +10%", "speed": 1.1},
-	{"name": "Pengembara", "model": "Rogue", "rig": "kaykit", "price": 1500, "info": "Lari +8%, koin +15%", "speed": 1.08, "coin": 1.15},
-	{"name": "Kerangka Insaf", "model": "Skeleton_Warrior", "rig": "kaykit", "price": 2000, "info": "+2 nyawa", "hearts": 2},
+	{"name": "Ksatria", "uses": ["pedang", "kapak"], "start": 4, "model": "Knight", "rig": "kaykit", "price": 600, "info": "+1 nyawa. Jurus: Putaran Kapak", "hearts": 1},
+	{"name": "Penyihir", "uses": ["sihir", "belati"], "start": 8, "model": "Mage", "rig": "kaykit", "price": 900, "info": "Jurus +30% cepat penuh", "rage": 1.3},
+	{"name": "Pemburu", "uses": ["busur", "belati"], "start": 3, "model": "Rogue_Hooded", "rig": "kaykit", "price": 1200, "info": "Lari +10%", "speed": 1.1},
+	{"name": "Pengembara", "uses": ["belati", "kapak"], "start": 2, "model": "Rogue", "rig": "kaykit", "price": 1500, "info": "Lari +8%, koin +15%", "speed": 1.08, "coin": 1.15},
+	{"name": "Kerangka Insaf", "uses": ["pedang", "kapak"], "start": 5, "model": "Skeleton_Warrior", "rig": "kaykit", "price": 2000, "info": "+2 nyawa", "hearts": 2},
 	{"name": "Zombie Jinak", "model": "old/chars/char-zombie", "rig": "mini", "price": 800, "info": "+1 nyawa. Cakar. Jurus: Auman (pulih +2)", "hearts": 1, "coin": 1.1,
 		"power": {"damage": 1.3, "reach": 2.5, "wait": 0.40, "color": "84cc16", "jurus": "auman", "jurus_name": "Auman"}},
 	{"name": "Vampir Tobat", "model": "old/chars/char-vampire", "rig": "mini", "price": 1800, "info": "Gigitan Bayangan. Jurus: Isap Darah (nyawa pulih)", "rage": 1.2,
@@ -123,9 +124,9 @@ const CHARS := [
 		"power": {"damage": 0.9, "reach": 4.8, "wait": 0.42, "color": "a5f3fc", "jurus": "arwah", "jurus_name": "Tabir Arwah"}},
 	{"name": "Tengkorak Gembul", "model": "old/chars/char-skeleton", "rig": "mini", "price": 1100, "info": "Lempar Tulang. Jurus: Gempa (area luas)", "hearts": 1,
 		"power": {"damage": 1.2, "reach": 3.8, "wait": 0.46, "color": "f1f5f9", "jurus": "gempa", "jurus_name": "Gempa"}},
-	{"name": "Kerangka Lincah", "model": "Skeleton_Rogue", "rig": "kaykit", "price": 1600, "info": "Lari +15%", "speed": 1.15},
-	{"name": "Tulang Penyihir", "model": "Skeleton_Mage", "rig": "kaykit", "price": 2200, "info": "Jurus +40% cepat penuh", "rage": 1.4},
-	{"name": "Kerangka Cilik", "model": "Skeleton_Minion", "rig": "kaykit", "price": 500, "info": "Koin +10%", "coin": 1.1},
+	{"name": "Kerangka Lincah", "uses": ["belati", "busur"], "start": 3, "model": "Skeleton_Rogue", "rig": "kaykit", "price": 1600, "info": "Lari +15%", "speed": 1.15},
+	{"name": "Tulang Penyihir", "uses": ["sihir", "belati"], "start": 8, "model": "Skeleton_Mage", "rig": "kaykit", "price": 2200, "info": "Jurus +40% cepat penuh", "rage": 1.4},
+	{"name": "Kerangka Cilik", "uses": ["kapak", "belati"], "start": 2, "model": "Skeleton_Minion", "rig": "kaykit", "price": 500, "info": "Koin +10%", "coin": 1.1},
 ]
 
 
@@ -144,16 +145,16 @@ const DAILY := 50
 # damage = pengali kekuatan kapak; reach = jarak serang; wait = jeda antar ayunan (detik).
 # swing: "2h" ayunan dua tangan, "1h" satu tangan, "cast" sihir/tembak.
 const WEAPONS := [
-	{"name": "Kapak Penebang", "model": "weapons/axe_2handed.gltf", "damage": 1.0, "reach": 2.6, "wait": 0.40, "swing": "2h", "price": 0, "info": "Andalan penebang"},
-	{"name": "Kapak Klasik", "model": "old/tools/kapak.glb", "damage": 1.1, "reach": 2.5, "wait": 0.38, "swing": "1h", "price": 100, "info": "Kapak dari versi lama"},
-	{"name": "Kapak Lincah", "model": "weapons/axe_1handed.gltf", "damage": 0.8, "reach": 2.5, "wait": 0.28, "swing": "1h", "price": 150, "info": "Ringan dan cepat"},
-	{"name": "Belati Kilat", "model": "weapons/dagger.gltf", "damage": 0.6, "reach": 2.3, "wait": 0.20, "swing": "1h", "price": 250, "info": "Paling cepat"},
-	{"name": "Pedang Ksatria", "model": "weapons/sword_1handed.gltf", "damage": 1.3, "reach": 2.8, "wait": 0.36, "swing": "1h", "price": 400, "info": "Seimbang dan kuat"},
-	{"name": "Bilah Tulang", "model": "weapons/Skeleton_Blade.gltf", "damage": 1.4, "reach": 2.7, "wait": 0.34, "swing": "1h", "price": 550, "info": "Rampasan kerangka"},
-	{"name": "Kapak Tulang", "model": "weapons/Skeleton_Axe.gltf", "damage": 1.6, "reach": 2.7, "wait": 0.42, "swing": "2h", "price": 700, "info": "Tebasan berat"},
-	{"name": "Pedang Raksasa", "model": "weapons/sword_2handed.gltf", "damage": 2.0, "reach": 3.2, "wait": 0.58, "swing": "2h", "price": 900, "info": "Lambat tapi dahsyat"},
-	{"name": "Tongkat Sihir", "model": "weapons/staff.gltf", "damage": 1.2, "reach": 4.2, "wait": 0.50, "swing": "cast", "price": 1200, "info": "Jangkauan jauh"},
-	{"name": "Busur Silang", "model": "weapons/crossbow_2handed.gltf", "damage": 1.0, "reach": 6.5, "wait": 0.60, "swing": "cast", "price": 1600, "info": "Serang dari sangat jauh"},
+	{"name": "Kapak Penebang", "kind": "kapak", "model": "weapons/axe_2handed.gltf", "damage": 1.0, "reach": 2.6, "wait": 0.40, "swing": "2h", "price": 0, "info": "Andalan penebang"},
+	{"name": "Kapak Klasik", "kind": "kapak", "model": "old/tools/kapak.glb", "damage": 1.1, "reach": 2.5, "wait": 0.38, "swing": "1h", "price": 100, "info": "Kapak dari versi lama"},
+	{"name": "Kapak Lincah", "kind": "kapak", "model": "weapons/axe_1handed.gltf", "damage": 0.8, "reach": 2.5, "wait": 0.28, "swing": "1h", "price": 150, "info": "Ringan dan cepat"},
+	{"name": "Belati Kilat", "kind": "belati", "model": "weapons/dagger.gltf", "damage": 0.6, "reach": 2.3, "wait": 0.20, "swing": "1h", "price": 250, "info": "Paling cepat"},
+	{"name": "Pedang Ksatria", "kind": "pedang", "model": "weapons/sword_1handed.gltf", "damage": 1.3, "reach": 2.8, "wait": 0.36, "swing": "1h", "price": 400, "info": "Seimbang dan kuat"},
+	{"name": "Bilah Tulang", "kind": "pedang", "model": "weapons/Skeleton_Blade.gltf", "damage": 1.4, "reach": 2.7, "wait": 0.34, "swing": "1h", "price": 550, "info": "Rampasan kerangka"},
+	{"name": "Kapak Tulang", "kind": "kapak", "model": "weapons/Skeleton_Axe.gltf", "damage": 1.6, "reach": 2.7, "wait": 0.42, "swing": "2h", "price": 700, "info": "Tebasan berat"},
+	{"name": "Pedang Raksasa", "kind": "pedang", "model": "weapons/sword_2handed.gltf", "damage": 2.0, "reach": 3.2, "wait": 0.58, "swing": "2h", "price": 900, "info": "Lambat tapi dahsyat"},
+	{"name": "Tongkat Sihir", "kind": "sihir", "model": "weapons/staff.gltf", "damage": 1.2, "reach": 4.2, "wait": 0.50, "swing": "cast", "price": 1200, "info": "Jangkauan jauh"},
+	{"name": "Busur Silang", "kind": "busur", "model": "weapons/crossbow_2handed.gltf", "damage": 1.0, "reach": 6.5, "wait": 0.60, "swing": "cast", "price": 1600, "info": "Serang dari sangat jauh"},
 ]
 
 

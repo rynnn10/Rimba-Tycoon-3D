@@ -1,4 +1,4 @@
-# Update terakhir: Rabu, 16/12/2026 20:00 WIB
+# Update terakhir: Rabu, 16/12/2026 22:00 WIB
 # Aturan "Rimba Rush": seluruh keadaan satu Dictionary `s`, semua perubahan lewat apply(). Tanpa node.
 class_name Game
 extends RefCounted
@@ -17,6 +17,8 @@ const RAGE := 100.0  # penuh = JURUS bisa dipakai
 const SKILL_REACH := 5.5
 const WINDUP := 0.6  # aba-aba sebelum pukulan musuh kena
 const MAX_COINS := 40
+const DASH_WAIT := 1.2  # jeda antar hindar (detik)
+const DASH_SAFE := 0.45  # kebal selama meluncur
 
 var s := {}
 var rng := RandomNumberGenerator.new()
@@ -43,7 +45,7 @@ func setup(level: int, seed_value := 0, profile := {}, mode := "babak") -> void:
 	var p := Meta.load_from(profile)
 	s = {"mode": mode, "level": level, "theme": Data.theme_of(level), "time": TIME, "elapsed": 0.0, "score": 0, "felled": 0, "combo": 0, "combo_left": 0.0,
 		"trees": [], "ores": [], "items": [], "logs": [], "enemies": [], "coins": [], "shots": [],
-		"golden": 0.0, "boots": 0.0, "safe": 0.0, "magnet": 0.0, "shield": 0.0, "frozen": 0.0, "double": 0.0,
+		"dash": 0.0, "golden": 0.0, "boots": 0.0, "safe": 0.0, "magnet": 0.0, "shield": 0.0, "frozen": 0.0, "double": 0.0,
 		"item_wait": 6.0, "log_wait": 5.0, "wave_wait": 3.0, "chest_wait": 18.0, "boss_wait": 60.0, "boss_done": false,
 		"rage": 0.0, "kills": 0, "bosses": 0, "revived": false, "next_id": 1, "over": false,
 		"bag": {"wood": 0, "coal": 0, "gold": 0, "kristal": 0, "coins": 0}}
@@ -144,6 +146,12 @@ func apply(a: Dictionary) -> Array:
 			return _skill(a.at)
 		"use":
 			return _use(int(a.id), a.at)
+		"dash":
+			if s.dash > 0.0:
+				return []
+			s.dash = DASH_WAIT
+			s.safe = maxf(s.safe, DASH_SAFE)
+			return [{"e": "dash"}]
 	return []
 
 
@@ -575,7 +583,7 @@ func _use_item(type: String) -> Array:
 
 func _tick(dt: float, at: Vector2, air: bool) -> Array:
 	var out := []
-	for k in ["combo_left", "golden", "boots", "safe", "magnet", "shield", "frozen", "double"]:
+	for k in ["combo_left", "dash", "golden", "boots", "safe", "magnet", "shield", "frozen", "double"]:
 		s[k] = maf(s[k] - dt)
 	if s.combo_left <= 0.0:
 		s.combo = 0

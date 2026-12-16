@@ -1,4 +1,4 @@
-# Update terakhir: Rabu, 16/12/2026 20:00 WIB
+# Update terakhir: Rabu, 16/12/2026 22:00 WIB
 # Tampilan 3D: arena per tema, pemain, musuh, sumber daya, efek. Keadaan dibaca dari Game.s.
 extends Node3D
 
@@ -59,6 +59,9 @@ var scenery: Node3D
 var leaves: CPUParticles3D
 var dust: CPUParticles3D
 var bubble: MeshInstance3D  # perisai
+var aim_ring: MeshInstance3D  # penanda sasaran di tanah
+var dash_left := 0.0
+var dash_dir := Vector2.ZERO
 var theme_id := 0
 var hero := -1
 var arm := -1
@@ -155,6 +158,13 @@ func _ready() -> void:
 	bubble.position.y = 1.1
 	bubble.visible = false
 	player.add_child(bubble)
+
+	var hoop := TorusMesh.new()
+	hoop.inner_radius = 0.82
+	hoop.outer_radius = 1.0
+	aim_ring = _mesh(hoop, Color.WHITE, 1.2)
+	aim_ring.visible = false
+	add_child(aim_ring)
 
 	leaves = _particles(Color("d9f99d"), 60, 0.12)
 	leaves.lifetime = 7.0
@@ -294,6 +304,7 @@ func _batch(name: String, spots: Array) -> void:
 # Tokoh beserta senjatanya. Dipakai juga oleh preview di layar Karakter dan Senjata.
 static func build_hero(i: int, weapon: int) -> Node3D:
 	var look: Dictionary = Data.CHARS[i]
+	weapon = Meta.usable(i, weapon)
 	var mini: bool = look.rig == "mini"
 	var node := model(look.model, 3.0 if mini else 0.95)
 	for part in node.find_children("*", "MeshInstance3D", true, false):
@@ -322,7 +333,7 @@ static func swings_of(i: int, weapon: int) -> Array:
 	var look: Dictionary = Data.CHARS[i]
 	if look.rig == "mini":
 		return RIGS.mini.swings
-	return SWING_SETS[Data.WEAPONS[weapon].swing]
+	return SWING_SETS[Data.WEAPONS[Meta.usable(i, weapon)].swing]
 
 
 func set_hero(i: int, weapon: int) -> void:
@@ -398,6 +409,8 @@ func reset() -> void:
 	busy = 0.0
 	yaw = 0.0
 	bubble.visible = false
+	aim_ring.visible = false
+	dash_left = 0.0
 	anim.play(rig.idle)
 	sync({})  # buang sisa babak sebelumnya
 	sync_ghosts([])
@@ -410,6 +423,25 @@ func jump() -> bool:
 	anim.play(rig.jump, 0.1)
 	burst(pos2(), Color(0.82, 0.74, 0.55), 8, 0.1)
 	return true
+
+
+# Meluncur singkat ke arah joystick (atau arah hadap bila diam).
+func dash(input: Vector2) -> void:
+	dash_dir = input.rotated(-yaw).normalized() if input.length() > 0.1 else Vector2(sin(player.rotation.y), cos(player.rotation.y))
+	dash_left = 0.18
+	burst(pos2(), Color("e0f2fe"), 14, 0.3)
+
+
+# Cincin di bawah sasaran; radius 0 = sembunyikan.
+func aim(at: Vector2, radius: float, color: Color) -> void:
+	aim_ring.visible = radius > 0.0
+	if not aim_ring.visible:
+		return
+	aim_ring.position = Vector3(at.x, 0.08, at.y)
+	aim_ring.scale = Vector3(radius, 0.25, radius)
+	var mat: StandardMaterial3D = aim_ring.mesh.material
+	mat.albedo_color = color
+	mat.emission = color
 
 
 func face(at: Vector2) -> void:
@@ -478,6 +510,9 @@ func move(input: Vector2, delta: float, speed: float) -> void:
 		fall_speed = 0.0
 	var dir := input.rotated(-yaw).limit_length(1.0)
 	velocity = velocity.lerp(dir * SPEED * speed, minf(delta * 12.0, 1.0))
+	if dash_left > 0.0:
+		dash_left -= delta
+		velocity = dash_dir * 18.0
 	var p := pos2() + velocity * delta
 	for list in [trees, ores, props]:
 		for solid in list.values():

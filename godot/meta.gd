@@ -1,4 +1,4 @@
-# Update terakhir: Rabu, 16/12/2026 20:00 WIB
+# Update terakhir: Rabu, 16/12/2026 22:00 WIB
 # Profil pemain di luar babak: koin, barang, upgrade, karakter, misi, rekor. Murni data.
 class_name Meta
 extends RefCounted
@@ -7,7 +7,7 @@ extends RefCounted
 static func fresh() -> Dictionary:
 	return {"coins": 0, "wood": 0, "coal": 0, "gold": 0, "kristal": 0, "up": {}, "owned": [0], "char": 0, "arms": [0], "weapon": 0,
 		"stats": {}, "claimed": {}, "daily": "", "board": [], "adv": {"solved": [], "at": 0, "seen": [0]},
-		"friends": [], "motto": "", "city": "", "code": "", "key": "", "hunt": 0}
+		"friends": [], "motto": "", "city": "", "province": "", "code": "", "key": "", "hunt": 0}
 
 
 # Lengkapi simpanan lama dengan kunci yang belum ada.
@@ -35,12 +35,28 @@ static func axe_damage(p: Dictionary) -> float:
 
 # Serangan yang dipakai: senjata terpilih, atau jurus bawaan bagi karakter tanpa senjata.
 static func gear(p: Dictionary) -> Dictionary:
-	return Data.CHARS[int(p.char)].get("power", Data.WEAPONS[int(p.weapon)])
+	var hero: Dictionary = Data.CHARS[int(p.char)]
+	return hero.power if hero.has("power") else Data.WEAPONS[usable(int(p.char), int(p.weapon))]
+
+
+static func can_use(char_i: int, weapon: int) -> bool:
+	return Data.WEAPONS[weapon].kind in Data.CHARS[char_i].get("uses", [])
+
+
+# Senjata yang benar-benar dipegang: pilihan pemain bila cocok, kalau tidak senjata bawaan.
+static func usable(char_i: int, weapon: int) -> int:
+	return weapon if can_use(char_i, weapon) else int(Data.CHARS[char_i].get("start", weapon))
+
+
+static func owns_weapon(p: Dictionary, i: int) -> bool:
+	return i in p.arms or i == int(Data.CHARS[p.char].get("start", -1))
 
 
 # Beli (bila belum punya) lalu pakai.
 static func pick_weapon(p: Dictionary, i: int) -> bool:
-	if not i in p.arms:
+	if not can_use(p.char, i):
+		return false
+	if not owns_weapon(p, i):
 		if p.coins < Data.WEAPONS[i].price:
 			return false
 		p.coins -= Data.WEAPONS[i].price
@@ -104,6 +120,11 @@ static func daily(p: Dictionary, today: String) -> int:
 	p.daily = today
 	p.coins += Data.DAILY
 	return Data.DAILY
+
+
+# Skor terbaik yang pernah tercatat.
+static func best(p: Dictionary) -> int:
+	return int(p.board[0].score) if not p.board.is_empty() else 0
 
 
 # Masukkan hasil satu babak. Mengembalikan peringkat di papan rekor (0 = tidak masuk).

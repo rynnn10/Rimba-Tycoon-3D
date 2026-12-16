@@ -91,7 +91,8 @@ func _ready() -> void:
 	m.profile.hunt = 3
 	m.profile.coins = 900
 	m.show_menu()
-	m._menu_modes()
+	Screens.play_menu(m)
+	await get_tree().create_timer(1.0).timeout
 	await _shot("mode")
 	Screens.hunts(m)
 	await _shot("buru_daftar")
@@ -114,14 +115,28 @@ func _ready() -> void:
 	await _shot("jurus")
 	m._field_shop()
 	await _shot("toko_keliling")
+	Screens.weapons(m)
+	await get_tree().create_timer(1.0).timeout
+	await _shot("jurus_kartu")
+	m.profile.char = 4
+	m.show_menu()
+	Screens.weapons(m, 3)
+	await get_tree().create_timer(1.0).timeout
+	await _shot("senjata_penyihir")
+	Screens.records(m, "all")
+	await _shot("rekor")
+	var Social2 = load("res://social.gd")
+	Social2.profile(m)
+	await get_tree().create_timer(1.0).timeout
+	await _shot("profil_baru")
+	m.start(1)
+	await get_tree().create_timer(0.6).timeout
+	m.game.spawn_foe("golem", m.world.pos2() + Vector2(1.5, -1.5)).wake = 0.0
+	await get_tree().create_timer(0.3).timeout
+	await _shot("cincin")
 	Screens.characters(m, 10)
 	await get_tree().create_timer(1.0).timeout
 	await _shot("karakter_baru")
-	m.show_menu()
-	m._intro()
-	await get_tree().create_timer(1.8).timeout
-	await _shot("intro")
-	await get_tree().create_timer(2.0).timeout
 	m.start(1)
 	m.show_settings()
 	await _shot("setelan")

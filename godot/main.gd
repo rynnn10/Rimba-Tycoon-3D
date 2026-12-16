@@ -1,4 +1,4 @@
-# Update terakhir: Rabu, 16/12/2026 20:00 WIB
+# Update terakhir: Rabu, 16/12/2026 22:00 WIB
 # Menu, HUD, kontrol sentuh, popup. Aturan di game.gd, tampilan 3D di world.gd.
 extends Node
 
@@ -6,8 +6,9 @@ const World := preload("res://world.gd")
 const Screens := preload("res://screens.gd")
 const Social := preload("res://social.gd")
 const Mabar := preload("res://mabar.gd")
+const Lokasi := preload("res://lokasi.gd")
 const BASE_FONT := preload("res://font/fredoka.ttf")
-const UPDATED := "Rabu, 16/12/2026 20:39 WIB"  # diisi otomatis oleh rilis.py
+const UPDATED := "Rabu, 16/12/2026 21:25 WIB"  # diisi otomatis oleh rilis.py
 const INK := Color("f8fafc")
 const DIM := Color("a5b4cf")
 const GOLD := Color("ffd166")
@@ -36,6 +37,8 @@ var stick_base: Panel
 var stick_knob: Panel
 var chop_btn: Panel
 var jump_btn: Panel
+var dash_btn: Panel
+var lokasi: Node
 var skill_btn: Panel
 var flash: ColorRect
 var hud_hearts: Label
@@ -87,6 +90,8 @@ func _ready() -> void:
 		found_host = ip
 		_toast("Room %s ditemukan, tekan Gabung" % host_name)
 		_mabar_changed())
+	lokasi = Lokasi.new()
+	add_child(lokasi)
 	_orient()
 	_fps_overlay()
 	_graphics()
@@ -98,8 +103,6 @@ func _ready() -> void:
 	if gift > 0:
 		save_profile()
 		_toast("Bonus harian: +%d koin" % gift)
-	if OS.get_cmdline_user_args().is_empty():  # alat foto/uji tidak perlu intro
-		_intro()
 
 
 # Landscape mengikuti kemiringan HP walau rotasi otomatis dimatikan.
@@ -107,54 +110,6 @@ func _ready() -> void:
 func _orient() -> void:
 	if Engine.has_singleton("AndroidRuntime"):
 		Engine.get_singleton("AndroidRuntime").getActivity().setRequestedOrientation(6)
-
-
-# Animasi pembuka: huruf judul melompat satu-satu.
-func _intro() -> void:
-	var layer := CanvasLayer.new()
-	layer.layer = 20
-	add_child(layer)
-	var back := ColorRect.new()
-	back.theme = theme
-	back.color = Color("1b1f4b")
-	back.set_anchors_preset(Control.PRESET_FULL_RECT)
-	layer.add_child(back)
-	var center := CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	back.add_child(center)
-	var column := _box(center, true, 6)
-	Screens.preview(self, column, profile.char, profile.weapon, Vector2(360, 330), true)
-	var word := _box(column, false, 2)
-	word.alignment = BoxContainer.ALIGNMENT_CENTER
-	var i := 0
-	for letter in "RIMBA TYCOON":
-		var l := _label(word, letter, 72, true, GOLD if i < 5 else Color("6ee7b7"))
-		l.autowrap_mode = TextServer.AUTOWRAP_OFF
-		l.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		l.custom_minimum_size.x = 24 if letter == " " else 0
-		l.add_theme_color_override("font_outline_color", Color("3b1d0f"))
-		l.add_theme_constant_override("outline_size", 18)
-		l.modulate.a = 0.0
-		var tw := l.create_tween()
-		tw.tween_interval(0.15 + i * 0.07)
-		tw.tween_callback(func():
-			l.pivot_offset = l.size / 2
-			Sfx.play("tap", 0.5, 0.9 + l.get_index() * 0.05))
-		tw.tween_property(l, "modulate:a", 1.0, 0.1)
-		tw.parallel().tween_property(l, "scale", Vector2.ONE, 0.35).from(Vector2.ONE * 2.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-		i += 1
-	_label(column, "Tebang. Lawan. Bertualang.", 22, true, DIM)
-	var close := func():
-		if not is_instance_valid(back) or back.has_meta("tutup"):
-			return
-		back.set_meta("tutup", true)
-		var tw := back.create_tween()
-		tw.tween_property(back, "modulate:a", 0.0, 0.35)
-		tw.tween_callback(layer.queue_free)
-	back.gui_input.connect(func(e):
-		if e is InputEventMouseButton or e is InputEventScreenTouch:
-			close.call())
-	get_tree().create_timer(3.0).timeout.connect(close)
 
 
 # ---------- performa ----------
@@ -406,8 +361,12 @@ func _process(delta: float) -> void:
 	cooldown -= delta
 	if Input.is_physical_key_pressed(KEY_Q):
 		_skill()
-	if cooldown <= 0.0 and (Input.is_physical_key_pressed(KEY_E) or "chop" in touches.values()):
+	if Input.is_physical_key_pressed(KEY_SHIFT):
+		_dash()
+	var attacking: bool = Input.is_physical_key_pressed(KEY_E) or "chop" in touches.values()
+	if cooldown <= 0.0 and attacking:
 		_swing()  # tahan tombol = menebang terus
+	_aim(delta, attacking and input == Vector2.ZERO)
 	if not pending.is_empty():
 		pending.wait -= delta
 		if pending.wait <= 0.0:
@@ -421,8 +380,9 @@ func _process(delta: float) -> void:
 	_refresh_hud()
 
 
-# Musuh didahulukan; kalau tidak ada yang dekat, tebang pohon / tambang batu terdekat.
-func _swing() -> void:
+# Musuh didahulukan; kalau tidak ada yang dekat, benda teka-teki, lalu pohon / batu terdekat.
+# Mengembalikan [aksi, benda]; kosong bila tidak ada yang terjangkau.
+func _target() -> Array:
 	var at := world.pos2()
 	var target := {}
 	var kind := ""
@@ -436,7 +396,39 @@ func _swing() -> void:
 					target = x
 					kind = list[0]
 		if not target.is_empty():
-			break
+			return [kind, target]
+	return []
+
+
+# Cincin di sasaran (merah musuh, kuning pohon/batu, biru teka-teki), dan bantu kamera saat menyerang diam.
+func _aim(delta: float, steady: bool) -> void:
+	var found := _target()
+	if found.is_empty():
+		world.aim(Vector2.ZERO, 0.0, Color.WHITE)
+		return
+	var kind: String = found[0]
+	var target: Dictionary = found[1]
+	world.aim(target.pos, 0.9 if kind in ["attack", "use"] else Game.solid_radius(target) + 0.15,
+		Color("ef4444") if kind == "attack" else (Color("38bdf8") if kind == "use" else Color("fbbf24")))
+	if Sfx.opt.assist and steady and kind == "attack" and not "cam" in touches.values():
+		var d: Vector2 = target.pos - world.pos2()
+		if d.length() > 0.5:
+			world.yaw = lerp_angle(world.yaw, atan2(-d.x, -d.y), minf(delta * 1.6, 1.0))
+
+
+func _dash() -> void:
+	if game.apply({"t": "dash"}).is_empty():
+		return
+	world.dash(stick)
+	Sfx.play("jump", 0.6, 1.5)
+	Sfx.vibrate(20)
+
+
+func _swing() -> void:
+	var at := world.pos2()
+	var found := _target()
+	var kind: String = found[0] if found.size() else ""
+	var target: Dictionary = found[1] if found.size() else {}
 	cooldown = game.s.wait
 	if target.is_empty():
 		world.swing(at + Vector2(sin(world.player.rotation.y), cos(world.player.rotation.y)))
@@ -779,43 +771,28 @@ func show_menu() -> void:
 	logo.add_theme_color_override("font_outline_color", Color("7c2d12"))
 	logo.add_theme_constant_override("outline_size", 12)
 	_label(v, "%d koin  ·  %d kayu  ·  %d bara  ·  %d emas" % [profile.coins, profile.wood, profile.coal, profile.gold], 17, true, DIM)
-	_button(v, "Main babak %d  (%s)" % [level, Data.THEMES[Data.theme_of(level)].name], start.bind(level), "play", "main").custom_minimum_size.y = 70
-	var g := GridContainer.new()
-	g.columns = 2
-	g.add_theme_constant_override("h_separation", 10)
-	g.add_theme_constant_override("v_separation", 10)
-	v.add_child(g)
+	var big := _button(v, "MAIN", Screens.play_menu.bind(self), "play", "main")
+	big.custom_minimum_size.y = 96
+	big.add_theme_font_size_override("font_size", 40)
 	var claimable := Data.MISSIONS.filter(func(x): return Meta.can_claim(profile, x)).size()
-	_button(g, "Mode lain", _menu_modes, "flag", "blue")
-	_button(g, "Bekal", _menu_gear, "cart", "gold")
-	_button(g, "Sosial", _menu_social, "user", "red")
-	_button(g, "Prestasi (%d)" % claimable if claimable else "Prestasi", _menu_awards, "trophy", "violet")
-	for x in g.get_children():
-		x.custom_minimum_size.y = 76
+	_button(v, "Bekal", _menu_gear, "cart", "gold")
+	_button(v, "Sosial", _menu_social, "user", "red")
+	_button(v, "Prestasi (%d)" % claimable if claimable else "Prestasi", _menu_awards, "trophy", "violet")
 	var chip := _panel(2, 0, 250)
 	_button(chip, "%s\nEdit profil" % Social.my_name(), Social.profile.bind(self), "user", "violet")
 	var row := _box(v, false)
 	_button(row, "Pengaturan", show_settings, "settings")
 	_small(row, "share-2", Update.share_app)
 	_small(row, "volume-x" if Sfx.opt.mute else "volume-2", show_sound)
-	_label(v, "v%s · %s" % [Update.version(), UPDATED], 14, true, DIM)
+	_label(v, "v%s · %s\n© 2026 Riyan. Hak cipta dilindungi." % [Update.version(), UPDATED], 14, true, DIM)
 	world.tidy()
-
-
-func _menu_modes() -> void:
-	Screens.category(self, "Mode lain", [
-		["Perburuan Bos", "Lawan anak buah dan bos, %d peta" % Data.HUNTS.size(), "swords", "red", Screens.hunts.bind(self)],
-		["Cari Sumber Daya", "Peta bebas, ada toko keliling", "cart", "gold", Screens.areas.bind(self)],
-		["Teka-teki Rimba", "%d peta tersambung portal" % Data.MAPS.size(), "flag", "main", Screens.atlas.bind(self)],
-		["Bertahan", "Tanpa batas waktu", "heart", "violet", start.bind(1, "bertahan")],
-		["Pilih babak", "Ulangi babak yang sudah dibuka", "play", "blue", show_levels]])
 
 
 func _menu_gear() -> void:
 	Screens.category(self, "Bekal", [
 		["Toko", "Jual hasil, beli upgrade", "cart", "gold", Screens.shop.bind(self)],
 		["Karakter", "%d tokoh, sebagian punya jurus sendiri" % Data.CHARS.size(), "user", "blue", Screens.characters.bind(self)],
-		["Senjata", "%d senjata" % Data.WEAPONS.size(), "swords", "red", Screens.weapons.bind(self)]])
+		["Senjata & jurus", "Sesuai karakter yang dipakai", "swords", "red", Screens.weapons.bind(self)]])
 
 
 func _menu_social() -> void:
@@ -828,7 +805,7 @@ func _menu_social() -> void:
 func _menu_awards() -> void:
 	Screens.category(self, "Prestasi", [
 		["Misi", "Ambil hadiah koin", "book-open", "violet", Screens.missions.bind(self)],
-		["Rekor", "10 skor terbaik", "trophy", "gold", Screens.records.bind(self)]])
+		["Rekor", "Bandingkan dengan teman dan semua pemain", "trophy", "gold", Screens.records.bind(self)]])
 
 
 func _hud() -> void:
@@ -870,6 +847,7 @@ func _hud() -> void:
 	skill_btn = _round(Vector2(view.x - 110, view.y - 300), 62, KINDS.gold, "JURUS")
 	skill_label = skill_btn.get_child(1)
 	jump_btn = _round(Vector2(view.x - 300, view.y - 90), 62, KINDS.soft, "LOMPAT")
+	dash_btn = _round(Vector2(view.x - 300, view.y - 232), 58, KINDS.blue, "HINDAR")
 	skill_btn.draw.connect(_draw_rage)
 	stick_base = _round(Vector2(170, view.y - 170), STICK, Color(1, 1, 1, 0.14), "")
 	stick_knob = _round(Vector2(170, view.y - 170), 40, Color(1, 1, 1, 0.5), "")
@@ -943,6 +921,7 @@ func _refresh_hud() -> void:
 	board_label.text = _ranking_text().replace("  (masih main)", "") if racing else ""
 	hud_power.text = "  ·  ".join(power)
 	hud_power.visible = not power.is_empty()
+	dash_btn.modulate.a = 0.4 if s.dash > 0.0 else 1.0
 	radar.queue_redraw()
 	skill_btn.queue_redraw()
 
@@ -1003,7 +982,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not playing or overlay:
 		return
 	if event is InputEventScreenTouch:
-		var buttons := {"chop": chop_btn, "jump": jump_btn}
+		var buttons := {"chop": chop_btn, "jump": jump_btn, "dash": dash_btn}
 		if not event.pressed:
 			if buttons.has(touches.get(event.index)):
 				_bounce(buttons[touches[event.index]], 1.0)
@@ -1015,6 +994,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif _inside(chop_btn, event.position):
 			touches[event.index] = "chop"
 			_bounce(chop_btn, 0.88)
+		elif _inside(dash_btn, event.position):
+			touches[event.index] = "dash"
+			_bounce(dash_btn, 0.88)
+			_dash()
 		elif _inside(skill_btn, event.position):
 			touches[event.index] = "skill"
 			_skill()
@@ -1356,12 +1339,14 @@ func _toast(text: String) -> void:
 # ---------- babak & pengaturan ----------
 
 func show_levels() -> void:
-	var v := popup("Pilih babak", 900)
+	var v := popup("Babak Tebang", 900)
+	var next: int = Sfx.opt.unlocked
+	_button(v, "Lanjut babak %d  (%s)" % [next, Data.THEMES[Data.theme_of(next)].name], start.bind(next), "play", "main")
 	var g := GridContainer.new()
 	g.columns = 4
 	g.add_theme_constant_override("h_separation", 10)
 	g.add_theme_constant_override("v_separation", 10)
-	_scroll(v, 420).add_child(g)
+	_scroll(v, 350).add_child(g)
 	g.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	for level in range(1, maxi(Sfx.opt.unlocked, 8) + 1):
 		var key := str(level)
@@ -1393,7 +1378,7 @@ func show_settings() -> void:
 func show_sound() -> void:
 	var v := popup("Suara & tampilan", 700)
 	for part in [["mute", "Senyapkan semua"], ["music", "Musik latar"], ["sfx", "Efek suara"], ["vibe", "Getar"],
-			["lite", "Grafis hemat (kalau patah-patah)"], ["meter", "Tampilkan FPS dan jaringan (ms)"], ["fps", "Tampilkan juga pemakaian RAM"]]:
+			["lite", "Grafis hemat (kalau patah-patah)"], ["assist", "Bantu kamera saat menyerang"], ["meter", "Tampilkan FPS dan jaringan (ms)"], ["fps", "Tampilkan juga pemakaian RAM"]]:
 		var c := CheckButton.new()
 		c.text = part[1]
 		c.button_pressed = Sfx.opt[part[0]]
@@ -1416,12 +1401,12 @@ func show_sound() -> void:
 
 func show_help() -> void:
 	var v := popup("Cara main", 900)
-	_label(_scroll(v, 480), "Tebang pohon, tambang batu, dan kalahkan musuh. Di mode babak, capai target pohon dalam 60 detik tanpa pingsan untuk membuka babak berikutnya.\n\nMUSUH: tanda ! berarti mau memukul, menjauh atau lompati. Peluru ungu bisa dilompati, lebah tidak. Babak kelipatan 3 ada BOS.\nJURUS: terisi dari pohon dan musuh; putaran kapak menyapu sekitar.\nCOMBO: terus serang tanpa jeda lebih dari 2 detik, pengali sampai x5.\nPOWER-UP: Kapak Emas, Sepatu Kilat, +10 detik, +1 nyawa, Magnet, Perisai, Beku, Bom, Koin x2.\nTAMBANG: beli Pickaxe di Toko untuk emas dan batu bara. Peti harta cukup dipukul.\nTOKO: jual hasil jadi koin; beli upgrade. KARAKTER dan SENJATA: lihat gerakannya, lalu beli. Tiap senjata beda damage, kecepatan, jangkauan.\nMABAR: buat atau gabung room, lalu lomba skor di babak yang sama. PROFIL dan TEMAN: nama, kode, daftar teman.\nPETUALANGAN: 9 peta tersambung lewat portal; pecahkan teka-teki untuk membukanya.\nPERBURUAN BOS: habisi 3 gelombang anak buah, lalu bosnya; menang membuka peta berikutnya.\\nCARI SUMBER DAYA: peta bebas, tombol TOKO untuk belanja.\\nKARAKTER TANPA SENJATA punya serangan dan jurus sendiri.\\nMENU: geser peta dengan satu jari, cubit dua jari untuk zoom.\nMISI: ambil hadiah koin. BERTAHAN: tanpa batas waktu, bos tiap 60 detik.\nMulai babak 3 batang menggelinding: lompati.\n\nHP: joystick kiri, geser kanan untuk memutar kamera.\nPC: WASD, E serang, Q jurus, Spasi lompat.", 19, false)
+	_label(_scroll(v, 480), "Tebang pohon, tambang batu, dan kalahkan musuh. Di mode babak, capai target pohon dalam 60 detik tanpa pingsan untuk membuka babak berikutnya.\n\nMUSUH: tanda ! berarti mau memukul, menjauh atau lompati. Peluru ungu bisa dilompati, lebah tidak. Babak kelipatan 3 ada BOS.\nJURUS: terisi dari pohon dan musuh; putaran kapak menyapu sekitar.\nCOMBO: terus serang tanpa jeda lebih dari 2 detik, pengali sampai x5.\nPOWER-UP: Kapak Emas, Sepatu Kilat, +10 detik, +1 nyawa, Magnet, Perisai, Beku, Bom, Koin x2.\nTAMBANG: beli Pickaxe di Toko untuk emas dan batu bara. Peti harta cukup dipukul.\nTOKO: jual hasil jadi koin; beli upgrade. KARAKTER dan SENJATA: lihat gerakannya, lalu beli. Tiap senjata beda damage, kecepatan, jangkauan.\nMABAR: buat atau gabung room, lalu lomba skor di babak yang sama. PROFIL dan TEMAN: nama, kode, daftar teman.\nPETUALANGAN: 9 peta tersambung lewat portal; pecahkan teka-teki untuk membukanya.\nPERBURUAN BOS: habisi 3 gelombang anak buah, lalu bosnya; menang membuka peta berikutnya.\\nCARI SUMBER DAYA: peta bebas, tombol TOKO untuk belanja.\\nKARAKTER TANPA SENJATA punya serangan dan jurus sendiri.\\nMENU: geser peta dengan satu jari, cubit dua jari untuk zoom.\nMISI: ambil hadiah koin. BERTAHAN: tanpa batas waktu, bos tiap 60 detik.\nMulai babak 3 batang menggelinding: lompati.\n\nHINDAR: meluncur singkat dan kebal sebentar, pakai saat muncul tanda !.\nCincin di tanah: merah musuh, kuning pohon atau batu, biru teka-teki.\n\nHP: joystick kiri, geser kanan untuk memutar kamera.\nPC: WASD, E serang, Q jurus, Spasi lompat, Shift hindar.", 19, false)
 
 
 func show_credits() -> void:
 	var v := popup("Kredit aset", 900)
-	_label(_scroll(v, 420), FileAccess.get_file_as_string("res://assets/CREDITS.md"), 19, false)
+	_label(_scroll(v, 420), "Rimba Tycoon © 2026 Riyan. Hak cipta dilindungi.\n\n" + FileAccess.get_file_as_string("res://assets/CREDITS.md"), 19, false)
 
 
 # ---------- riwayat: sebelum -> sesudah tiap versi ----------
