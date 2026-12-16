@@ -24,3 +24,11 @@ android-app/app/src/main/assets/
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Godot (game baru)
+godot/.godot/
+godot/build/
+godot/rilis/
+godot/kunci/
+godot/aduan.txt
+godot/__pycache__/
