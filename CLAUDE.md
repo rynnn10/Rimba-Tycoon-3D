@@ -23,8 +23,8 @@ Godot is at `~/Godot472/bin/Godot_v4.7.2-stable_win64_console.exe`.
 - `data.gd` — all tables (foes, themes, items, characters, shop, missions). `meta.gd` — pure profile logic (coins, shop, missions, board), saved in `Sfx.opt.profile`. `screens.gd` — shop/mission/character/record popups.
 - `puzzle.gd` — adventure puzzles (pure, used by `game.gd` mode "tualang"; maps in `data.gd` `MAPS`).
 - `mabar.gd` (race on a shared seed, host keeps the seat list), `net.gd` + `fire.gd` (LAN ENet / Firebase, copied from Nusapoli), `social.gd` (profile, friends, lobby). `server.txt` holds the database host: gitignored, never commit.
-- `gas/Code.gs` — profile/friend server (Apps Script, deploy with clasp); its URL is in `server_gas.txt` (gitignored, never commit). `SIMULASI-HP.bat` opens two phone-sized windows.
-- `../PANDUAN-GAME.md` — full game design/system doc. **Every update**: add the full explanation of what changed (how to play it and how it works) and bump the version in its title.
+- `gas/Code.gs` — profile/friend server (Apps Script, deploy with clasp); its URL is in `server_gas.txt` (gitignored, never commit). `../SIMULASI-HP.bat` opens two phone-sized windows.
+- `../PANDUAN-GAME.md` — full game design/system doc (see the working agreement below). `barang.gd` builds the 3D item shapes.
 - `hias.gd` (button decoration, loading animation, minimap), `fx.gd` (3D effects and jurus animations), `panduan.gd` (in-game illustrated guide), `lapor.gd` (why the app closed by itself). `alat/foto.gd` keeps `Social.URL` empty so screenshots never send data.
 - `lokasi.gd` — province/city from Android GPS via JavaClassWrapper.
 - Server changes: `cd gas; clasp push -f; clasp deploy -i <existing deployment id>` (keeps the URL).
@@ -42,6 +42,7 @@ The version lives in `project.godot` `config/version`; `rilis.py` bumps it and s
 ## Working agreement (always follow, every session)
 
 - **Always release**: after every change (tests passing), commit, push, and publish with `godot/rilis.py` without asking. Major/big changes still need asking first.
+- **Update the game guide**: every update to the game adds the full explanation of what changed (how to play it, how it works, new numbers and prices) to `PANDUAN-GAME.md`, bumps the version in its title and its "Terakhir diubah" date, and fixes any older sentence the change made wrong. Do this before releasing.
 - **Report changes**: after any code edit, tell the user exactly which file(s)/function(s) changed. Never a silent diff.
 - **Beep on finish**: after finishing executing a code task, beep 3x on the user's laptop. In PowerShell: `1..3 | ForEach-Object { [console]::beep(1000,300); Start-Sleep -Milliseconds 150 }`.
 - **Timestamp every update**: stamp each changed file with a comment header showing day, date, time (WIB), e.g. `// Update terakhir: Kamis, 02/07/2026 10:06 WIB` (same style as `android-app/MainActivity.kt` in the DASHBOARD-TANGKAPAN-NGENGAT reference project). This is NOT just a source comment — the game itself must show a visible footer (menu footer in `godot/main.gd`, driven by `config/version` and the `UPDATED` constant) with the current version number and last-updated date/time, so the user can see it in the running app (web and APK) without opening the code.

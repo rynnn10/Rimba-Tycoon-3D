@@ -1,4 +1,4 @@
-# Rimba Tycoon: Panduan Lengkap (v3.10.0)
+# Rimba Tycoon: Panduan Lengkap (v3.11.0)
 
 Dokumen ini menjelaskan cara bermain, fitur, dan cara kerja sistem. Tujuannya sebagai bahan diskusi dengan kolaborator dan AI.
 Terakhir diubah: Kamis, 17/12/2026 WIB. © 2026 Riyan.
@@ -24,6 +24,7 @@ Terakhir diubah: Kamis, 17/12/2026 WIB. © 2026 Riyan.
 | Serang / tebang / tambang | Tahan SERANG | E |
 | Jurus | JURUS (saat penuh) | Q |
 | Lompat | LOMPAT | Spasi |
+| Atur letak tombol | Pengaturan, Atur tombol | sama |
 | Hindar (meluncur, kebal sebentar, jeda 1,2 dtk) | HINDAR | Shift |
 | Jeda | Tombol jeda (dua garis) | Esc |
 | Perbesar peta kecil | Ketuk petanya | (klik) |
@@ -33,10 +34,12 @@ Saat menyerang musuh sambil diam, kamera pelan-pelan mengarah ke sasaran (bisa d
 
 ### Aturan dasar
 - **Nyawa** 5, bisa bertambah dari upgrade dan karakter.
+- **Hindar Sempurna**: tekan HINDAR 0,35 detik terakhir sebelum pukulan atau jurus bos mendarat, saat kamu masih di daerah merahnya. JURUS terisi 20% dan muncul "GESIT!".
 - **Combo**: serang beruntun dengan jeda kurang dari 2 detik, pengali skor sampai x5.
 - **JURUS** terisi dari pohon tumbang, batu pecah, dan musuh kalah.
 - Musuh memberi aba-aba tanda `!` sebelum memukul. Menjauh atau lompat.
 - Pohon, batu, dan badan musuh tidak bisa ditembus.
+- **Item** (bentuk 3D berbeda): senjata emas (senjatamu sendiri berwarna emas), sepatu bot, jam, hati, magnet tapal kuda, perisai, kepingan salju, bom bersumbu, tumpukan koin.
 - **Power-up**: senjata emas, Sepatu Kilat, +10 detik, +1 nyawa, Magnet, Perisai, Beku, Bom, Koin x2.
 
 ### Di layar permainan
@@ -44,6 +47,30 @@ Saat menyerang musuh sambil diam, kamera pelan-pelan mengarah ke sasaran (bisa d
 - **Aba-aba musuh**: tanda `!` dan lingkaran merah di tanah menunjukkan daerah pukulan.
 - **Peluru**: punya inti terang, ekor, dan bayangan. Bola salju putih, sihir ungu, bos merah muda. Pukulan jarak dekat terlihat sebagai tiga garis cakaran.
 - **Senjata emas** (power-up atau bekal toko): senjata yang dipegang berubah emas 8 detik dan namanya mengikuti jenisnya (Kapak, Pedang, Belati, Tongkat, atau Busur Emas). Karakter tanpa senjata mendapat "Tenaga Emas": seluruh badan berselubung emas.
+
+### Tampilan layar (HUD)
+Kiri atas: hati dengan batang nyawa, nama daerah atau combo, dan kekuatan serang. Tengah atas: pita emas berisi waktu, skor, tujuan, dan baris isi kantong berikon. Kanan atas: tombol TOKO (Cari Sumber Daya), jeda, dan peta berbingkai kompas (U, T, S, B). Tombol aksi bulat berbingkai emas berikon: SERANG, JURUS (dengan persen), HINDAR, LOMPAT. Pesan tampil di pita bersayap. Menu jeda berupa kartu berikon.
+**Atur tombol** (Pengaturan): seret SERANG, JURUS, HINDAR, LOMPAT ke tempat lain, perbesar atau perkecil (70% sampai 140%), atau kembalikan bawaan.
+Info RAM di pojok kiri bawah diambil dari sistem Android (`Debug.getPss`).
+
+### Warna musuh
+Musuh yang modelnya sama dengan karakter pemain diberi warna lain: zombie coklat, hantu merah keunguan, vampir abu gelap, tengkorak merah gelap, kerangka ungu gelap. Warna karakter pemain tetap.
+
+### Peristiwa acak (Cari Sumber Daya dan Bertahan)
+Tiap 90 detik salah satu:
+| Peristiwa | Isi |
+|---|---|
+| Pohon Emas | 15 detik untuk menebang: 10 koin berharga 4 dan sampai 3 kristal |
+| Kristal Meteor | 15 detik untuk menambang (perlu Pickaxe): sampai 8 kristal dan 8 koin berharga 4 |
+| Pedagang Misterius | 25 detik di tepi peta, dekati untuk membeli satu bekal atau upgrade setengah harga |
+
+### Pola serang bos
+Selain pukulan biasa, tiap 8 detik bos memakai jurus sesuai temanya (kena = 2 nyawa):
+| Tema bos | Jurus | Cara menghindar |
+|---|---|---|
+| Hutan, Desa | Garis merah lalu menerjang | Minggir dari garis, atau lompat |
+| Kuburan, Pantai | 3 sampai 5 lingkaran meteor dan memanggil 2 anak buah | Keluar dari lingkaran (lompat tidak menolong) |
+| Salju, Gurun, Gua | Cincin gelombang melebar | LOMPAT saat cincin sampai |
 
 ### Animasi jurus
 Nama jurus melintas di layar. Karakter bersenjata: "Putaran <jenis senjata>" dengan bilah cahaya berputar. Karakter tanpa senjata:
@@ -58,7 +85,7 @@ Nama jurus melintas di layar. Karakter bersenjata: "Putaran <jenis senjata>" den
 | Gempa | Batu menyembul berlapis dari dalam ke luar |
 
 ### Cara main di dalam game
-Pengaturan, Cara main. Enam tab: Dasar, Karakter, Senjata, Sumber daya, Musuh, Item. Selain Dasar, tiap isi punya gambar 3D berputar dan angka lengkapnya.
+Pengaturan, Cara main. Tujuh tab: Dasar, Karakter, Senjata, Jurus, Sumber daya, Musuh, Item. Selain Dasar, tiap isi punya gambar 3D dan angka lengkapnya. Tab Jurus memperagakan animasi tiap jurus berulang-ulang, dengan jangkauan dan efeknya. Daftar di kiri tidak melompat ke atas saat dipilih.
 
 ## 3. Mode permainan
 
@@ -89,7 +116,33 @@ Tombol **TOKO** menghentikan permainan: jual hasil, beli upgrade, atau beli beka
 ### Teka-teki Rimba
 Jenis: urutan kristal, tuas yang saling membalik, batu angka, dorong peti, cari 3 kunci di pohon. Peta selesai membuka portal ke peta sebelah.
 
+### Latihan karakter dan senjata
+Di layar Karakter atau Senjata, tombol **Coba** membuka arena 30 detik berisi satu pohon dan satu boneka latihan yang tidak menyerang. Tidak ada hadiah dan tidak mengubah koin, bekal, atau misi.
+
+### Gangguan mabar
+Saat combo x5 atau memakai jurus, lawan dengan skor tertinggi mendapat gangguan acak (paling cepat tiap 8 detik): 2 musuh di dekatnya, kabut 4 detik, atau kaki beku 4 detik (lepas dengan mengetuk SERANG atau LOMPAT berulang).
+
 ## 4. Karakter, senjata, ekonomi
+
+### Ekonomi (diperketat di v3.11.0)
+- Harga karakter, senjata, dan upgrade **3 kali** harga lama. Karakter 450 sampai 6600 koin, senjata 300 sampai 4800 koin. Upgrade dasar: Serangan 240, Pickaxe 180, Nyawa 600, Sepatu 300, Tenaga Jurus 360, Tas 240 (naik tiap level).
+- Bekal toko 2 kali: Obat 60, Perisai 80, Senjata Emas 120, Bom 140. Hidup lagi 200.
+- Koin yang jatuh sekitar setengah dari sebelumnya. Peti: 3 sampai 5 koin berharga 4.
+- **Cari Sumber Daya**: tas menampung 40 hasil (+20 tiap level upgrade Tas), tambang yang habis tidak tumbuh lagi dalam perjalanan itu, dan peti hanya 3 per perjalanan. Tas penuh: tambang tidak bisa dipukul sampai hasil dibawa pulang lewat TOKO. Memulai perjalanan baru mengisi tambang lagi.
+- Koin dan hasil yang sudah dimiliki pemain tidak dikurangi.
+
+### Markas Rimba (tombol Markas di menu utama)
+| Bangunan | Level | Biaya level 1 (dikali level berikutnya) | Manfaat |
+|---|---|---|---|
+| Pos Penebang | 10 | 30 kayu, 8 bara, 120 koin | 12 koin per jam per level, tersimpan sampai 8 jam, ambil dengan Kumpulkan |
+| Dapur Rimba | 5 | 60 kayu, 12 bara, 200 koin | Masak bekal untuk permainan berikutnya |
+| Altar Relik | 5 | 10 emas, 3 kristal, 300 koin | Jimat permanen: 1 slot, 2 slot mulai level 3 |
+
+Bekal: **Sup Jamur** (Dapur Lv1; 15 kayu, 40 koin) memulihkan 1 nyawa tiap 30 detik di Lv1, makin cepat tiap level. **Kopi Rimba** (Dapur Lv2; 25 kayu, 60 koin) membuat JURUS 25% lebih cepat penuh, +5% tiap level.
+Jimat: **Magnet** (15 emas, 2 kristal), **Kritis** (25 emas, 6 kristal; kadang serangan 2 kali), **Tebang Cepat** (20 emas, 4 kristal). Efeknya menguat mengikuti level Altar.
+
+### Misi harian
+Di Prestasi, Papan Misi: 3 misi acak yang berganti tiap hari (misalnya pakai HINDAR 10 kali, kalahkan bos, jual 20 kayu), hadiah 60 sampai 150 koin.
 
 - **15 karakter**. Sebagian memegang senjata pilihan. Karakter tanpa senjata punya serangan dan jurus sendiri:
 
@@ -149,6 +202,7 @@ hias.gd      hiasan tombol, animasi menunggu, peta kecil
 fx.gd        efek 3D: peluru, cakaran, animasi jurus
 panduan.gd   popup Cara main bergambar
 lapor.gd     sebab aplikasi tertutup sendiri
+barang.gd    bentuk 3D item dan koin
 mabar.gd     lomba: daftar kursi dipegang host
 net.gd       jaringan LAN (ENet); fire.gd untuk online (belum diaktifkan)
 sfx.gd       suara dan simpanan pengaturan
@@ -164,7 +218,7 @@ rilis.py     bangun APK dan terbitkan
 Karena aturan tidak bergantung pada tampilan, aturan bisa dites tanpa layar.
 
 ### Simpanan
-`user://config.cfg` di HP: pengaturan, babak terbuka, bintang, dan profil. Menghapus data aplikasi menghapus progres (belum ada pemulihan dari server).
+`user://config.cfg` di HP: pengaturan, babak terbuka, bintang, dan profil. Menghapus data aplikasi menghapus progres di HP. Pemain yang sudah mengisi nama bisa memulihkannya dari cadangan server dengan kode pemulihan (lihat bagian Sosial).
 
 ### Lokasi
 Game meminta izin, lalu memakai titik terakhir yang diketahui HP bila umurnya di bawah 1 jam. Kalau tidak ada, HP diminta mencari titik baru dan game memeriksanya tiap detik sampai 20 detik. Nama daerah diambil dari Geocoder Android (perlu internet). Bila gagal, pesan menyebut langkah yang gagal.
@@ -196,7 +250,7 @@ Batas: siapa pun yang membongkar APK bisa mengirim data palsu; angka di Sheet ja
 ### Menjalankan dan menguji (di folder `godot/`)
 ```
 godot --path .                                   # main di PC
-SIMULASI-HP.bat                                  # dua jendela seukuran HP
+../SIMULASI-HP.bat                               # dua jendela seukuran HP
 godot --headless --path . --script tests.gd      # harus GAGAL: 0
 godot --path . alat/foto.tscn -- <folder>        # tangkapan layar
 python rilis.py patch "sebelum => sesudah"       # bangun dan terbitkan
@@ -205,7 +259,9 @@ python rilis.py patch "sebelum => sesudah"       # bangun dan terbitkan
 ## 7. Keterbatasan saat ini
 
 - Belum diuji menyeluruh di berbagai HP (sentuh, kelancaran, rotasi, mabar antar HP).
-- Keseimbangan angka (harga, damage, kesulitan bos) belum diuji oleh pemain.
+- Keseimbangan angka (harga baru, batas tas, Markas, damage, jurus bos) belum diuji oleh pemain.
+- Pembacaan RAM, gangguan mabar, dan geser tombol belum diuji di HP asli.
+- Keluar lalu memulai perjalanan baru di Cari Sumber Daya mengisi tambang lagi.
 - Model musuh baru (kelelawar, boneka salju, kaktus, golem) dirakit dari bentuk dasar.
 - Bos memakai model yang sama per tema; bedanya nama dan kekuatan.
 - Mabar online belum aktif.
@@ -220,10 +276,8 @@ Sudah ada: cincin target, hindar, bantu kamera, hit-stop, getar kamera, angka da
 | Tahap | Isi | Catatan |
 |---|---|---|
 | 1 | Tutorial interaktif pertama kali | Paling menentukan pemain baru bertahan atau tidak |
-| 2 | Pola serang dan area bahaya khas tiap bos | Aturan di `game.gd`, gambar area di `world.gd` |
-| 3 | Markas Rimba: bangunan dari kayu, batu bara, emas, kristal; koin pasif dan buff | Murni di `meta.gd`, bisa dites; ini identitas "Tycoon" |
 | 4 | Skill pasif unik karakter bersenjata; modifikator tantangan sebelum ronde | Tambah kolom di `Data.CHARS` |
-| 5 | Mabar: kirim gangguan saat combo x5 atau jurus; lawan bos bersama | Perlu pesan baru di `mabar.gd` |
+| 5 | Mabar: lawan bos bersama | Perlu pesan baru di `mabar.gd` |
 | 6 | Pet pendamping | Model sederhana, satu kemampuan per pet |
 
 Lainnya: musik berbeda saat bos, ukuran tombol bisa diatur, kostum, cerita singkat.
