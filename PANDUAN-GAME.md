@@ -1,4 +1,4 @@
-# Rimba Tycoon: Panduan Lengkap (v3.12.0)
+# Rimba Tycoon: Panduan Lengkap (v3.13.0)
 
 Dokumen ini menjelaskan cara bermain, fitur, dan cara kerja sistem. Tujuannya sebagai bahan diskusi dengan kolaborator dan AI.
 Terakhir diubah: Kamis, 17/12/2026 WIB. © 2026 Riyan.
@@ -30,11 +30,24 @@ Main, kumpulkan koin dan hasil hutan, beli upgrade, karakter, atau senjata, bang
 ### Menu utama
 | Letak | Isi |
 |---|---|
-| Kiri atas | Papan gudang: koin, kayu, batu bara, emas, kristal. Tombol **+** membuka Toko |
-| Kanan atas | Kartu profil: karakter, nama, babak terbuka, Edit Profil |
-| Kiri | Logo, lalu MARKAS, BEKAL, SOSIAL, PRESTASI. Lencana merah: hadiah misi belum diambil, atau koin Pos Penebang menunggu (`!` bila sudah penuh 8 jam) |
-| Kiri bawah | Pengaturan, Suara, Bagikan, versi dan tanggal |
+| Kiri atas | Pengaturan, Suara, Bagikan. Di bawahnya info FPS dan ping (RAM bila dinyalakan) |
+| Tengah atas | Gudang: koin, kayu, batu bara, emas, kristal. Tombol **+** membuka Toko |
+| Kanan atas | Kartu profil: wajah karakter, nama, babak terbuka, Edit Profil |
+| Kiri | Logo, lalu MARKAS, BEKAL, SOSIAL, PRESTASI |
 | Kanan bawah | Tombol MAIN |
+| Tengah bawah | Versi, tanggal dan jam pembaruan, hak cipta |
+
+**Lencana merah** menunjukkan hal yang bisa dilakukan sekarang, dan angka yang sama muncul lagi di dalamnya:
+
+| Tombol | Angka | Di dalamnya |
+|---|---|---|
+| MARKAS | 1 bila Pos Penebang sudah mengumpulkan minimal 1 jam koin | Tombol Kumpulkan |
+| BEKAL | Jumlah upgrade yang koinnya cukup | Kartu Toko |
+| PRESTASI | Jumlah hadiah misi (harian dan panjang) yang belum diambil | Kartu Misi |
+
+Angka gudang, nama, dan lencana disegarkan sendiri sesudah belanja atau mengambil hadiah. SOSIAL tidak punya lencana karena belum ada permintaan pertemanan atau pesan.
+
+Ikon gudang (di menu dan di layar permainan) dan ikon empat tombol utama memakai gambar 3D berwarna.
 
 ### Tutorial 60 detik
 Jalan otomatis untuk pemain baru, bisa diulang di Pengaturan, Ulang tutorial. Panah kuning menunjuk tombol yang dimaksud.
