@@ -1,4 +1,4 @@
-# Update terakhir: Kamis, 17/12/2026 17:51 WIB
+# Update terakhir: Jumat, 18/12/2026 05:07 WIB
 # godot --headless --path . --script tests.gd
 extends SceneTree
 
@@ -710,6 +710,38 @@ func _init() -> void:
 	Meta.expedition(ek_fresh, 0).done = true
 	check(Meta.expedition_open(ek_fresh, 1) and not Meta.expedition_open(ek_fresh, 2), "menamatkan ekspedisi membuka berikutnya")
 	check(trip.s.portals.all(func(x): return x.label == Data.MAPS[x.id].name), "portal Teka-teki Rimba tetap berlabel nama peta")
+
+	# ---------- v4.1.0: mabar sama di semua HP ----------
+	var race_a := Game.new()
+	var race_b := Game.new()
+	race_a.setup(3, 4242, {}, "babak")
+	race_b.setup(3, 4242, {}, "babak")
+	var spots_a := []
+	var spots_b := []
+	for i in 120:  # pemain A diam di tengah dan menebang (memakai undian acak biasa), B berjalan jauh dan tidak menebang
+		race_a.apply({"t": "tick", "dt": 0.5, "at": Vector2.ZERO})
+		race_b.apply({"t": "tick", "dt": 0.5, "at": Vector2(9, -9)})
+		if i % 7 == 0:
+			race_a.rng.randf()
+			race_a.rng.randf()
+		for foe_a in race_a.s.enemies:
+			spots_a.append(foe_a.kind)
+		for foe_b in race_b.s.enemies:
+			spots_b.append(foe_b.kind)
+		race_a.s.hearts = 5
+		race_b.s.hearts = 5
+		race_a.s.enemies.clear()  # kalahkan semuanya supaya gelombang tetap sama
+		race_b.s.enemies.clear()
+	spots_a = spots_a.filter(func(k): return k != "bos")  # waktu bos bisa bergeser karena denda waktu tiap pemain
+	spots_b = spots_b.filter(func(k): return k != "bos")
+	check(spots_a.size() > 10 and spots_a.slice(0, 9) == spots_b.slice(0, 9), "lomba mabar: urutan jenis musuh sama walau pemain beda")
+	var watcher := Game.new()
+	watcher.setup(3, 4242, {"watch": true}, "babak")
+	for i in 40:
+		watcher.apply({"t": "tick", "dt": 0.5, "at": Vector2.ZERO})
+	check(watcher.s.enemies.is_empty() and watcher.s.time == INF and not watcher.s.over, "penonton: tanpa musuh dan tanpa batas waktu")
+	var Mabar2 = load("res://mabar.gd")
+	check(Mabar2.clean({"watch": true}).watch and not Mabar2.clean({}).watch, "kursi penonton dikenali")
 
 	print("GAGAL: ", fail)
 	quit(1 if fail else 0)

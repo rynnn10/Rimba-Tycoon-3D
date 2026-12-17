@@ -1,4 +1,4 @@
-# Update terakhir: Kamis, 17/12/2026 17:48 WIB
+# Update terakhir: Jumat, 18/12/2026 05:07 WIB
 # Menu, HUD, kontrol sentuh, popup. Aturan di game.gd, tampilan 3D di world.gd.
 extends Node
 
@@ -11,7 +11,7 @@ const Lapor := preload("res://lapor.gd")
 const Hias := preload("res://hias.gd")
 const Panduan := preload("res://panduan.gd")
 const BASE_FONT := preload("res://font/fredoka.ttf")
-const UPDATED := "Kamis, 17/12/2026 18:02 WIB"  # diisi otomatis oleh rilis.py
+const UPDATED := "Jumat, 18/12/2026 05:15 WIB"  # diisi otomatis oleh rilis.py
 const INK := Color("f8fafc")
 const DIM := Color("a5b4cf")
 const GOLD := Color("ffd166")
@@ -77,9 +77,15 @@ var mode := "babak"
 var mabar: Node
 var racing := false  # babak ini lomba mabar
 var found_host := ""  # IP room yang ditemukan di Wi-Fi
+var found_hosts := {}  # ip -> nama host, semua room yang ketemu selama mencari
+var searching := false  # layar Mabar sedang menampilkan animasi cari room
+var watching := false  # sedang menonton lomba mabar (bukan bermain)
+var follow := ""  # id pemain yang diikuti penonton
 var board_label: Label
 var radar_y := 104.0
 var map_id := 0  # peta petualangan yang sedang dijelajahi
+var requests: Array = []  # permintaan berteman yang menunggu jawabanku
+var inbox_wait := 20.0
 var exp_id := 0  # ekspedisi yang sedang dijalani
 var fps_label: Label
 var ping := -1  # jeda jaringan (ms), -1 = offline
@@ -112,11 +118,26 @@ func _ready() -> void:
 	mabar.lifted.connect(func():
 		if playing and game:
 			_react(game.apply({"t": "lift"})))
-	mabar.failed.connect(_toast)
+	mabar.failed.connect(func(text):
+		_toast(text)
+		if watching:
+			show_menu())
+	mabar.joined.connect(func(who, back):
+		Sfx.play("win", 1.0, 1.4)
+		Hias.celebrate(self, "%s %s room" % [who, "kembali ke" if back else "bergabung ke"], Color("4ade80"))
+		_mabar_changed())
+	mabar.left.connect(func(who):
+		Sfx.play("lose", 1.0, 1.3)
+		_toast("%s keluar dari room. Dia bisa gabung lagi selama masih ada pemain" % who)
+		_mabar_changed())
+	mabar.late.connect(_late_popup)
 	mabar.started.connect(_race)
 	mabar.found.connect(func(ip, host_name):
 		found_host = ip
-		_toast("Room %s ditemukan, tekan Gabung" % host_name)
+		if not found_hosts.has(ip):
+			Sfx.play("win", 1.0, 1.5)
+			_toast("Room %s ditemukan" % host_name)
+		found_hosts[ip] = host_name
 		_mabar_changed())
 	lokasi = Lokasi.new()
 	add_child(lokasi)
@@ -359,6 +380,8 @@ func start(level: int, how := "babak", carry := {}, seed_value := 0) -> void:
 	elif profile.meal != "" and how != "ajar" and not ("polos" in mods and how in ["babak", "buru"]):
 		profile.meal = ""
 		save_profile()
+	look.watch = bool(carry.get("watch", false))
+	watching = false
 	if how == "ekspedisi":
 		look.zone = int(carry.get("zone", Meta.expedition(profile, level).zone))
 		look.buff = bool(carry.get("buff", false))
@@ -413,6 +436,91 @@ func start(level: int, how := "babak", carry := {}, seed_value := 0) -> void:
 		_tutor_hint(0)
 	else:
 		_toast("Mode Bertahan" if how == "bertahan" else "Babak %d  ·  %s" % [level, Data.THEMES[game.s.theme].name])
+
+
+# Masuk room saat lomba sedang berjalan: jadi penonton sekarang, atau ikut di ronde berikutnya.
+func _late_popup(level: int, seed_value: int) -> void:
+	if playing:
+		return
+	var v := popup("Lomba sedang berjalan", 760, false)
+	var eye := TextureRect.new()
+	eye.texture = load("res://icons/eye.svg")
+	eye.custom_minimum_size = Vector2(0, 90)
+	eye.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	eye.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	eye.modulate = Color("7dd3fc")
+	v.add_child(eye)
+	_label(v, "Pemain lain sedang bertanding. Mau menonton dulu, atau ikut bermain di ronde berikutnya?", 22)
+	_button(v, "Jadi penonton", func(): _watch_start(level, seed_value), "eye", "main")
+	_button(v, "Ikut ronde berikutnya", func():
+		close_popup()
+		Social.lobby(self), "play", "gold")
+
+
+# Penonton: dunia yang sama (benih sama), kamera mengikuti satu pemain. Tidak ada musuh, tidak bisa bergerak.
+func _watch_start(level: int, seed_value: int) -> void:
+	mabar.set_watch(true)
+	watching = true
+	follow = ""
+	start(level, "buru" if mabar.coop else "babak", {"watch": true}, seed_value)
+	watching = true  # start() mereset; dinyalakan lagi sesudah dunia dibuat
+	world.player.visible = false
+	var layer := CanvasLayer.new()
+	layer.layer = 6
+	layer.add_to_group("tonton")
+	add_child(layer)
+	var bar := _box(layer, false, 12)
+	bar.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	bar.offset_top = -86
+	bar.offset_bottom = -20
+	bar.offset_left = -330
+	bar.offset_right = 330
+	var tag := TextureRect.new()
+	tag.texture = load("res://icons/eye.svg")
+	tag.custom_minimum_size = Vector2(52, 52)
+	tag.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	tag.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	tag.modulate = Color("7dd3fc")
+	bar.add_child(tag)
+	_button(bar, "Pemain berikutnya", _watch_next, "arrow-left", "blue")
+	_button(bar, "Keluar", func():
+		mabar.set_watch(false)
+		show_menu()
+		Social.lobby(self), "x", "red")
+	_toast("Mode penonton: kamu melihat teman bermain")
+
+
+func _watch_next() -> void:
+	var ids: Array = mabar.others().map(func(x): return x.id)
+	if ids.is_empty():
+		return
+	follow = ids[(ids.find(follow) + 1) % ids.size()]
+	Sfx.play("tap", 1.0, 1.3)
+
+
+# Tiap frame saat menonton: ikuti pemain, gambar yang lain, dan keluar sendiri bila lomba selesai.
+func _watch_step(delta: float) -> void:
+	var list: Array = mabar.others()
+	var target := {}
+	for seat in list:
+		if seat.id == follow:
+			target = seat
+	if target.is_empty() and not list.is_empty():
+		target = list[0]
+		follow = target.id
+	if not target.is_empty():
+		world.player.position = world.player.position.lerp(Vector3(target.x, 0, target.y), minf(delta * 6.0, 1.0))
+	world.move(Vector2.ZERO, delta, 0.0)
+	world.player.visible = false
+	world.sync(game.s)
+	world.sync_ghosts(list)
+	_refresh_hud()
+	if not mabar.live():
+		watching = false
+		Sfx.play("win")
+		show_menu()
+		Social.lobby(self)
+		_toast("Lomba selesai")
 
 
 func _race(seed_value: int, level: int) -> void:
@@ -587,6 +695,11 @@ func save_profile() -> void:
 
 func _process(delta: float) -> void:
 	_ping()
+	inbox_wait -= delta
+	if inbox_wait <= 0.0:
+		inbox_wait = 60.0
+		if not playing:
+			Social.poll(self)
 	var tense: bool = playing and game != null and (game.s.enemies.any(func(f): return f.kind == "bos") or (mode == "babak" and game.s.time <= 10.0))
 	Sfx.music.pitch_scale = 1.12 if tense else 1.0  # musik dipercepat saat genting
 	save_wait -= delta
@@ -608,6 +721,9 @@ func _process(delta: float) -> void:
 	if input == Vector2.ZERO:
 		input = Vector2(float(Input.is_physical_key_pressed(KEY_D)) - float(Input.is_physical_key_pressed(KEY_A)),
 			float(Input.is_physical_key_pressed(KEY_S)) - float(Input.is_physical_key_pressed(KEY_W)))
+	if watching:
+		_watch_step(delta)
+		return
 	var down: bool = game.s.down > 0.0
 	world.move(input, delta, 0.0 if game.s.stuck > 0.0 or down else game.move_speed())
 	if Input.is_physical_key_pressed(KEY_SPACE):
@@ -1283,6 +1399,8 @@ func show_menu() -> void:
 	save_profile()
 	racing = false
 	playing = false
+	watching = false
+	get_tree().call_group("tonton", "queue_free")
 	Engine.time_scale = 1.0
 	get_tree().call_group("pesan", "queue_free")  # pesan dari permainan tidak menimpa menu
 	menu_spin = true
@@ -1566,21 +1684,7 @@ func _menu_card(view: Vector2) -> void:
 	root.add_child(board)
 	var v := _box(board, true, 8)
 	var row := _box(v, false, 10)
-	var round_ := PanelContainer.new()
-	var ring := _flat(Color("7dd3fc"), 44)
-	ring.set_border_width_all(4)
-	ring.border_color = GOLD
-	round_.add_theme_stylebox_override("panel", ring)
-	row.add_child(round_)
-	var face: SubViewport = Screens.stage(self, round_, Vector2(80, 80))
-	var hero: Node3D = World.build_hero(profile.char, profile.weapon)
-	face.add_child(hero)
-	var anim: AnimationPlayer = hero.find_children("*", "AnimationPlayer", true, false)[0]
-	anim.get_animation(World.RIGS[Data.CHARS[profile.char].rig].idle).loop_mode = Animation.LOOP_LINEAR
-	anim.play(World.RIGS[Data.CHARS[profile.char].rig].idle)
-	var camera: Camera3D = face.find_children("*", "Camera3D", false, false)[0]
-	var head := 1.9 if Data.CHARS[profile.char].rig == "kaykit" else 1.6
-	camera.look_at_from_position(Vector3(0, head, 3.0), Vector3(0, head - 0.2, 0))
+	Screens.face(self, row, profile.char, profile.weapon, 80.0)
 	var words := _box(row, true, 4)
 	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	menu_refs.name = _label(words, "", 26, false, INK)
@@ -1621,7 +1725,7 @@ func _menu_board(view: Vector2) -> void:
 	root.add_child(board)
 	var v := _box(board, true, 10)
 	for item in [["MARKAS", Screens.camp.bind(self), "markas", "blue", "markas"], ["BEKAL", _menu_gear, "bag", "gold", "bekal"],
-			["SOSIAL", _menu_social, "sosial", "red", ""], ["PRESTASI", _menu_awards, "trophy", "violet", "prestasi"]]:
+			["SOSIAL", _menu_social, "sosial", "red", "sosial"], ["PRESTASI", _menu_awards, "trophy", "violet", "prestasi"]]:
 		var b := _button(v, item[0], item[1], "", item[3])
 		b.icon = Hias.art(item[2])
 		b.expand_icon = true
@@ -1661,6 +1765,7 @@ func _sync_menu() -> void:
 	menu_refs.name.text = Social.my_name()
 	menu_refs.stage.text = "Babak %d" % Sfx.opt.unlocked
 	var counts := Meta.notices(profile, Screens.today(), int(Time.get_unix_time_from_system()))
+	counts.sosial = requests.size()
 	for key in counts:
 		var badge: Label = menu_refs["badge_" + key]
 		badge.text = str(counts[key])
@@ -1671,22 +1776,21 @@ func _menu_gear() -> void:
 	Screens.category(self, "Bekal", [
 		["Toko", "Jual hasil, beli upgrade", "cart", "gold", Screens.shop.bind(self), Meta.notices(profile, Screens.today(), 0).bekal],
 		["Karakter", "%d tokoh, sebagian punya jurus sendiri" % Data.CHARS.size(), "user", "blue", Screens.characters.bind(self)],
-		["Senjata & jurus", "Sesuai karakter yang dipakai", "swords", "red", Screens.weapons.bind(self)]])
+		["Senjata & jurus", "Sesuai karakter yang dipakai", "swords", "red", Screens.weapons.bind(self)]], _menu_gear)
 
 
 func _menu_social() -> void:
 	Screens.category(self, "Sosial", [
-		["Undang teman", "Kirim tautan unduh ke WhatsApp atau medsos", "share-2", "gold", Social.invite.bind(self)],
 		["Mabar", "Lomba skor bareng teman", "swords", "red", Social.lobby.bind(self)],
-		["Teman", "Daftar dan tambah teman", "user", "blue", Social.friends.bind(self)],
-		["Profil", "Nama, semboyan, kode teman", "user", "violet", Social.profile.bind(self)]])
+		["Teman", "Tambah teman, konfirmasi, undang lewat medsos", "user", "blue", Social.friends.bind(self), requests.size()],
+		["Profil", "Nama, semboyan, kode teman", "user", "violet", Social.profile.bind(self)]], _menu_social)
 
 
 func _menu_awards() -> void:
 	Screens.category(self, "Prestasi", [
 		["Misi", "Ambil hadiah koin", "book-open", "violet", Screens.missions.bind(self), Meta.notices(profile, Screens.today(), 0).prestasi],
 		["Koleksi", "Musuh dan bos yang pernah dikalahkan", "swords", "red", Screens.bestiary.bind(self)],
-		["Rekor", "Bandingkan dengan teman dan semua pemain", "trophy", "gold", Screens.records.bind(self)]])
+		["Rekor", "Bandingkan dengan teman dan semua pemain", "trophy", "gold", Screens.records.bind(self)]], _menu_awards)
 
 
 # Kotak tak terlihat dengan gambar sendiri.
@@ -2412,6 +2516,11 @@ func back_popup() -> void:
 	while not popup_stack.is_empty():
 		var before: Control = popup_stack.pop_back()
 		if is_instance_valid(before):
+			var redo = before.get_meta("redo", Callable())
+			if redo is Callable and redo.is_valid():  # popup menu: gambar ulang supaya angka lencananya terbaru
+				before.queue_free()
+				redo.call()
+				return
 			overlay = before
 			overlay.get_parent().visible = true
 			last_popup = str(overlay.get_meta("judul", ""))
@@ -2439,7 +2548,7 @@ func _toast(text: String) -> void:
 		holder.offset_bottom = -8
 	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(holder)
-	var l := PanelContainer.new()  # pesan di pita emas
+	var l := PanelContainer.new()  # pesan di pita emas, membal masuk
 	var pad := StyleBoxEmpty.new()
 	pad.content_margin_left = 40
 	pad.content_margin_right = 40
@@ -2452,6 +2561,10 @@ func _toast(text: String) -> void:
 	var words := _label(l, text, 19, true, GOLD)
 	words.autowrap_mode = TextServer.AUTOWRAP_OFF
 	words.add_theme_font_override("font", bold)
+	l.resized.connect(func(): l.pivot_offset = l.size / 2)
+	var pop := l.create_tween().set_parallel()
+	pop.tween_property(l, "scale", Vector2.ONE, 0.3).from(Vector2(0.6, 0.6)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	pop.tween_property(l, "modulate:a", 1.0, 0.15).from(0.0)
 	var tw := l.create_tween()
 	tw.tween_interval(2.0)
 	tw.tween_property(l, "modulate:a", 0.0, 0.5)

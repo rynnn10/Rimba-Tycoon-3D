@@ -1,4 +1,4 @@
-// Update terakhir: Kamis, 17/12/2026 00:04 WIB
+// Update terakhir: Jumat, 18/12/2026 09:00 WIB
 // Server profil dan pertemanan Rimba Tycoon. Data tersimpan di Script Properties dan disalin ke Google Sheet.
 // "p_<kunci>" = sidik data terakhir pemain, "c_<kode teman>" = data publik yang boleh dicari orang lain.
 // Lembar: Profil (keadaan terbaru), Riwayat (tiap perubahan), Cadangan (progres untuk dipulihkan).
@@ -15,6 +15,10 @@ function doGet(e) {
     else if (q.action === 'backup') out = backup(q);
     else if (q.action === 'restore') out = restore(q);
     else if (q.action === 'crash') out = crash(q);
+    else if (q.action === 'lookup') out = lookup(q);
+    else if (q.action === 'request') out = request(q);
+    else if (q.action === 'inbox') out = inbox(q);
+    else if (q.action === 'answer') out = answer(q);
     else out = { error: 'Perintah tidak dikenal' };
   } catch (err) {
     out = { error: 'Server sibuk, coba lagi' };
@@ -48,7 +52,7 @@ function save(q) {
     var mark = hash(JSON.stringify(d, function (k, v) { return k === 'updated' ? undefined : v; }));
     var changed = props.getProperty('p_' + q.key) !== mark;
     props.setProperty('p_' + q.key, mark);
-    props.setProperty('c_' + q.code, JSON.stringify({ owner: d.id, name: d.name, motto: d.motto }));
+    props.setProperty('c_' + q.code, JSON.stringify({ owner: d.id, name: d.name, motto: d.motto, ci: num(q.ci) }));
     sheetRow(d, changed);
     return { ok: true };
   } finally {
@@ -62,7 +66,91 @@ function find(q) {
   var saved = PropertiesService.getScriptProperties().getProperty('c_' + q.code);
   if (!saved) return { error: 'Kode teman tidak ditemukan' };
   var d = JSON.parse(saved);
-  return { name: d.name, motto: d.motto };
+  return { name: d.name, motto: d.motto, char: d.ci || 0 };
+}
+
+// Data publik beberapa teman sekaligus (nama, semboyan, karakter) supaya daftar teman selalu sama dengan profil mereka.
+function lookup(q) {
+  var props = PropertiesService.getScriptProperties();
+  var out = {};
+  String(q.codes || '').split(',').slice(0, 40).forEach(function (c) {
+    var saved = /^[A-Z2-9]{6}$/.test(c) && props.getProperty('c_' + c);
+    if (saved) { var d = JSON.parse(saved); out[c] = { name: d.name, motto: d.motto, char: d.ci || 0 }; }
+  });
+  return { friends: out };
+}
+
+// Pemilik kode dibuktikan dengan kuncinya: orang lain tidak bisa memakai kode temannya.
+function owns(q) {
+  var saved = /^[0-9a-f]{16}$/.test(q.key || '') && /^[A-Z2-9]{6}$/.test(q.code || '') && PropertiesService.getScriptProperties().getProperty('c_' + q.code);
+  return !!saved && JSON.parse(saved).owner === fingerprint(q.key);
+}
+
+function list(name) {
+  var raw = PropertiesService.getScriptProperties().getProperty(name);
+  return raw ? JSON.parse(raw) : [];
+}
+
+function card(code) {
+  var saved = PropertiesService.getScriptProperties().getProperty('c_' + code);
+  if (!saved) return null;
+  var d = JSON.parse(saved);
+  return { code: code, name: d.name, motto: d.motto, char: d.ci || 0 };
+}
+
+// Kirim permintaan berteman: masuk ke kotak masuk penerima sampai dijawab.
+function request(q) {
+  if (!owns(q)) return { error: 'Kamu belum terdaftar. Isi nama di Profil dulu' };
+  if (!/^[A-Z2-9]{6}$/.test(q.to || '') || q.to === q.code) return { error: 'Kode tidak valid' };
+  if (!card(q.to)) return { error: 'Kode teman tidak ditemukan' };
+  var lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    var props = PropertiesService.getScriptProperties();
+    var box = list('i_' + q.to);
+    if (box.indexOf(q.code) < 0) box.push(q.code);
+    props.setProperty('i_' + q.to, JSON.stringify(box.slice(-30)));
+    return { ok: true, name: card(q.to).name };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+// Kotak masuk: permintaan yang menunggu jawabanku, dan teman yang sudah menerima permintaanku (sekali baca).
+function inbox(q) {
+  if (!owns(q)) return { requests: [], accepted: [] };
+  var lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    var props = PropertiesService.getScriptProperties();
+    var accepted = list('a_' + q.code);
+    if (accepted.length) props.deleteProperty('a_' + q.code);
+    return {
+      requests: list('i_' + q.code).map(card).filter(Boolean),
+      accepted: accepted.map(card).filter(Boolean)
+    };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function answer(q) {
+  if (!owns(q) || !/^[A-Z2-9]{6}$/.test(q.from || '')) return { error: 'Kode tidak valid' };
+  var lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    var props = PropertiesService.getScriptProperties();
+    var box = list('i_' + q.code).filter(function (c) { return c !== q.from; });
+    props.setProperty('i_' + q.code, JSON.stringify(box));
+    if (q.yes === '1') {
+      var back = list('a_' + q.from);
+      if (back.indexOf(q.code) < 0) back.push(q.code);
+      props.setProperty('a_' + q.from, JSON.stringify(back.slice(-30)));
+    }
+    return { ok: true };
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 // Papan peringkat. Yang dikirim hanya nama, provinsi, dan angkanya (kota tidak pernah).

@@ -1,5 +1,12 @@
 # Riwayat versi
 
+## 4.1.0 (2026-12-18)
+- Tambah teman langsung tanpa konfirmasi => Permintaan dan konfirmasi pertemanan, foto dan nama teman sinkron
+- Cari room Wi-Fi diam => Radar pencarian beranimasi
+- Tidak tahu siapa keluar masuk room => Info keluar masuk, penonton, musuh mabar sama
+- Angka bekal basi => Popup menu digambar ulang
+- Pesan biasa => Pesan membal dan kartu perayaan
+
 ## 4.0.0 (2026-12-17)
 - Peta hanya arena bulat pendek => Mode Ekspedisi: 7 zona persegi panjang, penduduk dan misi, api unggun titik simpan, Pintu Retak, jembatan kayu, Peta Jalur
 

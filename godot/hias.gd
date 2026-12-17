@@ -1,4 +1,4 @@
-# Update terakhir: Kamis, 17/12/2026 17:50 WIB
+# Update terakhir: Jumat, 18/12/2026 05:04 WIB
 # Gambar 2D buatan sendiri: hiasan tombol, animasi menunggu, dan peta kecil.
 extends RefCounted
 
@@ -27,6 +27,61 @@ static func wood(radius := 18) -> StyleBoxFlat:
 
 
 # Lencana merah di sudut tombol.
+# Perayaan singkat di tengah layar: kartu membal masuk, percikan warna, lalu memudar. Untuk hasil tindakan penting.
+static func celebrate(m, text: String, color := GOLD) -> void:
+	var layer := CanvasLayer.new()
+	layer.layer = 9
+	m.add_child(layer)
+	var holder := CenterContainer.new()
+	holder.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(holder)
+	var card := PanelContainer.new()
+	var style := wood(24)
+	style.border_color = color
+	style.set_border_width_all(5)
+	card.add_theme_stylebox_override("panel", style)
+	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	holder.add_child(card)
+	var words := Label.new()
+	words.text = text
+	words.add_theme_font_size_override("font_size", 28)
+	words.add_theme_color_override("font_color", color.lightened(0.55))
+	words.add_theme_color_override("font_outline_color", Color("101a3a"))
+	words.add_theme_constant_override("outline_size", 8)
+	words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	words.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.add_child(words)
+	card.resized.connect(func(): card.pivot_offset = card.size / 2)
+	card.scale = Vector2(0.2, 0.2)
+	var burst := CPUParticles2D.new()
+	burst.position = m.get_viewport().get_visible_rect().size / 2
+	burst.amount = 42
+	burst.lifetime = 1.2
+	burst.one_shot = true
+	burst.explosiveness = 1.0
+	burst.spread = 180.0
+	burst.initial_velocity_min = 220.0
+	burst.initial_velocity_max = 520.0
+	burst.gravity = Vector2(0, 520)
+	burst.scale_amount_min = 5.0
+	burst.scale_amount_max = 11.0
+	burst.angular_velocity_min = -360.0
+	burst.angular_velocity_max = 360.0
+	var fade := Gradient.new()
+	fade.colors = PackedColorArray([color.lightened(0.3), color, Color(color, 0.0)])
+	fade.offsets = PackedFloat32Array([0.0, 0.6, 1.0])
+	burst.color_ramp = fade
+	layer.add_child(burst)
+	burst.emitting = true
+	var tw := card.create_tween()
+	tw.tween_property(card, "scale", Vector2.ONE, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_interval(1.3)
+	tw.tween_property(card, "scale", Vector2(1.15, 1.15), 0.3)
+	tw.parallel().tween_property(card, "modulate:a", 0.0, 0.3)
+	tw.tween_callback(layer.queue_free)
+
+
 static func badge(on: Control, text: String) -> Label:
 	var l := Label.new()
 	l.text = text
@@ -203,6 +258,41 @@ static func decorate(b: Button) -> void:
 
 
 # Animasi menunggu. kind "lokasi" = radar mencari, "rekor" = podium juara.
+# Pencarian room Wi-Fi: gelombang membesar, sapuan radar berputar, dan titik hijau untuk tiap room yang ketemu.
+class WifiScan extends Control:
+	var hosts := 0
+
+	func _ready() -> void:
+		custom_minimum_size = Vector2(0, 230)
+
+	func _process(_delta: float) -> void:
+		queue_redraw()
+
+	func _draw() -> void:
+		var t := Time.get_ticks_msec() / 1000.0
+		var c := size / 2
+		var reach := minf(size.x, size.y) / 2 - 6.0
+		draw_circle(c, reach, Color(0.05, 0.1, 0.25, 0.65))
+		for k in 3:
+			draw_arc(c, reach * k / 3.0 + 6.0, 0, TAU, 48, Color(0.5, 0.8, 1.0, 0.22), 2.0, true)
+		for i in 3:  # gelombang keluar dari HP
+			var p := fposmod(t * 0.55 + i / 3.0, 1.0)
+			draw_arc(c, 12.0 + p * (reach - 12.0), 0, TAU, 48, Color(0.35, 0.85, 1.0, 0.9 * (1.0 - p)), 4.0, true)
+		var sweep := t * 2.4
+		for k in 14:  # ekor sapuan memudar
+			var a0 := sweep - k * 0.07
+			draw_colored_polygon(PackedVector2Array([c, c + Vector2.from_angle(a0) * reach, c + Vector2.from_angle(a0 - 0.07) * reach]), Color(0.3, 1.0, 0.6, 0.30 * (1.0 - k / 14.0)))
+		draw_line(c, c + Vector2.from_angle(sweep) * reach, Color("4ade80"), 3.0, true)
+		for i in hosts:  # room yang ketemu
+			var spot := c + Vector2.from_angle(i * 2.4 + 0.6) * (reach * (0.45 + 0.1 * (i % 3)))
+			draw_circle(spot, 9.0 + sin(t * 6.0 + i) * 2.5, Color(0.3, 1.0, 0.5, 0.35))
+			draw_circle(spot, 6.0, Color("4ade80"))
+			draw_circle(spot, 2.5, Color.WHITE)
+		draw_circle(c, 15.0, GOLD)  # kita
+		draw_circle(c, 9.0, Color("101a3a"))
+		draw_arc(c, 5.0, PI * 1.2, PI * 1.8, 8, GOLD, 2.0)
+
+
 class Busy extends Control:
 	var kind := "lokasi"
 	var t := 0.0

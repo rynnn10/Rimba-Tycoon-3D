@@ -1,4 +1,4 @@
-# Update terakhir: Kamis, 17/12/2026 13:31 WIB
+# Update terakhir: Jumat, 18/12/2026 05:07 WIB
 # Profil, teman, dan lobi mabar. `m` = main.gd.
 extends RefCounted
 
@@ -36,7 +36,7 @@ static func sync_profile(m, retry := true, then := Callable()) -> void:
 	var p: Dictionary = m.profile
 	ask(m, {"action": "save", "key": p.key, "code": p.code, "name": my_name(), "motto": p.motto, "city": p.city,
 		"province": p.province, "best": Meta.best(p), "char": Data.CHARS[p.char].name, "coins": p.coins, "stage": Sfx.opt.unlocked, "maps": p.adv.solved.size(), "hunt": p.hunt,
-		"kills": int(p.stats.get("kills", 0)), "bosses": int(p.stats.get("bosses", 0)), "version": Update.version()},
+		"kills": int(p.stats.get("kills", 0)), "bosses": int(p.stats.get("bosses", 0)), "version": Update.version(), "ci": p.char},
 		func(data):
 			if data.get("error") == "code_taken" and retry:  # kode teman kebetulan sama dengan orang lain
 				p.code = new_code()
@@ -171,20 +171,70 @@ static func regions(m, province := "") -> void:
 	m._button(v, "Kembali", profile.bind(m) if province == "" else regions.bind(m), "arrow-left")
 
 
+# Kirim permintaan berteman. Teman baru masuk daftar sesudah pemilik kode menerimanya (konfirmasi).
 static func add_by_code(m, code: String) -> void:
 	code = code.strip_edges().to_upper()
 	if code.length() != 6 or code == m.profile.code:
 		m._toast("Isi 6 huruf kode teman (bukan kodemu)")
 		return
-	m._toast("Mencari %s..." % code)
-	ask(m, {"action": "find", "code": code}, func(data):
+	if is_friend(m, code):
+		m._toast("Sudah berteman")
+		return
+	if Sfx.opt.name == "":
+		m._toast("Isi nama di Profil dulu, supaya temanmu bisa melihat dan menemukanmu")
+		return
+	m._toast("Mengirim permintaan ke %s..." % code)
+	sync_profile(m, true, func():  # pastikan kita terdaftar di server sebelum meminta
+		ask(m, {"action": "request", "key": m.profile.key, "code": m.profile.code, "to": code}, func(data):
+			if data.has("error"):
+				m._toast(str(data.error) + (" (pemilik kode harus mengisi nama di Profil dulu)" if data.error == "Kode teman tidak ditemukan" else ""))
+				return
+			Sfx.play("win", 1.0, 1.3)
+			Hias.celebrate(m, "Permintaan terkirim ke %s\nMenunggu konfirmasi" % data.name, Color("7dd3fc"))))
+
+
+# Cek kotak masuk: teman yang menerima permintaanku masuk daftar, permintaan baru menunggu jawabanku.
+static func poll(m, then := Callable()) -> void:
+	if URL == "" or Sfx.opt.name == "":
+		return
+	ask(m, {"action": "inbox", "key": m.profile.key, "code": m.profile.code}, func(data):
 		if data.has("error"):
-			m._toast(str(data.error))
 			return
-		var seat: Dictionary = m.mabar.clean(data)  # data dari server dibatasi dulu
-		seat.code = code
-		add_friend(m, seat)
-		friends(m))
+		for c in data.get("accepted", []):
+			var seat: Dictionary = card_seat(m, c)
+			add_friend(m, seat, true)
+			Sfx.play("win", 1.0, 1.4)
+			Hias.celebrate(m, "%s menerima\npertemananmu!" % seat.name, Color("f472b6"))
+		var before: int = m.requests.size()
+		m.requests = data.get("requests", [])
+		m._sync_menu()
+		if m.requests.size() > before:
+			Sfx.play("tap", 1.0, 1.5)
+			m._toast("%s ingin berteman denganmu" % m.requests[0].name)
+		if then.is_valid():
+			then.call())
+
+
+static func card_seat(m, card: Dictionary) -> Dictionary:
+	var seat: Dictionary = m.mabar.clean(card)  # data dari server dibatasi dulu
+	seat.code = str(card.get("code", "")).left(8)
+	return seat
+
+
+# Jawab permintaan berteman.
+static func answer(m, card: Dictionary, yes: bool) -> void:
+	ask(m, {"action": "answer", "key": m.profile.key, "code": m.profile.code, "from": card.code, "yes": "1" if yes else "0"}, func(_data): pass)
+	m.requests = m.requests.filter(func(r): return r.code != card.code)
+	m._sync_menu()
+	if yes:
+		var seat: Dictionary = card_seat(m, card)
+		add_friend(m, seat, true)
+		Sfx.play("win", 1.0, 1.2)
+		Hias.celebrate(m, "Kamu dan %s\nsekarang berteman!" % seat.name, Color("4ade80"))
+	else:
+		Sfx.play("tap", 0.8, 0.8)
+		m._toast("Permintaan dari %s ditolak" % card.name)
+	friends(m, false)
 
 
 static func new_code() -> String:
@@ -299,14 +349,15 @@ static func profile(m) -> void:
 		m._label(form, "Menyimpan = nama, semboyan, provinsi, kota, statistik, cadangan progres, dan laporan bila aplikasi tertutup sendiri dikirim ke server pembuat game. Koordinat tidak dikirim.", 13, true, m.DIM)
 
 
-static func add_friend(m, seat: Dictionary) -> void:
+static func add_friend(m, seat: Dictionary, confirmed := false) -> void:
 	var p: Dictionary = m.profile
 	if seat.code == "" or seat.code == p.code:
 		return
 	p.friends = p.friends.filter(func(f): return f.code != seat.code)
-	p.friends.push_front({"code": seat.code, "name": seat.name, "char": seat.char, "motto": seat.motto, "last": Screens.today()})
+	p.friends.push_front({"code": seat.code, "name": seat.name, "char": seat.char, "motto": seat.motto, "last": Screens.today(), "ok": confirmed})
 	m.save_profile()
-	m._toast("%s ditambahkan jadi teman" % seat.name)
+	if not confirmed:
+		m._toast("%s ditambahkan jadi teman" % seat.name)
 
 
 static func is_friend(m, code: String) -> bool:
@@ -321,10 +372,12 @@ static func invite(m) -> void:
 	Update.share_text(text)
 
 
-static func friends(m) -> void:
+# Daftar teman. Nama, karakter, dan semboyan diambil lagi dari server tiap popup dibuka supaya selalu sama dengan profil mereka.
+static func friends(m, refresh := true) -> void:
 	var p: Dictionary = m.profile
 	var v: VBoxContainer = m.popup("Teman  ·  %d" % p.friends.size(), 960)
 	m._label(v, "Kode temanmu: " + p.code, 22, true, m.GOLD)
+	m._button(v, "Undang teman (WhatsApp, medsos)", invite.bind(m), "share-2", "blue")
 	if URL != "":
 		var find: BoxContainer = m._box(v, false)
 		var input := LineEdit.new()
@@ -332,27 +385,99 @@ static func friends(m) -> void:
 		input.max_length = 6
 		input.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		find.add_child(input)
-		var go: Button = m._button(find, "Tambah", func(): add_by_code(m, input.text), "search", "gold")
+		var go: Button = m._button(find, "Kirim permintaan", func(): add_by_code(m, input.text), "send", "gold")
 		go.size_flags_horizontal = Control.SIZE_SHRINK_END
-		go.custom_minimum_size.x = 200
+		go.custom_minimum_size.x = 260
 	var list: VBoxContainer = m._scroll(v, 320)
-	if p.friends.is_empty():
+	var faces := 0
+	if not m.requests.is_empty():
+		m._label(list, "Permintaan berteman (%d)" % m.requests.size(), 21, true, Color("f472b6"))
+	for r in m.requests:
+		var row: BoxContainer = m._box(m._card(list, Color("4c1d95")), false)
+		faces += 1
+		if faces <= 6:
+			Screens.face(m, row, clampi(int(r.get("char", 0)), 0, Data.CHARS.size() - 1), 0, 64.0)
+		var words: Label = m._label(row, "%s  (%s)\n%s" % [r.name, r.code, "Ingin berteman denganmu"], 19, false)
+		words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var yes: Button = m._button(row, "Terima", answer.bind(m, r, true), "check", "main")
+		yes.size_flags_horizontal = Control.SIZE_SHRINK_END
+		yes.custom_minimum_size.x = 150
+		var no: Button = m._button(row, "Tolak", answer.bind(m, r, false), "x", "red")
+		no.size_flags_horizontal = Control.SIZE_SHRINK_END
+		no.custom_minimum_size.x = 140
+	if p.friends.is_empty() and m.requests.is_empty():
 		m._label(list, "Belum ada teman. Masukkan kodenya, atau main Mabar lalu tekan \"+ Teman\".", 20)
 	for f in p.friends:
 		var row: BoxContainer = m._box(m._card(list, m.CARD), false)
-		m._label(row, "%s  (%s)\n%s" % [f.name, f.code, f.motto if f.motto != "" else "terakhir main " + f.last], 19, false)
+		faces += 1
+		if faces <= 6:
+			Screens.face(m, row, clampi(int(f.char), 0, Data.CHARS.size() - 1), 0, 64.0)
+		var words: Label = m._label(row, "%s  (%s)\n%s" % [f.name, f.code, f.motto if f.motto != "" else "terakhir main " + f.last], 19, false)
+		words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		if URL != "" and not f.get("ok", false):  # teman lama atau tambahan sepihak: minta konfirmasi supaya dia juga punya kamu
+			var ask_ok: Button = m._button(row, "Minta konfirmasi", add_by_code.bind(m, f.code), "send", "blue")
+			ask_ok.size_flags_horizontal = Control.SIZE_SHRINK_END
+			ask_ok.custom_minimum_size.x = 250
 		var remove: Button = m._button(row, "Hapus", func():
 			p.friends.erase(f)
 			m.save_profile()
-			friends(m), "x", "red")
+			friends(m, false), "x", "red")
 		remove.size_flags_horizontal = Control.SIZE_SHRINK_END
-		remove.custom_minimum_size.x = 160
+		remove.custom_minimum_size.x = 140
+	if refresh:
+		_refresh_friends(m)
+
+
+static func _refresh_friends(m) -> void:
+	if URL == "":
+		return
+	var codes := []
+	for f in m.profile.friends:
+		codes.append(f.code)
+	var open := func() -> bool: return is_instance_valid(m.overlay) and str(m.overlay.get_meta("judul", "")).begins_with("Teman")
+	poll(m, func(): if open.call(): friends(m, false))
+	if codes.is_empty():
+		return
+	ask(m, {"action": "lookup", "codes": ",".join(codes)}, func(data):
+		var known: Dictionary = data.get("friends", {})
+		var changed := false
+		for f in m.profile.friends:
+			if known.has(f.code):
+				var now: Dictionary = m.mabar.clean(known[f.code])
+				if now.name != f.name or now.char != int(f.char) or now.motto != f.motto:
+					f.name = now.name
+					f.char = now.char
+					f.motto = now.motto
+					changed = true
+		if changed:
+			m.save_profile()
+			if open.call():
+				friends(m, false))
 
 
 static func lobby_key(m) -> String:
 	var mabar: Node = m.mabar
-	return str([mabar.busy(), mabar.in_room(), mabar.net.code, m.found_host, mabar.seats.keys(),
+	return str([mabar.busy(), mabar.in_room(), mabar.net.code, m.found_host, m.searching, m.found_hosts.keys(), mabar.seats.keys(),
 		mabar.seats.values().map(func(s): return [s.name, s.char, s.motto])])
+
+
+# Layar cari room: radar beranimasi, room yang ketemu muncul sebagai tombol Gabung.
+static func _scan(m, v: VBoxContainer) -> void:
+	var scan := Hias.WifiScan.new()
+	scan.hosts = m.found_hosts.size()
+	v.add_child(scan)
+	m._label(v, "Mencari room di Wi-Fi atau hotspot ini..." if m.found_hosts.is_empty() else "Ketemu %d room!" % m.found_hosts.size(), 24, true, m.GOLD)
+	for ip in m.found_hosts:
+		var join: Button = m._button(v, "Gabung ke room %s  (%s)" % [m.found_hosts[ip], ip], func():
+			m.searching = false
+			m.mabar.join(false, ip, me(m))
+			lobby(m), "play", "main")
+		join.pivot_offset = Vector2(400, 29)
+		join.create_tween().tween_property(join, "scale", Vector2.ONE, 0.35).from(Vector2(0.6, 0.6)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	m._button(v, "Berhenti mencari", func():
+		m.searching = false
+		m.mabar.net.stop()
+		lobby(m), "x", "red")
 
 
 static func lobby(m) -> void:
@@ -360,6 +485,9 @@ static func lobby(m) -> void:
 	var net: Node = mabar.net
 	var v: VBoxContainer = m.popup("Mabar", 1040)
 	m.overlay.set_meta("lobi", lobby_key(m))
+	if m.searching and not mabar.busy():
+		_scan(m, v)
+		return
 	if not mabar.busy():
 		m._label(v, "Lomba Tebang (skor tertinggi menang) atau Lawan Bos Bersama (kalahkan satu bos berdua sampai berempat). Maksimal 4 orang.", 19, true, m.DIM)
 		var make: BoxContainer = m._box(v, false)
@@ -381,11 +509,17 @@ static func lobby(m) -> void:
 			if text == "" or (Fire.HOST == "" and not "." in text):
 				m._toast("Isi dulu IP host")
 				return
+			m.searching = false
 			mabar.join(not "." in text, text, me(m))
 			lobby(m), "", "gold")
 		go.size_flags_horizontal = Control.SIZE_SHRINK_END
 		go.custom_minimum_size.x = 200
-		m._button(v, "Cari room di Wi-Fi ini", func(): net.search_lan(), "search")
+		m._button(v, "Cari room di Wi-Fi ini", func():
+			m.searching = true
+			m.found_hosts.clear()
+			m.found_host = ""
+			net.search_lan()
+			lobby(m), "search")
 		return
 	var info := "Menghubungkan..."
 	if mabar.in_room():
@@ -397,11 +531,18 @@ static func lobby(m) -> void:
 	for id in mabar.seats:
 		var seat: Dictionary = mabar.seats[id]
 		var row: BoxContainer = m._box(m._card(v, m.CARD), false)
-		m._label(row, "%s%s  ·  %s\n%s" % [seat.name, "  (kamu)" if id == net.id else "", Data.CHARS[seat.char].name, seat.motto], 19, false)
+		if seat.watch:
+			var eye := TextureRect.new()
+			eye.texture = load("res://icons/eye.svg")
+			eye.custom_minimum_size = Vector2(40, 40)
+			eye.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			eye.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			eye.modulate = Color("7dd3fc")
+			row.add_child(eye)
+		m._label(row, "%s%s  ·  %s%s\n%s" % [seat.name, "  (kamu)" if id == net.id else "", Data.CHARS[seat.char].name, "  ·  PENONTON" if seat.watch else "", seat.motto], 19, false)
 		if id != net.id and not is_friend(m, seat.code):
 			var add: Button = m._button(row, "+ Teman", func():
-				add_friend(m, seat)
-				lobby(m), "", "violet")
+				add_by_code(m, seat.code), "", "violet")
 			add.size_flags_horizontal = Control.SIZE_SHRINK_END
 			add.custom_minimum_size.x = 170
 	var buttons: BoxContainer = m._box(v, false)

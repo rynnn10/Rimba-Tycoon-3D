@@ -1,4 +1,4 @@
-# Update terakhir: Kamis, 17/12/2026 17:48 WIB
+# Update terakhir: Jumat, 18/12/2026 05:03 WIB
 # Popup di luar babak: toko, misi, karakter, rekor. `m` = main.gd (pembantu tombol/label ada di sana).
 extends RefCounted
 
@@ -111,6 +111,28 @@ static func missions(m) -> void:
 
 # Tokoh bergerak di dalam jendela kecil: diam, lalu memperagakan serangan.
 # Panggung 3D kecil: lampu dan kamera siap, tinggal tambah benda.
+# Wajah karakter bulat berbingkai emas (kartu profil, daftar teman).
+static func face(m, parent: Node, who: int, weapon := 0, size := 80.0) -> Control:
+	var ring := PanelContainer.new()
+	var style: StyleBoxFlat = m._flat(Color("7dd3fc"), int(size / 2) + 4)
+	style.set_border_width_all(4)
+	style.border_color = Hias.GOLD
+	ring.add_theme_stylebox_override("panel", style)
+	ring.clip_contents = true
+	parent.add_child(ring)
+	var view: SubViewport = stage(m, ring, Vector2(size, size))
+	var hero: Node3D = m.World.build_hero(who, weapon)
+	view.add_child(hero)
+	var idle: String = m.World.RIGS[Data.CHARS[who].rig].idle
+	var anim: AnimationPlayer = hero.find_children("*", "AnimationPlayer", true, false)[0]
+	anim.get_animation(idle).loop_mode = Animation.LOOP_LINEAR
+	anim.play(idle)
+	var camera: Camera3D = view.find_children("*", "Camera3D", false, false)[0]
+	var head := 1.9 if Data.CHARS[who].rig == "kaykit" else 1.6
+	camera.look_at_from_position(Vector3(0, head, 3.0), Vector3(0, head - 0.2, 0))
+	return ring
+
+
 static func stage(m, parent: Node, size: Vector2) -> SubViewport:
 	var box := SubViewportContainer.new()
 	box.custom_minimum_size = size
@@ -696,8 +718,11 @@ static func _mode_card(m, parent: Node, card: Array, index: int) -> void:
 
 
 # Menu utama dikelompokkan: tiap kelompok punya popup sendiri.
-static func category(m, title: String, items: Array) -> VBoxContainer:
+# `redo` menggambar ulang popup ini saat kita kembali ke sini (angka lencananya bisa sudah berubah).
+static func category(m, title: String, items: Array, redo := Callable()) -> VBoxContainer:
 	var v: VBoxContainer = m.popup(title, 860)
+	if redo.is_valid():
+		m.overlay.set_meta("redo", redo)
 	for item in items:  # [judul, keterangan, ikon, warna, aksi, lencana (opsional)]
 		var b: Button = m._button(v, "%s\n%s" % [item[0], item[1]], item[4], item[2], item[3])
 		b.custom_minimum_size.y = 74

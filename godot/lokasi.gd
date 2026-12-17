@@ -19,6 +19,15 @@ var waiting := false
 var step := ""  # langkah yang sedang jalan, ikut ditampilkan bila gagal
 var left := 0.0
 var tick := 0.0
+var last_error := ""  # galat Java terakhir, ikut ditampilkan supaya sebab gagalnya kelihatan
+
+
+# Mengambil galat Java yang tertunda (bila ada) dan mengingat pesannya.
+func _err() -> bool:
+	var e = JavaClassWrapper.get_exception()
+	if e:
+		last_error = str(e.toString()) if e.has_method("toString") else str(e)
+	return e != null
 
 
 func _ready() -> void:
@@ -32,6 +41,7 @@ func ask() -> void:
 		done.emit("", "", "Lokasi otomatis hanya ada di HP Android. Pilih dari daftar saja.")
 		return
 	waiting = true
+	last_error = ""
 	left = WAIT
 	tick = 1.0
 	step = "izin"
@@ -65,7 +75,7 @@ func _process(delta: float) -> void:
 			_name_place(best)
 			return
 	if waiting and left <= 0.0:
-		_finish("", "", "Lokasi belum didapat (langkah: %s). Coba di dekat jendela, atau pilih dari daftar." % step)
+		_finish("", "", "Lokasi belum didapat (langkah: %s%s). Coba di dekat jendela, atau pilih dari daftar." % [step, ", " + last_error if last_error != "" else ""])
 
 
 func _start() -> void:
@@ -80,12 +90,12 @@ func _start() -> void:
 	var intent = JavaClassWrapper.wrap("android.content.Intent").Intent("com.rimba.tycoon.LOKASI")
 	intent.setPackage(activity.getPackageName())
 	pending = JavaClassWrapper.wrap("android.app.PendingIntent").getBroadcast(activity, 0, intent, FLAG_MUTABLE)
-	JavaClassWrapper.get_exception()
+	_err()
 	if pending:
 		var providers = manager.getProviders(true)
 		for i in providers.size():
 			manager.requestSingleUpdate(str(providers.get(i)), pending)
-			JavaClassWrapper.get_exception()  # penyedia yang ditolak dilewati
+			_err()  # penyedia yang ditolak dilewati
 	step = "gps"
 
 
@@ -95,7 +105,7 @@ func _last():
 	var providers = manager.getProviders(true)
 	for i in providers.size():
 		var found = manager.getLastKnownLocation(str(providers.get(i)))
-		JavaClassWrapper.get_exception()
+		_err()
 		if found and (not best or found.getTime() > best.getTime()):
 			best = found
 	return best
@@ -106,8 +116,8 @@ func _name_place(point) -> void:
 	# ponytail: geocoder berjalan di utas game (sekejap tersendat); pindahkan ke thread bila terasa
 	var geocoder = JavaClassWrapper.wrap("android.location.Geocoder").Geocoder(activity)
 	var list = geocoder.getFromLocation(point.getLatitude(), point.getLongitude(), 1)
-	if JavaClassWrapper.get_exception() or not list or list.size() == 0:
-		_finish("", "", "Titik didapat, tapi nama daerah butuh internet. Coba lagi atau pilih dari daftar.")
+	if _err() or not list or list.size() == 0:
+		_finish("", "", "Titik didapat, tapi nama daerah gagal dicari (%s). Coba lagi atau pilih dari daftar." % (last_error if last_error != "" else "tanpa data"))
 		return
 	var address = list.get(0)
 	var city = address.getSubAdminArea()
@@ -121,6 +131,6 @@ func _finish(province: String, city: String, note: String) -> void:
 	waiting = false
 	if manager and pending:
 		manager.removeUpdates(pending)
-		JavaClassWrapper.get_exception()
+		_err()
 		pending = null
 	done.emit(province, city, note)

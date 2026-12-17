@@ -1,4 +1,4 @@
-# Update terakhir: Kamis, 17/12/2026 17:48 WIB
+# Update terakhir: Jumat, 18/12/2026 05:06 WIB
 # Aturan "Rimba Rush": seluruh keadaan satu Dictionary `s`, semua perubahan lewat apply(). Tanpa node.
 class_name Game
 extends RefCounted
@@ -31,6 +31,8 @@ const WAVE_MAX := 10.0
 
 var s := {}
 var rng := RandomNumberGenerator.new()
+var boss_rng := RandomNumberGenerator.new()  # pengikut dan tempat bos: waktu bos bergeser antar pemain, jadi dipisah dari gelombang biasa
+var spawn_rng := RandomNumberGenerator.new()  # khusus munculnya musuh: di lomba mabar benihnya sama di semua HP, tidak terganggu pukulan dan drop
 
 
 static func target_for(level: int) -> int:
@@ -49,8 +51,12 @@ static func stars_for(felled: int, score: int, level: int) -> int:
 func setup(level: int, seed_value := 0, profile := {}, mode := "babak") -> void:
 	if seed_value:
 		rng.seed = seed_value
+		spawn_rng.seed = seed_value * 31 + 7
+		boss_rng.seed = seed_value * 17 + 3
 	else:
 		rng.randomize()
+		spawn_rng.randomize()
+		boss_rng.randomize()
 	var p := Meta.load_from(profile)
 	s = {"mode": mode, "level": level, "theme": Data.theme_of(level), "time": TIME, "elapsed": 0.0, "score": 0, "felled": 0, "combo": 0, "combo_left": 0.0,
 		"trees": [], "ores": [], "items": [], "logs": [], "enemies": [], "coins": [], "shots": [],
@@ -59,7 +65,7 @@ func setup(level: int, seed_value := 0, profile := {}, mode := "babak") -> void:
 		"meal": p.meal, "mods": profile.get("mods", []).duplicate(), "guard": 0.0, "pet": "", "bite": 0.0, "bird": {}, "bird_wait": Data.COURIER_WAIT,
 		"step": 0, "coop": int(profile.get("coop", 0)), "dealt": 0.0, "ally_dmg": 0.0, "down": 0.0, "regen_wait": 0.0, "event_wait": EVENT_EVERY, "trader": {}, "chests": Data.CHESTS, "stuck": 0.0, "fog": 0.0,
 		"rage": 0.0, "kills": 0, "bosses": 0, "revived": false, "next_id": 1, "over": false,
-		"bag": {"wood": 0, "coal": 0, "gold": 0, "kristal": 0, "coins": 0}, "half": Vector2(ARENA, ARENA),
+		"bag": {"wood": 0, "coal": 0, "gold": 0, "kristal": 0, "coins": 0}, "half": Vector2(ARENA, ARENA), "shared": seed_value != 0, "spectator": bool(profile.get("watch", false)),
 		"buff": bool(profile.get("buff", false)), "secret": false, "zone_kills": {}, "foes": [], "cleared": false, "quota": 0}
 	if "polos" in s.mods:
 		p.meal = ""
@@ -110,6 +116,9 @@ func setup(level: int, seed_value := 0, profile := {}, mode := "babak") -> void:
 		dummy.max = 9999.0
 		dummy.wake = 0.0
 		dummy.dummy = true
+	if s.spectator:  # penonton: tidak ada waktu habis, tidak ada musuh
+		s.time = INF
+		s.wave_wait = INF
 	if mode == "ajar":  # tutorial: dua pohon di depan pemain
 		s.time = INF
 		s.log_wait = INF
@@ -381,7 +390,7 @@ func apply(a: Dictionary) -> Array:
 
 # Simpanan untuk melanjutkan permainan yang terputus.
 func snapshot() -> Dictionary:
-	return {"s": s.duplicate(true), "rng": rng.state}
+	return {"s": s.duplicate(true), "rng": rng.state, "spawn": spawn_rng.state, "boss": boss_rng.state}
 
 
 # Ditolak bila bentuknya tidak cocok dengan permainan yang baru disiapkan (mode beda, simpanan lama).
@@ -391,6 +400,8 @@ func resume(data: Dictionary) -> bool:
 		return false
 	s = saved.duplicate(true)
 	rng.state = int(data.get("rng", 0))
+	spawn_rng.state = int(data.get("spawn", spawn_rng.state))
+	boss_rng.state = int(data.get("boss", boss_rng.state))
 	return true
 
 
@@ -707,7 +718,7 @@ func _wave_kinds() -> Array:
 
 func _foes(dt: float, at: Vector2, air: bool) -> Array:
 	var out := []
-	if s.mode == "latih":
+	if s.mode == "latih" or s.spectator:  # penonton tidak melawan musuh
 		return out
 	if s.mode == "ajar":
 		return _move_foes(dt, at, air)
@@ -727,7 +738,7 @@ func _foes(dt: float, at: Vector2, air: bool) -> Array:
 		var room: int = mini(2 + (hardness / 2 if roaming else hardness), 5 if s.mode == "jelajah" else 9) - s.enemies.size()
 		var kinds := _wave_kinds()
 		for i in mini(1 + (hardness + 1) / 2, room):
-			var kind: String = kinds[rng.randi() % kinds.size()]
+			var kind: String = kinds[spawn_rng.randi() % kinds.size()]
 			var foe := spawn_foe(kind, _foe_spot(at))
 			out.append({"e": "spawn", "id": foe.id})
 	var boss_now := false
@@ -746,7 +757,7 @@ func _foes(dt: float, at: Vector2, air: bool) -> Array:
 		s.boss_done = true
 		boss_now = true
 	if boss_now:
-		spawn_foe("bos", _foe_spot(at))
+		spawn_foe("bos", _foe_spot(at, boss_rng))
 		out.append({"e": "boss"})
 	return out + _move_foes(dt, at, air)
 
@@ -774,7 +785,7 @@ func _hunt_waves(dt: float, at: Vector2) -> Array:
 		h.wave += 1
 		out.append({"e": "wave", "n": h.wave})
 	for i in count:
-		var foe := spawn_foe(kinds[rng.randi() % kinds.size()], _foe_spot(at))
+		var foe := spawn_foe(kinds[spawn_rng.randi() % kinds.size()], _foe_spot(at))
 		out.append({"e": "spawn", "id": foe.id})
 	if h.boss and s.coop > 1:
 		out.append_array(_share_boss(at))
@@ -834,11 +845,11 @@ func _act(foe: Dictionary, dt: float, at: Vector2, air: bool) -> Array:
 	if foe.trick <= 0.0:
 		foe.trick = 6.0 if boss else 3.5
 		if info.get("blink", false):  # hantu berpindah dekat pemain
-			foe.pos = fit((at + Vector2.from_angle(rng.randf() * TAU) * 3.5), 0.0)
+			foe.pos = fit((at + Vector2.from_angle(boss_rng.randf() * TAU) * 3.5), 0.0)
 			out.append({"e": "blink", "pos": foe.pos})
 		elif trick == "summon" and s.enemies.size() < 10:
 			for i in 2:
-				var minion := spawn_foe("kroco", fit((foe.pos + Vector2.from_angle(rng.randf() * TAU) * 2.0), 0.0))
+				var minion := spawn_foe("kroco", fit((foe.pos + Vector2.from_angle(boss_rng.randf() * TAU) * 2.0), 0.0))
 				out.append({"e": "spawn", "id": minion.id})
 		elif trick == "volley":
 			for angle in [-0.35, 0.0, 0.35]:
@@ -898,12 +909,12 @@ func _start_cast(foe: Dictionary, at: Vector2) -> Array:
 		foe.cast.to = fit((foe.pos + dir * CHARGE), 0.5)
 	elif type == "meteor":
 		var spots := [at]
-		for i in 2 + rng.randi() % 3:
-			spots.append(fit((at + Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(2.0, 5.0)), 0.0))
+		for i in 2 + boss_rng.randi() % 3:
+			spots.append(fit((at + Vector2.from_angle(boss_rng.randf() * TAU) * boss_rng.randf_range(2.0, 5.0)), 0.0))
 		foe.cast.spots = spots
 		if s.enemies.size() < 8:
 			for i in 2:
-				var minion := spawn_foe("kroco", fit((foe.pos + Vector2.from_angle(rng.randf() * TAU) * 2.0), 0.0))
+				var minion := spawn_foe("kroco", fit((foe.pos + Vector2.from_angle(boss_rng.randf() * TAU) * 2.0), 0.0))
 				out.append({"e": "spawn", "id": minion.id})
 	return out
 
@@ -996,7 +1007,12 @@ func _hurt_player(amount: int) -> Dictionary:
 	return {"e": "hurt", "dmg": amount}
 
 
-func _foe_spot(player: Vector2) -> Vector2:
+func _foe_spot(player: Vector2, gen := spawn_rng) -> Vector2:
+	if s.shared:  # lomba mabar: tempat muncul dari benih bersama (selalu 2 undian), bukan relatif ke pemain, jadi sama di semua HP
+		var drawn := _random_spot(1.5, gen)
+		if drawn.distance_to(player) < 7.0:  # jangan muncul di atas kepala pemain
+			drawn = player + ((drawn - player).normalized() if drawn != player else Vector2.RIGHT) * 7.0
+		return fit(drawn, 0.5)
 	var spot := Vector2.ZERO
 	for attempt in 30:
 		spot = player + Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(8.0, 12.0)
@@ -1030,7 +1046,7 @@ func _sabotage(kind: String, at: Vector2) -> Array:
 	match kind:
 		"musuh":
 			for i in 2:
-				spawn_foe("kroco", fit((at + Vector2.from_angle(rng.randf() * TAU) * 3.0), 0.0))
+				spawn_foe("kroco", fit((at + Vector2.from_angle(boss_rng.randf() * TAU) * 3.0), 0.0))
 		"kabut":
 			s.fog = 4.0
 		"beku":
@@ -1325,11 +1341,11 @@ func fit(p: Vector2, pad := 0.0) -> Vector2:
 
 
 # Titik acak di dalam arena, sedikit dari tepi.
-func _random_spot(pad: float) -> Vector2:
+func _random_spot(pad: float, gen := rng) -> Vector2:
 	var h: Vector2 = s.half
 	if h.x == h.y:
-		return Vector2.from_angle(rng.randf() * TAU) * sqrt(rng.randf()) * (h.x - pad)
-	return Vector2(rng.randf_range(-h.x + pad, h.x - pad), rng.randf_range(-h.y + pad, h.y - pad))
+		return Vector2.from_angle(gen.randf() * TAU) * sqrt(gen.randf()) * (h.x - pad)
+	return Vector2(gen.randf_range(-h.x + pad, h.x - pad), gen.randf_range(-h.y + pad, h.y - pad))
 
 
 # Titik acak di arena yang tidak menimpa pohon/batu lain dan tidak muncul tepat di pemain.

@@ -1,4 +1,4 @@
-# Update terakhir: Kamis, 17/12/2026 09:06 WIB
+# Update terakhir: Jumat, 18/12/2026 05:03 WIB
 # Suara, musik, dan pengaturan + rekor yang disimpan (pola sfx.gd Nusapoli).
 extends Node
 
@@ -21,6 +21,9 @@ func _ready() -> void:
 	cfg.load(CONFIG)
 	for k in opt:
 		opt[k] = cfg.get_value("opt", k, opt[k])
+	for arg in OS.get_cmdline_user_args():  # simulator: beri nama supaya terdaftar di server dan bisa dicari sebagai teman
+		if arg.begins_with("hp=") and opt.name == "":
+			opt.name = "Penebang %d" % int(arg.trim_prefix("hp="))
 	for i in 8:
 		players.append(AudioStreamPlayer.new())
 		add_child(players[i])
