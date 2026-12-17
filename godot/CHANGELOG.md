@@ -1,5 +1,8 @@
 # Riwayat versi
 
+## 3.14.3 (2026-12-17)
+- Tombol Undang teman diam saja => Lembar Bagikan terbuka, diuji di HP
+
 ## 3.14.2 (2026-12-17)
 - Undang teman dan Bagikan tidak berfungsi => Lewat Intent Android biasa dengan cadangan salin dan tautan
 - Aduan bergambar gagal => Coba WhatsApp, WhatsApp Business, lalu semua aplikasi

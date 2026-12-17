@@ -314,11 +314,11 @@ static func is_friend(m, code: String) -> bool:
 
 
 static func invite(m) -> void:
-	var text := "Ayo main Rimba Tycoon bareng aku! Ketuk tautan ini, APK terbaru langsung terunduh:\n%s\nKode temanku: %s" % [m.Update.latest_url(), m.profile.code]
+	var text := "Ayo main Rimba Tycoon bareng aku! Ketuk tautan ini, APK terbaru langsung terunduh:\n%s\nKode temanku: %s" % [Update.latest_url(), m.profile.code]
 	var net: Node = m.mabar.net
 	if net.backend == "online" and net.code != "":
 		text += "\nKode room: %s (menu Mabar, Gabung online)" % net.code
-	m.Update.share_text(text)
+	Update.share_text(text)
 
 
 static func friends(m) -> void:
