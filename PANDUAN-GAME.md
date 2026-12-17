@@ -1,4 +1,4 @@
-# Rimba Tycoon: Panduan Lengkap (v3.14.2)
+# Rimba Tycoon: Panduan Lengkap (v3.14.3)
 
 Dokumen ini menjelaskan cara bermain, fitur, dan cara kerja sistem. Tujuannya sebagai bahan diskusi dengan kolaborator dan AI.
 Terakhir diubah: Kamis, 17/12/2026 WIB. © 2026 Riyan.
@@ -297,7 +297,7 @@ Di Babak Tebang kedua musuh belum keluar, karena daftar musuh babak hanya memaka
 - **Papan rekor**: Saya, Teman, atau Semua pemain; urut skor terbaik, peta bos, atau musuh kalah (lewat server).
 - **Teman**: tambah lewat kode, atau tombol "+ Teman" saat mabar. Sifatnya satu arah (daftar ikuti), belum ada permintaan pertemanan.
 - **Mabar**: maksimal 4 orang di Wi-Fi atau hotspot yang sama. Semua main peta yang sama (benih acak sama). Di Lomba Tebang yang dibagikan hanya posisi dan skor; pohon dan musuh milik masing-masing. Di Lawan Bos Bersama juga total kerusakan ke bos dan pesan bangkit.
-- **Undang teman**: membuka lembar Bagikan Android (WhatsApp, Telegram, medsos lain) berisi tautan unduh dan kode teman. Sejak v3.14.2 lembar itu dibuka lewat Intent Android biasa (bukan pustaka ShareCompat). Bila gagal, teks disalin ke papan klip, WhatsApp web dibuka, dan muncul pesan galatnya. Tombol Bagikan APK mengirim berkasnya, dan bila berkas gagal dikirim, yang dibagikan tautan unduhnya. Aduan bergambar mencoba WhatsApp, WhatsApp Business, lalu semua aplikasi. Tautan itu langsung mengunduh APK terbaru. Tautan tidak bisa membuka game yang sudah terpasang.
+- **Undang teman**: membuka lembar Bagikan Android (WhatsApp, Telegram, medsos lain) berisi tautan unduh dan kode teman. Sejak v3.14.2 lembar itu dibuka lewat Intent Android biasa (bukan pustaka ShareCompat). Sejak v3.14.3 tombol Undang teman di menu Sosial benar-benar membukanya (sebelumnya salah memanggil `m.Update`, padahal Update adalah autoload, sehingga diam-diam gagal); sudah diuji di HP. Bila gagal, teks disalin ke papan klip, WhatsApp web dibuka, dan muncul pesan galatnya. Tombol Bagikan APK mengirim berkasnya, dan bila berkas gagal dikirim, yang dibagikan tautan unduhnya. Aduan bergambar mencoba WhatsApp, WhatsApp Business, lalu semua aplikasi. Tautan itu langsung mengunduh APK terbaru. Tautan tidak bisa membuka game yang sudah terpasang.
 
 ## 6. Cara kerja sistem
 
