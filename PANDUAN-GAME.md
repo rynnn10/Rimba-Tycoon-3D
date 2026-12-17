@@ -1,4 +1,4 @@
-# Rimba Tycoon: Panduan Lengkap (v4.1.0)
+# Rimba Tycoon: Panduan Lengkap (v4.2.0)
 
 Dokumen ini menjelaskan cara bermain, fitur, dan cara kerja sistem. Tujuannya sebagai bahan diskusi dengan kolaborator dan AI.
 Terakhir diubah: Jumat, 18/12/2026 WIB. © 2026 Riyan.
@@ -312,6 +312,14 @@ Di Babak Tebang kedua musuh belum keluar, karena daftar musuh babak hanya memaka
 
 - **Upgrade**: Serangan, Pickaxe, Nyawa, Sepatu, Tenaga Jurus.
 - **Koin** didapat dari musuh, pohon, peti, menjual hasil, misi, bonus harian, dan kemenangan bos.
+
+## 4.2 Pembaruan v4.2.0: makhluk hidup, info teka-teki, markas 3D
+
+- **Makhluk lebih hidup.** Golem Batu, Kaktus Hidup, Golem Akar, Boneka Salju, Kera Penjarah, Lebah, dan Kelelawar kini punya bagian yang bergerak sendiri: kepala menoleh, lengan dan kaki mengayun saat berjalan, badan bernapas dan memipih sedikit, ekor kera mengibas, sayap lebah dan kelelawar mengepak, mata berkedip tiap ±3,6 detik. Saat bersiap memukul badan condong ke depan. Detail baru: mata putih dan duri golem, retakan bercahaya dan lumut golem batu, topi, syal, dan kancing boneka salju. Lebah punya mata majemuk biru besar dengan pupil dan kilau, sungut, sengat, kaki, dan dua pasang sayap.
+- **Koleksi musuh.** Tombol daftar tidak lagi bergeser sendiri saat diketuk (tombol tidak menyimpan fokus dan posisi gulir dikunci). Pratinjau musuh sekarang bergerak: makhluk rakitan berjalan lalu diam bergantian, musuh berkerangka memainkan diam, lari, serang, dan kena pukul bergiliran. Entri yang dipilih berwarna emas.
+- **Teka-teki.** Lampu baru: kristal berputar di atas tapak batu, tuas bergagang yang turun naik, batu angka berbingkai rune. Tiap benda punya cincin di tanah, tiang cahaya, dan kerlip saat menyala. Papan petunjuk kayu berdiri di tiap teka-teki dengan judul dan cara singkat. Mendekati papan atau benda membuka popup **Info teka-teki** (gambar 3D, 4 langkah, tips) sekali per jenis tiap sesi. Dari menu Jeda ada tombol "Info teka-teki" untuk membukanya lagi. Teksnya ada di `Puzzle.INFO`. Berlaku di Teka-teki Rimba dan Ekspedisi.
+- **Markas Rimba.** Di latar menu utama kini berdiri diorama markas 3D: pos penebang, dapur berasap, kandang, dan altar. Bangunan membesar sesuai level, lahan belum dibangun tampil sebagai tapak dengan bendera. Popup Markas memuat pratinjau yang sama di bagian atas.
+- **Kartu profil menu.** Di bawah nama ada lencana jumlah teman dan rekor.
 
 ## 5. Sosial
 
