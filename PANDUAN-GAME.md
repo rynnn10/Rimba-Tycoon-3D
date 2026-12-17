@@ -1,4 +1,4 @@
-# Rimba Tycoon: Panduan Lengkap (v3.14.0)
+# Rimba Tycoon: Panduan Lengkap (v3.14.1)
 
 Dokumen ini menjelaskan cara bermain, fitur, dan cara kerja sistem. Tujuannya sebagai bahan diskusi dengan kolaborator dan AI.
 Terakhir diubah: Kamis, 17/12/2026 WIB. © 2026 Riyan.
@@ -45,6 +45,9 @@ Main, kumpulkan koin dan hasil hutan, beli upgrade, karakter, atau senjata, bang
 | BEKAL | Jumlah upgrade yang koinnya cukup | Kartu Toko |
 | PRESTASI | Jumlah hadiah misi (harian dan panjang) yang belum diambil | Kartu Misi |
 
+### Popup bertumpuk
+Popup yang dibuka dari tombol di dalam popup lain menumpuk di atasnya, dan menutupnya (tombol x atau tombol kembali HP) **kembali ke popup asal**, bukan ke permainan kosong. Contoh: layar hasil babak, Toko, tutup, kembali ke layar hasil (dulu permainan macet tanpa tombol). Popup yang hanya digambar ulang (judulnya beda angka saja, seperti "Toko Desa · 50 koin" sesudah beli) tidak menumpuk. Tombol yang menutup semuanya (Lanjut, Menu, Mulai) tetap menutup seluruh tumpukan. Bila sebuah jenis popup dibuka lagi padahal sudah ada di bawah, tumpukan dipotong sampai situ supaya tidak menumpuk tanpa henti.
+
 ### Atur halaman utama (Pengaturan, Atur halaman utama)
 Setiap bagian bisa dipindah, diperbesar atau diperkecil (50% sampai 150%), dan disembunyikan: Pengaturan, Suara, Bagikan, Info FPS, Gudang, Kartu profil, Judul, Papan tombol, MAIN, dan Versi. Pengaturan dan MAIN tidak bisa disembunyikan supaya pemain tidak terkunci.
 - Ketuk sebuah bagian (semuanya berbingkai tipis), lalu seret untuk memindah. Bingkai emas berdenyut menandai yang dipilih.
@@ -52,6 +55,7 @@ Setiap bagian bisa dipindah, diperbesar atau diperkecil (50% sampai 150%), dan d
 - Bagian yang disembunyikan tetap terlihat samar selama mengatur, supaya bisa ditampilkan lagi. Bagian tidak bisa digeser keluar layar.
 - Disimpan di `Sfx.opt.menu` sebagai `{kunci: [geser x, geser y, besar, tampil]}`. Info FPS hanya mengikuti geser dan besar di menu; saat main tetap di kiri bawah.
 - Tombol Suara dan Bagikan tidak lagi ada di Pengaturan, karena sudah ada di halaman utama.
+- Di Pengaturan, tombol disusun dua kolom. Bila jumlahnya ganjil, tombol terakhir melebar selebar dua kolom.
 
 Angka gudang, nama, dan lencana disegarkan sendiri sesudah belanja atau mengambil hadiah. SOSIAL tidak punya lencana karena belum ada permintaan pertemanan atau pesan.
 
@@ -270,7 +274,7 @@ Di Prestasi, Papan Misi: 3 misi acak yang berganti tiap hari (misalnya pakai HIN
 
 Layar Karakter menampilkan angkanya: nyawa (dasar 5), kecepatan lari, dan isi jurus dalam persen, berikut selisih dari karakter dasar, misalnya `110% (+10)`.
 
-**Pawana**: nyawa 5, lari 105% (+5), jurus 115% (+15). **Togar**: nyawa 6 (+1), lari 95% (-5), jurus 100%. Keduanya memegang alat khasnya sendiri (tongkat sulur berkristal, beliung baja) dan tidak memakai senjata toko. Pawana berjubah daun dengan topeng kayu, Togar bertopi lentera dengan tas kristal. Model dirakit dari karakter petualang yang sudah ada ditambah bentuk dasar, karena tidak ditemukan model gratis yang cocok.
+**Pawana**: nyawa 5, lari 105% (+5), jurus 115% (+15). **Togar**: nyawa 6 (+1), lari 95% (-5), jurus 100%. Keduanya memegang alat khasnya sendiri (tongkat sulur berkristal, beliung baja) dan tidak memakai senjata toko. Pawana berjubah daun dengan topeng kayu, Togar bertopi lentera dengan tas kristal. Model dirakit dari karakter petualang yang sudah ada ditambah bentuk dasar, karena tidak ditemukan model gratis yang cocok. Kera Penjarah dibuat ulang lebih detail (v3.14.1): badan membungkuk, bulu bertekstur serat, wajah dengan alis garang dan taring, ikat kepala merah berekor, pentungan berduri, sabuk, kantong, dan ekor.
 
 ### Musuh baru
 | Musuh | Nyawa | Perilaku | Cara melawan | Jarahan | Muncul di |
@@ -415,3 +419,5 @@ Sudah ada sejak v3.12.0: tutorial, pasif karakter, tantangan, pet, co-op bos, ko
 ## 10. Aset dan lisensi
 
 Aset 3D, suara, dan huruf memakai lisensi bebas (CC0 dan OFL). Daftar lengkap ada di `godot/assets/CREDITS.md`.
+
+Koin di arena (v3.14.1) memakai gambar HD buatan sendiri (`assets/items/koin_hd.png`, 512 px, bintang timbul dan manik-manik tepi) pada dua muka koin, dengan tepi emas berkilap, menggantikan model koin lama. Tekstur bulu Kera Penjarah (`assets/items/bulu.png`) juga buatan sendiri.
