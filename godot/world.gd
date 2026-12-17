@@ -1,4 +1,4 @@
-# Update terakhir: Kamis, 17/12/2026 09:06 WIB
+# Update terakhir: Kamis, 17/12/2026 13:23 WIB
 # Tampilan 3D: arena per tema, pemain, musuh, sumber daya, efek. Keadaan dibaca dari Game.s.
 extends Node3D
 
@@ -147,6 +147,50 @@ static func _gem(radius: float, color: Color, glow := 2.5) -> MeshInstance3D:
 	mesh.radial_segments = 4
 	mesh.rings = 1
 	return _mesh(mesh, color, glow)
+
+
+static var _fur_tex: Texture2D
+
+
+# Bulu: warna dikali tekstur serat (assets/items/bulu.png) supaya tidak tampak plastik.
+static func _fur(color: Color) -> StandardMaterial3D:
+	if _fur_tex == null:
+		var image: Image = load("res://assets/items/bulu.png").get_image()
+		if image.is_compressed():
+			image.decompress()
+		image.generate_mipmaps()
+		_fur_tex = ImageTexture.create_from_image(image)
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = color
+	mat.albedo_texture = _fur_tex
+	mat.uv1_scale = Vector3(3, 3, 1)
+	mat.roughness = 0.95
+	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	return mat
+
+
+# Bola berbahan sendiri (mis. bulu).
+static func _skin(radius: float, mat: Material) -> MeshInstance3D:
+	var mesh := SphereMesh.new()
+	mesh.radius = radius
+	mesh.height = radius * 2
+	var n := MeshInstance3D.new()
+	n.mesh = mesh
+	n.material_override = mat
+	return n
+
+
+# Kapsul dari titik a ke titik b: untuk anggota badan yang melengkung wajar.
+static func _limb(a: Vector3, b: Vector3, radius: float, mat: Material) -> MeshInstance3D:
+	var mesh := CapsuleMesh.new()
+	mesh.radius = radius
+	mesh.height = a.distance_to(b) + radius * 2.0
+	var n := MeshInstance3D.new()
+	n.mesh = mesh
+	n.material_override = mat
+	n.position = (a + b) / 2.0
+	n.quaternion = Quaternion(Vector3.UP, (b - a).normalized())
+	return n
 
 
 static func _ball(radius: float, color: Color, glow := 0.0) -> MeshInstance3D:
@@ -956,31 +1000,78 @@ func _make_critter(kind: String, size: float) -> Node3D:
 			put.call(_ball(0.16, moss), Vector3(0, 4.2, 0), Vector3(1.4, 0.5, 1.0))
 			put.call(_cyl(0.2, 0.2, 0.07, Color("1c1109")), Vector3(0, 2.76, 0.42), Vector3(1.8, 0.4, 1.0))
 			put.call(_gem(0.09, glow), Vector3(0, 3.35, 0.3))
-		"ape":  # Kera Penjarah: ikat kepala merah, pentungan berduri
-			var fur := Color("4a2c17")
-			var skin := Color("c9a27a")
-			body_.scale = Vector3.ONE * 0.9
-			put.call(_ball(0.5, fur), Vector3(0, 0.95, 0), Vector3(1.0, 1.15, 0.9))
-			put.call(_ball(0.34, skin), Vector3(0, 0.95, 0.25), Vector3(0.9, 1.0, 0.5))
-			put.call(_ball(0.34, fur), Vector3(0, 1.62, 0.12))
-			put.call(_ball(0.2, skin), Vector3(0, 1.55, 0.34), Vector3(1.1, 0.8, 0.7))
-			put.call(_ball(0.1, Color("1c1109")), Vector3(0, 1.58, 0.5), Vector3(1.4, 0.5, 0.6))
-			put.call(_ball(0.37, Color("dc2626")), Vector3(0, 1.82, 0.08), Vector3(1.0, 0.4, 1.0))
-			put.call(_ball(0.1, Color("dc2626")), Vector3(0.35, 1.78, -0.25), Vector3(2.0, 0.5, 0.7))
+		"ape":  # Kera Penjarah: berbulu serat, punggung membungkuk, ikat kepala merah, pentungan berduri
+			var dark := _fur(Color("4b2f1c"))
+			var mid := _fur(Color("6d4a2f"))
+			var skin := _paint(Color("c89b74"))
+			var black := _paint(Color("140c07"))
+			var red := _paint(Color("c81e1e"))
+			var leather := _paint(Color("6b3d1a"))
+			var steel := _paint(Color("cbd5e1"))
+			var add := func(node: MeshInstance3D, at := Vector3.ZERO, sc := Vector3.ONE, rot := Vector3.ZERO):
+				if node.position == Vector3.ZERO:
+					node.position = at
+				node.scale = sc
+				if rot != Vector3.ZERO:
+					node.rotation_degrees = rot
+				body_.add_child(node)
+			body_.scale = Vector3.ONE * 0.95
+			add.call(_skin(0.52, dark), Vector3(0, 0.98, -0.04), Vector3(1.0, 1.08, 0.92), Vector3(14, 0, 0))  # punggung membungkuk
+			add.call(_skin(0.36, mid), Vector3(0, 0.88, 0.28), Vector3(0.95, 1.05, 0.5))  # perut
 			for side in [-1.0, 1.0]:
-				put.call(_ball(0.14, skin), Vector3(side * 0.34, 1.62, 0.1), Vector3(0.6, 1.0, 0.5))
-				put.call(_ball(0.06, Color("fde047"), 2.0), Vector3(side * 0.13, 1.7, 0.36))
-				put.call(_cyl(0.15, 0.12, 1.0, fur), Vector3(side * 0.62, 0.7, 0.1))
-				put.call(_ball(0.15, fur), Vector3(side * 0.66, 0.15, 0.15))
-				put.call(_cyl(0.17, 0.13, 0.6, fur), Vector3(side * 0.28, 0.3, 0.05))
-				put.call(_ball(0.2, fur), Vector3(side * 0.28, 0.06, 0.2), Vector3(1.0, 0.5, 1.5))
-			put.call(_cyl(0.7, 0.7, 0.1, Color("78350f")), Vector3(0, 0.62, 0), Vector3(1.0, 1.0, 0.9))
-			put.call(_ball(0.07, Color("fde047"), 1.5), Vector3(-0.2, 0.62, 0.45))
-			put.call(_ball(0.07, Color("fde047"), 1.5), Vector3(0.2, 0.62, 0.45))
-			put.call(_cyl(0.12, 0.08, 1.1, Color("92400e")), Vector3(0.72, 0.75, 0.3))
-			put.call(_ball(0.2, Color("78350f")), Vector3(0.72, 1.35, 0.3), Vector3(1.0, 1.3, 1.0))
-			for thorn in [Vector3(0.9, 1.4, 0.3), Vector3(0.55, 1.4, 0.3), Vector3(0.72, 1.4, 0.5), Vector3(0.72, 1.55, 0.3)]:
-				put.call(_cyl(0.0, 0.05, 0.22, Color("e5e7eb")), thorn)
+				add.call(_skin(0.3, dark), Vector3(side * 0.52, 1.28, 0.02))  # bahu
+				add.call(_limb(Vector3(side * 0.52, 1.28, 0.02), Vector3(side * 0.76, 0.86, 0.2), 0.15, dark))
+				add.call(_limb(Vector3(side * 0.28, 0.66, -0.04), Vector3(side * 0.38, 0.4, 0.3), 0.2, dark))  # paha
+				add.call(_limb(Vector3(side * 0.38, 0.4, 0.3), Vector3(side * 0.3, 0.1, 0.12), 0.14, dark))  # betis
+				add.call(_skin(0.17, skin), Vector3(side * 0.3, 0.07, 0.28), Vector3(1.0, 0.5, 1.6))  # telapak kaki
+				add.call(_skin(0.14, mid), Vector3(side * 0.28, 1.34, 0.52))  # rambut pipi
+				add.call(_skin(0.11, skin), Vector3(side * 0.34, 1.5, 0.3), Vector3(0.5, 1.0, 1.0))  # telinga
+				add.call(_skin(0.065, _paint(Color("fafaf9"))), Vector3(side * 0.12, 1.56, 0.71))  # mata
+				add.call(_skin(0.035, black), Vector3(side * 0.12, 1.56, 0.765))
+			# lengan kiri menjuntai, lengan kanan mengangkat pentungan
+			add.call(_limb(Vector3(-0.76, 0.86, 0.2), Vector3(-0.7, 0.46, 0.34), 0.12, dark))
+			add.call(_skin(0.14, skin), Vector3(-0.7, 0.4, 0.36))
+			add.call(_limb(Vector3(0.76, 0.86, 0.2), Vector3(0.74, 1.0, 0.56), 0.12, dark))
+			add.call(_skin(0.14, skin), Vector3(0.74, 1.02, 0.58))
+			add.call(_limb(Vector3(0.7, 0.78, 0.5), Vector3(0.92, 1.82, 0.74), 0.07, leather))  # gagang
+			add.call(_skin(0.2, _paint(Color("78350f"))), Vector3(0.94, 1.9, 0.76), Vector3(1.0, 1.35, 1.0))
+			for dir in [Vector3(1, 0.3, 0), Vector3(-1, 0.3, 0), Vector3(0, 0.3, 1), Vector3(0, 0.3, -1), Vector3(0.7, 1, 0.5), Vector3(-0.5, 1, -0.6), Vector3(0, -0.4, 0)]:
+				var center := Vector3(0.94, 1.9, 0.76)
+				add.call(_limb(center + dir.normalized() * 0.16, center + dir.normalized() * 0.36, 0.035, steel))  # duri
+			# kepala dan wajah
+			add.call(_skin(0.34, dark), Vector3(0, 1.5, 0.36))
+			add.call(_skin(0.27, skin), Vector3(0, 1.45, 0.58), Vector3(1.0, 0.95, 0.6))
+			add.call(_skin(0.2, skin), Vector3(0, 1.37, 0.72), Vector3(1.1, 0.8, 0.9))
+			add.call(_skin(0.032, black), Vector3(-0.055, 1.39, 0.9))
+			add.call(_skin(0.032, black), Vector3(0.055, 1.39, 0.9))
+			add.call(_skin(0.1, _paint(Color("3a0d0d"))), Vector3(0, 1.28, 0.75), Vector3(1.6, 0.35, 0.6))  # mulut
+			for side in [-1.0, 1.0]:
+				add.call(_limb(Vector3(side * 0.07, 1.3, 0.8), Vector3(side * 0.07, 1.25, 0.8), 0.018, _paint(Color("fafaf9"))))  # taring
+			add.call(_limb(Vector3(-0.22, 1.63, 0.62), Vector3(0.22, 1.63, 0.62), 0.07, dark))  # alis garang
+			# ikat kepala merah dengan simpul dan ekor kain
+			var band := CylinderMesh.new()
+			band.top_radius = 0.355
+			band.bottom_radius = 0.345
+			band.height = 0.11
+			band.cap_top = false
+			band.cap_bottom = false
+			var wrap := MeshInstance3D.new()
+			wrap.mesh = band
+			wrap.material_override = red
+			add.call(wrap, Vector3(0, 1.7, 0.34), Vector3.ONE, Vector3(-12, 0, 0))
+			add.call(_skin(0.345, red), Vector3(0, 1.76, 0.34), Vector3(1.0, 0.42, 1.0))
+			add.call(_skin(0.08, red), Vector3(-0.3, 1.7, 0.12))
+			add.call(_limb(Vector3(-0.3, 1.7, 0.12), Vector3(-0.52, 1.5, -0.14), 0.04, red))
+			add.call(_limb(Vector3(-0.3, 1.7, 0.12), Vector3(-0.42, 1.38, -0.06), 0.04, red))
+			# sabuk dan kantong jarahan
+			add.call(_limb(Vector3(-0.42, 1.28, 0.3), Vector3(0.34, 0.62, 0.38), 0.05, leather))
+			add.call(_skin(0.16, leather), Vector3(0.36, 0.58, 0.2), Vector3(1.0, 1.1, 0.8))
+			for spot in [Vector3(-0.12, 0.93, 0.42), Vector3(0.12, 0.84, 0.46)]:
+				add.call(_skin(0.065, _paint(Color("fde047"), 1.5)), spot, Vector3(1.0, 1.0, 0.4))
+			# ekor melengkung
+			var tail := [Vector3(0, 0.58, -0.36), Vector3(0, 0.5, -0.72), Vector3(0, 0.72, -0.98), Vector3(0, 1.04, -1.0)]
+			for i in 3:
+				add.call(_limb(tail[i], tail[i + 1], 0.065, dark))
 	root.scale = Vector3.ONE * size
 	return root
 

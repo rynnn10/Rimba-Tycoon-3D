@@ -1,4 +1,4 @@
-# Update terakhir: Kamis, 17/12/2026 09:06 WIB
+# Update terakhir: Kamis, 17/12/2026 13:22 WIB
 # Menu, HUD, kontrol sentuh, popup. Aturan di game.gd, tampilan 3D di world.gd.
 extends Node
 
@@ -11,7 +11,7 @@ const Lapor := preload("res://lapor.gd")
 const Hias := preload("res://hias.gd")
 const Panduan := preload("res://panduan.gd")
 const BASE_FONT := preload("res://font/fredoka.ttf")
-const UPDATED := "Kamis, 17/12/2026 09:20 WIB"  # diisi otomatis oleh rilis.py
+const UPDATED := "Kamis, 17/12/2026 13:26 WIB"  # diisi otomatis oleh rilis.py
 const INK := Color("f8fafc")
 const DIM := Color("a5b4cf")
 const GOLD := Color("ffd166")
@@ -42,6 +42,8 @@ var guide_arrow: Control  # penunjuk tombol saat tutorial
 var menu_refs := {}  # label dan lencana menu utama, disegarkan _sync_menu
 var menu_groups := {}  # kunci bagian menu -> wadah yang bisa digeser, diperbesar, dan disembunyikan
 var menu_edit := false  # sedang mengatur halaman utama
+var popup_stack: Array = []  # popup di bawah yang sedang terbuka (disembunyikan), supaya menutup kembali ke popup asalnya
+var press_call := Callable()  # aksi tombol yang sedang ditekan: popup yang lahir darinya menumpuk di atas popup asal
 # sentuhan: index jari -> "stick" / "cam" / "chop" / "jump"
 var touches := {}
 var stick_from := Vector2.ZERO
@@ -304,8 +306,8 @@ func _back() -> void:
 	elif twice and not (game and game.s.over):  # layar hasil jangan sampai tertimpa
 		_ask_quit()
 	elif overlay:
-		if playing or not (game and game.s.over):
-			close_popup()
+		if not popup_stack.is_empty() or playing or not (game and game.s.over):
+			back_popup()
 	elif playing:
 		show_pause()
 	elif game:
@@ -2143,7 +2145,9 @@ func _button(parent: Node, text: String, action: Callable, icon := "", kind := "
 	b.draw.connect(Hias.decorate.bind(b))
 	b.pressed.connect(func():
 		Sfx.play("tap")
-		action.call())
+		press_call = action
+		action.call()
+		press_call = Callable())
 	var up := parent  # di dalam daftar gulir, sentuhan diteruskan agar bisa digeser
 	while up:
 		if up is ScrollContainer:
@@ -2185,8 +2189,22 @@ func _card(parent: Node, color: Color) -> VBoxContainer:
 
 
 func popup(title: String, width := 760.0, closable := true) -> VBoxContainer:
+	# Dibuka dari tombol di dalam popup lain (judul pokok beda): popup lama disimpan, bukan dibuang.
+	# Judul yang hanya beda angka ("Toko Desa · 50 koin") berarti digambar ulang.
+	var base := title.get_slice("·", 0).strip_edges()
+	if overlay and press_call.is_valid() and base != last_popup.get_slice("·", 0).strip_edges():
+		var again := popup_stack.find_custom(func(o): return is_instance_valid(o) and str(o.get_meta("judul", "")).get_slice("·", 0).strip_edges() == base)
+		if again >= 0:  # kembali ke jenis popup yang sudah ada di bawah: tumpukan dipotong, tidak menumpuk terus
+			for old in popup_stack.slice(again):
+				if is_instance_valid(old):
+					old.queue_free()
+			popup_stack.resize(again)
+		else:
+			popup_stack.append(overlay)
+			overlay.get_parent().visible = false
+			overlay = null
 	var fresh := overlay == null  # popup yang digambar ulang (mis. sesudah beli) tidak dianimasikan lagi
-	close_popup()
+	_drop_top()
 	last_popup = title
 	get_tree().call_group("pesan_atas", "queue_free")  # pesan permainan tidak menimpa judul popup
 	big_popup = width >= 900.0  # popup berisi banyak: ukurannya selalu sama, tidak berubah saat diklik
@@ -2197,6 +2215,7 @@ func popup(title: String, width := 760.0, closable := true) -> VBoxContainer:
 	overlay.theme = theme
 	overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
 	overlay.tree_exited.connect(layer.queue_free)
+	overlay.set_meta("judul", title)
 	layer.add_child(overlay)
 	var dim := ColorRect.new()
 	dim.color = Color(0.02, 0.03, 0.09, 0.72)
@@ -2227,7 +2246,7 @@ func popup(title: String, width := 760.0, closable := true) -> VBoxContainer:
 	var heading := _label(ribbon, title, 32, true, Color.WHITE)
 	heading.add_theme_constant_override("outline_size", 12)
 	if closable:
-		_small(head, "x", close_popup).theme_type_variation = "Button_red"
+		_small(head, "x", back_popup).theme_type_variation = "Button_red"
 	else:
 		head.add_child(left.duplicate())
 	return v as VBoxContainer
@@ -2250,10 +2269,31 @@ func _scroll(parent: Node, height: float) -> VBoxContainer:
 	return _box(s) as VBoxContainer
 
 
+# Tutup semua popup.
 func close_popup() -> void:
+	_drop_top()
+	for old in popup_stack:
+		if is_instance_valid(old):
+			old.queue_free()
+	popup_stack.clear()
+
+
+func _drop_top() -> void:
 	if overlay:
 		overlay.queue_free()
 		overlay = null
+
+
+# Tutup popup teratas dan tampilkan lagi popup tempat ia dibuka (bila ada).
+func back_popup() -> void:
+	_drop_top()
+	while not popup_stack.is_empty():
+		var before: Control = popup_stack.pop_back()
+		if is_instance_valid(before):
+			overlay = before
+			overlay.get_parent().visible = true
+			last_popup = str(overlay.get_meta("judul", ""))
+			return
 
 
 # Pesan singkat di bawah layar.
@@ -2336,6 +2376,10 @@ func show_settings() -> void:
 	_button(g, "Cek versi terbaru", func(): Update.check(true), "refresh-cw")
 	_button(g, "Video cara update", Update.show_tutorial, "video")
 	_button(g, "Kredit aset", show_credits, "info")
+	if g.get_child_count() % 2 == 1:  # tombol terakhir yang sendirian melebar selebar dua kolom
+		var last := g.get_child(-1)
+		g.remove_child(last)
+		v.add_child(last)
 
 
 func show_sound() -> void:

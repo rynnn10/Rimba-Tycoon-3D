@@ -22,3 +22,5 @@ Semua aset berlisensi CC0 (domain publik), kecuali yang disebut.
 - Perisai (`assets/items/`): KayKit Adventurers 1.0, CC0. Bentuk item lain dirakit di `barang.gd`.
 
 - `ui/*.png`: Microsoft Fluent Emoji (3D), MIT License, Copyright (c) Microsoft Corporation (lihat `ui/LICENSE-fluentui-emoji.txt`). `ui/gold.png` = ikon "Brick" yang diwarnai emas. https://github.com/microsoft/fluentui-emoji
+
+- `items/koin_hd.png` dan `items/bulu.png`: dibuat sendiri untuk game ini (digambar dengan kode), bebas dipakai.

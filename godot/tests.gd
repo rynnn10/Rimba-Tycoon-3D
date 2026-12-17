@@ -1,4 +1,4 @@
-# Update terakhir: Kamis, 17/12/2026 08:55 WIB
+# Update terakhir: Kamis, 17/12/2026 13:23 WIB
 # godot --headless --path . --script tests.gd
 extends SceneTree
 
@@ -601,6 +601,11 @@ func _init() -> void:
 	var dead_monkey := bounty.spawn_foe("kera", Vector2(1, 0))
 	bounty._hurt_foe(dead_monkey, 99.0, Vector2.ZERO)
 	check(bounty.s.coins.size() >= 2, "kera menjatuhkan koin")
+
+	# ---------- v3.14.1: koin HD ----------
+	var disc: Node3D = load("res://barang.gd").coin(0.65)
+	check(disc.find_children("*", "MeshInstance3D", true, false).size() == 3, "koin HD: tepi dan dua muka")
+	disc.free()
 
 	print("GAGAL: ", fail)
 	quit(1 if fail else 0)

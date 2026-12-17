@@ -1,4 +1,4 @@
-# Update terakhir: Kamis, 17/12/2026 01:30 WIB
+# Update terakhir: Kamis, 17/12/2026 13:23 WIB
 # Bentuk 3D tiap item: siluetnya beda, bukan cuma warnanya. Model CC0 KayKit, sisanya dirakit.
 extends RefCounted
 
@@ -78,13 +78,54 @@ static func _asset(file: String, size: float) -> Node3D:
 	return fit(load("res://assets/items/" + file).instantiate(), size)
 
 
+static var _coin_mat: StandardMaterial3D
+
+
+# Koin emas HD: dua muka bergambar bintang (koin_hd.png, 512 px, bermipmap) dan tepi emas berkilap.
 static func coin(size := 0.7) -> Node3D:
-	var node: Node3D = load("res://assets/items/coin.glb").instantiate()
-	var box := bounds(node)
+	if _coin_mat == null:
+		var image: Image = load("res://assets/items/koin_hd.png").get_image()
+		if image.is_compressed():
+			image.decompress()
+		image.generate_mipmaps()
+		var tex := ImageTexture.create_from_image(image)
+		_coin_mat = StandardMaterial3D.new()
+		_coin_mat.albedo_texture = tex
+		_coin_mat.emission_enabled = true
+		_coin_mat.emission_texture = tex
+		_coin_mat.emission_energy_multiplier = 0.35
+		_coin_mat.metallic = 0.5
+		_coin_mat.roughness = 0.35
+		_coin_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+		_coin_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_coin_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	var holder := Node3D.new()
-	holder.add_child(node)
-	if box.size.y < box.size.z * 0.6:  # koin rebah: berdirikan
-		node.rotation.x = PI / 2
+	var edge := CylinderMesh.new()
+	edge.top_radius = 0.5
+	edge.bottom_radius = 0.5
+	edge.height = 0.09
+	edge.radial_segments = 48
+	edge.cap_top = false
+	edge.cap_bottom = false
+	var rim := MeshInstance3D.new()
+	rim.mesh = edge
+	var gold := StandardMaterial3D.new()
+	gold.albedo_color = Color("e8a91c")
+	gold.metallic = 0.9
+	gold.roughness = 0.3
+	gold.emission_enabled = true
+	gold.emission = Color("b45309")
+	gold.emission_energy_multiplier = 0.25
+	rim.material_override = gold
+	rim.rotation.x = PI / 2
+	holder.add_child(rim)
+	for side in [1.0, -1.0]:
+		var face := MeshInstance3D.new()
+		face.mesh = QuadMesh.new()
+		face.material_override = _coin_mat
+		face.position.z = side * 0.046
+		face.rotation.y = 0.0 if side > 0.0 else PI
+		holder.add_child(face)
 	return fit(holder, size)
 
 

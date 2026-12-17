@@ -1,5 +1,12 @@
 # Riwayat versi
 
+## 3.14.1 (2026-12-17)
+- Menutup Toko di layar hasil membuat game macet => Kembali ke layar hasil
+- Menutup popup menutup semuanya => Kembali ke popup asal
+- Tombol Pengaturan ganjil timpang => Tombol terakhir melebar
+- Koin model sederhana => Koin HD bergambar bintang
+- Kera Penjarah sederhana => Kera berbulu, wajah, dan pentungan lebih nyata
+
 ## 3.14.0 (2026-12-17)
 - Judul RIMBA dan TYCOON tidak sejajar => Rata tengah
 - Suara dan Bagikan dobel di Pengaturan => Dihapus dari Pengaturan
