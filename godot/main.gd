@@ -1,4 +1,4 @@
-# Update terakhir: Kamis, 17/12/2026 13:22 WIB
+# Update terakhir: Kamis, 17/12/2026 17:48 WIB
 # Menu, HUD, kontrol sentuh, popup. Aturan di game.gd, tampilan 3D di world.gd.
 extends Node
 
@@ -11,7 +11,7 @@ const Lapor := preload("res://lapor.gd")
 const Hias := preload("res://hias.gd")
 const Panduan := preload("res://panduan.gd")
 const BASE_FONT := preload("res://font/fredoka.ttf")
-const UPDATED := "Kamis, 17/12/2026 17:31 WIB"  # diisi otomatis oleh rilis.py
+const UPDATED := "Kamis, 17/12/2026 18:02 WIB"  # diisi otomatis oleh rilis.py
 const INK := Color("f8fafc")
 const DIM := Color("a5b4cf")
 const GOLD := Color("ffd166")
@@ -80,6 +80,7 @@ var found_host := ""  # IP room yang ditemukan di Wi-Fi
 var board_label: Label
 var radar_y := 104.0
 var map_id := 0  # peta petualangan yang sedang dijelajahi
+var exp_id := 0  # ekspedisi yang sedang dijalani
 var fps_label: Label
 var ping := -1  # jeda jaringan (ms), -1 = offline
 var probe: StreamPeerTCP
@@ -358,6 +359,9 @@ func start(level: int, how := "babak", carry := {}, seed_value := 0) -> void:
 	elif profile.meal != "" and how != "ajar" and not ("polos" in mods and how in ["babak", "buru"]):
 		profile.meal = ""
 		save_profile()
+	if how == "ekspedisi":
+		look.zone = int(carry.get("zone", Meta.expedition(profile, level).zone))
+		look.buff = bool(carry.get("buff", false))
 	look.now = int(Time.get_unix_time_from_system())
 	look.mods = mods.filter(func(id): return how in Data.CHALLENGES[id].modes) if not racing else []
 	look.coop = mabar.seats.size() if racing and mabar.coop else 0
@@ -369,14 +373,24 @@ func start(level: int, how := "babak", carry := {}, seed_value := 0) -> void:
 		if not level in profile.adv.seen:
 			profile.adv.seen.append(level)
 		save_profile()
+	if how == "ekspedisi":
+		exp_id = level
+		var progress := Meta.expedition(profile, level)
+		progress.zone = game.s.zone
+		if not game.s.zone in progress.seen:
+			progress.seen.append(game.s.zone)
+		save_profile()
 	menu_spin = false
 	world.set_hero(look.char, look.weapon)
-	world.set_theme(game.s.theme)
+	world.set_theme(game.s.theme, game.s.half)
 	world.reset()
 	if carry.has("from"):
 		game.s.hearts = clampi(carry.hearts, 1, game.s.max_hearts)
 		game.s.rage = carry.rage
 		var at := game.entry(carry.from)
+		world.player.position = Vector3(at.x, 0, at.y)
+	elif how == "ekspedisi":
+		var at := game.entry(-1)
 		world.player.position = Vector3(at.x, 0, at.y)
 	world.sync(game.s)
 	touches.clear()
@@ -384,7 +398,10 @@ func start(level: int, how := "babak", carry := {}, seed_value := 0) -> void:
 	pending = {}
 	playing = true
 	_hud()
-	if how == "tualang":
+	if how == "ekspedisi":
+		var zone: Dictionary = Data.EXPEDITIONS[level].zones[game.s.zone]
+		_toast("%s  ·  %s" % [zone.name, zone.story])
+	elif how == "tualang":
 		_toast("%s  ·  %s" % [Data.MAPS[level].name, "sudah selesai" if game.s.puzzle.solved else Puzzle.HINTS[game.s.puzzle.type]])
 	elif how == "buru":
 		_toast("%s  ·  habisi anak buah, lalu bosnya" % Data.HUNTS[level].name)
@@ -422,7 +439,7 @@ func _ranking_text() -> String:
 
 # Masukkan isi kantong perjalanan ke gudang (sekali saja).
 func _bank_trip() -> void:
-	if game and mode in ["tualang", "jelajah"]:
+	if game and mode in ["tualang", "jelajah", "ekspedisi"]:
 		Meta.bank(profile, game.s, 0, Screens.today())
 		for k in game.s.bag:
 			game.s.bag[k] = 0
@@ -432,7 +449,33 @@ func _bank_trip() -> void:
 		keep()  # kantong sudah masuk gudang, simpanan lanjutan ikut diperbarui
 
 
+# Status zona (teka-teki, misi NPC, ruang rahasia) disimpan ke profil supaya tidak hilang saat pindah zona.
+func _zone_save() -> void:
+	if mode != "ekspedisi" or not game:
+		return
+	var st := Meta.zone_state(profile, exp_id, game.s.zone)
+	if game.s.has("puzzle"):
+		st.solved = game.s.puzzle.solved
+	if game.s.has("npc"):
+		st.quest = {"state": game.s.npc.state, "got": game.s.npc.got}
+	if game.s.secret:
+		st.secret = true
+	save_profile()
+
+
+func _travel_zone(to: int) -> void:
+	_zone_save()
+	var carry := {"from": game.s.zone, "zone": to, "hearts": game.s.hearts, "rage": game.s.rage, "meal": game.s.meal, "buff": game.s.buff}
+	_bank_trip()
+	Sfx.play("power", 1.0, 1.4)
+	start(exp_id, "ekspedisi", carry)
+	_flash(Color(0.6, 0.8, 1.0, 0.9))
+
+
 func _travel(to: int) -> void:
+	if mode == "ekspedisi":
+		_travel_zone(to)
+		return
 	var carry := {"from": map_id, "hearts": game.s.hearts, "rage": game.s.rage, "meal": game.s.meal}
 	_bank_trip()
 	Sfx.play("power", 1.0, 1.4)
@@ -470,6 +513,8 @@ func level_arg() -> int:
 	match mode:
 		"tualang":
 			return map_id
+		"ekspedisi":
+			return exp_id
 		"buru":
 			return game.s.hunt.map
 		"jelajah":
@@ -504,7 +549,7 @@ func enter(how: String, fresh: Callable) -> void:
 		return
 	var s: Dictionary = data.game.s
 	var where := {"babak": "Babak %d" % s.level, "bertahan": "Bertahan %d detik" % int(s.elapsed),
-		"tualang": Data.MAPS[data.arg if how == "tualang" else 0].name, "buru": Data.HUNTS[data.arg if how == "buru" else 0].name,
+		"tualang": Data.MAPS[data.arg if how == "tualang" else 0].name, "ekspedisi": Data.EXPEDITIONS[data.arg if how == "ekspedisi" else 0].name, "buru": Data.HUNTS[data.arg if how == "buru" else 0].name,
 		"jelajah": Data.THEMES[s.theme].name}[how] as String
 	var v := popup("Lanjutkan permainan?", 700)
 	_label(v, "%s\nNyawa %d/%d  ·  skor %d%s" % [where, s.hearts, s.max_hearts, s.score, "  ·  sisa %d detik" % int(s.time) if how == "babak" else ""], 24)
@@ -527,7 +572,7 @@ func resume(how: String) -> void:
 	game.apply_gear(profile)
 	game.s.hearts = clampi(game.s.hearts, 1, game.s.max_hearts)
 	world.reset()
-	world.set_theme(game.s.theme)
+	world.set_theme(game.s.theme, game.s.get("half", Vector2(Game.ARENA, Game.ARENA)))
 	world.player.position = Vector3(data.at.x, 0, data.at.y)
 	world.yaw = data.yaw
 	game.s.safe = maxf(game.s.safe, 2.0)  # waktu bersiap
@@ -783,7 +828,34 @@ func _react(events: Array) -> void:
 				Sfx.play("power", 1.0, 1.5)
 				world.popup_text(ev.pos, "KUNCI %d/3" % ev.count, Color("fde047"))
 			"solved":
-				_solved()
+				if mode == "ekspedisi":
+					_zone_save()
+					Sfx.play("win")
+					_flash(Color(0.4, 1.0, 0.6, 0.45))
+					_toast("Terpecahkan! +%d koin, gerbang terbuka" % Data.MAP_REWARD)
+				else:
+					_solved()
+			"camp":
+				Sfx.play("power", 1.0, 1.2)
+				_flash(Color(1.0, 0.7, 0.3, 0.35))
+				world.popup_text(ev.pos, "+%d NYAWA" % Data.CAMP_HEAL, Color("fb7185"))
+				var progress := Meta.expedition(profile, exp_id)
+				progress.ckpt = game.s.zone
+				save_profile()
+				_toast("Api unggun hangat. Titik simpan tersimpan di sini")
+			"npc":
+				Sfx.play("tap", 0.8, 1.4)
+				Screens.npc(self)
+			"quest":
+				_zone_save()
+				if ev.state == 2:
+					Sfx.play("win")
+					_toast("Misi selesai! +%d koin%s%s" % [int(ev.reward.get("coins", 0)), "  ·  peti muncul" if ev.reward.get("chest", 0) > 0 else "", "  ·  serangan +20%" if ev.reward.get("buff", false) else ""])
+				elif ev.has("ready"):
+					_toast("Belum cukup. Selesaikan dulu permintaannya")
+				else:
+					Sfx.play("tap", 1.0, 1.4)
+					_toast("Misi diterima")
 			"chop":
 				Sfx.play("chop", 1.0, randf_range(0.9, 1.15))
 				Sfx.vibrate(20)
@@ -812,7 +884,9 @@ func _react(events: Array) -> void:
 			"ore":
 				Sfx.play("power", 0.8, 1.3)
 				world.burst(ev.pos, Color(Data.ORES[ev.type].color), 34)
-				var got: String = "Peti terbuka!" if ev.type == "peti" else "+%d %s" % [ev.amount, {"emas": "emas", "batu_bara": "batu bara", "kristal": "kristal"}[ev.type]]
+				if ev.secret:
+					_zone_save()
+				var got: String = "Peti terbuka!" if ev.type == "peti" else "+%d %s" % [ev.amount, {"emas": "emas", "batu_bara": "batu bara", "kristal": "kristal", "retak": "kristal (ruang rahasia!)"}[ev.type]]
 				_count("ore")
 				world.popup_text(ev.pos, got, Color("fde68a"))
 				if mode == "jelajah":  # sisa tambang diingat
@@ -996,6 +1070,31 @@ func _finish(stars: int, fainted: bool) -> void:
 	_results(stars, fainted)
 
 
+func _expedition_results() -> void:
+	var progress := Meta.expedition(profile, exp_id)
+	var ex: Dictionary = Data.EXPEDITIONS[exp_id]
+	var cleared: bool = game.s.cleared
+	_zone_save()
+	if cleared:
+		progress.done = true
+		profile.coins += int(ex.reward)
+		progress.zone = 0
+		progress.ckpt = 0
+		Sfx.play("win")
+	var carried := "Dibawa pulang: %d koin, %d kayu, %d batu bara, %d emas, %d kristal" % [game.s.bag.coins, game.s.bag.wood, game.s.bag.coal, game.s.bag.gold, game.s.bag.kristal]
+	_bank_trip()
+	save_profile()
+	var box := popup("Ekspedisi %s tamat!" % ex.name if cleared else "Kamu pingsan", 760, false)
+	if cleared:
+		_label(box, "Hadiah tamat: %d koin. %s" % [ex.reward, "Ekspedisi berikutnya terbuka." if exp_id + 1 < Data.EXPEDITIONS.size() else "Semua ekspedisi selesai!"], 24, true, GOLD)
+		_label(box, carried, 20, true, DIM)
+		_button(box, "Pilih ekspedisi", Screens.expeditions.bind(self), "flag", "main")
+	else:
+		_label(box, "Coba lagi dari kemah terakhir (%s). Kemajuan zona tetap tersimpan." % ex.zones[progress.ckpt].name, 22)
+		_button(box, "Coba lagi dari kemah", start.bind(exp_id, "ekspedisi", {"zone": progress.ckpt}), "refresh-cw", "main")
+	_button(box, "Menu", show_menu, "arrow-left")
+
+
 func _revive() -> void:
 	if not game.revive():
 		return
@@ -1023,6 +1122,9 @@ func _results(stars: int, fainted: bool) -> void:
 		_label(end, got, 22, true, GOLD)
 		_button(end, "Jelajah lagi", start.bind(area, "jelajah"), "refresh-cw", "main")
 		_button(end, "Menu", show_menu, "arrow-left")
+		return
+	if mode == "ekspedisi":
+		_expedition_results()
 		return
 	if mode == "tualang":
 		_bank_trip()
@@ -1123,6 +1225,12 @@ func show_pause() -> void:
 			_bank_trip()
 			show_menu()
 			Screens.atlas(self)])
+	if mode == "ekspedisi":
+		items.append(["Ekspedisi", "Pilih ekspedisi lain", "flag", "blue", func():
+			_zone_save()
+			_bank_trip()
+			show_menu()
+			Screens.expeditions(self)])
 	items.append(["Menu utama", "Permainan bisa dilanjutkan dari MAIN", "arrow-left", "red", show_menu])
 	var v := Screens.category(self, "Jeda", items)
 	if mode == "tualang" and not game.s.puzzle.solved:
@@ -1827,6 +1935,7 @@ func _refresh_hud() -> void:
 	var s := game.s
 	var endless := mode == "bertahan"
 	var roaming := mode == "tualang"
+	var expo := mode == "ekspedisi"
 	var clock: float = s.time if mode in ["babak", "latih"] else s.elapsed
 	hud_time.text = str(ceili(clock))
 	hud_time.add_theme_color_override("font_color", Color("ff6b6b") if s.time < 10 else INK)
@@ -1836,6 +1945,19 @@ func _refresh_hud() -> void:
 		var solved: bool = s.puzzle.solved
 		hud_goal.text = "Cari portal hijau" if solved else ("Kunci %d/3" % s.puzzle.step if s.puzzle.type == "kunci" else "Teka-teki")
 	var title: String = Data.MAPS[map_id].name if roaming else ("Bertahan" if endless else "Babak %d" % s.level)
+	if expo:
+		var zone: Dictionary = Data.EXPEDITIONS[exp_id].zones[s.zone]
+		title = "%s %d/%d" % [zone.name, s.zone + 1, Data.EXPEDITIONS[exp_id].zones.size()]
+		if zone.type == "bos":
+			hud_goal.text = "Kalahkan bos"
+		elif s.has("puzzle") and not s.puzzle.solved:
+			hud_goal.text = "Kunci %d/3" % s.puzzle.step if s.puzzle.type == "kunci" else "Teka-teki"
+		elif zone.type == "gerbang" and game.zone_kills() < s.quota:
+			hud_goal.text = "Musuh %d/%d" % [game.zone_kills(), s.quota]
+		elif zone.type == "kemah":
+			hud_goal.text = "Istirahat"
+		else:
+			hud_goal.text = "Cari gerbang hijau"
 	var stock := [["coins", str(s.bag.coins)], ["wood", str(s.bag.wood)], ["coal", str(s.bag.coal)], ["gold", str(s.bag.gold)]]
 	var boss_text := ""
 	for foe in s.enemies:  # nyawa bos di HUD: label di atas kepalanya bisa tertutup panel
@@ -1890,7 +2012,7 @@ func _refresh_hud() -> void:
 	skill_btn.modulate = Color.WHITE if full else Color(1, 1, 1, 0.45)
 	skill_btn.pivot_offset = skill_btn.size / 2
 	skill_btn.scale = Vector2.ONE * (1.0 + (sin(Time.get_ticks_msec() * 0.008) * 0.08 if full else 0.0))
-	if roaming and not s.puzzle.solved and s.elapsed < 15.0:  # sesudahnya ada di menu jeda
+	if (roaming or expo) and s.has("puzzle") and not s.puzzle.solved and s.elapsed < 15.0:  # sesudahnya ada di menu jeda
 		power.push_front(Puzzle.HINTS[s.puzzle.type])
 	board_label.text = _ranking_text().replace("  (masih main)", "") if racing else ""
 	hud_power.text = "  ·  ".join(power)

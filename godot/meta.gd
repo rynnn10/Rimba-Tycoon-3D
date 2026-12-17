@@ -1,4 +1,4 @@
-# Update terakhir: Kamis, 17/12/2026 07:53 WIB
+# Update terakhir: Kamis, 17/12/2026 17:45 WIB
 # Profil pemain di luar babak: koin, barang, upgrade, karakter, misi, rekor. Murni data.
 class_name Meta
 extends RefCounted
@@ -6,7 +6,7 @@ extends RefCounted
 
 static func fresh() -> Dictionary:
 	return {"coins": 0, "wood": 0, "coal": 0, "gold": 0, "kristal": 0, "up": {}, "owned": [0], "char": 0, "arms": [0], "weapon": 0,
-		"stats": {}, "claimed": {}, "daily": "", "board": [], "adv": {"solved": [], "at": 0, "seen": [0]},
+		"stats": {}, "claimed": {}, "daily": "", "board": [], "adv": {"solved": [], "at": 0, "seen": [0]}, "exp": {},
 		"friends": [], "motto": "", "city": "", "province": "", "code": "", "key": "", "hunt": 0,
 		"camp": {}, "meal": "", "charms": [], "slots": [], "pos_at": 0, "task": {}, "pet": "", "mined": {}, "seen": {}, "tutor": false}
 
@@ -23,8 +23,29 @@ static func load_from(saved: Dictionary) -> Dictionary:
 	p.weapon = int(p.weapon)
 	p.hunt = int(p.hunt)
 	p.pos_at = int(p.pos_at)
+	p.exp = p.exp.duplicate(true) if p.exp is Dictionary else {}
 	p.adv = {"solved": p.adv.get("solved", []).map(func(x): return int(x)), "at": int(p.adv.get("at", 0)), "seen": p.adv.get("seen", [0]).map(func(x): return int(x))}
 	return p
+
+
+# Kemajuan satu ekspedisi (dibuat bila belum ada): zona terakhir, titik simpan, tamat, zona yang pernah dikunjungi, status tiap zona.
+static func expedition(p: Dictionary, id: int) -> Dictionary:
+	var key := str(id)
+	if not p.exp.has(key):
+		p.exp[key] = {"zone": 0, "ckpt": 0, "done": false, "seen": [0], "zones": {}}
+	return p.exp[key]
+
+
+static func expedition_open(p: Dictionary, id: int) -> bool:
+	var need: int = Data.EXPEDITIONS[id].need
+	return need < 0 or bool(expedition(p, need).done)
+
+
+static func zone_state(p: Dictionary, id: int, zone: int) -> Dictionary:
+	var zones: Dictionary = expedition(p, id).zones
+	if not zones.has(str(zone)):
+		zones[str(zone)] = {}
+	return zones[str(zone)]
 
 
 static func level(p: Dictionary, key: String) -> int:

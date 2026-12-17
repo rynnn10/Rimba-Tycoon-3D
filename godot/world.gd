@@ -1,4 +1,4 @@
-# Update terakhir: Kamis, 17/12/2026 13:23 WIB
+# Update terakhir: Kamis, 17/12/2026 17:49 WIB
 # Tampilan 3D: arena per tema, pemain, musuh, sumber daya, efek. Keadaan dibaca dari Game.s.
 extends Node3D
 
@@ -71,6 +71,8 @@ var aim_ring: MeshInstance3D  # penanda sasaran di tanah
 var dash_left := 0.0
 var dash_dir := Vector2.ZERO
 var theme_id := 0
+var half := Vector2(Game.ARENA, Game.ARENA)  # setengah ukuran arena (bulat bila x == y)
+var floor_node: MeshInstance3D
 var hero := -1
 var arm := -1
 var swings: Array = []
@@ -97,6 +99,8 @@ var gates := {}  # portal
 var ghosts := {}  # pemain lain saat mabar
 var golden := false  # senjata sedang berwarna emas
 var traders := {}
+var camps := {}  # api unggun Ekspedisi
+var npcs := {}  # penduduk pemberi misi
 var casts := {}  # daerah merah jurus bos, per id bos
 var birds := {}
 var pet: Node3D
@@ -211,18 +215,13 @@ func _animator(node: Node3D) -> AnimationPlayer:
 
 func _ready() -> void:
 	_sky()
-	var disc := CylinderMesh.new()
-	disc.top_radius = Game.ARENA + 40
-	disc.bottom_radius = Game.ARENA + 40
-	disc.height = 1.0
 	ground = StandardMaterial3D.new()
 	ground.uv1_triplanar = true
 	ground.uv1_scale = Vector3.ONE * 0.05
-	disc.material = ground
-	var floor_node := MeshInstance3D.new()
-	floor_node.mesh = disc
+	floor_node = MeshInstance3D.new()
 	floor_node.position.y = -0.5
 	add_child(floor_node)
+	_floor()
 
 	player = Node3D.new()
 	add_child(player)
@@ -287,8 +286,24 @@ func _sky() -> void:
 	add_child(sun)
 
 
+# Lantai: piringan untuk arena bulat, kotak untuk zona Ekspedisi yang memanjang.
+func _floor() -> void:
+	if half.x == half.y:
+		var disc := CylinderMesh.new()
+		disc.top_radius = half.x + 40
+		disc.bottom_radius = half.x + 40
+		disc.height = 1.0
+		disc.material = ground
+		floor_node.mesh = disc
+	else:
+		var box := BoxMesh.new()
+		box.size = Vector3(half.x * 2 + 80, 1.0, half.y * 2 + 80)
+		box.material = ground
+		floor_node.mesh = box
+
+
 # Warna langit, tanah, dan hiasan tema. Malam mengikuti jam HP (seperti versi lama).
-func set_theme(id: int) -> void:
+func set_theme(id: int, arena := Vector2(Game.ARENA, Game.ARENA)) -> void:
 	var hour: int = Time.get_datetime_dict_from_system().hour
 	var night := hour >= 18 or hour < 6
 	var look: Dictionary = Data.THEMES[id]
@@ -315,9 +330,11 @@ func set_theme(id: int) -> void:
 	texture.seamless = true
 	ground.albedo_texture = texture
 
-	if scenery and id == theme_id:
+	if scenery and id == theme_id and arena == half:
 		return
 	theme_id = id
+	half = arena
+	_floor()
 	if scenery:
 		scenery.queue_free()
 	scenery = Node3D.new()
@@ -325,22 +342,51 @@ func set_theme(id: int) -> void:
 	_decorate(id)
 
 
+# Titik di keliling arena (t 0..1), `margin` meter di luar tepi.
+func _rim(t: float, margin: float) -> Vector2:
+	if half.x == half.y:
+		return Vector2.from_angle(TAU * t) * (half.x + margin)
+	var w := half.x + margin
+	var h := half.y + margin
+	var d := t * 4.0 * (w + h)
+	if d < 2.0 * w:
+		return Vector2(-w + d, -h)
+	d -= 2.0 * w
+	if d < 2.0 * h:
+		return Vector2(w, -h + d)
+	d -= 2.0 * h
+	if d < 2.0 * w:
+		return Vector2(w - d, h)
+	return Vector2(-w, h - (d - 2.0 * w))
+
+
 func _decorate(id: int) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 5 + id
 	var placed := {}  # nama model -> daftar letak, digambar sekaligus di akhir
+	var round_ := half.x == half.y
+	var rim_k := 1.0 if round_ else 4.0 * (half.x + half.y) / (TAU * Game.ARENA)  # kepadatan pagar menurut panjang keliling
+	var area_k := 1.0 if round_ else half.x * half.y * 4.0 / (PI * Game.ARENA * Game.ARENA)  # banyaknya hiasan menurut luas
 	var put := func(name: String, at: Vector2, size: float, y: float):
 		if not placed.has(name):
 			placed[name] = []
 		placed[name].append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * size), Vector3(at.x, y, at.y)))
 	var scatter := func(name: String, count: int, inner: float, outer: float, size: float):
-		for i in count:
-			put.call(name, Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(inner, outer), size * rng.randf_range(0.8, 1.25), 0.0)
+		var inside: bool = outer <= Game.ARENA
+		for i in int(count * (area_k if inside else rim_k)):
+			var at: Vector2
+			if round_:
+				at = Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(inner, outer)
+			elif inside:
+				at = Vector2(rng.randf_range(-half.x, half.x), rng.randf_range(-half.y, half.y))
+			else:
+				at = _rim(rng.randf(), rng.randf_range(inner - Game.ARENA, outer - Game.ARENA))
+			put.call(name, at, size * rng.randf_range(0.8, 1.25), 0.0)
 	# pagar pohon dan gunung di luar arena
-	for i in 56:
-		put.call(TREE_MODELS[id][i % TREE_MODELS[id].size()], Vector2.from_angle(TAU * i / 56.0) * (Game.ARENA + rng.randf_range(2.0, 7.0)), rng.randf_range(3.4, 5.2), 0.0)
-	for i in 22:
-		put.call("rock_largeA" if i % 2 else "rock_tallC", Vector2.from_angle(TAU * i / 22.0) * (Game.ARENA + rng.randf_range(14.0, 22.0)), rng.randf_range(9.0, 17.0), -1.0)
+	for i in int(56 * rim_k):
+		put.call(TREE_MODELS[id][i % TREE_MODELS[id].size()], _rim(i / (56.0 * rim_k), rng.randf_range(2.0, 7.0)), rng.randf_range(3.4, 5.2), 0.0)
+	for i in int(22 * rim_k):
+		put.call("rock_largeA" if i % 2 else "rock_tallC", _rim(i / (22.0 * rim_k), rng.randf_range(14.0, 22.0)), rng.randf_range(9.0, 17.0), -1.0)
 	scatter.call("rock_largeA", 8, Game.ARENA + 1.0, Game.ARENA + 4.0, 2.5)
 	for prop in PROPS[id]:
 		scatter.call(prop[0], prop[1], Game.ARENA - 2.0, Game.ARENA + 3.0, prop[2])
@@ -738,7 +784,7 @@ func move(input: Vector2, delta: float, speed: float) -> void:
 		var c := Vector2(foe.position.x, foe.position.z)
 		if height < 0.5 and not foe.get_meta("rig") in ["bee", "bat"] and p.distance_to(c) < 0.9 and p != c:
 			p = c + (p - c).normalized() * 0.9
-	p = p.limit_length(Game.ARENA)
+	p = Game.clamp_in(half, p)
 	player.position = Vector3(p.x, height, p.y)
 	var moving := dir.length() > 0.1
 	if moving and busy <= 0.0:
@@ -855,10 +901,20 @@ func sync(s: Dictionary) -> void:
 	var trader: Dictionary = s.get("trader", {})
 	_match(traders, [] if trader.is_empty() else [trader], _make_trader)
 	_sync_casts(s.get("enemies", []))
+	var camp: Dictionary = s.get("camp", {})
+	_match(camps, [] if camp.is_empty() else [camp], _make_camp)
+	var npc: Dictionary = s.get("npc", {})
+	_match(npcs, [] if npc.is_empty() else [npc], _make_npc)
 	var bird: Dictionary = s.get("bird", {})
 	_match(birds, [] if bird.is_empty() else [{"id": bird.pos, "pos": bird.pos}], _make_bird)
 	_sync_pet(s)
 	_sync_puzzle(s)
+	for c in camps.values():  # api meredup sesudah dipakai
+		var fire: MeshInstance3D = c.get_meta("fire")
+		fire.scale = Vector3.ONE * (0.55 if s.get("camp", {}).get("used", false) else 1.0 + 0.12 * sin(Time.get_ticks_msec() * 0.02))
+	for n in npcs.values():
+		var done: bool = s.get("npc", {}).get("state", 0) >= 2
+		(n.get_meta("tag") as Label3D).text = "PENDUDUK" if done else "PENDUDUK\n!"
 	bubble.visible = s.get("shield", 0.0) > 0.0
 	set_golden(s.get("golden", 0.0) > 0.0)
 	for list in [[s.get("trees", []), trees], [s.get("ores", []), ores]]:
@@ -1232,7 +1288,7 @@ func _make_ore(o: Dictionary) -> Node3D:
 			var light := _mesh(beam, Color(0.5, 0.95, 1.0, 0.3), 2.0)
 			light.position.y = 4.5
 			root.add_child(light)
-		var tag := _label(root, {"emas": "EMAS", "batu_bara": "BATU BARA", "kristal": "KRISTAL"}[o.type], 2.0, color.lightened(0.6 if o.type == "batu_bara" else 0.0), 28)
+		var tag := _label(root, {"emas": "EMAS", "batu_bara": "BATU BARA", "kristal": "KRISTAL", "retak": "PINTU RETAK"}[o.type], 2.0, color.lightened(0.6 if o.type == "batu_bara" else 0.0), 28)
 		tag.no_depth_test = false
 		root.set_meta("tag", tag)
 	var bar := plate(1.4, Color("facc15"), 1.2)
@@ -1332,6 +1388,52 @@ func _make_trader(t: Dictionary) -> Node3D:
 	cart.position = Vector3(1.4, 0, 0)
 	root.add_child(cart)
 	_label(root, "PEDAGANG\ndiskon 50%", 3.2, Color("fde047"), 40)
+	return root
+
+
+# Api unggun: tumpukan batu, kayu, dan api menyala. Padam (redup) sesudah dipakai.
+func _make_camp(c: Dictionary) -> Node3D:
+	var root := Node3D.new()
+	root.position = Vector3(c.pos.x, 0, c.pos.y)
+	for i in 7:
+		var stone := SphereMesh.new()
+		stone.radius = 0.34
+		stone.height = 0.5
+		var rock := _mesh(stone, Color("6b7280"))
+		var angle := TAU * i / 7.0
+		rock.position = Vector3(cos(angle) * 1.05, 0.2, sin(angle) * 1.05)
+		root.add_child(rock)
+	for i in 3:
+		var log_ := CylinderMesh.new()
+		log_.top_radius = 0.12
+		log_.bottom_radius = 0.12
+		log_.height = 1.3
+		var wood := _mesh(log_, Color("78350f"))
+		wood.position.y = 0.25
+		wood.rotation = Vector3(PI / 2, TAU * i / 3.0, 0)
+		root.add_child(wood)
+	var flame := CylinderMesh.new()
+	flame.top_radius = 0.0
+	flame.bottom_radius = 0.55
+	flame.height = 1.5
+	var fire := _mesh(flame, Color("fb923c"), 2.6)
+	fire.position.y = 0.95
+	root.add_child(fire)
+	root.set_meta("fire", fire)
+	_label(root, "API UNGGUN", 2.6, Color("fdba74"), 36).no_depth_test = false
+	return root
+
+
+func _make_npc(n: Dictionary) -> Node3D:
+	var root := Node3D.new()
+	root.position = Vector3(n.pos.x, 0, n.pos.y)
+	var man := model("old/chars/char-employee", 3.0)
+	man.rotation.y = PI
+	root.add_child(man)
+	_animator(man).play("idle")
+	var tag := _label(root, "PENDUDUK\n!", 3.4, Color("fde047"), 40)
+	tag.no_depth_test = false
+	root.set_meta("tag", tag)
 	return root
 
 
@@ -1643,7 +1745,8 @@ func _sync_puzzle(s: Dictionary) -> void:
 		var mat: StandardMaterial3D = node.get_meta("hoop").mesh.material
 		mat.albedo_color = color
 		mat.emission = color
-		node.get_meta("text").text = "%s%s" % [Data.MAPS[gate.id].name, "" if gate.open else "\n(terkunci)"]
+		var hint: String = gate.get("hint", "") if gate.get("hint", "") != "" else "terkunci"
+		node.get_meta("text").text = gate.label + ("" if gate.open else "\n(%s)" % hint)
 
 
 # Layar menu: tanpa papan darah, supaya bersih.

@@ -1,4 +1,4 @@
-# Update terakhir: Kamis, 17/12/2026 13:23 WIB
+# Update terakhir: Kamis, 17/12/2026 17:51 WIB
 # godot --headless --path . --script tests.gd
 extends SceneTree
 
@@ -606,6 +606,110 @@ func _init() -> void:
 	var disc: Node3D = load("res://barang.gd").coin(0.65)
 	check(disc.find_children("*", "MeshInstance3D", true, false).size() == 3, "koin HD: tepi dan dua muka")
 	disc.free()
+
+	# ---------- v4.0.0: Ekspedisi ----------
+	var ek_round_game := new_game()
+	check(ek_round_game.s.half == Vector2(Game.ARENA, Game.ARENA) and ek_round_game.fit(Vector2(50, 0)) == Vector2(Game.ARENA, 0), "arena bulat tetap bulat")
+	check(Game.clamp_in(Vector2(18, 40), Vector2(30, -50), 1.0) == Vector2(17, -39) and Game.clamp_in(Vector2(18, 40), Vector2(3, 5)) == Vector2(3, 5), "arena persegi panjang menjepit per sumbu")
+	for ex in Data.EXPEDITIONS:
+		var ek_depth := Data.exp_depths(Data.EXPEDITIONS.find(ex))
+		check(ex.zones.size() >= 5 and ex.zones[-1].type == "bos" and ex.zones[-1].next.is_empty() and ek_depth.all(func(d): return d >= 0), "ekspedisi %s: zona terakhir bos, semua terjangkau" % ex.name)
+		check(ex.zones.any(func(z): return z.type == "kemah") and ex.zones.find(ex.zones.filter(func(z): return z.type == "kemah")[0]) < ex.zones.size() - 1, "ekspedisi %s: ada kemah sebelum bos" % ex.name)
+		check(ex.zones.all(func(z): return z.theme < Data.THEMES.size() and z.next.all(func(n): return int(n[0]) < ex.zones.size() and int(n[0]) > ex.zones.find(z))), "ekspedisi %s: tujuan gerbang sah" % ex.name)
+		check(ex.zones.all(func(z): return not z.has("puzzle") or z.puzzle in Puzzle.HINTS), "ekspedisi %s: teka-teki dikenal" % ex.name)
+	var ek_zone := func(zone_id: int, extra := {}, exp_id := 0) -> Game:
+		var made := Game.new()
+		var prof := {"zone": zone_id}
+		prof.merge(extra)
+		made.setup(exp_id, 5, prof, "ekspedisi")
+		return made
+	var ek_gate_zone: Game = ek_zone.call(0)
+	check(ek_gate_zone.s.half == Data.EXP_HALF and ek_gate_zone.s.portals.size() == 1 and not ek_gate_zone.s.portals[0].open and ek_gate_zone.s.portals[0].hint != "", "zona gerbang: terkunci sampai kuota")
+	for i in 4:
+		ek_gate_zone._hurt_foe(ek_gate_zone.spawn_foe("kroco", Vector2.ZERO), 99.0, Vector2.ZERO)
+	ek_gate_zone._refresh_gates()
+	check(ek_gate_zone.s.portals[0].open, "kuota terpenuhi, gerbang terbuka")
+	check(ek_gate_zone.apply({"t": "tick", "dt": 0.1, "at": ek_gate_zone.s.portals[0].pos}).any(func(x): return x.e == "portal" and x.to == 1), "lewat gerbang ke zona berikutnya")
+	check(ek_gate_zone.entry(1) != Vector2.ZERO and ek_gate_zone.entry(-1) == Vector2(0, Data.EXP_HALF.y - 7.0), "titik masuk zona")
+	# misi kayu
+	var ek_quest: Game = ek_zone.call(0)
+	check(ek_quest.apply({"t": "talk"})[0].state == 1 and ek_quest.s.npc.state == 1, "NPC: terima misi")
+	ek_quest.s.bag.wood = 3
+	check(ek_quest.apply({"t": "talk"})[0].has("ready") and ek_quest.s.npc.state == 1, "NPC: kayu kurang, belum selesai")
+	ek_quest.s.bag.wood = 12
+	var ek_paid := ek_quest.apply({"t": "talk"})
+	check(ek_paid[0].state == 2 and ek_quest.s.bag.wood == 2 and ek_quest.s.bag.coins == 80 and ek_quest.s.ores.any(func(o): return o.type == "peti"), "NPC: kayu diserahkan, hadiah diterima")
+	check(ek_quest.apply({"t": "talk"}).is_empty() and ek_quest.s.bag.coins == 80, "NPC: hadiah tidak ganda")
+	# misi bunuh + ek_camp (zona kemah)
+	var ek_camp: Game = ek_zone.call(5)
+	ek_camp.apply({"t": "talk"})
+	var ek_power := float(ek_camp.s.damage)
+	for i in 3:
+		ek_camp._hurt_foe(ek_camp.spawn_foe("kera", Vector2(20, 20)), 99.0, Vector2.ZERO)
+	var ek_buffed := ek_camp.apply({"t": "talk"})
+	check(ek_buffed[0].state == 2 and ek_camp.s.buff and absf(ek_camp.s.damage - ek_power * Data.EXP_BUFF) < 0.001, "NPC: misi bunuh memberi buff serangan")
+	ek_camp.s.hearts = 1
+	var ek_fired := ek_camp.apply({"t": "tick", "dt": 0.1, "at": ek_camp.s.camp.pos})
+	check(ek_fired.any(func(x): return x.e == "camp") and ek_camp.s.hearts == 1 + Data.CAMP_HEAL, "api unggun memulihkan nyawa")
+	check(not ek_camp.apply({"t": "tick", "dt": 0.1, "at": ek_camp.s.camp.pos}).any(func(x): return x.e == "camp"), "api unggun hanya sekali")
+	check(ek_camp.s.enemies.is_empty() and ek_camp.s.wave_wait == INF, "kemah aman dari gelombang musuh")
+	# cabang dan jembatan kayu
+	var ek_fork: Game = ek_zone.call(1)
+	check(ek_fork.s.portals.size() == 3 and ek_fork.s.portals[0].open and not ek_fork.s.portals[1].open and ek_fork.s.portals[1].cost == 5, "cabang: jalur atas bebas, jembatan perlu kayu")
+	ek_fork.s.bag.wood = 6
+	ek_fork._refresh_gates()
+	check(ek_fork.s.portals[1].open and ek_fork.apply({"t": "tick", "dt": 0.1, "at": ek_fork.s.portals[1].pos}).any(func(x): return x.e == "portal" and x.to == 3) and ek_fork.s.bag.wood == 1, "jembatan memakai 5 kayu")
+	# teka-teki membuka gerbang
+	var ek_temple: Game = ek_zone.call(4)
+	check(not ek_temple.s.portals[0].open, "kuil: gerbang terkunci")
+	for n in ek_temple.s.puzzle.seq:
+		ek_temple.apply({"t": "use", "id": n, "at": ek_temple.s.puzzle.objects[n].pos})
+	ek_temple._refresh_gates()
+	check(ek_temple.s.puzzle.solved and ek_temple.s.portals[0].open, "kuil: teka-teki selesai membuka gerbang")
+	var ek_solved_again: Game = ek_zone.call(4, {"exp": {"0": {"zone": 4, "ckpt": 0, "done": false, "seen": [0], "zones": {"4": {"solved": true}}}}})
+	check(ek_solved_again.s.puzzle.solved and ek_solved_again.s.portals[0].open, "teka-teki yang sudah selesai tersimpan")
+	# Pintu Retak
+	var ek_secret: Game = ek_zone.call(2)
+	var ek_crack: Dictionary = ek_secret.s.ores.filter(func(o): return o.type == "retak")[0]
+	ek_secret.s.pick = 0
+	check(ek_secret.apply({"t": "mine", "id": ek_crack.id, "at": ek_crack.pos})[0].e == "need_pickaxe", "Pintu Retak: tanpa beliung ditolak")
+	ek_secret.s.pick = 1
+	check(ek_secret.apply({"t": "mine", "id": ek_crack.id, "at": ek_crack.pos})[0].e == "need_pickaxe", "Pintu Retak: beliung Lv 1 ditolak")
+	ek_secret.s.pick = 2
+	var ek_opened := []
+	for i in 12:
+		ek_opened = ek_secret.apply({"t": "mine", "id": ek_crack.id, "at": ek_crack.pos})
+		if ek_opened[0].e == "ore":
+			break
+	check(ek_opened[0].e == "ore" and ek_opened[0].secret and ek_secret.s.bag.kristal == 3 and ek_secret.s.secret, "Pintu Retak: beliung Lv 2 membuka ruang rahasia")
+	var ek_miner: Game = ek_zone.call(2)
+	ek_miner.s.pick = 1
+	ek_miner.s.perk = "tambang"
+	var ek_miner_crack: Dictionary = ek_miner.s.ores.filter(func(o): return o.type == "retak")[0]
+	check(ek_miner.apply({"t": "mine", "id": ek_miner_crack.id, "at": ek_miner_crack.pos})[0].e == "mine", "Pintu Retak: pasif tambang (Togar) boleh")
+	var ek_bombed: Game = ek_zone.call(2)
+	ek_bombed._use_item("bom", ek_bombed.s.ores.filter(func(o): return o.type == "retak")[0].pos)
+	check(not ek_bombed.s.ores.any(func(o): return o.type == "retak") and ek_bombed.s.bag.kristal == 3, "Pintu Retak: bom memecahkannya")
+	var ek_opened_before: Game = ek_zone.call(2, {"exp": {"0": {"zone": 2, "ckpt": 0, "done": false, "seen": [0], "zones": {"2": {"secret": true}}}}})
+	check(not ek_opened_before.s.ores.any(func(o): return o.type == "retak"), "ruang rahasia yang sudah dibuka tidak muncul lagi")
+	# bos terakhir menamatkan ekspedisi
+	var ek_finale: Game = ek_zone.call(6)
+	for i in 40:
+		ek_finale.s.hearts = ek_finale.s.max_hearts
+		ek_finale.apply({"t": "tick", "dt": 0.5, "at": Vector2.ZERO})
+		if ek_finale.s.enemies.any(func(f): return f.kind == "bos"):
+			break
+	var ek_final_boss: Dictionary = ek_finale.s.enemies.filter(func(f): return f.kind == "bos")[0]
+	ek_finale._hurt_foe(ek_final_boss, 999.0, Vector2.ZERO)
+	var ek_ended := ek_finale.apply({"t": "tick", "dt": 0.1, "at": Vector2.ZERO})
+	check(ek_finale.s.cleared and ek_finale.s.over and ek_ended.any(func(x): return x.e == "over" and not x.fainted), "bos kalah: ekspedisi tamat")
+	check(ek_finale.s.ores.filter(func(o): return o.type == "peti").size() >= 3, "bos menjatuhkan peti harta")
+	# profil
+	var ek_fresh := Meta.load_from({})
+	check(ek_fresh.exp.is_empty() and Meta.expedition(ek_fresh, 0).zone == 0 and not Meta.expedition_open(ek_fresh, 1) and Meta.expedition_open(ek_fresh, 0), "profil lama tanpa ekspedisi tetap termuat")
+	Meta.expedition(ek_fresh, 0).done = true
+	check(Meta.expedition_open(ek_fresh, 1) and not Meta.expedition_open(ek_fresh, 2), "menamatkan ekspedisi membuka berikutnya")
+	check(trip.s.portals.all(func(x): return x.label == Data.MAPS[x.id].name), "portal Teka-teki Rimba tetap berlabel nama peta")
 
 	print("GAGAL: ", fail)
 	quit(1 if fail else 0)

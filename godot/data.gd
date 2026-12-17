@@ -1,4 +1,4 @@
-# Update terakhir: Kamis, 17/12/2026 08:55 WIB
+# Update terakhir: Kamis, 17/12/2026 17:50 WIB
 # Semua angka dan daftar game. Ubah keseimbangan permainan di sini.
 class_name Data
 extends RefCounted
@@ -52,6 +52,83 @@ const MAPS := [
 	{"name": "Gua Kristal", "theme": 6, "puzzle": "urutan", "at": Vector2i(1, 0)},
 	{"name": "Benteng Akhir", "theme": 6, "puzzle": "angka", "at": Vector2i(2, 0), "boss": true},
 ]
+# Ekspedisi: rantai zona panjang bergaya RPG. Tiap zona satu persegi panjang (half = setengah lebar, setengah panjang).
+# type: gerbang (kalahkan `quota` musuh dulu), cabang/jalur (pilih jalan), teka (selesaikan teka-teki), kemah (api unggun + titik simpan), bos.
+# next: [zona tujuan, nama gerbang, (biaya kayu untuk jembatan)]. Tambah ekspedisi baru cukup dengan menambah satu blok di sini.
+# npc: {quest "kayu" (serahkan `need` kayu) atau "bunuh" (kalahkan `need` musuh `foe`), reward {coins, chest, buff}}.
+const EXPEDITIONS := [
+	{"name": "Rimba Terlarang", "need": -1, "level": 3, "reward": 400, "zones": [
+		{"name": "Tepi Gerbang", "type": "gerbang", "theme": 0, "trees": 14, "ores": ["batu_bara", "emas"], "foes": ["kroco", "kera"], "quota": 4,
+			"npc": {"quest": "kayu", "need": 10, "say": "Gerobakku rusak. Bawakan aku 10 kayu, nanti kuberi hadiah!", "reward": {"coins": 80, "chest": 1}},
+			"story": "Kabut menggantung di mulut rimba. Seorang penebang melambai dari kejauhan.", "next": [[1, "Ke Lembah Akar"]]},
+		{"name": "Lembah Akar", "type": "cabang", "theme": 0, "trees": 10, "ores": ["batu_bara"], "foes": ["pendekar", "akar"],
+			"story": "Akar-akar raksasa menyilang jalan. Ada dua jalur di depan.", "next": [[2, "Jalur Atas (peti)"], [3, "Jalur Bawah (jembatan 5 kayu)", 5]]},
+		{"name": "Jalur Atas", "type": "jalur", "theme": 0, "trees": 8, "ores": ["emas", "retak"], "chests": 3, "lvl": 2, "foes": ["pendekar", "kera", "akar"],
+			"story": "Banyak musuh berjaga, tapi peti-peti berkilau di antara pepohonan.", "next": [[4, "Ke Kuil Lumut"]]},
+		{"name": "Jalur Bawah", "type": "jalur", "theme": 0, "trees": 26, "ores": ["batu_bara", "batu_bara", "batu_bara", "batu_bara"], "foes": ["lebah", "kroco"],
+			"story": "Jalur aman di tepi sungai. Kayu dan batu bara berlimpah.", "next": [[4, "Ke Kuil Lumut"]]},
+		{"name": "Kuil Lumut", "type": "teka", "puzzle": "urutan", "theme": 0, "trees": 4, "ores": [], "foes": ["kroco", "lebah"],
+			"story": "Kuil tua berlumut. Cahaya kristalnya bergerak seperti bernapas.", "next": [[5, "Ke Kemah Sunyi"]]},
+		{"name": "Kemah Sunyi", "type": "kemah", "theme": 0, "trees": 4, "ores": ["retak"], "half": Vector2(15, 24),
+			"npc": {"quest": "bunuh", "foe": "kera", "need": 3, "say": "Kera-kera mencuri tasku! Kalahkan 3 Kera Penjarah.", "reward": {"coins": 60, "buff": true}},
+			"story": "Sisa perkemahan penambang. Api unggunnya masih hangat.", "next": [[6, "Ke Jantung Rimba"]]},
+		{"name": "Jantung Rimba", "type": "bos", "theme": 0, "trees": 6, "ores": [], "half": Vector2(22, 30), "foes": ["kroco", "pendekar"],
+			"story": "Suara geraman dari balik kabut. Raja Rimba menunggu.", "next": []}]},
+	{"name": "Makam Sunyi", "need": 0, "level": 6, "reward": 700, "zones": [
+		{"name": "Gerbang Makam", "type": "gerbang", "theme": 1, "trees": 8, "ores": ["batu_bara", "emas"], "foes": ["zombie", "kroco"], "quota": 5,
+			"npc": {"quest": "kayu", "need": 8, "say": "Peti matiku butuh peti kayu. Bawakan 8 kayu.", "reward": {"coins": 100, "chest": 1}},
+			"story": "Nisan miring menyambutmu. Angin membawa bisikan.", "next": [[1, "Ke Lorong Tulang"]]},
+		{"name": "Lorong Tulang", "type": "cabang", "theme": 1, "trees": 6, "ores": ["batu_bara"], "foes": ["hantu", "zombie"],
+			"story": "Lorong bercabang. Kiri ramai penjaga, kanan perlu jembatan kayu.", "next": [[2, "Jalur Atas (peti)"], [3, "Jalur Bawah (jembatan 6 kayu)", 6]]},
+		{"name": "Jalur Atas", "type": "jalur", "theme": 1, "trees": 6, "ores": ["emas", "retak"], "chests": 3, "lvl": 2, "foes": ["vampir", "hantu"],
+			"story": "Para penjaga makam bangkit.", "next": [[4, "Ke Ruang Tuas"]]},
+		{"name": "Jalur Bawah", "type": "jalur", "theme": 1, "trees": 20, "ores": ["batu_bara", "batu_bara", "batu_bara"], "foes": ["kroco", "zombie"],
+			"story": "Jalur sunyi di bawah makam.", "next": [[4, "Ke Ruang Tuas"]]},
+		{"name": "Ruang Tuas", "type": "teka", "puzzle": "tuas", "theme": 1, "trees": 3, "ores": [], "foes": ["hantu", "kroco"],
+			"story": "Lima tuas batu, semuanya harus menyala.", "next": [[5, "Ke Kemah Lilin"]]},
+		{"name": "Kemah Lilin", "type": "kemah", "theme": 1, "trees": 3, "ores": ["retak"], "half": Vector2(15, 24),
+			"npc": {"quest": "bunuh", "foe": "zombie", "need": 3, "say": "Zombie mengganggu tidurku. Kalahkan 3 zombie.", "reward": {"coins": 90, "buff": true}},
+			"story": "Lilin-lilin menyala sendiri. Tempat beristirahat yang aneh tapi aman.", "next": [[6, "Ke Takhta Malam"]]},
+		{"name": "Takhta Malam", "type": "bos", "theme": 1, "trees": 4, "ores": [], "half": Vector2(22, 30), "foes": ["zombie", "vampir"],
+			"story": "Sang bangsawan malam bangkit dari takhtanya.", "next": []}]},
+	{"name": "Gurun Kutukan", "need": 1, "level": 9, "reward": 1000, "zones": [
+		{"name": "Oasis Layu", "type": "gerbang", "theme": 5, "trees": 8, "ores": ["emas", "batu_bara"], "foes": ["kaktus", "pencuri"], "quota": 5,
+			"npc": {"quest": "bunuh", "foe": "kaktus", "need": 3, "say": "Kaktus liar menutup sumur. Kalahkan 3 kaktus.", "reward": {"coins": 120, "chest": 1}},
+			"story": "Oasis yang kering. Pasir bergerak sendiri di kejauhan.", "next": [[1, "Ke Persimpangan Pasir"]]},
+		{"name": "Persimpangan Pasir", "type": "cabang", "theme": 5, "trees": 6, "ores": ["emas"], "foes": ["golem", "kaktus"],
+			"story": "Dua jalan di antara bukit pasir.", "next": [[2, "Jalur Atas (peti)"], [3, "Jalur Bawah (jembatan 6 kayu)", 6]]},
+		{"name": "Jalur Atas", "type": "jalur", "theme": 5, "trees": 4, "ores": ["emas", "retak"], "chests": 3, "lvl": 2, "foes": ["golem", "pencuri"],
+			"story": "Golem batu berjaga di antara harta.", "next": [[4, "Ke Reruntuhan"]]},
+		{"name": "Jalur Bawah", "type": "jalur", "theme": 5, "trees": 18, "ores": ["emas", "batu_bara", "batu_bara"], "foes": ["lebah", "kaktus"],
+			"story": "Jalur teduh dekat tebing.", "next": [[4, "Ke Reruntuhan"]]},
+		{"name": "Reruntuhan", "type": "teka", "puzzle": "angka", "theme": 5, "trees": 3, "ores": [], "foes": ["pencuri", "kaktus"],
+			"story": "Batu-batu berangka. Urutkan dari yang terkecil.", "next": [[5, "Ke Kemah Oasis"]]},
+		{"name": "Kemah Oasis", "type": "kemah", "theme": 5, "trees": 3, "ores": ["retak"], "half": Vector2(15, 24),
+			"npc": {"quest": "kayu", "need": 8, "say": "Dingin malam di gurun. Bawakan 8 kayu untuk api.", "reward": {"coins": 120, "buff": true}},
+			"story": "Api unggun di bawah bintang. Saatnya bersiap.", "next": [[6, "Ke Piramida"]]},
+		{"name": "Piramida Duri", "type": "bos", "theme": 5, "trees": 4, "ores": [], "half": Vector2(22, 30), "foes": ["golem", "kaktus"],
+			"story": "Firaun duri terbangun. Ini ujung perjalanan.", "next": []}]},
+]
+# Kedalaman tiap zona dari zona 0 (jalan terpendek lewat `next`), untuk menggambar Peta Jalur.
+static func exp_depths(id: int) -> Array:
+	var zones: Array = EXPEDITIONS[id].zones
+	var depth := []
+	depth.resize(zones.size())
+	depth.fill(-1)
+	depth[0] = 0
+	var queue := [0]
+	while not queue.is_empty():
+		var i: int = queue.pop_front()
+		for n in zones[i].next:
+			if depth[int(n[0])] < 0:
+				depth[int(n[0])] = depth[i] + 1
+				queue.append(int(n[0]))
+	return depth
+
+
+const EXP_HALF := Vector2(18, 40)  # ukuran zona bawaan
+const EXP_BUFF := 1.2  # serangan x1.2 dari hadiah NPC, sampai ekspedisi tamat
+const CAMP_HEAL := 2  # nyawa dipulihkan api unggun
 const PORTAL_AT := {Vector2i(0, -1): Vector2(0, -19), Vector2i(0, 1): Vector2(0, 19), Vector2i(1, 0): Vector2(19, 0), Vector2i(-1, 0): Vector2(-19, 0)}
 const MAP_REWARD := 120
 
@@ -71,7 +148,7 @@ const ITEMS := {
 	"beku": [Color("a5f3fc"), "BEKUKAN"], "bom": [Color("475569"), "BOM"], "ganda": [Color("facc15"), "KOIN x2"],
 }
 
-const ORES := {"kristal": {"hp": 6.0, "color": "22d3ee"}, "emas": {"hp": 4.0, "color": "facc15"}, "batu_bara": {"hp": 3.0, "color": "374151"}, "peti": {"hp": 2.0, "color": "b45309"}}
+const ORES := {"kristal": {"hp": 6.0, "color": "22d3ee"}, "emas": {"hp": 4.0, "color": "facc15"}, "batu_bara": {"hp": 3.0, "color": "374151"}, "peti": {"hp": 2.0, "color": "b45309"}, "retak": {"hp": 9.0, "color": "78716c"}}
 const PRICES := {"wood": 2, "coal": 6, "gold": 15, "kristal": 30}
 const GOODS := {"wood": "Kayu", "coal": "Batu bara", "gold": "Emas", "kristal": "Kristal"}
 # Toko keliling di mode Cari Sumber Daya: [nama, harga koin]

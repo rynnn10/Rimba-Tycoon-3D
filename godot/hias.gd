@@ -1,4 +1,4 @@
-# Update terakhir: Kamis, 17/12/2026 07:53 WIB
+# Update terakhir: Kamis, 17/12/2026 17:50 WIB
 # Gambar 2D buatan sendiri: hiasan tombol, animasi menunggu, dan peta kecil.
 extends RefCounted
 
@@ -247,9 +247,61 @@ class Radar extends Control:
 		size = Vector2.ONE * (460.0 if large else 150.0)
 		position = (view - size) / 2 if large else Vector2(view.x - 166, m.radar_y)
 
+	# Zona Ekspedisi panjang: peta berpusat di pemain dan hanya memperlihatkan VIEW meter di sekitarnya.
+	const VIEW := 24.0
+
+	func rect() -> bool:
+		return m.game.s.half.x != m.game.s.half.y
+
+	func near(at: Vector2) -> bool:
+		return not rect() or at.distance_to(m.world.pos2()) < VIEW
+
 	func spot(at: Vector2) -> Vector2:
-		var p: Vector2 = at.rotated(m.world.yaw) * (size.x / 2 / Game.ARENA)
+		var rel: Vector2 = (at - m.world.pos2()).limit_length(VIEW) if rect() else at
+		var p: Vector2 = rel.rotated(m.world.yaw) * (size.x / 2 / (VIEW if rect() else Game.ARENA))
 		return size / 2 + Vector2(p.x, p.y * TILT)
+
+	# Peta Jalur: simpul zona Ekspedisi menurut kedalamannya. Zona yang belum dikunjungi tampil "???".
+	func _route(s: Dictionary) -> void:
+		var font := get_theme_default_font()
+		var ex: Dictionary = Data.EXPEDITIONS[s.exp]
+		var seen: Array = Meta.expedition(m.profile, s.exp).seen
+		var depth: Array = Data.exp_depths(s.exp)
+		var columns: int = depth.max() + 1
+		var rows := {}
+		for i in depth.size():
+			if not rows.has(depth[i]):
+				rows[depth[i]] = []
+			rows[depth[i]].append(i)
+		draw_rect(Rect2(Vector2.ZERO, size), Color("0f172a", 0.92))
+		draw_rect(Rect2(Vector2.ZERO, size), GOLD, false, 3.0)
+		draw_string(font, Vector2(0, 34), ex.name, HORIZONTAL_ALIGNMENT_CENTER, size.x, 26, GOLD)
+		var at := {}
+		for d in columns:
+			var list: Array = rows.get(d, [])
+			for j in list.size():
+				at[list[j]] = Vector2(size.x * (d + 0.5) / columns, size.y * 0.52 + (j - (list.size() - 1) / 2.0) * 120.0)
+		for i in depth.size():
+			for n in ex.zones[i].next:
+				var open: bool = i in seen or int(n[0]) in seen
+				draw_line(at[i], at[int(n[0])], GOLD if open else Color(1, 1, 1, 0.2), 4.0, true)
+		for i in depth.size():
+			var known: bool = i in seen
+			var here: bool = i == s.zone
+			var color := Color("4ade80") if known else Color("475569")
+			draw_circle(at[i], 17.0, Color("0f172a"))
+			draw_circle(at[i], 14.0, color)
+			var type: String = ex.zones[i].type
+			if type == "bos" and known:
+				draw_circle(at[i], 6.0, Color("a855f7"))
+			elif type == "kemah" and known:
+				draw_circle(at[i], 6.0, Color("fb923c"))
+			if here:
+				draw_arc(at[i], 22.0 + sin(Time.get_ticks_msec() * 0.008) * 2.0, 0, TAU, 28, GOLD, 4.0, true)
+			var label: String = ex.zones[i].name if known else "???"
+			draw_string_outline(font, at[i] + Vector2(-48, 38), label, HORIZONTAL_ALIGNMENT_CENTER, 96.0, 14, 6, Color.BLACK)
+			draw_string(font, at[i] + Vector2(-48, 38), label, HORIZONTAL_ALIGNMENT_CENTER, 96.0, 14, Color.WHITE)
+		draw_string(font, Vector2(0, size.y - 14), "kamu di sini: lingkaran emas  ·  ketuk untuk menutup", HORIZONTAL_ALIGNMENT_CENTER, size.x, 15, Color(1, 1, 1, 0.7))
 
 	func disc(at: Vector2, radius: float, color: Color) -> void:
 		draw_set_transform(at, 0.0, Vector2(1, TILT))
@@ -260,6 +312,9 @@ class Radar extends Control:
 		if not m.game:
 			return
 		var s: Dictionary = m.game.s
+		if large and s.mode == "ekspedisi":
+			_route(s)
+			return
 		var c := size / 2
 		var r := c.x
 		var k := 2.2 if large else 1.0
@@ -276,6 +331,8 @@ class Radar extends Control:
 		draw_arc(Vector2.ZERO, r, 0, TAU, 64, GOLD, 3.0, true)
 		draw_set_transform(Vector2.ZERO)
 		for tree in s.trees:
+			if not near(tree.pos):
+				continue
 			var p := spot(tree.pos)
 			var h: float = (7.0 + tree.size * 2.0) * k * 0.7
 			disc(p + Vector2(2, 1) * k, 4.0 * k * 0.7, Color(0, 0, 0, 0.35))
@@ -283,6 +340,8 @@ class Radar extends Control:
 			draw_colored_polygon(PackedVector2Array([p + Vector2(-h * 0.55, 0), p + Vector2(0, -h), p + Vector2(h * 0.55, 0)]), leaf)
 			draw_colored_polygon(PackedVector2Array([p + Vector2(-h * 0.55, 0), p + Vector2(0, -h), p]), leaf.lightened(0.25))
 		for ore in s.ores:
+			if not near(ore.pos):
+				continue
 			var p := spot(ore.pos)
 			if ore.type == "peti":  # peti harta: kotak kuning
 				var half := Vector2(6, 4) * k * 0.8

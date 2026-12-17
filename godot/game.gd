@@ -1,4 +1,4 @@
-# Update terakhir: Kamis, 17/12/2026 08:55 WIB
+# Update terakhir: Kamis, 17/12/2026 17:48 WIB
 # Aturan "Rimba Rush": seluruh keadaan satu Dictionary `s`, semua perubahan lewat apply(). Tanpa node.
 class_name Game
 extends RefCounted
@@ -59,7 +59,8 @@ func setup(level: int, seed_value := 0, profile := {}, mode := "babak") -> void:
 		"meal": p.meal, "mods": profile.get("mods", []).duplicate(), "guard": 0.0, "pet": "", "bite": 0.0, "bird": {}, "bird_wait": Data.COURIER_WAIT,
 		"step": 0, "coop": int(profile.get("coop", 0)), "dealt": 0.0, "ally_dmg": 0.0, "down": 0.0, "regen_wait": 0.0, "event_wait": EVENT_EVERY, "trader": {}, "chests": Data.CHESTS, "stuck": 0.0, "fog": 0.0,
 		"rage": 0.0, "kills": 0, "bosses": 0, "revived": false, "next_id": 1, "over": false,
-		"bag": {"wood": 0, "coal": 0, "gold": 0, "kristal": 0, "coins": 0}}
+		"bag": {"wood": 0, "coal": 0, "gold": 0, "kristal": 0, "coins": 0}, "half": Vector2(ARENA, ARENA),
+		"buff": bool(profile.get("buff", false)), "secret": false, "zone_kills": {}, "foes": [], "cleared": false, "quota": 0}
 	if "polos" in s.mods:
 		p.meal = ""
 		p.slots = []
@@ -74,6 +75,10 @@ func setup(level: int, seed_value := 0, profile := {}, mode := "babak") -> void:
 	var ores: Array = ["batu_bara", "emas", "batu_bara", "emas"]
 	if mode == "tualang":
 		_setup_map(level, p)
+	elif mode == "ekspedisi":
+		var zone := _setup_zone(level, int(profile.get("zone", 0)), p)
+		trees = zone.trees
+		ores = zone.ores
 	elif mode == "buru":
 		s.level = level + 1
 		s.theme = Data.HUNTS[level].theme
@@ -125,7 +130,7 @@ func apply_gear(p: Dictionary) -> void:
 	var hero: Dictionary = Data.CHARS[p.char]
 	var gear := Meta.gear(p)
 	s.max_hearts = HEARTS + Meta.level(p, "hearts") + int(hero.get("hearts", 0))
-	s.damage = Meta.axe_damage(p)
+	s.damage = Meta.axe_damage(p) * (Data.EXP_BUFF if s.buff else 1.0)
 	s.reach = float(gear.reach)
 	s.wait = float(gear.wait)
 	s.tracer = str(gear.get("color", "93c5fd"))
@@ -176,7 +181,89 @@ func _setup_map(map: int, p: Dictionary) -> void:
 	s.portals = []
 	var around := Data.neighbors(map)
 	for to in around:
-		s.portals.append({"id": to, "pos": Data.PORTAL_AT[around[to]], "open": s.puzzle.solved or to in solved})
+		s.portals.append({"id": to, "pos": Data.PORTAL_AT[around[to]], "open": s.puzzle.solved or to in solved, "label": Data.MAPS[to].name})
+
+
+# Satu zona Ekspedisi: ukuran, isi, gerbang, NPC, dan api unggun menurut Data.EXPEDITIONS. Mengembalikan jumlah pohon dan daftar tambang.
+func _setup_zone(id: int, zi: int, p: Dictionary) -> Dictionary:
+	var ex: Dictionary = Data.EXPEDITIONS[id]
+	var z: Dictionary = ex.zones[zi]
+	var st: Dictionary = Meta.zone_state(p, id, zi)
+	s.exp = id
+	s.zone = zi
+	s.half = z.get("half", Data.EXP_HALF)
+	s.theme = z.theme
+	s.level = int(ex.level) + zi / 2 + int(z.get("lvl", 0))  # makin dalam makin keras
+	s.log_wait = INF
+	s.foes = z.get("foes", Data.THEMES[z.theme].foes)
+	s.quota = int(z.get("quota", 0))
+	var solved: bool = bool(st.get("solved", false))
+	if z.has("puzzle"):
+		s.puzzle = Puzzle.make(z.puzzle, rng)
+		s.puzzle.solved = solved
+		if solved:
+			for o in s.puzzle.objects:
+				o.on = true
+			s.puzzle.show = 0.0
+	if z.type == "kemah":
+		s.wave_wait = INF  # tempat aman
+		s.camp = {"id": 1, "pos": Vector2(0, 0), "used": false}
+	if z.has("npc"):
+		var q: Dictionary = st.get("quest", {})
+		s.npc = {"id": 1, "pos": Vector2(-5, 6) if z.type == "kemah" else Vector2(-5, s.half.y * 0.55), "def": z.npc, "state": int(q.get("state", 0)), "got": int(q.get("got", 0)), "met": false}
+	s.portals = _zone_gates(id, zi)
+	_refresh_gates()
+	var ores: Array = z.get("ores", []).duplicate()
+	if bool(st.get("secret", false)):
+		ores.erase("retak")  # sudah dibuka
+	for i in int(z.get("chests", 0)):
+		ores.append("peti")
+	return {"trees": int(z.get("trees", 12)), "ores": ores}
+
+
+# Gerbang ke zona berikutnya ada di ujung utara, gerbang kembali ke zona sebelumnya di ujung selatan.
+func _zone_gates(id: int, zi: int) -> Array:
+	var zones: Array = Data.EXPEDITIONS[id].zones
+	var hh: float = s.half.y
+	var out := []
+	var nexts: Array = zones[zi].next
+	for i in nexts.size():
+		var n: Array = nexts[i]
+		out.append({"id": int(n[0]), "pos": Vector2((i - (nexts.size() - 1) / 2.0) * 12.0, -hh + 3.0), "open": false, "label": str(n[1]), "cost": int(n[2]) if n.size() > 2 else 0, "fwd": true, "hint": ""})
+	var backs := []
+	for j in zones.size():
+		if zones[j].next.any(func(n): return int(n[0]) == zi):
+			backs.append(j)
+	for i in backs.size():
+		out.append({"id": backs[i], "pos": Vector2((i - (backs.size() - 1) / 2.0) * 12.0, hh - 3.0), "open": true, "label": "Kembali: " + zones[backs[i]].name, "cost": 0, "fwd": false, "hint": ""})
+	return out
+
+
+func zone_kills() -> int:
+	var total := 0
+	for k in s.zone_kills:
+		total += int(s.zone_kills[k])
+	return total
+
+
+# Gerbang maju terbuka sesudah syaratnya terpenuhi: kuota musuh, teka-teki, kayu untuk jembatan.
+func _refresh_gates() -> void:
+	var type: String = Data.EXPEDITIONS[s.exp].zones[s.zone].type
+	var need := ""
+	if type == "gerbang" and zone_kills() < s.quota:
+		need = "kalahkan %d musuh lagi" % (s.quota - zone_kills())
+	elif type == "teka" and not s.puzzle.solved:
+		need = "selesaikan teka-teki"
+	for gate in s.portals:
+		gate.hint = ""
+		gate.open = true
+		if gate.fwd:
+			if need != "":
+				gate.open = false
+				gate.hint = need
+			elif s.bag.wood < gate.cost:
+				gate.open = false
+				gate.hint = "butuh %d kayu untuk jembatan" % gate.cost
 
 
 # Titik masuk di peta baru: sedikit di depan portal menuju peta asal.
@@ -184,7 +271,53 @@ func entry(from_map: int) -> Vector2:
 	for gate in s.get("portals", []):
 		if gate.id == from_map:
 			return gate.pos * 0.82
+	if s.mode == "ekspedisi":
+		return Vector2(0, s.half.y - 7.0)  # ujung selatan zona, di luar jangkauan gerbang kembali (3 m dari tepi)
 	return Vector2.ZERO
+
+
+# NPC: terima misi, lalu serahkan bila syaratnya terpenuhi. Mengembalikan kejadian "quest".
+func _talk() -> Array:
+	var npc: Dictionary = s.get("npc", {})
+	if npc.is_empty() or npc.state >= 2:
+		return []
+	var def: Dictionary = npc.def
+	if npc.state == 0:
+		npc.state = 1
+		return [{"e": "quest", "state": 1}]
+	var done: bool = s.bag.wood >= def.need if def.quest == "kayu" else npc.got >= def.need
+	if not done:
+		return [{"e": "quest", "state": 1, "ready": false}]
+	if def.quest == "kayu":
+		s.bag.wood -= int(def.need)
+	npc.state = 2
+	var reward: Dictionary = def.reward
+	s.bag.coins += int(reward.get("coins", 0))
+	if reward.get("chest", 0) > 0:
+		_spawn_ore(npc.pos, "peti")
+	if reward.get("buff", false) and not s.buff:
+		s.buff = true
+		s.damage *= Data.EXP_BUFF
+	return [{"e": "quest", "state": 2, "reward": reward}]
+
+
+# Api unggun memulihkan nyawa sekali dan menjadi titik simpan; NPC menyapa dari dekat.
+func _camp_npc(at: Vector2) -> Array:
+	var out := []
+	var camp: Dictionary = s.get("camp", {})
+	if not camp.is_empty() and not camp.used and at.distance_to(camp.pos) < 2.6:
+		camp.used = true
+		s.hearts = mini(s.hearts + Data.CAMP_HEAL, s.max_hearts)
+		out.append({"e": "camp", "pos": camp.pos})
+	var npc: Dictionary = s.get("npc", {})
+	if not npc.is_empty():
+		var d: float = at.distance_to(npc.pos)
+		if d < 2.4 and not npc.met:
+			npc.met = true
+			out.append({"e": "npc"})
+		elif d > 4.0:
+			npc.met = false
+	return out
 
 
 # aksi: {"t": "tick", "dt", "at": Vector2, "air": bool}, {"t": "chop", "id", "at"},
@@ -221,6 +354,8 @@ func apply(a: Dictionary) -> Array:
 			return _skill(a.at)
 		"use":
 			return _use(int(a.id), a.at)
+		"talk":
+			return _talk()
 		"dash":
 			if s.dash > 0.0 or s.stuck > 0.0:
 				return []
@@ -348,6 +483,8 @@ func _mine(id: int, at: Vector2) -> Array:
 		if at.distance_to(ore.pos) > s.reach:
 			return []
 		var chest: bool = ore.type == "peti"
+		if ore.type == "retak" and s.pick < 2 and s.perk != "tambang":
+			return [{"e": "need_pickaxe", "retak": true}]  # Pintu Retak: butuh beliung Lv 2 atau Togar
 		if not chest and s.pick < 1:
 			return [{"e": "need_pickaxe"}]
 		if not chest and bag_room() <= 0:
@@ -372,6 +509,11 @@ func _break(ore: Dictionary, at: Vector2) -> Dictionary:
 	if ore.type == "peti":
 		amount = rng.randi_range(3, 5)
 		_drop_coins(ore.pos, amount, 4)
+	elif ore.type == "retak":  # ruang rahasia: 3 kristal dan koin, tidak tumbuh lagi
+		amount = 3
+		s.bag.kristal += 3
+		_drop_coins(ore.pos, 6, 5)
+		s.secret = true
 	else:
 		amount = mini(1 + (maxi(s.pick, 1) - 1) / 2, bag_room())
 		if ore.has("until"):  # kristal meteor
@@ -383,7 +525,7 @@ func _break(ore: Dictionary, at: Vector2) -> Dictionary:
 		if s.mode != "jelajah" and not ore.has("until"):  # di Cari Sumber Daya tambang habis tidak tumbuh lagi
 			_spawn_ore(at, ore.type)
 	_add_rage(10.0)
-	return {"e": "ore", "id": ore.id, "type": ore.type, "pos": ore.pos, "amount": amount, "points": points, "combo": s.combo}
+	return {"e": "ore", "id": ore.id, "type": ore.type, "pos": ore.pos, "amount": amount, "points": points, "combo": s.combo, "secret": ore.type == "retak"}
 
 
 # Sisa muatan tas. Hanya Cari Sumber Daya yang dibatasi.
@@ -423,7 +565,7 @@ func _drop_coins(from: Vector2, count: int, value: int) -> void:
 			s.bag.coins += value  # lantai penuh: langsung masuk kantong
 			continue
 		var spot := from + Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(0.4, 1.6)
-		s.coins.append({"id": _id(), "pos": spot.limit_length(ARENA), "value": value})
+		s.coins.append({"id": _id(), "pos": fit(spot, 0.0), "value": value})
 
 
 func _attack(at: Vector2) -> Array:
@@ -459,7 +601,7 @@ func _skill(at: Vector2) -> Array:
 				if s.jurus == "jerat":
 					foe.dot = stun  # terikat akar: nyawa terus berkurang
 			elif s.jurus == "seismik" and foe.hp > 0.0 and not _heavy(foe):
-				foe.pos = (foe.pos + (foe.pos - at).normalized() * 3.0).limit_length(ARENA)  # terpental
+				foe.pos = fit((foe.pos + (foe.pos - at).normalized() * 3.0), 0.0)  # terpental
 	for tree in s.trees.duplicate():
 		if at.distance_to(tree.pos) <= SKILL_REACH:
 			var fell := _fell(tree, at)
@@ -503,13 +645,21 @@ func _hurt_foe(foe: Dictionary, damage: float, from: Vector2, quiet := false) ->
 			foe.stun = 0.4
 			foe.windup = 0.0
 			if not _heavy(foe):  # bos dan golem tidak terdorong
-				foe.pos = (foe.pos + (foe.pos - from).normalized() * 1.2).limit_length(ARENA)
+				foe.pos = fit((foe.pos + (foe.pos - from).normalized() * 1.2), 0.0)
 		return {"e": "foe_hit", "id": foe.id, "pos": foe.pos, "dmg": damage}
 	s.enemies.erase(foe)
 	s.kills += 1
+	s.zone_kills[foe.kind] = int(s.zone_kills.get(foe.kind, 0)) + 1
+	var npc: Dictionary = s.get("npc", {})
+	if not npc.is_empty() and npc.state == 1 and npc.def.quest == "bunuh" and npc.def.foe == foe.kind:
+		npc.got += 1
 	var boss: bool = foe.kind == "bos"
 	if boss:
 		s.bosses += 1
+		if s.mode == "ekspedisi":
+			s.cleared = true  # bos terakhir kalah: ekspedisi tamat
+			for i in 3:
+				_spawn_ore(foe.pos, "peti")
 		_drop_coins(foe.pos, 10, 10)
 		if "keras" in s.mods and rng.randf() < 0.5:
 			s.bag.kristal += 1
@@ -549,6 +699,8 @@ func _wave_kinds() -> Array:
 		return list.slice(0, mini(2 + int(s.elapsed) / 45, list.size()))
 	if s.mode == "tualang":
 		return list.slice(0, mini(1 + s.level / 2, list.size()))
+	if s.mode == "ekspedisi":
+		return s.foes
 	# babak pertama di tema baru mulai dari 1-2 jenis, lalu bertambah
 	return list.slice(0, mini(1 + (s.level - 1) % 3 + mini(s.theme, 1), list.size()))
 
@@ -560,7 +712,7 @@ func _foes(dt: float, at: Vector2, air: bool) -> Array:
 	if s.mode == "ajar":
 		return _move_foes(dt, at, air)
 	var survive: bool = s.mode == "bertahan"
-	var roaming: bool = s.mode == "tualang"
+	var roaming: bool = s.mode in ["tualang", "ekspedisi"]
 	var hardness: int = 1 + int(s.elapsed) / 30 if survive else s.level
 	if s.mode == "buru":
 		out.append_array(_hunt_waves(dt, at))
@@ -586,7 +738,8 @@ func _foes(dt: float, at: Vector2, air: bool) -> Array:
 			s.theme = (s.theme + 1) % Data.THEMES.size()  # bos bergiliran gayanya
 			boss_now = true
 	elif roaming:
-		if Data.MAPS[s.map].get("boss", false) and not s.boss_done and s.elapsed > 4.0:
+		var boss_map: bool = Data.EXPEDITIONS[s.exp].zones[s.zone].type == "bos" if s.mode == "ekspedisi" else Data.MAPS[s.map].get("boss", false)
+		if boss_map and not s.boss_done and s.elapsed > 4.0:
 			s.boss_done = true
 			boss_now = true
 	elif s.mode == "babak" and s.level % 3 == 0 and not s.boss_done and s.time <= TIME - 20.0:
@@ -681,11 +834,11 @@ func _act(foe: Dictionary, dt: float, at: Vector2, air: bool) -> Array:
 	if foe.trick <= 0.0:
 		foe.trick = 6.0 if boss else 3.5
 		if info.get("blink", false):  # hantu berpindah dekat pemain
-			foe.pos = (at + Vector2.from_angle(rng.randf() * TAU) * 3.5).limit_length(ARENA)
+			foe.pos = fit((at + Vector2.from_angle(rng.randf() * TAU) * 3.5), 0.0)
 			out.append({"e": "blink", "pos": foe.pos})
 		elif trick == "summon" and s.enemies.size() < 10:
 			for i in 2:
-				var minion := spawn_foe("kroco", (foe.pos + Vector2.from_angle(rng.randf() * TAU) * 2.0).limit_length(ARENA))
+				var minion := spawn_foe("kroco", fit((foe.pos + Vector2.from_angle(rng.randf() * TAU) * 2.0), 0.0))
 				out.append({"e": "spawn", "id": minion.id})
 		elif trick == "volley":
 			for angle in [-0.35, 0.0, 0.35]:
@@ -716,7 +869,7 @@ func _act(foe: Dictionary, dt: float, at: Vector2, air: bool) -> Array:
 	if away <= reach:
 		if orbit:  # mengitari pemain pada jarak sekitar 5
 			var turn: float = (1.0 if foe.id % 2 == 0 else -1.0) * info.speed * dt / maxf(away, 1.0)
-			foe.pos = (at + (foe.pos - at).rotated(turn).normalized() * lerpf(away, 5.0, minf(2.0 * dt, 1.0))).limit_length(ARENA - 0.5)
+			foe.pos = fit((at + (foe.pos - at).rotated(turn).normalized() * lerpf(away, 5.0, minf(2.0 * dt, 1.0))), 0.5)
 			foe.moving = true
 		if foe.cool <= 0.0:
 			foe.windup = WINDUP
@@ -742,15 +895,15 @@ func _start_cast(foe: Dictionary, at: Vector2) -> Array:
 		foe.cast.spots = [at]
 	elif type == "terjang":
 		var dir: Vector2 = (at - foe.pos).normalized()
-		foe.cast.to = (foe.pos + dir * CHARGE).limit_length(ARENA - 0.5)
+		foe.cast.to = fit((foe.pos + dir * CHARGE), 0.5)
 	elif type == "meteor":
 		var spots := [at]
 		for i in 2 + rng.randi() % 3:
-			spots.append((at + Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(2.0, 5.0)).limit_length(ARENA))
+			spots.append(fit((at + Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(2.0, 5.0)), 0.0))
 		foe.cast.spots = spots
 		if s.enemies.size() < 8:
 			for i in 2:
-				var minion := spawn_foe("kroco", (foe.pos + Vector2.from_angle(rng.randf() * TAU) * 2.0).limit_length(ARENA))
+				var minion := spawn_foe("kroco", fit((foe.pos + Vector2.from_angle(rng.randf() * TAU) * 2.0), 0.0))
 				out.append({"e": "spawn", "id": minion.id})
 	return out
 
@@ -847,12 +1000,12 @@ func _foe_spot(player: Vector2) -> Vector2:
 	var spot := Vector2.ZERO
 	for attempt in 30:
 		spot = player + Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(8.0, 12.0)
-		if spot.length() < ARENA:
+		if fit(spot, 0.0) == spot:
 			break
-	return spot.limit_length(ARENA - 0.5)
+	return fit(spot, 0.5)
 
 
-func _use_item(type: String) -> Array:
+func _use_item(type: String, at := Vector2.INF) -> Array:
 	var out := [{"e": "item", "type": type}]
 	match type:
 		"kapak": s.golden = 8.0
@@ -867,6 +1020,9 @@ func _use_item(type: String) -> Array:
 			s.shots.clear()
 			for foe in s.enemies.duplicate():
 				out.append(_hurt_foe(foe, 6.0, foe.pos + Vector2.RIGHT))
+			for ore in s.ores.duplicate():  # bom juga memecahkan Pintu Retak di dekatnya
+				if ore.type == "retak" and ore.pos.distance_to(at) < 8.0:
+					out.append(_break(ore, at))
 	return out
 
 
@@ -874,7 +1030,7 @@ func _sabotage(kind: String, at: Vector2) -> Array:
 	match kind:
 		"musuh":
 			for i in 2:
-				spawn_foe("kroco", (at + Vector2.from_angle(rng.randf() * TAU) * 3.0).limit_length(ARENA))
+				spawn_foe("kroco", fit((at + Vector2.from_angle(rng.randf() * TAU) * 3.0), 0.0))
 		"kabut":
 			s.fog = 4.0
 		"beku":
@@ -916,7 +1072,7 @@ func _events(dt: float, at: Vector2) -> Array:
 			_spawn_ore(at, "kristal")
 			s.ores[-1].until = s.elapsed + 15.0
 		"pedagang":
-			s.trader = {"id": _id(), "pos": Vector2.from_angle(rng.randf() * TAU) * (ARENA - 4.0), "left": 25.0, "roll": rng.randi() % 1000, "met": false}
+			s.trader = {"id": _id(), "pos": _random_spot(4.0), "left": 25.0, "roll": rng.randi() % 1000, "met": false}
 	out.append({"e": "event", "kind": kind})
 	return out
 
@@ -961,7 +1117,7 @@ func _tick(dt: float, at: Vector2, air: bool) -> Array:
 	for item in s.items.duplicate():
 		if at.distance_to(item.pos) <= PICK:
 			s.items.erase(item)
-			out.append_array(_use_item(item.type))
+			out.append_array(_use_item(item.type, at))
 
 	for coin in s.coins.duplicate():
 		var d: float = at.distance_to(coin.pos)
@@ -1023,8 +1179,14 @@ func _tick(dt: float, at: Vector2, air: bool) -> Array:
 
 	if s.has("puzzle"):
 		s.puzzle.show = maf(s.puzzle.show - dt)
+	if s.has("portals"):
+		if s.mode == "ekspedisi":
+			_refresh_gates()
+			out.append_array(_camp_npc(at))
 		for gate in s.portals:
 			if gate.open and at.distance_to(gate.pos) < 1.6:
+				if gate.get("cost", 0) > 0:
+					s.bag.wood -= gate.cost  # kayu dipakai untuk jembatan
 				out.append({"e": "portal", "to": gate.id})
 				break
 
@@ -1036,7 +1198,7 @@ func _tick(dt: float, at: Vector2, air: bool) -> Array:
 		s.time = maf(s.time - dt)
 	if s.mode == "buru" and s.hunt.boss and not s.enemies.any(func(f): return f.kind == "bos"):
 		s.hunt.won = true
-	var won: bool = s.mode == "buru" and s.hunt.won and s.hearts > 0
+	var won: bool = (s.mode == "buru" and s.hunt.won and s.hearts > 0) or (s.cleared and s.hearts > 0)
 	if s.coop > 1 and s.hearts <= 0 and not won:
 		s.hearts = 0
 		s.down = Data.DOWN_TIME
@@ -1073,7 +1235,7 @@ func _courier(dt: float, at: Vector2) -> Array:
 	if s.bird_wait > 0.0:
 		return []
 	s.bird_wait = Data.COURIER_WAIT
-	s.bird = {"pos": (at + Vector2.from_angle(rng.randf() * TAU) * 6.0).limit_length(ARENA - 1.0), "left": Data.COURIER_STAY}
+	s.bird = {"pos": fit((at + Vector2.from_angle(rng.randf() * TAU) * 6.0), 1.0), "left": Data.COURIER_STAY}
 	return [{"e": "bird"}]
 
 
@@ -1116,9 +1278,9 @@ func _tutor_step(n: int, at := Vector2.ZERO) -> Array:
 	match n:
 		1:
 			for x in [-3.0, 3.0]:
-				spawn_foe("kroco", (at + Vector2(x, -4.0)).limit_length(ARENA))
+				spawn_foe("kroco", fit((at + Vector2(x, -4.0)), 0.0))
 		2:
-			var boss := spawn_foe("bos", (at + Vector2(0, -6.0)).limit_length(ARENA))
+			var boss := spawn_foe("bos", fit((at + Vector2(0, -6.0)), 0.0))
 			boss.hp = 6.0
 			boss.max = 6.0
 		3:
@@ -1151,14 +1313,34 @@ func _spawn_ore(player: Vector2, type: String) -> void:
 	s.ores.append({"id": _id(), "type": type, "pos": _free_spot(player), "hp": hp, "max": hp})
 
 
+# Menjepit titik ke dalam arena (bulat bila half.x == half.y, selain itu persegi panjang), `pad` = jarak dari tepi.
+static func clamp_in(half: Vector2, p: Vector2, pad := 0.0) -> Vector2:
+	if half.x == half.y:
+		return p.limit_length(half.x - pad)
+	return Vector2(clampf(p.x, -half.x + pad, half.x - pad), clampf(p.y, -half.y + pad, half.y - pad))
+
+
+func fit(p: Vector2, pad := 0.0) -> Vector2:
+	return clamp_in(s.half, p, pad)
+
+
+# Titik acak di dalam arena, sedikit dari tepi.
+func _random_spot(pad: float) -> Vector2:
+	var h: Vector2 = s.half
+	if h.x == h.y:
+		return Vector2.from_angle(rng.randf() * TAU) * sqrt(rng.randf()) * (h.x - pad)
+	return Vector2(rng.randf_range(-h.x + pad, h.x - pad), rng.randf_range(-h.y + pad, h.y - pad))
+
+
 # Titik acak di arena yang tidak menimpa pohon/batu lain dan tidak muncul tepat di pemain.
 func _free_spot(player: Vector2) -> Vector2:
 	var spot := Vector2.ZERO
 	for attempt in 60:
-		spot = Vector2.from_angle(rng.randf() * TAU) * sqrt(rng.randf()) * (ARENA - 1.0)
+		spot = _random_spot(1.0)
 		if spot.distance_to(player) < 4.0:
 			continue
-		if s.mode == "tualang" and (spot.length() < 9.0 or s.get("portals", []).any(func(x): return x.pos.distance_to(spot) < 5.0)):
+		if s.has("portals") and ((s.has("puzzle") and spot.length() < 9.0) or s.portals.any(func(x): return x.pos.distance_to(spot) < 5.0)
+				or s.get("camp", {}).get("pos", Vector2.INF).distance_to(spot) < 4.0 or s.get("npc", {}).get("pos", Vector2.INF).distance_to(spot) < 4.0):
 			continue
 		if s.trees.all(func(t): return t.pos.distance_to(spot) > 3.0) and s.ores.all(func(o): return o.pos.distance_to(spot) > 3.0):
 			break

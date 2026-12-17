@@ -1,5 +1,8 @@
 # Riwayat versi
 
+## 4.0.0 (2026-12-17)
+- Peta hanya arena bulat pendek => Mode Ekspedisi: 7 zona persegi panjang, penduduk dan misi, api unggun titik simpan, Pintu Retak, jembatan kayu, Peta Jalur
+
 ## 3.14.4 (2026-12-17)
 - Dua tombol Undang teman => Satu di menu Sosial
 

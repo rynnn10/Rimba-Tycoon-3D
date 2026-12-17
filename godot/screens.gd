@@ -1,4 +1,4 @@
-# Update terakhir: Kamis, 17/12/2026 07:53 WIB
+# Update terakhir: Kamis, 17/12/2026 17:48 WIB
 # Popup di luar babak: toko, misi, karakter, rekor. `m` = main.gd (pembantu tombol/label ada di sana).
 extends RefCounted
 
@@ -606,10 +606,57 @@ static func play_menu(m) -> void:
 		["buru", "Perburuan Bos", "%d peta" % Data.HUNTS.size(), "red", m.enter.bind("buru", hunts.bind(m)), "buru"],
 		["jelajah", "Cari Sumber Daya", "Bebas + toko", "gold", m.enter.bind("jelajah", areas.bind(m)), "jelajah"],
 		["teka", "Teka-teki Rimba", "%d peta portal" % Data.MAPS.size(), "blue", m.enter.bind("tualang", atlas.bind(m)), "tualang"],
+		["ekspedisi", "Ekspedisi", "%d perjalanan RPG" % Data.EXPEDITIONS.size(), "gold", m.enter.bind("ekspedisi", expeditions.bind(m)), "ekspedisi"],
 		["bertahan", "Bertahan", "Tanpa batas waktu", "violet", m.enter.bind("bertahan", m.start.bind(1, "bertahan")), "bertahan"],
 		["mabar", "Mabar", "Lomba bareng teman", "red", m.Social.lobby.bind(m)]]
 	for i in cards.size():
 		_mode_card(m, g, cards[i], i)
+
+
+# Ekspedisi: perjalanan berzona panjang (gerbang, persimpangan, teka-teki, kemah, bos). Mulai dari awal atau dari kemah terakhir.
+static func expeditions(m) -> void:
+	var done := 0
+	for i in Data.EXPEDITIONS.size():
+		done += 1 if Meta.expedition(m.profile, i).done else 0
+	var v: VBoxContainer = m.popup("Ekspedisi  ·  %d/%d tamat" % [done, Data.EXPEDITIONS.size()], 1000)
+	for i in Data.EXPEDITIONS.size():
+		var ex: Dictionary = Data.EXPEDITIONS[i]
+		var progress := Meta.expedition(m.profile, i)
+		var open := Meta.expedition_open(m.profile, i)
+		var info := "Selesaikan %s dulu" % Data.EXPEDITIONS[ex.need].name if not open else ("Tamat  ·  ulangi dari awal" if progress.done else "%d dari %d zona dijelajahi" % [progress.seen.size(), ex.zones.size()])
+		var row: BoxContainer = m._box(v, false)
+		var begin: Button = m._button(row, "%d. %s\n%s" % [i + 1, ex.name, info], m.start.bind(i, "ekspedisi", {"zone": 0}), "lock" if not open else "", "main" if open and not progress.done else ("gold" if open else "soft"))
+		begin.disabled = not open
+		begin.custom_minimum_size.y = 86
+		begin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		if open and progress.ckpt > 0 and not progress.done:
+			var camp: Button = m._button(row, "Lanjut dari kemah\n%s" % ex.zones[progress.ckpt].name, m.start.bind(i, "ekspedisi", {"zone": progress.ckpt}), "flag", "blue")
+			camp.custom_minimum_size.y = 86
+			camp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	m._label(v, "Tiap ekspedisi: kalahkan penjaga gerbang, pilih jalur, pecahkan teka-teki, istirahat di kemah, lalu lawan bos.", 17, true, m.DIM)
+
+
+# Bicara dengan penduduk di zona Ekspedisi: terima misi atau serahkan hasilnya.
+static func npc(m) -> void:
+	var npc: Dictionary = m.game.s.npc
+	var def: Dictionary = npc.def
+	m.touches.clear()
+	m.stick = Vector2.ZERO
+	var v: VBoxContainer = m.popup("Penduduk", 700)
+	m._label(v, def.say, 22)
+	var have: int = m.game.s.bag.wood if def.quest == "kayu" else npc.got
+	var ready: bool = have >= def.need
+	var reward: Dictionary = def.reward
+	m._label(v, "%s: %d/%d" % ["Kayu di tas" if def.quest == "kayu" else "Dikalahkan", mini(have, def.need), def.need], 20, true, m.GOLD)
+	m._label(v, "Hadiah: %d koin%s%s" % [int(reward.get("coins", 0)), ", peti harta" if reward.get("chest", 0) > 0 else "", ", serangan +20%" if reward.get("buff", false) else ""], 18, true, m.DIM)
+	if npc.state == 2:
+		m._label(v, "Terima kasih, kawan!", 22, true, m.GOLD)
+	else:
+		var go: Button = m._button(v, "Terima misi" if npc.state == 0 else "Serahkan", func():
+			m.close_popup()
+			m._react(m.game.apply({"t": "talk"})), "check", "main")
+		go.disabled = npc.state == 1 and not ready
+	m._button(v, "Nanti", m.close_popup, "x")
 
 
 static func _mode_card(m, parent: Node, card: Array, index: int) -> void:
