@@ -1,8 +1,8 @@
-# Update terakhir: Rabu, 16/12/2026 23:00 WIB
+# Update terakhir: Kamis, 17/12/2026 08:55 WIB
 # Efek 3D: peluru, tebasan, tanda bahaya, dan animasi jurus tiap karakter. `w` = world.gd.
 extends RefCounted
 
-const SHOTS := {"salju": "e0f2fe", "penyihir": "d946ef", "bos": "fb7185"}
+const SHOTS := {"salju": "e0f2fe", "penyihir": "d946ef", "bos": "fb7185", "kera": "a16207"}
 
 
 static func _trail(color: Color, amount: int, size: float) -> CPUParticles3D:
@@ -121,7 +121,7 @@ static func jurus(w, kind: String, color: Color, radius: float, foes: Array) -> 
 	var me: Vector2 = w.pos2()
 	var here := Vector3(me.x, 0, me.y)
 	match kind:
-		"akar":  # duri akar tumbuh dari tanah, melilit musuh
+		"akar", "jerat":  # duri akar tumbuh dari tanah, melilit musuh
 			var spots: Array = foes.duplicate()
 			for i in 18:
 				spots.append(me + Vector2.from_angle(i * TAU / 18.0) * randf_range(3.0, radius))
@@ -180,7 +180,7 @@ static func jurus(w, kind: String, color: Color, radius: float, foes: Array) -> 
 				orbit.add_child(ghost)
 			var tw := _spawn(w, orbit, here, 1.8)
 			tw.tween_property(orbit, "rotation:y", TAU * 2.0, 1.8)
-		"gempa":  # batu menyembul berlapis dari dalam ke luar
+		"gempa", "seismik":  # batu menyembul berlapis dari dalam ke luar
 			for ring_i in 4:
 				for i in 6 + ring_i * 4:
 					var at := me + Vector2.from_angle(i * TAU / (6 + ring_i * 4)) * (1.6 + ring_i * radius / 4.5)

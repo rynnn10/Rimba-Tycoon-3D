@@ -1,4 +1,4 @@
-# Update terakhir: Kamis, 17/12/2026 07:53 WIB
+# Update terakhir: Kamis, 17/12/2026 09:06 WIB
 # Menu, HUD, kontrol sentuh, popup. Aturan di game.gd, tampilan 3D di world.gd.
 extends Node
 
@@ -11,7 +11,7 @@ const Lapor := preload("res://lapor.gd")
 const Hias := preload("res://hias.gd")
 const Panduan := preload("res://panduan.gd")
 const BASE_FONT := preload("res://font/fredoka.ttf")
-const UPDATED := "Kamis, 17/12/2026 08:04 WIB"  # diisi otomatis oleh rilis.py
+const UPDATED := "Kamis, 17/12/2026 09:20 WIB"  # diisi otomatis oleh rilis.py
 const INK := Color("f8fafc")
 const DIM := Color("a5b4cf")
 const GOLD := Color("ffd166")
@@ -40,6 +40,8 @@ var lifting := 0.0  # lamanya menahan SERANG di dekat teman yang pingsan
 var shop_arrow: Control
 var guide_arrow: Control  # penunjuk tombol saat tutorial
 var menu_refs := {}  # label dan lencana menu utama, disegarkan _sync_menu
+var menu_groups := {}  # kunci bagian menu -> wadah yang bisa digeser, diperbesar, dan disembunyikan
+var menu_edit := false  # sedang mengatur halaman utama
 # sentuhan: index jari -> "stick" / "cam" / "chop" / "jump"
 var touches := {}
 var stick_from := Vector2.ZERO
@@ -228,7 +230,7 @@ func _fps_overlay() -> void:
 	timer.wait_time = 0.5
 	timer.autostart = true
 	timer.timeout.connect(func():
-		fps_label.visible = Sfx.opt.meter or Sfx.opt.fps
+		fps_label.visible = (Sfx.opt.meter or Sfx.opt.fps) and (playing or menu_edit or _menu_cfg("info")[3])
 		if fps_label.visible:
 			var text := "FPS %d  ·  %s" % [Engine.get_frames_per_second(), "%d ms" % ping if ping >= 0 else "offline"]
 			if Sfx.opt.fps:
@@ -720,7 +722,7 @@ func _skill() -> void:
 	if game.s.rage < Game.RAGE:
 		return
 	var special: bool = game.s.jurus != "putar"
-	var radius := 9.0 if game.s.jurus in ["akar", "gempa"] else Game.SKILL_REACH
+	var radius := 9.0 if game.s.jurus in Game.WIDE_SKILLS else Game.SKILL_REACH
 	var at := world.pos2()
 	var hit: Array = game.s.enemies.filter(func(f): return at.distance_to(f.pos) <= radius).map(func(f): return f.pos)
 	world.spin(Color(game.s.tracer) if special else Color("fbbf24"), radius, game.s.jurus, hit)
@@ -900,7 +902,10 @@ func _react(events: Array) -> void:
 				world.popup_text(world.pos2(), "+1 ♥", Color("fb7185"))
 			"cast":
 				Sfx.play("tap", 1.0, 0.45)
-				_toast({"terjang": "Bos mau menerjang!", "meteor": "Hujan meteor!", "gelombang": "Gelombang! Tekan LOMPAT"}[ev.type])
+				_toast({"terjang": "Bos mau menerjang!", "meteor": "Hujan meteor!", "gelombang": "Gelombang! Tekan LOMPAT", "duri": "Hentakan Bumi! HINDAR atau LOMPAT"}[ev.type])
+			"steal":
+				world.popup_text(ev.pos, "TAS DICURI! -%d" % ev.amount, Color("fbbf24"))
+				Sfx.play("tap", 1.0, 0.6)
 			"impact":
 				Sfx.play("fall", 0.9, 0.6)
 				Sfx.vibrate(120)
@@ -1185,46 +1190,214 @@ func show_menu() -> void:
 	_screen()
 	var view := root.get_viewport_rect().size
 	menu_refs = {}
-	_menu_corner()
-	_menu_stock(view)
-	_menu_card(view)
-	_menu_logo()
-	_menu_board(view)
-	_menu_play(view)
+	menu_groups = {}
+	_in_group("atur", _corner_button.bind(20, 154, "Pengaturan", show_settings, "settings"))
+	_in_group("suara", _corner_button.bind(182, 106, "Suara", show_sound, "volume-x" if Sfx.opt.mute else "volume-2"))
+	_in_group("bagi", _corner_button.bind(296, 118, "Bagikan", Update.share_app, "share-2"))
+	_in_group("gudang", _menu_stock.bind(view))
+	_in_group("profil", _menu_card.bind(view))
+	_in_group("judul", _menu_logo)
+	_in_group("papan", _menu_board.bind(view))
+	_in_group("main", _menu_play.bind(view))
+	_in_group("versi", func():
+		var date := UPDATED.get_slice(", ", 1).replace(" WIB", "")
+		var foot := _label(root, "v%s  ·  %s  ·  © 2026 Riyan" % [Update.version(), date], 14, true, INK)
+		foot.autowrap_mode = TextServer.AUTOWRAP_OFF
+		foot.add_theme_constant_override("outline_size", 6)
+		foot.add_theme_color_override("font_outline_color", Color.BLACK)
+		foot.position = Vector2(view.x / 2 - 200, view.y - 28)
+		foot.size = Vector2(400, 22))
 	_place_meter(true)
-	var date := UPDATED.get_slice(", ", 1).replace(" WIB", "")
-	var foot := _label(root, "v%s  ·  %s  ·  © 2026 Riyan" % [Update.version(), date], 14, true, INK)
-	foot.autowrap_mode = TextServer.AUTOWRAP_OFF
-	foot.add_theme_constant_override("outline_size", 6)
-	foot.add_theme_color_override("font_outline_color", Color.BLACK)
-	foot.position = Vector2(view.x / 2 - 200, view.y - 28)
-	foot.size = Vector2(400, 22)
 	_sync_menu()
+	_menu_settle.call_deferred()
 	world.tidy()
 
 
-# Info FPS/RAM: di menu di bawah tombol kiri atas, saat main di kiri bawah.
+# Bagian halaman utama yang bisa diatur pemain: kunci -> [nama, boleh disembunyikan].
+const MENU_PARTS := {"atur": ["Pengaturan", false], "suara": ["Suara", true], "bagi": ["Bagikan", true], "info": ["Info FPS", true], "gudang": ["Gudang", true],
+	"profil": ["Kartu profil", true], "judul": ["Judul", true], "papan": ["Papan tombol", true], "main": ["MAIN", false], "versi": ["Versi", true]}
+
+
+# [geser x, geser y, besar, tampil] sebuah bagian; bawaan bila belum pernah diatur.
+func _menu_cfg(key: String) -> Array:
+	return Sfx.opt.menu.get(key, [0.0, 0.0, 1.0, true])
+
+
+# Bangun satu bagian ke dalam wadahnya sendiri (supaya mudah digeser dan diperbesar).
+func _in_group(key: String, build: Callable) -> void:
+	var real := root
+	var wrap := Control.new()
+	wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	wrap.visible = false  # baru tampil sesudah ukurannya diketahui (_menu_settle)
+	real.add_child(wrap)
+	root = wrap
+	build.call()
+	root = real
+	menu_groups[key] = wrap
+
+
+# Satu frame sesudah dibangun: ukur tiap wadah, lalu terapkan pengaturan pemain.
+func _menu_settle() -> void:
+	await get_tree().process_frame
+	for key in menu_groups:
+		var wrap = menu_groups[key]  # tanpa tipe: menu bisa dibangun ulang sebelum frame ini selesai
+		if not is_instance_valid(wrap):
+			continue
+		var box := Rect2()
+		var first := true
+		for child in wrap.get_children():
+			if child is Control:
+				var r := Rect2(child.position, child.size.max(child.get_combined_minimum_size()))
+				box = r if first else box.merge(r)
+				first = false
+		wrap.set_meta("bounds", box)
+		wrap.pivot_offset = box.get_center()
+		_menu_apply(key)
+
+
+func _menu_apply(key: String) -> void:
+	if key == "info":
+		_place_meter(not playing)
+		return
+	var wrap = menu_groups.get(key)
+	if not is_instance_valid(wrap):
+		return
+	var cfg := _menu_cfg(key)
+	wrap.position = Vector2(cfg[0], cfg[1])
+	wrap.scale = Vector2.ONE * cfg[2]
+	wrap.visible = cfg[3] or menu_edit
+	wrap.modulate.a = 1.0 if cfg[3] else 0.3
+
+
+# Kotak sebuah bagian di layar (untuk memilihnya di mode atur).
+func _menu_rect(key: String) -> Rect2:
+	if key == "info":
+		return Rect2(fps_label.position, Vector2(430, 24) * fps_label.scale)
+	var wrap: Control = menu_groups[key]
+	var box: Rect2 = wrap.get_meta("bounds", Rect2())
+	var pivot := wrap.pivot_offset
+	return Rect2(wrap.position + pivot + (box.position - pivot) * wrap.scale.x, box.size * wrap.scale.x)
+
+
+# Info FPS/RAM: di menu di bawah tombol kiri atas (bisa diatur), saat main di kiri bawah.
 func _place_meter(top: bool) -> void:
-	fps_label.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE if top else Control.PRESET_BOTTOM_WIDE)
-	fps_label.offset_left = 22 if top else 10
-	fps_label.offset_top = 74 if top else -28
-	fps_label.offset_bottom = 96 if top else 0
+	if top:
+		var cfg := _menu_cfg("info")
+		fps_label.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+		fps_label.position = Vector2(22 + cfg[0], 74 + cfg[1])
+		fps_label.size = Vector2(560, 22)
+		fps_label.scale = Vector2.ONE * cfg[2]
+	else:
+		fps_label.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+		fps_label.offset_left = 10
+		fps_label.offset_top = -28
+		fps_label.offset_bottom = 0
+		fps_label.scale = Vector2.ONE
 
 
-# Pengaturan, Suara, Bagikan di kiri atas.
-func _menu_corner() -> void:
-	var row := _box(root, false, 8)
-	row.position = Vector2(20, 18)
-	for item in [["Pengaturan", show_settings, "settings", 154], ["Suara", show_sound, "volume-x" if Sfx.opt.mute else "volume-2", 106],
-			["Bagikan", Update.share_app, "share-2", 118]]:
-		var b := _button(row, item[0], item[1], item[2])
-		b.custom_minimum_size = Vector2(item[3], 50)
-		b.add_theme_font_size_override("font_size", 18)
-		var wood := Hias.wood(12)
-		wood.set_border_width_all(3)
-		wood.set_content_margin_all(8)
-		for state in ["normal", "hover", "pressed"]:
-			b.add_theme_stylebox_override(state, wood)
+func _corner_button(x: float, width: float, text: String, call: Callable, icon: String) -> void:
+	var b := _button(root, text, call, icon)
+	b.position = Vector2(x, 18)
+	b.size = Vector2(width, 50)
+	b.add_theme_font_size_override("font_size", 18)
+	var wood := Hias.wood(12)
+	wood.set_border_width_all(3)
+	wood.set_content_margin_all(8)
+	for state in ["normal", "hover", "pressed"]:
+		b.add_theme_stylebox_override(state, wood)
+
+
+# Mode atur halaman utama: ketuk sebuah bagian, seret untuk memindah, besarkan, atau sembunyikan.
+func show_menu_editor() -> void:
+	menu_edit = true
+	show_menu()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	if not menu_edit:
+		return
+	var view := root.get_viewport_rect().size
+	var layer := CanvasLayer.new()
+	layer.layer = 6
+	add_child(layer)
+	overlay = Control.new()
+	overlay.theme = theme
+	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	overlay.tree_exited.connect(layer.queue_free)
+	layer.add_child(overlay)
+	var picked := ["judul"]
+	var held := [false]
+	var box := _art(overlay, Vector2.ZERO, Vector2.ZERO, func(c: Control):
+		for key in MENU_PARTS:
+			c.draw_rect(_menu_rect(key), Color(1, 1, 1, 0.4), false, 2.0)
+		c.draw_rect(_menu_rect(picked[0]).grow(6.0), GOLD, false, 6.0))
+	var pulse := box.create_tween().set_loops()
+	pulse.tween_property(box, "modulate:a", 0.45, 0.45)
+	pulse.tween_property(box, "modulate:a", 1.0, 0.45)
+	var panel := PanelContainer.new()
+	var back := _flat(Color(0.05, 0.08, 0.2, 0.94), 18)
+	back.set_content_margin_all(12)
+	panel.add_theme_stylebox_override("panel", back)
+	panel.position = Vector2(view.x / 2 - 190, view.y * 0.34)
+	panel.custom_minimum_size.x = 380
+	overlay.add_child(panel)
+	var inner := _box(panel, true, 8)
+	_label(inner, "Ketuk bagian lalu seret untuk memindah. Bingkai emas = yang dipilih.", 16)
+	var name_label := _label(inner, "", 22, true, GOLD)
+	var show_check := CheckButton.new()
+	show_check.text = "Tampilkan"
+	inner.add_child(show_check)
+	var change := func(dx: float, dy: float, grow: float, show_it) -> void:
+		var cfg := _menu_cfg(picked[0])
+		var table: Dictionary = Sfx.opt.menu
+		table[picked[0]] = [cfg[0] + dx, cfg[1] + dy, clampf(cfg[2] + grow, 0.5, 1.5), cfg[3] if show_it == null else show_it]
+		Sfx.opt.menu = table
+		_menu_apply(picked[0])
+		if not _menu_rect(picked[0]).intersects(Rect2(Vector2.ZERO, view).grow(-30.0)):  # jangan sampai hilang dari layar
+			table[picked[0]] = [cfg[0], cfg[1], cfg[2], cfg[3]]
+			_menu_apply(picked[0])
+		box.queue_redraw()
+	var refresh := func() -> void:
+		var cfg := _menu_cfg(picked[0])
+		name_label.text = "%s  (%d%%)" % [MENU_PARTS[picked[0]][0], roundi(cfg[2] * 100.0)]
+		show_check.set_pressed_no_signal(cfg[3])
+		show_check.disabled = not MENU_PARTS[picked[0]][1]
+		box.queue_redraw()
+	show_check.toggled.connect(func(on):
+		change.call(0.0, 0.0, 0.0, on)
+		Sfx.set_opt("menu", Sfx.opt.menu))
+	var sizes := _box(inner, false)
+	for step in [["Kecilkan", -0.1], ["Besarkan", 0.1]]:
+		_button(sizes, step[0], func():
+			change.call(0.0, 0.0, step[1], null)
+			Sfx.set_opt("menu", Sfx.opt.menu)
+			refresh.call(), "", "blue")
+	_button(inner, "Pindahkan panel ini", func(): panel.position.y = view.y * 0.62 if panel.position.y < view.y * 0.5 else view.y * 0.1, "refresh-cw")
+	_button(inner, "Kembalikan bawaan", func():
+		Sfx.set_opt("menu", {})
+		for key in MENU_PARTS:
+			_menu_apply(key)
+		refresh.call(), "refresh-cw")
+	_button(inner, "Selesai", func():
+		menu_edit = false
+		show_menu(), "check", "main")
+	overlay.gui_input.connect(func(event: InputEvent):
+		if event is InputEventMouseButton:
+			held[0] = false
+			if event.pressed and not panel.get_global_rect().has_point(event.position):
+				var best := ""
+				for key in MENU_PARTS:  # bagian terkecil yang terkena menang
+					var r := _menu_rect(key)
+					if r.has_point(event.position) and (best == "" or r.get_area() < _menu_rect(best).get_area()):
+						best = key
+				if best != "":
+					picked[0] = best
+					held[0] = true
+					refresh.call()
+			elif not event.pressed:
+				Sfx.set_opt("menu", Sfx.opt.menu)
+		elif event is InputEventMouseMotion and held[0]:
+			change.call(event.relative.x, event.relative.y, 0.0, null))
+	refresh.call()
 
 
 func _picture(parent: Node, icon: String, size: float) -> TextureRect:
@@ -1315,12 +1488,14 @@ func _menu_logo() -> void:
 		t.position = leaf[0]
 		t.pivot_offset = Vector2(37, 37)
 		t.rotation = leaf[1]
-	for line in [["RIMBA", 118.0, 52.0], ["TYCOON", 172.0, 30.0]]:
+	for line in [["RIMBA", 118.0, 32.0], ["TYCOON", 172.0, 32.0]]:  # sama lebar dan rata tengah, sejajar dengan pita
 		var l := _label(root, line[0], 62, false, GOLD)
 		l.autowrap_mode = TextServer.AUTOWRAP_OFF
 		l.add_theme_font_override("font", bold)
 		l.add_theme_color_override("font_outline_color", Color("7c2d12"))
 		l.add_theme_constant_override("outline_size", 18)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.size = Vector2(268, 70)
 		l.position = Vector2(line[2], line[1] - 8)
 	var tag := _art(root, Vector2(32, 250), Vector2(268, 30), Hias.ribbon.bind(false))
 	var words := _text(tag, Vector2.ZERO, Vector2(268, 30), 15, Color("fde68a"))
@@ -2150,14 +2325,13 @@ func show_settings() -> void:
 	g.add_theme_constant_override("h_separation", 10)
 	g.add_theme_constant_override("v_separation", 10)
 	v.add_child(g)
-	_button(g, "Suara & tampilan", show_sound, "volume-2")
 	_button(g, "Cara main", Panduan.open.bind(self), "book-open")
 	_button(g, "Ulang tutorial", func():
 		close_popup()
 		start(1, "ajar"), "play")
 	_button(g, "Atur tombol", show_layout, "settings")
+	_button(g, "Atur halaman utama", show_menu_editor, "settings")
 	_button(g, "Pengaduan: bug, kritik, saran", _open_complaint, "flag", "gold")
-	_button(g, "Bagikan game (APK)", Update.share_app, "share-2")
 	_button(g, "Riwayat versi (v%s)" % Update.version(), show_history, "book-open")
 	_button(g, "Cek versi terbaru", func(): Update.check(true), "refresh-cw")
 	_button(g, "Video cara update", Update.show_tutorial, "video")

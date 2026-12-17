@@ -12,7 +12,9 @@ const SPINS := [["Kapak", "Bilah kapak menyapu semua di sekitar."], ["Pedang", "
 	["Tongkat", "Lingkaran tenaga sihir."], ["Panah", "Panah berputar ke segala arah."]]
 const JURUS_NOTES := {"akar": "Duri akar tumbuh dan mengikat musuh 3 detik. Jangkauan 9.", "koin": "Hujan koin: melukai dan menjatuhkan koin. Jangkauan 5.5.",
 	"auman": "Gelombang suara: musuh kaget 2 detik, nyawa pulih 2. Jangkauan 5.5.", "isap": "Menyedot darah: pulih 1 nyawa per musuh, paling banyak 3. Jangkauan 5.5.",
-	"arwah": "Arwah pelindung: kebal 8 detik. Jangkauan 5.5.", "gempa": "Batu menyembul berlapis. Jangkauan 9."}
+	"arwah": "Arwah pelindung: kebal 8 detik. Jangkauan 5.5.", "gempa": "Batu menyembul berlapis. Jangkauan 9.",
+	"jerat": "Akar menjerat semua musuh 3,5 detik dan melukai mereka pelan-pelan, plus 2-3 koin. Jangkauan 9.",
+	"seismik": "Musuh terpental dan semua batu serta tambang di sekitar langsung pecah. Jangkauan 9."}
 const RULES := [["Cara mengisi", ["JURUS terisi dari pohon tumbang, batu pecah, dan musuh kalah.", "Hindar Sempurna langsung mengisi 20%.", "Saat penuh, tekan tombol JURUS."]]]
 
 
@@ -97,7 +99,7 @@ const BASICS := [
 ]
 const FOE_NOTES := {"kroco": "Pasukan dasar, lemah.", "pencuri": "Lari cepat.", "pendekar": "Lambat tapi tahan.", "lebah": "Terbang, pelurunya tidak bisa dilompati.",
 	"zombie": "Sangat tahan, lambat.", "hantu": "Berpindah tiba-tiba.", "vampir": "Pukulannya memulihkan dirinya.", "penyihir": "Menembak dari jauh.",
-	"kelelawar": "Terbang dan menghisap darah.", "salju": "Melempar bola salju.", "kaktus": "Berduri dan tahan.", "golem": "Paling tahan.", "bos": "Punya jurus sesuai tema: memanggil anak buah, menghisap darah, atau tembakan beruntun."}
+	"kelelawar": "Terbang dan menghisap darah.", "salju": "Melempar bola salju.", "kaktus": "Berduri dan tahan.", "golem": "Paling tahan.", "akar": "Kebal terdorong. Tiap 8 detik menghentak: lingkaran merah di bawah kakimu, HINDAR atau LOMPAT. Jatuhkan kayu dan batu bara.", "kera": "Berputar di sekitarmu dan melempar kelapa. Yang kena bisa kehilangan koin di tas. Paling mudah dikalahkan dari jauh atau dengan jerat akar.", "bos": "Punya jurus sesuai tema: memanggil anak buah, menghisap darah, atau tembakan beruntun."}
 const ITEM_NOTES := {"kapak": "Senjatamu berubah emas 8 detik: pohon dan musuh biasa tumbang sekali pukul.", "sepatu": "Lari lebih cepat 8 detik.",
 	"jam": "Tambah waktu 10 detik (mode babak).", "hati": "Pulih 1 nyawa.", "magnet": "Koin tertarik mendekat 8 detik.", "perisai": "Kebal 8 detik.",
 	"beku": "Musuh membeku 5 detik.", "bom": "Melukai semua musuh.", "ganda": "Koin dua kali lipat 10 detik."}

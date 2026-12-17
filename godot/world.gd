@@ -1,4 +1,4 @@
-# Update terakhir: Kamis, 17/12/2026 02:53 WIB
+# Update terakhir: Kamis, 17/12/2026 09:06 WIB
 # Tampilan 3D: arena per tema, pemain, musuh, sumber daya, efek. Keadaan dibaca dari Game.s.
 extends Node3D
 
@@ -50,6 +50,7 @@ const FOE_MODELS := {
 	"penyihir": ["Skeleton_Mage", 0.85, "skel"], "zombie": ["old/chars/char-zombie", 3.0, "mini"], "hantu": ["old/chars/char-ghost", 2.7, "mini"],
 	"vampir": ["old/chars/char-vampire", 2.9, "mini"], "lebah": ["", 1.0, "bee"],
 	"kelelawar": ["", 1.0, "bat"], "salju": ["", 1.0, "snow"], "kaktus": ["", 1.0, "cactus"], "golem": ["", 1.0, "golem"],
+	"akar": ["", 1.0, "root"], "kera": ["", 1.0, "ape"],
 }
 const BOSSES := [["Skeleton_Warrior", 2.0, "skel"], ["old/chars/char-vampire", 5.5, "mini"], ["old/chars/char-skeleton", 5.5, "mini"], ["old/chars/char-zombie", 5.5, "mini"],
 	["", 3.0, "snow"], ["", 3.0, "cactus"], ["", 2.6, "golem"]]
@@ -127,6 +128,25 @@ static func _mesh(mesh: PrimitiveMesh, color: Color, glow := 0.0) -> MeshInstanc
 	var n := MeshInstance3D.new()
 	n.mesh = mesh
 	return n
+
+
+static func _cyl(top: float, bottom: float, height: float, color: Color, glow := 0.0) -> MeshInstance3D:
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = top
+	mesh.bottom_radius = bottom
+	mesh.height = height
+	mesh.radial_segments = 8
+	return _mesh(mesh, color, glow)
+
+
+# Kristal bersisi (belah ketupat) bercahaya.
+static func _gem(radius: float, color: Color, glow := 2.5) -> MeshInstance3D:
+	var mesh := SphereMesh.new()
+	mesh.radius = radius
+	mesh.height = radius * 3.0
+	mesh.radial_segments = 4
+	mesh.rings = 1
+	return _mesh(mesh, color, glow)
 
 
 static func _ball(radius: float, color: Color, glow := 0.0) -> MeshInstance3D:
@@ -324,6 +344,11 @@ static func build_hero(i: int, weapon: int) -> Node3D:
 	for part in node.find_children("*", "MeshInstance3D", true, false):
 		if WEAPON_NODES.any(func(word): return word in String(part.name)):
 			part.visible = false
+	if look.has("dress"):
+		_dress(node, look.dress)
+	if look.has("tool"):  # alat khas (tongkat alam, beliung) menggantikan senjata
+		_on_bone(node, "handslot.r", _tool(look.tool), Vector3.ZERO)
+		return node
 	if look.has("power"):  # karakter berjurus: tangan kosong
 		return node
 	var item: Node3D = load("res://assets/%s" % Data.WEAPONS[weapon].model).instantiate()
@@ -342,6 +367,80 @@ static func build_hero(i: int, weapon: int) -> Node3D:
 		item.position = Vector3(-0.09, -0.11, 0.03)
 		item.rotation = Vector3(PI / 2.4, 0, 0)
 	return node
+
+
+# Tempelkan benda ke tulang karakter (at, rot, dan skala dalam ruang tulang).
+static func _on_bone(node: Node3D, bone: String, item: Node3D, at: Vector3, rot := Vector3.ZERO, scale_ := 1.0) -> void:
+	var skeletons := node.find_children("*", "Skeleton3D", true, false)
+	if skeletons.is_empty() or skeletons[0].find_bone(bone) < 0:
+		return
+	var slot := BoneAttachment3D.new()
+	slot.bone_name = bone
+	skeletons[0].add_child(slot)
+	item.position = at
+	item.rotation = rot
+	item.scale = Vector3.ONE * scale_
+	slot.add_child(item)
+
+
+static func _group(parts: Array) -> Node3D:  # [[mesh, posisi, skala]]
+	var g := Node3D.new()
+	for part in parts:
+		part[0].position = part[1]
+		part[0].scale = part[2] if part.size() > 2 else Vector3.ONE
+		g.add_child(part[0])
+	return g
+
+
+# Pawana: tongkat sulur berkristal hijau. Togar: beliung baja.
+static func _tool(kind: String) -> Node3D:
+	if kind == "tongkat":
+		var staff := _group([[_cyl(0.045, 0.06, 2.3, Color("6b4423")), Vector3(0, 0, 0)], [_gem(0.14, Color("4ade80"), 3.0), Vector3(0, 1.25, 0)],
+			[_ball(0.09, Color("65a30d")), Vector3(0.1, 0.95, 0), Vector3(1.8, 0.5, 1.0)], [_ball(0.09, Color("65a30d")), Vector3(-0.1, 0.75, 0), Vector3(1.8, 0.5, 1.0)],
+			[_ball(0.09, Color("65a30d")), Vector3(0.1, 0.1, 0), Vector3(1.8, 0.5, 1.0)], [_cyl(0.07, 0.07, 0.05, Color("4d7c0f")), Vector3(0, 0.5, 0)]])
+		staff.rotation = Vector3.ZERO
+		return staff
+	var pick := _group([[_cyl(0.05, 0.06, 1.5, Color("78350f")), Vector3(0, 0, 0)], [_cyl(0.06, 0.06, 0.1, Color("57534e")), Vector3(0, 0.62, 0)],
+		[_mesh(BoxMesh.new(), Color("94a3b8")), Vector3(0, 0.72, 0), Vector3(0.12, 0.12, 0.9)],
+		[_cyl(0.0, 0.06, 0.3, Color("cbd5e1")), Vector3(0, 0.72, 0.55), Vector3(1, 1, 1)], [_cyl(0.0, 0.06, 0.3, Color("cbd5e1")), Vector3(0, 0.72, -0.55), Vector3(1, 1, 1)]])
+	for tip in pick.get_children().slice(3):
+		tip.rotation = Vector3(PI / 2.0 if tip.position.z > 0.0 else -PI / 2.0, 0, 0)
+	return pick
+
+
+# Pakaian khas: warna badan, topeng dan mahkota daun (Pawana), topi lentera dan tas (Togar).
+static func _dress(node: Node3D, who: String) -> void:
+	var tone := Color(0.16, 0.5, 0.18, 0.5) if who == "pawana" else Color(0.72, 0.58, 0.3, 0.5)
+	for part in node.find_children("*", "MeshInstance3D", true, false):
+		var n := String(part.name)
+		if "Head" in n:
+			continue
+		if "Hat" in n or ("Cape" in n and who == "togar"):
+			part.visible = false
+		elif "Body" in n or "Arm" in n or "Leg" in n or "Cape" in n:
+			part.material_overlay = _paint(Color(tone, 0.8) if "Cape" in n else tone)
+	if who == "pawana":
+		var mask := _group([[_ball(0.24, Color("8a5a2b")), Vector3(0, 0, 0), Vector3(1.0, 1.15, 0.45)], [_ball(0.05, Color("1c1109")), Vector3(-0.09, 0.05, 0.1)],
+			[_ball(0.05, Color("1c1109")), Vector3(0.09, 0.05, 0.1)], [_cyl(0.0, 0.05, 0.14, Color("6b4423")), Vector3(0, -0.08, 0.1), Vector3(1, 1, 1)]])
+		_on_bone(node, "head", mask, Vector3(0, 0.16, 0.44), Vector3.ZERO, 1.15)
+		for i in 7:
+			var a := TAU * i / 7.0
+			var leaf := _ball(0.13, Color("22c55e") if i % 2 == 0 else Color("65a30d"), 0.3)
+			_on_bone(node, "head", leaf, Vector3(sin(a) * 0.4, 0.5 + (i % 2) * 0.1, cos(a) * 0.4), Vector3(0, a, 0.6), 1.0)
+			leaf.scale = Vector3(0.5, 0.3, 1.5)
+		for i in 8:
+			var a := TAU * i / 8.0
+			var cape := _ball(0.16, Color("22c55e") if i % 2 == 0 else Color("3f8f2c"))
+			_on_bone(node, "chest", cape, Vector3(sin(a) * 0.5, 0.3, cos(a) * 0.4 - 0.04), Vector3(0.9, a, 0), 1.0)
+			cape.scale = Vector3(0.7, 0.4, 2.0)
+	else:
+		var hat := _group([[_cyl(0.46, 0.46, 0.05, Color("c9a96a")), Vector3(0, 0, 0)], [_cyl(0.26, 0.3, 0.24, Color("c9a96a")), Vector3(0, 0.12, 0)],
+			[_cyl(0.285, 0.285, 0.06, Color("57432a")), Vector3(0, 0.07, 0)], [_gem(0.06, Color("facc15"), 1.2), Vector3(0, 0.12, 0.33)]])
+		_on_bone(node, "head", hat, Vector3(0, 0.55, 0.04), Vector3.ZERO, 1.35)
+		_on_bone(node, "head", _ball(0.2, Color("5b3a1e")), Vector3(0, -0.14, 0.34), Vector3.ZERO, 1.0)
+		var pack := _group([[_mesh(BoxMesh.new(), Color("78350f")), Vector3(0, 0, 0), Vector3(0.5, 0.6, 0.28)], [_gem(0.08, Color("fb923c"), 2.0), Vector3(0.14, 0.36, 0.0)],
+			[_gem(0.07, Color("22d3ee"), 2.0), Vector3(-0.1, 0.34, 0.02)]])
+		_on_bone(node, "chest", pack, Vector3(0, 0.2, -0.45), Vector3.ZERO, 1.2)
 
 
 # Warnai emas: senjatanya saja, atau (tanpa senjata) selubung emas di seluruh badan.
@@ -827,6 +926,61 @@ func _make_critter(kind: String, size: float) -> Node3D:
 				put.call(_mesh(stone, Color("78716c")), part[1])
 			for side in [-1.0, 1.0]:
 				put.call(_ball(0.07, Color("22d3ee"), 3.0), Vector3(side * 0.13, 1.72, 0.36))
+		"root":  # Golem Akar: jalinan akar tua, lumut, dan kristal biru
+			var wood := Color("6b4a2b")
+			var bark := Color("8a5a33")
+			var moss := Color("4d7c2f")
+			var glow := Color("22d3ee")
+			body_.scale = Vector3.ONE * 1.25
+			put.call(_ball(0.78, wood), Vector3(0, 1.55, 0), Vector3(1.15, 1.2, 0.9))
+			put.call(_ball(0.55, bark), Vector3(0, 0.95, 0), Vector3(1.0, 0.7, 0.8))
+			put.call(_gem(0.2, glow), Vector3(0, 1.75, 0.62))
+			put.call(_ball(0.42, moss), Vector3(0, 2.2, -0.05), Vector3(1.6, 0.4, 1.2))
+			for side in [-1.0, 1.0]:
+				put.call(_cyl(0.3, 0.22, 1.0, wood), Vector3(side * 0.42, 0.5, 0))
+				put.call(_ball(0.3, bark), Vector3(side * 0.42, 0.12, 0.12), Vector3(1.1, 0.5, 1.5))
+				put.call(_gem(0.1, glow), Vector3(side * 0.42, 0.6, 0.27))
+				put.call(_ball(0.42, bark), Vector3(side * 0.95, 2.0, 0))
+				put.call(_ball(0.3, moss), Vector3(side * 0.95, 2.28, 0), Vector3(1.2, 0.5, 1.2))
+				put.call(_cyl(0.22, 0.17, 1.6, wood), Vector3(side * 1.1, 1.25, 0.1))
+				put.call(_gem(0.09, glow), Vector3(side * 1.1, 1.55, 0.22))
+				put.call(_ball(0.3, bark), Vector3(side * 1.1, 0.4, 0.15), Vector3(1.0, 1.4, 0.8))
+				for claw in 3:
+					put.call(_cyl(0.0, 0.05, 0.4, Color("4a3320")), Vector3(side * (1.0 + claw * 0.1), 0.05, 0.3))
+				put.call(_ball(0.08, glow, 4.0), Vector3(side * 0.17, 2.98, 0.38))
+				put.call(_cyl(0.02, 0.07, 0.9, wood), Vector3(side * 0.32, 3.5, -0.1))
+				put.call(_ball(0.14, moss), Vector3(side * 0.34, 3.95, -0.1), Vector3(1.4, 0.5, 1.0))
+			put.call(_cyl(0.32, 0.4, 0.5, bark), Vector3(0, 2.4, 0))
+			put.call(_ball(0.46, Color("7a5230")), Vector3(0, 2.95, 0.05), Vector3(1.0, 1.0, 0.95))
+			put.call(_cyl(0.02, 0.07, 1.1, wood), Vector3(0, 3.65, 0))
+			put.call(_ball(0.16, moss), Vector3(0, 4.2, 0), Vector3(1.4, 0.5, 1.0))
+			put.call(_cyl(0.2, 0.2, 0.07, Color("1c1109")), Vector3(0, 2.76, 0.42), Vector3(1.8, 0.4, 1.0))
+			put.call(_gem(0.09, glow), Vector3(0, 3.35, 0.3))
+		"ape":  # Kera Penjarah: ikat kepala merah, pentungan berduri
+			var fur := Color("4a2c17")
+			var skin := Color("c9a27a")
+			body_.scale = Vector3.ONE * 0.9
+			put.call(_ball(0.5, fur), Vector3(0, 0.95, 0), Vector3(1.0, 1.15, 0.9))
+			put.call(_ball(0.34, skin), Vector3(0, 0.95, 0.25), Vector3(0.9, 1.0, 0.5))
+			put.call(_ball(0.34, fur), Vector3(0, 1.62, 0.12))
+			put.call(_ball(0.2, skin), Vector3(0, 1.55, 0.34), Vector3(1.1, 0.8, 0.7))
+			put.call(_ball(0.1, Color("1c1109")), Vector3(0, 1.58, 0.5), Vector3(1.4, 0.5, 0.6))
+			put.call(_ball(0.37, Color("dc2626")), Vector3(0, 1.82, 0.08), Vector3(1.0, 0.4, 1.0))
+			put.call(_ball(0.1, Color("dc2626")), Vector3(0.35, 1.78, -0.25), Vector3(2.0, 0.5, 0.7))
+			for side in [-1.0, 1.0]:
+				put.call(_ball(0.14, skin), Vector3(side * 0.34, 1.62, 0.1), Vector3(0.6, 1.0, 0.5))
+				put.call(_ball(0.06, Color("fde047"), 2.0), Vector3(side * 0.13, 1.7, 0.36))
+				put.call(_cyl(0.15, 0.12, 1.0, fur), Vector3(side * 0.62, 0.7, 0.1))
+				put.call(_ball(0.15, fur), Vector3(side * 0.66, 0.15, 0.15))
+				put.call(_cyl(0.17, 0.13, 0.6, fur), Vector3(side * 0.28, 0.3, 0.05))
+				put.call(_ball(0.2, fur), Vector3(side * 0.28, 0.06, 0.2), Vector3(1.0, 0.5, 1.5))
+			put.call(_cyl(0.7, 0.7, 0.1, Color("78350f")), Vector3(0, 0.62, 0), Vector3(1.0, 1.0, 0.9))
+			put.call(_ball(0.07, Color("fde047"), 1.5), Vector3(-0.2, 0.62, 0.45))
+			put.call(_ball(0.07, Color("fde047"), 1.5), Vector3(0.2, 0.62, 0.45))
+			put.call(_cyl(0.12, 0.08, 1.1, Color("92400e")), Vector3(0.72, 0.75, 0.3))
+			put.call(_ball(0.2, Color("78350f")), Vector3(0.72, 1.35, 0.3), Vector3(1.0, 1.3, 1.0))
+			for thorn in [Vector3(0.9, 1.4, 0.3), Vector3(0.55, 1.4, 0.3), Vector3(0.72, 1.4, 0.5), Vector3(0.72, 1.55, 0.3)]:
+				put.call(_cyl(0.0, 0.05, 0.22, Color("e5e7eb")), thorn)
 	root.scale = Vector3.ONE * size
 	return root
 
@@ -1124,11 +1278,11 @@ func _make_cast(cast: Dictionary) -> Node3D:
 			lane.position = (from + to) * 0.5
 			lane.rotation.y = atan2(to.x - from.x, to.z - from.z)
 			root.add_child(lane)
-		"meteor":
+		"meteor", "duri":
 			for spot in cast.spots:
 				var disc := CylinderMesh.new()
-				disc.top_radius = Game.METEOR_R
-				disc.bottom_radius = Game.METEOR_R
+				disc.top_radius = Game.THORN_R if cast.type == "duri" else Game.METEOR_R
+				disc.bottom_radius = disc.top_radius
 				disc.height = 0.03
 				var mark := _mesh(disc, red, 0.9)
 				mark.position = Vector3(spot.x, 0.07, spot.y)
@@ -1245,8 +1399,8 @@ func _sync_pet(s: Dictionary) -> void:
 
 func impact(type: String, spots: Array) -> void:
 	for spot: Vector2 in spots:
-		burst(spot, Color("fb923c"), 30, 1.6 if type == "meteor" else 0.6)
-		ring(spot, Game.METEOR_R, Color("ef4444"))
+		burst(spot, Color("4ade80") if type == "duri" else Color("fb923c"), 30, 1.6 if type == "meteor" else 0.6)
+		ring(spot, Game.THORN_R if type == "duri" else Game.METEOR_R, Color("ef4444"))
 	shake = 0.8
 
 

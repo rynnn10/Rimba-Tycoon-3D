@@ -1,4 +1,4 @@
-# Update terakhir: Kamis, 17/12/2026 07:53 WIB
+# Update terakhir: Kamis, 17/12/2026 08:55 WIB
 # godot --headless --path . --script tests.gd
 extends SceneTree
 
@@ -501,6 +501,106 @@ func _init() -> void:
 		if Meta.claim(nb, mission) > 0:
 			break
 	check(Meta.notices(nb, "2026-12-17", 100).prestasi <= before_claim, "lencana turun sesudah diambil")
+
+	# ---------- v3.14.0: Pawana, Togar, Golem Akar, Kera Penjarah ----------
+	var pawana: Game = make.call({"char": 15}, "babak")
+	check(pawana.s.perk == "flora" and pawana.s.jurus == "jerat" and pawana.s.max_hearts == Game.HEARTS and is_equal_approx(pawana.s.damage * 0, 0.0), "pawana: pasif dan jurus")
+	pawana.s.rage = 0.0
+	pawana.s.theme = 0
+	pawana._add_rage(10.0)
+	var rage_forest: float = pawana.s.rage
+	pawana.s.rage = 0.0
+	pawana.s.theme = 1
+	pawana._add_rage(10.0)
+	check(is_equal_approx(rage_forest, pawana.s.rage * 1.15), "pawana: JURUS 15% lebih cepat di hutan")
+	var snare: Game = make.call({"char": 15}, "babak")
+	var bound := snare.spawn_foe("pendekar", Vector2(3, 0))
+	bound.wake = 0.0
+	snare.s.rage = Game.RAGE
+	var before_hp: float = bound.hp
+	snare.apply({"t": "skill", "at": Vector2.ZERO})
+	var hp_after_skill: float = bound.hp
+	check(bound.stun >= 3.0 and bound.dot > 3.0, "jerat mengikat musuh")
+	for i in 20:
+		snare.apply({"t": "tick", "dt": 0.1, "at": Vector2(0, 0)})
+	check(bound.hp < hp_after_skill and hp_after_skill < before_hp, "jerat melukai sedikit demi sedikit")
+	var lucky: Game = make.call({"char": 15}, "babak")
+	var wood_total := 0
+	for i in 40:
+		var oak: Dictionary = lucky.s.trees[0]
+		oak.hp = 0.0
+		wood_total += lucky._fell(oak, Vector2.ZERO).wood
+	check(lucky.s.bag.wood > wood_total, "flora kadang memberi kayu tambahan")
+
+	var togar: Game = make.call({"char": 16}, "babak")
+	var plain_hero: Game = make.call({"char": 0}, "babak")
+	check(togar.s.bag_max == plain_hero.s.bag_max + 15 and togar.s.max_hearts == plain_hero.s.max_hearts + 1, "togar: tas +15 dan nyawa +1")
+	check(togar.s.perk == "tambang" and togar.s.jurus == "seismik" and is_equal_approx(togar.s.damage, 1.8), "togar: pasif dan jurus")
+	var pit: Game = make.call({"char": 16, "up": {"pickaxe": 1}}, "babak")
+	pit.s.pick = 1
+	var boulder: Dictionary = pit.s.ores[0]
+	boulder.pos = Vector2(1, 0)
+	var boulder_hp: float = boulder.hp
+	pit.apply({"t": "mine", "id": boulder.id, "at": Vector2.ZERO})
+	check(is_equal_approx(boulder_hp - boulder.hp, 1.3), "togar: tambang 30% lebih kuat")
+	var quake: Game = make.call({"char": 16}, "babak")
+	var boulders_before: int = quake.s.ores.size()
+	var thrown := quake.spawn_foe("kroco", Vector2(2, 0))
+	var giant := quake.spawn_foe("akar", Vector2(0, 3))
+	thrown.wake = 0.0
+	giant.wake = 0.0
+	quake.s.rage = Game.RAGE
+	for o in quake.s.ores:
+		o.pos = Vector2(1, 1)
+	var quake_events: Array = quake.apply({"t": "skill", "at": Vector2.ZERO})
+	check(quake_events.any(func(e): return e.get("e") == "ore"), "seismik memecah tambang")
+	check(thrown.hp <= 0.0 or thrown.pos.x > 3.5, "seismik memental musuh")
+	check(is_equal_approx(giant.pos.y, 3.0), "golem akar kebal pental")
+
+	var stomp: Game = make.call({}, "buru")
+	var root_golem := stomp.spawn_foe("akar", Vector2(5, 0))
+	root_golem.wake = 0.0
+	root_golem.special = 0.0
+	stomp.apply({"t": "tick", "dt": 0.05, "at": Vector2.ZERO})
+	check(root_golem.cast.get("type") == "duri", "golem akar menghentak tiap 8 detik")
+	var hearts_before: int = stomp.s.hearts
+	for i in 25:
+		stomp.apply({"t": "tick", "dt": 0.05, "at": Vector2.ZERO})
+	check(stomp.s.hearts == hearts_before - 2, "hentakan bumi mengenai yang diam")
+	var jumper: Game = make.call({}, "buru")
+	var root_two := jumper.spawn_foe("akar", Vector2(5, 0))
+	root_two.wake = 0.0
+	root_two.special = 0.0
+	jumper.apply({"t": "tick", "dt": 0.05, "at": Vector2.ZERO})
+	for i in 25:
+		jumper.apply({"t": "tick", "dt": 0.05, "at": Vector2.ZERO, "air": true})
+	check(jumper.s.hearts == jumper.s.max_hearts, "lompat menghindari hentakan bumi")
+	var loot: Game = make.call({}, "buru")
+	var dead_golem := loot.spawn_foe("akar", Vector2(1, 0))
+	loot._hurt_foe(dead_golem, 99.0, Vector2.ZERO)
+	check(loot.s.bag.wood >= 3 and loot.s.bag.coal == 1, "golem akar menjatuhkan kayu dan bara")
+
+	var monkey: Game = make.call({}, "buru")
+	var thief := monkey.spawn_foe("kera", Vector2(5, 0))
+	thief.wake = 0.0
+	for i in 80:
+		monkey.apply({"t": "tick", "dt": 0.05, "at": Vector2.ZERO})
+	var gap: float = thief.pos.length()
+	check(gap > 3.0 and gap < 6.5, "kera berputar menjaga jarak")
+	monkey.s.shots.clear()
+	monkey.s.bag.coins = 10
+	var stolen := false
+	for i in 60:
+		monkey.s.safe = 0.0
+		monkey.s.shots = [{"id": 900 + i, "pos": Vector2(0.3, 0), "vel": Vector2.ZERO, "life": 1.0, "kind": "kera"}]
+		if monkey.apply({"t": "tick", "dt": 0.01, "at": Vector2.ZERO}).any(func(e): return e.get("e") == "steal"):
+			stolen = true
+			break
+	check(stolen and monkey.s.bag.coins < 10 and monkey.s.coins.size() > 0, "curi tas menjatuhkan koin")
+	var bounty: Game = make.call({}, "buru")
+	var dead_monkey := bounty.spawn_foe("kera", Vector2(1, 0))
+	bounty._hurt_foe(dead_monkey, 99.0, Vector2.ZERO)
+	check(bounty.s.coins.size() >= 2, "kera menjatuhkan koin")
 
 	print("GAGAL: ", fail)
 	quit(1 if fail else 0)

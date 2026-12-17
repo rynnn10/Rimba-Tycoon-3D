@@ -1,4 +1,4 @@
-# Update terakhir: Kamis, 17/12/2026 01:19 WIB
+# Update terakhir: Kamis, 17/12/2026 09:06 WIB
 # Suara, musik, dan pengaturan + rekor yang disimpan (pola sfx.gd Nusapoli).
 extends Node
 
@@ -6,7 +6,7 @@ var CONFIG := "user://config.cfg"
 const NAMES := ["chop", "fall", "power", "hit", "jump", "tap", "win", "lose", "combo"]
 
 var opt := {"sfx": true, "music": true, "vibe": true, "mute": false, "sfx_vol": 1.0, "music_vol": 0.7,
-	"name": "", "unlocked": 1, "best": {}, "stars": {}, "profile": {}, "fps": false, "lite": false, "meter": true, "assist": true, "crash": "", "crash_seen": 0, "hud": {}}
+	"name": "", "unlocked": 1, "best": {}, "stars": {}, "profile": {}, "fps": false, "lite": false, "meter": true, "assist": true, "crash": "", "crash_seen": 0, "hud": {}, "menu": {}}
 var streams := {}
 var players: Array[AudioStreamPlayer] = []
 var music: AudioStreamPlayer

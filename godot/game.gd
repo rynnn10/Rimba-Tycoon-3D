@@ -1,4 +1,4 @@
-# Update terakhir: Kamis, 17/12/2026 02:50 WIB
+# Update terakhir: Kamis, 17/12/2026 08:55 WIB
 # Aturan "Rimba Rush": seluruh keadaan satu Dictionary `s`, semua perubahan lewat apply(). Tanpa node.
 class_name Game
 extends RefCounted
@@ -21,7 +21,9 @@ const DASH_WAIT := 1.2  # jeda antar hindar (detik)
 const DASH_SAFE := 0.45  # kebal selama meluncur
 const PERFECT := 0.35  # hindar sempurna: sisa aba-aba maksimal (detik)
 const EVENT_EVERY := 90.0
-const CAST_TIME := {"terjang": 0.9, "meteor": 1.2, "gelombang": 0.9}
+const CAST_TIME := {"terjang": 0.9, "meteor": 1.2, "gelombang": 0.9, "duri": 1.0}
+const WIDE_SKILLS := ["akar", "gempa", "jerat", "seismik"]  # jurus berjangkauan luas
+const THORN_R := 1.6  # lingkaran duri Golem Akar
 const CHARGE := 9.0  # panjang terjangan
 const METEOR_R := 1.8
 const WAVE_SPEED := 9.0
@@ -136,7 +138,7 @@ func apply_gear(p: Dictionary) -> void:
 	if s.perk == "jauh" and s.reach > 3.5:
 		s.reach *= 1.25
 	s.pet = p.pet if p.pet != "" and Meta.camp_level(p, "kandang") >= Data.PETS[p.pet].need else ""
-	s.bag_max = Data.BAG + Data.BAG_UP * Meta.level(p, "bag")
+	s.bag_max = Data.BAG + Data.BAG_UP * Meta.level(p, "bag") + (15 if s.perk == "tambang" else 0)
 	var altar := Meta.camp_level(p, "altar")
 	var dapur := Meta.camp_level(p, "dapur")
 	s.crit = 0.08 + 0.03 * altar if "kritis" in p.slots else 0.0
@@ -310,6 +312,8 @@ func _fell(tree: Dictionary, at: Vector2) -> Dictionary:
 	var full := wood > bag_room()
 	wood = mini(wood, bag_room())
 	s.bag.wood += wood
+	if s.perk == "flora" and rng.randf() < 0.25 and bag_room() > 0:
+		s.bag.wood += 1
 	_add_rage(12.0)
 	s.trees.erase(tree)
 	if tree.has("until"):  # pohon emas: hadiah berlimpah, tidak tumbuh lagi
@@ -350,6 +354,8 @@ func _mine(id: int, at: Vector2) -> Array:
 			return [{"e": "full"}]
 		_keep_combo()
 		var dealt: float = ore.hp if s.golden > 0.0 else (s.damage if chest else 1.0 + 0.5 * (s.pick - 1))
+		if s.perk == "tambang" and s.golden <= 0.0:
+			dealt *= 1.3
 		ore.hp -= dealt
 		if ore.hp > 0.0:
 			return [{"e": "mine", "id": id, "pos": ore.pos, "dmg": dealt}]
@@ -372,6 +378,8 @@ func _break(ore: Dictionary, at: Vector2) -> Dictionary:
 			amount = mini(8, bag_room())
 			_drop_coins(ore.pos, 8, 4)
 		s.bag[{"emas": "gold", "batu_bara": "coal", "kristal": "kristal"}[ore.type]] += amount
+		if s.perk == "flora" and rng.randf() < 0.25 and bag_room() > 0:
+			s.bag.kristal += 1
 		if s.mode != "jelajah" and not ore.has("until"):  # di Cari Sumber Daya tambang habis tidak tumbuh lagi
 			_spawn_ore(at, ore.type)
 	_add_rage(10.0)
@@ -404,6 +412,8 @@ func _score(base: int) -> int:
 
 
 func _add_rage(v: float) -> void:
+	if s.perk == "flora" and s.theme == 0:
+		v *= 1.15
 	s.rage = minf(s.rage + v * s.rage_mult, RAGE)
 
 
@@ -436,9 +446,9 @@ func _skill(at: Vector2) -> Array:
 	s.safe = maxf(s.safe, 1.0)
 	_keep_combo()
 	var out := [{"e": "skill"}]
-	var reach := 9.0 if s.jurus in ["akar", "gempa"] else SKILL_REACH
-	var power: float = {"akar": 2.0 + s.damage * 1.5, "auman": 3.0 + s.damage, "gempa": 3.0 + s.damage}.get(s.jurus, 4.0 + s.damage * 2.0)
-	var stun: float = {"akar": 3.0, "auman": 2.0}.get(s.jurus, 0.0)
+	var reach := 9.0 if s.jurus in WIDE_SKILLS else SKILL_REACH
+	var power: float = {"akar": 2.0 + s.damage * 1.5, "auman": 3.0 + s.damage, "gempa": 3.0 + s.damage, "jerat": 1.0 + s.damage, "seismik": 3.0 + s.damage}.get(s.jurus, 4.0 + s.damage * 2.0)
+	var stun: float = {"akar": 3.0, "auman": 2.0, "jerat": 3.5}.get(s.jurus, 0.0)
 	var struck := 0
 	for foe in s.enemies.duplicate():
 		if at.distance_to(foe.pos) <= reach:
@@ -446,6 +456,10 @@ func _skill(at: Vector2) -> Array:
 			out.append(_hurt_foe(foe, power, at))
 			if stun > 0.0 and foe.hp > 0.0:
 				foe.stun = stun
+				if s.jurus == "jerat":
+					foe.dot = stun  # terikat akar: nyawa terus berkurang
+			elif s.jurus == "seismik" and foe.hp > 0.0 and not _heavy(foe):
+				foe.pos = (foe.pos + (foe.pos - at).normalized() * 3.0).limit_length(ARENA)  # terpental
 	for tree in s.trees.duplicate():
 		if at.distance_to(tree.pos) <= SKILL_REACH:
 			var fell := _fell(tree, at)
@@ -460,12 +474,22 @@ func _skill(at: Vector2) -> Array:
 			s.hearts = mini(s.hearts + mini(struck, 3), s.max_hearts)
 		"arwah":
 			s.shield = 8.0
+		"jerat":
+			_drop_coins(at, 2 + rng.randi() % 2, 2)
+		"seismik":  # semua batu dan tambang di sekitar pecah
+			for ore in s.ores.duplicate():
+				if at.distance_to(ore.pos) <= reach:
+					out.append(_break(ore, at))
 	s.shots.clear()
 	s.rage = 0.0  # pohon dan musuh yang kena jurus tidak langsung mengisinya lagi
 	return out
 
 
-func _hurt_foe(foe: Dictionary, damage: float, from: Vector2) -> Dictionary:
+func _heavy(foe: Dictionary) -> bool:
+	return foe.kind == "bos" or Data.FOES[foe.kind].get("heavy", false)
+
+
+func _hurt_foe(foe: Dictionary, damage: float, from: Vector2, quiet := false) -> Dictionary:
 	if s.mode == "ajar" and foe.kind == "bos" and s.step < 3:
 		damage = 0.0  # tutorial: bos baru bisa kalah sesudah dihindari
 	if s.coop > 1 and foe.kind == "bos":
@@ -475,10 +499,11 @@ func _hurt_foe(foe: Dictionary, damage: float, from: Vector2) -> Dictionary:
 		foe.hp += damage
 	foe.hp -= damage
 	if foe.hp > 0.0:
-		foe.stun = 0.4
-		foe.windup = 0.0
-		if foe.kind != "bos":  # bos tidak terdorong
-			foe.pos = (foe.pos + (foe.pos - from).normalized() * 1.2).limit_length(ARENA)
+		if not quiet:  # racun akar tidak mengganggu ikatannya
+			foe.stun = 0.4
+			foe.windup = 0.0
+			if not _heavy(foe):  # bos dan golem tidak terdorong
+				foe.pos = (foe.pos + (foe.pos - from).normalized() * 1.2).limit_length(ARENA)
 		return {"e": "foe_hit", "id": foe.id, "pos": foe.pos, "dmg": damage}
 	s.enemies.erase(foe)
 	s.kills += 1
@@ -488,6 +513,15 @@ func _hurt_foe(foe: Dictionary, damage: float, from: Vector2) -> Dictionary:
 		_drop_coins(foe.pos, 10, 10)
 		if "keras" in s.mods and rng.randf() < 0.5:
 			s.bag.kristal += 1
+	elif foe.kind == "akar":  # jarahan: kayu 3-5, bara 1, kadang kristal
+		s.bag.wood += mini(rng.randi_range(3, 5), bag_room())
+		s.bag.coal += mini(1, bag_room())
+		if rng.randf() < 0.3:
+			s.bag.kristal += mini(1, bag_room())
+	elif foe.kind == "kera":  # jarahan: koin 2-4, kadang buah penyembuh
+		_drop_coins(foe.pos, rng.randi_range(2, 4), 2)
+		if rng.randf() < 0.15:
+			s.hearts = mini(s.hearts + 1, s.max_hearts)
 	else:
 		_drop_coins(foe.pos, 1, maxi(int(Data.FOES[foe.kind].points) / 30, 1))
 	_add_rage(20.0)
@@ -610,6 +644,14 @@ func _move_foes(dt: float, at: Vector2, air: bool) -> Array:
 	for foe in s.enemies.duplicate():
 		foe.moving = false
 		foe.cool = maf(foe.cool - dt)
+		if foe.get("dot", 0.0) > 0.0:  # terikat akar: tiap 0,5 detik 0,2 kerusakan
+			foe.dot -= dt
+			foe.dot_t = float(foe.get("dot_t", 0.5)) - dt
+			if foe.dot_t <= 0.0:
+				foe.dot_t = 0.5
+				out.append(_hurt_foe(foe, 0.2, foe.pos, true))
+				if not foe in s.enemies:
+					continue
 		if foe.wake > 0.0:
 			foe.wake -= dt
 			continue
@@ -618,7 +660,7 @@ func _move_foes(dt: float, at: Vector2, air: bool) -> Array:
 		if not foe.cast.is_empty():  # jurus bos tetap jalan walau dipukul
 			out.append_array(_casting(foe, dt, at, air))
 			continue
-		if foe.kind == "bos" and s.mode != "ajar":
+		if (foe.kind == "bos" and s.mode != "ajar") or foe.kind == "akar":
 			foe.special -= dt
 			if foe.special <= 0.0 and at.distance_to(foe.pos) < 12.0 and foe.windup <= 0.0:
 				out.append_array(_start_cast(foe, at))
@@ -651,8 +693,9 @@ func _act(foe: Dictionary, dt: float, at: Vector2, air: bool) -> Array:
 
 	var reach := 2.4 if boss else 1.5
 	var ranged: bool = info.get("ranged", false)
+	var orbit: bool = info.get("orbit", false)
 	if ranged:
-		reach = 8.0
+		reach = 5.5 if orbit else 8.0
 	if foe.windup > 0.0:
 		foe.windup -= dt
 		if foe.windup <= 0.0:
@@ -671,6 +714,10 @@ func _act(foe: Dictionary, dt: float, at: Vector2, air: bool) -> Array:
 		return out
 	var away: float = at.distance_to(foe.pos)
 	if away <= reach:
+		if orbit:  # mengitari pemain pada jarak sekitar 5
+			var turn: float = (1.0 if foe.id % 2 == 0 else -1.0) * info.speed * dt / maxf(away, 1.0)
+			foe.pos = (at + (foe.pos - at).rotated(turn).normalized() * lerpf(away, 5.0, minf(2.0 * dt, 1.0))).limit_length(ARENA - 0.5)
+			foe.moving = true
 		if foe.cool <= 0.0:
 			foe.windup = WINDUP
 			out.append({"e": "windup", "id": foe.id})
@@ -687,11 +734,13 @@ func _act(foe: Dictionary, dt: float, at: Vector2, air: bool) -> Array:
 
 
 func _start_cast(foe: Dictionary, at: Vector2) -> Array:
-	var type: String = Data.BOSS_CAST[foe.theme]
+	var type: String = "duri" if foe.kind == "akar" else Data.BOSS_CAST[foe.theme]
 	foe.special = 8.0
 	foe.cast = {"type": type, "left": CAST_TIME[type], "from": foe.pos, "radius": 0.0, "hit": false}
 	var out := [{"e": "cast", "id": foe.id, "type": type}]
-	if type == "terjang":
+	if type == "duri":  # Hentakan Bumi: duri muncul tepat di bawah kaki pemain
+		foe.cast.spots = [at]
+	elif type == "terjang":
 		var dir: Vector2 = (at - foe.pos).normalized()
 		foe.cast.to = (foe.pos + dir * CHARGE).limit_length(ARENA - 0.5)
 	elif type == "meteor":
@@ -713,6 +762,8 @@ static func _in_cast(cast: Dictionary, at: Vector2) -> bool:
 			return Geometry2D.get_closest_point_to_segment(at, cast.from, cast.to).distance_to(at) < 1.5
 		"meteor":
 			return cast.spots.any(func(p): return p.distance_to(at) < METEOR_R)
+		"duri":
+			return cast.spots[0].distance_to(at) < THORN_R
 	return at.distance_to(cast.from) < WAVE_MAX
 
 
@@ -741,7 +792,7 @@ func _casting(foe: Dictionary, dt: float, at: Vector2, air: bool) -> Array:
 		if cast.radius > WAVE_MAX:
 			foe.cast = {}
 	else:
-		struck = _in_cast(cast, at) and not (air and cast.type == "terjang")
+		struck = _in_cast(cast, at) and not (air and cast.type in ["terjang", "duri"])
 		if cast.type == "terjang":
 			foe.pos = cast.to
 		out.append({"e": "impact", "type": cast.type, "spots": cast.get("spots", [foe.pos])})
@@ -774,7 +825,7 @@ func _avoid(pos: Vector2, goal: Vector2) -> Vector2:
 
 
 func _shoot(from: Vector2, dir: Vector2, kind := "") -> void:
-	s.shots.append({"id": _id(), "pos": from, "vel": dir * 7.5, "life": 3.0, "kind": kind})
+	s.shots.append({"id": _id(), "pos": from, "vel": dir * (10.5 if kind == "kera" else 7.5), "life": 3.0, "kind": kind})
 
 
 # Kosong bila pemain sedang kebal.
@@ -939,6 +990,11 @@ func _tick(dt: float, at: Vector2, air: bool) -> Array:
 			var hit := _hurt_player(1)
 			if not hit.is_empty():
 				out.append(hit)
+				if shot.get("kind", "") == "kera" and hit.e == "hurt" and s.bag.coins > 0 and rng.randf() < 0.5:  # Curi Tas
+					var loot: int = mini(3, s.bag.coins)
+					s.bag.coins -= loot
+					_drop_coins(at, 1, loot)
+					out.append({"e": "steal", "pos": at, "amount": loot})
 		elif shot.life <= 0.0:
 			s.shots.erase(shot)
 

@@ -334,6 +334,28 @@ func _ready() -> void:
 	await _shot("v_koleksi")
 	Screens.camp(m)
 	await _shot("v_markas")
+	# v3.14.0: atur halaman utama, Pawana, Togar, Golem Akar, Kera Penjarah
+	m.profile = Meta.load_from({"key": "0123456789abcdef", "coins": 99999, "owned": [0, 15, 16], "stats": {"kills": 40}})
+	Sfx.opt.menu = {"judul": [120.0, 50.0, 0.8, true], "bagi": [0.0, 0.0, 1.0, false], "gudang": [0.0, 70.0, 1.2, true]}
+	m.show_menu_editor()
+	await get_tree().create_timer(1.0).timeout
+	await _shot("v_atur_menu")
+	Sfx.opt.menu = {}
+	m.menu_edit = false
+	for who in [15, 16]:
+		m.profile.char = who
+		m.start(1)
+		await get_tree().create_timer(1.5).timeout
+		var near: Vector2 = m.world.pos2()
+		m.game.spawn_foe("akar", near + Vector2(-3.5, -5)).wake = 0.0
+		m.game.spawn_foe("kera", near + Vector2(4, -4)).wake = 0.0
+		await get_tree().create_timer(1.0).timeout
+		m.game.s.enemies[0].special = 0.0
+		await get_tree().create_timer(0.6).timeout
+		await _shot("v_baru%d" % who)
+		Screens.characters(m, who)
+		await get_tree().create_timer(1.0).timeout
+		await _shot("v_char%d" % who)
 	get_tree().quit()
 
 

@@ -1,5 +1,12 @@
 # Riwayat versi
 
+## 3.14.0 (2026-12-17)
+- Judul RIMBA dan TYCOON tidak sejajar => Rata tengah
+- Suara dan Bagikan dobel di Pengaturan => Dihapus dari Pengaturan
+- Halaman utama tidak bisa diatur => Geser, besarkan, dan sembunyikan tiap bagian
+- Hanya 15 karakter => Pawana Dukun Rimba dan Togar Penambang Ulung
+- Musuh itu-itu saja => Golem Akar dan Kera Penjarah
+
 ## 3.13.0 (2026-12-17)
 - Sumber daya di kiri atas => Pindah ke tengah atas
 - Pengaturan, Suara, Bagikan di bawah => Pindah ke kiri atas, info FPS di bawahnya

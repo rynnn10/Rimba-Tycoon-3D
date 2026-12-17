@@ -1,4 +1,4 @@
-# Update terakhir: Kamis, 17/12/2026 02:50 WIB
+# Update terakhir: Kamis, 17/12/2026 08:55 WIB
 # Semua angka dan daftar game. Ubah keseimbangan permainan di sini.
 class_name Data
 extends RefCounted
@@ -17,16 +17,18 @@ const FOES := {
 	"salju": {"name": "Boneka Salju", "hp": 4.0, "speed": 1.2, "points": 70, "ranged": true},
 	"kaktus": {"name": "Kaktus Hidup", "hp": 5.0, "speed": 2.0, "points": 60},
 	"golem": {"name": "Golem Batu", "hp": 10.0, "speed": 1.1, "points": 120},
+	"akar": {"name": "Golem Akar", "hp": 18.0, "speed": 0.9, "points": 200, "heavy": true},  # kebal pental, jurus Hentakan Bumi tiap 8 detik
+	"kera": {"name": "Kera Penjarah", "hp": 3.0, "speed": 4.2, "points": 60, "ranged": true, "orbit": true},  # berputar di sekitar pemain, melempar kelapa
 	"bos": {"name": "BOS", "hp": 14.0, "speed": 1.7, "points": 300},
 }
 
 # tiap tema dipakai 3 babak; urutan "foes" = urutan musuh terbuka
 const THEMES := [
-	{"name": "Hutan", "foes": ["kroco", "pencuri", "lebah", "pendekar"], "boss": "summon",
+	{"name": "Hutan", "foes": ["kroco", "pencuri", "lebah", "pendekar", "kera", "akar"], "boss": "summon",
 		"ground": ["35702c", "4c9338", "7cb342"], "sky": ["2563eb", "f7b77a"]},
 	{"name": "Kuburan", "foes": ["zombie", "kroco", "hantu", "vampir"], "boss": "drain",
 		"ground": ["2b2f3a", "454b52", "5f6b5a"], "sky": ["1e1b4b", "7c6f9b"]},
-	{"name": "Bajak Laut", "foes": ["pencuri", "penyihir", "pendekar", "lebah"], "boss": "volley",
+	{"name": "Bajak Laut", "foes": ["pencuri", "penyihir", "pendekar", "lebah", "kera"], "boss": "volley",
 		"ground": ["c2a163", "d9bd7f", "ead39c"], "sky": ["0369a1", "bae6fd"]},
 	{"name": "Pasar", "foes": ["zombie", "lebah", "penyihir", "vampir"], "boss": "summon",
 		"ground": ["7a6a58", "978675", "b3a291"], "sky": ["b45309", "fde68a"]},
@@ -34,7 +36,7 @@ const THEMES := [
 		"ground": ["c9d8ea", "e2ecf7", "ffffff"], "sky": ["1d4ed8", "dbeafe"]},
 	{"name": "Gurun", "foes": ["kaktus", "pencuri", "golem", "lebah"], "boss": "summon",
 		"ground": ["b7652f", "d8883f", "e9a85c"], "sky": ["7c2d12", "fdba74"]},
-	{"name": "Gua", "foes": ["kelelawar", "golem", "penyihir", "hantu"], "boss": "drain",
+	{"name": "Gua", "foes": ["kelelawar", "golem", "penyihir", "hantu", "akar"], "boss": "drain",
 		"ground": ["1f2233", "333a52", "49506b"], "sky": ["0b1020", "3b3f6b"]},
 ]
 
@@ -159,6 +161,12 @@ const CHARS := [
 	{"name": "Kerangka Lincah", "perk": "jauh", "uses": ["belati", "busur"], "start": 3, "model": "Skeleton_Rogue", "rig": "kaykit", "price": 4800, "info": "Lari +15%", "speed": 1.15},
 	{"name": "Tulang Penyihir", "perk": "jurus", "uses": ["sihir", "belati"], "start": 8, "model": "Skeleton_Mage", "rig": "kaykit", "price": 6600, "info": "Jurus +40% cepat penuh", "rage": 1.4},
 	{"name": "Kerangka Cilik", "perk": "tebang", "uses": ["kapak", "belati"], "start": 2, "model": "Skeleton_Minion", "rig": "kaykit", "price": 1500, "info": "Koin +10%", "coin": 1.1},
+	{"name": "Pawana", "perk": "flora", "tool": "tongkat", "dress": "pawana", "model": "Mage", "rig": "kaykit", "start": 8, "price": 3900,
+		"info": "Dukun Rimba. Tongkat Alam melontarkan daun. Jurus: Akar Penjerat (musuh terikat 3,5 detik)", "speed": 1.05, "rage": 1.15,
+		"power": {"damage": 1.2, "reach": 4.5, "wait": 0.45, "color": "4ade80", "jurus": "jerat", "jurus_name": "Akar Penjerat"}},
+	{"name": "Togar", "perk": "tambang", "tool": "beliung", "dress": "togar", "model": "Rogue", "rig": "kaykit", "start": 6, "price": 4200,
+		"info": "Penambang Ulung. Beliung Baja berat dan melingkar. Jurus: Hantaman Seismik (musuh terpental, tambang pecah)", "hearts": 1, "speed": 0.95,
+		"power": {"damage": 1.8, "reach": 2.8, "wait": 0.62, "color": "fbbf24", "jurus": "seismik", "jurus_name": "Hantaman Seismik"}},
 ]
 
 
@@ -169,6 +177,8 @@ const PERKS := {
 	"jurus": "Pasif: tiap serangan kena mengisi JURUS 2% lebih",
 	"jauh": "Pasif: tembakan jarak jauh 25% lebih jauh",
 	"beban": "Pasif: lari 15% lebih cepat saat tas penuh",
+	"flora": "Pasif Berkah Flora: 25% peluang +1 kayu saat tebang dan +1 kristal saat tambang pecah, JURUS 15% lebih cepat di hutan",
+	"tambang": "Pasif Insting Tambang: tambang 30% lebih kuat, tas +15",
 }
 const GUARD_WAIT := 20.0
 
