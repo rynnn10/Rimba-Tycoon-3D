@@ -1,5 +1,9 @@
 # Riwayat versi
 
+## 3.14.2 (2026-12-17)
+- Undang teman dan Bagikan tidak berfungsi => Lewat Intent Android biasa dengan cadangan salin dan tautan
+- Aduan bergambar gagal => Coba WhatsApp, WhatsApp Business, lalu semua aplikasi
+
 ## 3.14.1 (2026-12-17)
 - Menutup Toko di layar hasil membuat game macet => Kembali ke layar hasil
 - Menutup popup menutup semuanya => Kembali ke popup asal

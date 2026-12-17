@@ -1,4 +1,4 @@
-# Update terakhir: Kamis, 17/12/2026 00:04 WIB
+# Update terakhir: Kamis, 17/12/2026 13:31 WIB
 extends Node
 # Update dari GitHub Releases (repo publik berisi APK) dan "Bagikan aplikasi".
 
@@ -362,7 +362,41 @@ func _install() -> void:
 		info.text = "Gagal membuka pemasang: " + error.left(120)
 
 
+# Lembar "Bagikan" Android lewat Intent biasa (bukan ShareCompat dari androidx, yang tidak bisa dipanggil dari sini).
+# Isi: teks, dan/atau berkas (lewat FileProvider). package kosong = semua aplikasi. Mengembalikan pesan galat, "" bila berhasil.
+func _send(activity, mime: String, text: String, title: String, file := "", package := "") -> String:
+	var Intent = JavaClassWrapper.wrap("android.content.Intent")
+	if Intent == null:
+		return "Intent tidak tersedia"
+	var intent = Intent.Intent()
+	intent.setAction("android.intent.action.SEND")
+	intent.setType(mime)
+	if text != "":
+		intent.putExtra("android.intent.extra.TEXT", text)
+	if file != "":
+		intent.putExtra("android.intent.extra.STREAM", _uri(activity, file))
+		intent.addFlags(1)  # izin baca berkas
+	if package != "":
+		intent.setPackage(package)
+		if package.begins_with("com.whatsapp") and mime.begins_with("image"):
+			intent.putExtra("jid", aduan_wa() + "@s.whatsapp.net")  # langsung ke nomor aduan
+	var error := _java_error()
+	if error != "":
+		return error
+	if package == "":
+		var chooser = Intent.createChooser(intent, title)
+		error = _java_error()
+		if error == "":
+			activity.startActivity(chooser)
+			error = _java_error()
+		if error == "":
+			return ""
+	activity.startActivity(intent)  # pemilih Android sendiri
+	return _java_error()
+
+
 # Salin APK yang terpasang (aslinya bernama base.apk) dengan nama game, lalu buka lembar "Bagikan" Android.
+# Bila berkasnya gagal dikirim, yang dibagikan tautan unduhnya.
 func share_app() -> void:
 	var activity = _activity()
 	if activity == null:
@@ -380,18 +414,16 @@ func share_app() -> void:
 	Files.copy(JFile.File(str(activity.getPackageCodePath())).toPath(), out)
 	var failed := _java_error()
 	out.close()
-	if failed != "" or not FileAccess.file_exists(copy):
-		message.emit("Gagal menyiapkan berkas aplikasi. " + failed.left(120))
-		return
-	var Builder = JavaClassWrapper.wrap("androidx.core.app.ShareCompat$IntentBuilder")
-	var builder = Builder.from(activity)
-	builder.setType(APK_MIME)
-	builder.addStream(_uri(activity, copy))
-	builder.setChooserTitle("Bagikan Rimba Tycoon")
-	builder.startChooser()
-	var error := _java_error()
-	if error != "":
-		message.emit("Gagal membagikan: " + error.left(160))
+	if failed == "" and FileAccess.file_exists(copy):
+		failed = _send(activity, APK_MIME, "", "Bagikan Rimba Tycoon", copy)
+		if failed == "":
+			return
+	share_text("Ayo main Rimba Tycoon! Unduh APK terbaru:\n" + latest_url())  # ponytail: cadangan, tautan saja
+	message.emit("Berkas APK gagal dikirim, tautan unduh dibagikan. " + failed.left(100))
+
+
+static func latest_url() -> String:
+	return "https://github.com/%s/releases/latest/download/RimbaTycoon.apk" % REPO
 
 
 # Bagikan teks ke aplikasi apa saja (WhatsApp, Telegram, Facebook, ...).
@@ -401,13 +433,11 @@ func share_text(text: String) -> void:
 		DisplayServer.clipboard_set(text)
 		message.emit("Undangan disalin, tempel di medsosmu")
 		return
-	var builder = JavaClassWrapper.wrap("androidx.core.app.ShareCompat$IntentBuilder").from(activity)
-	builder.setType("text/plain")
-	builder.setText(text)
-	builder.setChooserTitle("Undang teman")
-	builder.startChooser()
-	if _java_error() != "":
+	var error := _send(activity, "text/plain", text, "Undang teman")
+	if error != "":
+		DisplayServer.clipboard_set(text)  # terakhir: salin supaya bisa ditempel sendiri
 		OS.shell_open("https://wa.me/?text=" + text.uri_encode())
+		message.emit("Lembar bagikan gagal (%s). Teks disalin." % error.left(80))
 
 
 # Nomor aduan ada di aduan.txt (ikut APK, tidak ikut git karena repo kode publik).
@@ -422,21 +452,9 @@ func send_complaint(text: String, image_path: String) -> void:
 	if image_path == "" or activity == null:
 		OS.shell_open("https://wa.me/%s?text=%s" % [ADUAN_WA, text.uri_encode()])
 		return
-	var Builder = JavaClassWrapper.wrap("androidx.core.app.ShareCompat$IntentBuilder")
-	var builder = Builder.from(activity)
-	builder.setType("image/jpeg")
-	builder.addStream(_uri(activity, image_path))
-	builder.setText(text)
-	for package in ["com.whatsapp", "com.whatsapp.w4b"]:
-		var intent = builder.getIntent()
-		intent.setPackage(package)
-		intent.putExtra("jid", ADUAN_WA + "@s.whatsapp.net")  # langsung ke nomor aduan
-		intent.addFlags(1)  # izin baca gambar
-		activity.startActivity(intent)
-		if _java_error() == "":
+	var error := ""
+	for package in ["com.whatsapp", "com.whatsapp.w4b", ""]:  # WhatsApp dulu, terakhir semua aplikasi
+		error = _send(activity, "image/jpeg", text, "Kirim aduan ke WhatsApp %s" % ADUAN_WA, image_path, package)
+		if error == "":
 			return
-	builder.setChooserTitle("Kirim aduan ke WhatsApp %s" % ADUAN_WA)
-	builder.startChooser()
-	var error := _java_error()
-	if error != "":
-		message.emit("Gagal mengirim: " + error.left(160))
+	message.emit("Gagal mengirim: " + error.left(160))

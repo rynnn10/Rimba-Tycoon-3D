@@ -1,4 +1,4 @@
-# Update terakhir: Kamis, 17/12/2026 02:51 WIB
+# Update terakhir: Kamis, 17/12/2026 13:31 WIB
 # Profil, teman, dan lobi mabar. `m` = main.gd.
 extends RefCounted
 
@@ -314,7 +314,7 @@ static func is_friend(m, code: String) -> bool:
 
 
 static func invite(m) -> void:
-	var text := "Ayo main Rimba Tycoon bareng aku! Ketuk tautan ini, APK terbaru langsung terunduh:\nhttps://github.com/%s/releases/latest/download/RimbaTycoon.apk\nKode temanku: %s" % [m.Update.REPO, m.profile.code]
+	var text := "Ayo main Rimba Tycoon bareng aku! Ketuk tautan ini, APK terbaru langsung terunduh:\n%s\nKode temanku: %s" % [m.Update.latest_url(), m.profile.code]
 	var net: Node = m.mabar.net
 	if net.backend == "online" and net.code != "":
 		text += "\nKode room: %s (menu Mabar, Gabung online)" % net.code
