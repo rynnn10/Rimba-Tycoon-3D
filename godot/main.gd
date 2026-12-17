@@ -1,4 +1,4 @@
-# Update terakhir: Kamis, 17/12/2026 02:53 WIB
+# Update terakhir: Kamis, 17/12/2026 07:53 WIB
 # Menu, HUD, kontrol sentuh, popup. Aturan di game.gd, tampilan 3D di world.gd.
 extends Node
 
@@ -11,7 +11,7 @@ const Lapor := preload("res://lapor.gd")
 const Hias := preload("res://hias.gd")
 const Panduan := preload("res://panduan.gd")
 const BASE_FONT := preload("res://font/fredoka.ttf")
-const UPDATED := "Kamis, 17/12/2026 03:05 WIB"  # diisi otomatis oleh rilis.py
+const UPDATED := "Kamis, 17/12/2026 08:04 WIB"  # diisi otomatis oleh rilis.py
 const INK := Color("f8fafc")
 const DIM := Color("a5b4cf")
 const GOLD := Color("ffd166")
@@ -39,6 +39,7 @@ var mods: Array = []  # tantangan yang dipilih untuk Babak / Perburuan
 var lifting := 0.0  # lamanya menahan SERANG di dekat teman yang pingsan
 var shop_arrow: Control
 var guide_arrow: Control  # penunjuk tombol saat tutorial
+var menu_refs := {}  # label dan lencana menu utama, disegarkan _sync_menu
 # sentuhan: index jari -> "stick" / "cam" / "chop" / "jump"
 var touches := {}
 var stick_from := Vector2.ZERO
@@ -532,6 +533,7 @@ func resume(how: String) -> void:
 
 func save_profile() -> void:
 	Sfx.set_opt("profile", profile.duplicate(true))
+	_sync_menu.call_deferred()
 
 
 func _process(delta: float) -> void:
@@ -547,6 +549,7 @@ func _process(delta: float) -> void:
 			_graphics()
 			_toast("Memori HP menipis: mode ringan dinyalakan")
 		keep()
+		_sync_menu()
 	if menu_spin:
 		world.yaw += delta * 0.15
 		world.move(Vector2.ZERO, delta, 1.0)
@@ -1181,87 +1184,146 @@ func show_menu() -> void:
 	world.sync(demo.s)
 	_screen()
 	var view := root.get_viewport_rect().size
-	_menu_stock()
+	menu_refs = {}
+	_menu_corner()
+	_menu_stock(view)
 	_menu_card(view)
 	_menu_logo()
 	_menu_board(view)
-	var row := _box(root, false, 10)
-	row.position = Vector2(20, view.y - 116)
-	_button(row, "Pengaturan", show_settings, "settings").custom_minimum_size.x = 180
-	_button(row, "Suara", show_sound, "volume-x" if Sfx.opt.mute else "volume-2").custom_minimum_size.x = 130
-	_button(row, "Bagikan", Update.share_app, "share-2").custom_minimum_size.x = 140
-	var foot := _label(root, "v%s · %s · © 2026 Riyan. Hak cipta dilindungi." % [Update.version(), UPDATED], 14, false, INK)
+	_menu_play(view)
+	_place_meter(true)
+	var date := UPDATED.get_slice(", ", 1).replace(" WIB", "")
+	var foot := _label(root, "v%s  ·  %s  ·  © 2026 Riyan" % [Update.version(), date], 14, true, INK)
 	foot.autowrap_mode = TextServer.AUTOWRAP_OFF
 	foot.add_theme_constant_override("outline_size", 6)
 	foot.add_theme_color_override("font_outline_color", Color.BLACK)
-	foot.position = Vector2(20, view.y - 52)
-	var big := _button(root, "", Screens.play_menu.bind(self), "", "main")
-	var frame := _key(KINDS.main)
-	frame.border_color = GOLD
-	frame.set_border_width_all(6)
-	frame.border_width_bottom = 12
-	frame.set_corner_radius_all(24)
-	for state in ["normal", "hover", "pressed"]:
-		big.add_theme_stylebox_override(state, frame)
-	big.position = Vector2(view.x - 390, view.y - 176)
-	big.size = Vector2(360, 140)
-	_icon(big, "play", Vector2(28, 36), 68, Color("fde68a"))
-	var main_word := _text(big, Vector2(102, 10), Vector2(240, 84), 70, Color("fef9c3"))
-	main_word.text = "MAIN"
-	main_word.add_theme_color_override("font_outline_color", Color("14532d"))
-	main_word.add_theme_constant_override("outline_size", 14)
-	_text(big, Vector2(102, 92), Vector2(240, 28), 17).text = "MULAI PETUALANGAN"
+	foot.position = Vector2(view.x / 2 - 200, view.y - 28)
+	foot.size = Vector2(400, 22)
+	_sync_menu()
 	world.tidy()
 
 
-# Papan kayu di kiri atas: isi gudang, tombol + membuka Toko.
-func _menu_stock() -> void:
+# Info FPS/RAM: di menu di bawah tombol kiri atas, saat main di kiri bawah.
+func _place_meter(top: bool) -> void:
+	fps_label.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE if top else Control.PRESET_BOTTOM_WIDE)
+	fps_label.offset_left = 22 if top else 10
+	fps_label.offset_top = 74 if top else -28
+	fps_label.offset_bottom = 96 if top else 0
+
+
+# Pengaturan, Suara, Bagikan di kiri atas.
+func _menu_corner() -> void:
+	var row := _box(root, false, 8)
+	row.position = Vector2(20, 18)
+	for item in [["Pengaturan", show_settings, "settings", 154], ["Suara", show_sound, "volume-x" if Sfx.opt.mute else "volume-2", 106],
+			["Bagikan", Update.share_app, "share-2", 118]]:
+		var b := _button(row, item[0], item[1], item[2])
+		b.custom_minimum_size = Vector2(item[3], 50)
+		b.add_theme_font_size_override("font_size", 18)
+		var wood := Hias.wood(12)
+		wood.set_border_width_all(3)
+		wood.set_content_margin_all(8)
+		for state in ["normal", "hover", "pressed"]:
+			b.add_theme_stylebox_override(state, wood)
+
+
+func _picture(parent: Node, icon: String, size: float) -> TextureRect:
+	var t := TextureRect.new()
+	t.texture = Hias.art(icon)
+	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	t.custom_minimum_size = Vector2.ONE * size
+	t.size = Vector2.ONE * size
+	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(t)
+	return t
+
+
+# Papan kayu di tengah atas: isi gudang, tombol + membuka Toko.
+func _menu_stock(view: Vector2) -> void:
 	var board := PanelContainer.new()
-	board.add_theme_stylebox_override("panel", Hias.wood(16))
-	board.position = Vector2(20, 16)
+	var style := Hias.wood(18)
+	style.set_content_margin_all(8)
+	board.add_theme_stylebox_override("panel", style)
 	root.add_child(board)
-	var row := _box(board, false, 4)
-	for pair in [["coins", profile.coins], ["wood", profile.wood], ["coal", profile.coal], ["gold", profile.gold], ["kristal", profile.kristal]]:
-		var holder := Control.new()  # wadah: ukuran bisa diperbesar tanpa diatur ulang oleh baris
-		holder.custom_minimum_size = Vector2(118, 46)
-		holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var row := _box(board, false, 6)
+	var pill := _flat(Color("4a2c12"), 16)
+	pill.content_margin_left = 4
+	pill.content_margin_right = 10
+	for key in ["coins", "wood", "coal", "gold", "kristal"]:
+		var holder := PanelContainer.new()
+		holder.add_theme_stylebox_override("panel", pill)
 		row.add_child(holder)
-		var stock := Hias.Stock.new()
-		stock.values = [[pair[0], str(pair[1])]]
-		stock.size = Vector2(79, 31)
-		stock.scale = Vector2.ONE * 1.5
-		stock.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		holder.add_child(stock)
+		var inside := _box(holder, false, 4)
+		_picture(inside, key, 34)
+		var number := _label(inside, "", 20, false, INK)
+		number.autowrap_mode = TextServer.AUTOWRAP_OFF
+		number.custom_minimum_size.x = 40
+		number.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		menu_refs[key] = number
 	var more := _button(row, "+", Screens.shop.bind(self), "", "gold")
-	more.custom_minimum_size = Vector2(52, 44)
+	more.custom_minimum_size = Vector2(46, 40)
+	more.size_flags_horizontal = Control.SIZE_SHRINK_END
+	# di tengah celah antara tombol kiri dan kartu profil
+	var middle := (450.0 + view.x - 290.0) / 2.0
+	var place := func():
+		board.position = Vector2(middle - board.size.x / 2, 16)
+	board.resized.connect(place)
+	place.call()
 
 
-# Kartu profil di kanan atas.
+# Kartu profil di kanan atas: wajah karakter, nama, babak, Edit Profil.
 func _menu_card(view: Vector2) -> void:
 	var board := PanelContainer.new()
-	board.add_theme_stylebox_override("panel", Hias.wood(18))
-	board.position = Vector2(view.x - 330, 16)
-	board.size = Vector2(310, 10)
+	var style := Hias.wood(20)
+	style.border_color = Color("c98a2e")
+	board.add_theme_stylebox_override("panel", style)
+	board.position = Vector2(view.x - 270, 16)
+	board.size = Vector2(250, 10)
 	root.add_child(board)
-	var row := _box(board, false, 10)
-	Screens.preview(self, row, profile.char, profile.weapon, Vector2(96, 104), true)
+	var v := _box(board, true, 8)
+	var row := _box(v, false, 10)
+	var round_ := PanelContainer.new()
+	var ring := _flat(Color("7dd3fc"), 44)
+	ring.set_border_width_all(4)
+	ring.border_color = GOLD
+	round_.add_theme_stylebox_override("panel", ring)
+	row.add_child(round_)
+	var face: SubViewport = Screens.stage(self, round_, Vector2(80, 80))
+	var hero: Node3D = World.build_hero(profile.char, profile.weapon)
+	face.add_child(hero)
+	var anim: AnimationPlayer = hero.find_children("*", "AnimationPlayer", true, false)[0]
+	anim.get_animation(World.RIGS[Data.CHARS[profile.char].rig].idle).loop_mode = Animation.LOOP_LINEAR
+	anim.play(World.RIGS[Data.CHARS[profile.char].rig].idle)
+	var camera: Camera3D = face.find_children("*", "Camera3D", false, false)[0]
+	var head := 1.9 if Data.CHARS[profile.char].rig == "kaykit" else 1.6
+	camera.look_at_from_position(Vector3(0, head, 3.0), Vector3(0, head - 0.2, 0))
 	var words := _box(row, true, 4)
 	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_label(words, Social.my_name(), 24, false, INK).autowrap_mode = TextServer.AUTOWRAP_OFF
-	_label(words, "Babak %d" % Sfx.opt.unlocked, 16, false, GOLD)
-	_button(words, "Edit Profil", Social.profile.bind(self), "user", "violet").custom_minimum_size.y = 44
+	menu_refs.name = _label(words, "", 26, false, INK)
+	menu_refs.name.autowrap_mode = TextServer.AUTOWRAP_OFF
+	menu_refs.name.clip_text = true
+	menu_refs.stage = _label(words, "", 17, false, GOLD)
+	var edit := _button(v, "Edit Profil", Social.profile.bind(self), "user", "violet")
+	edit.custom_minimum_size.y = 46
+	edit.add_theme_font_size_override("font_size", 20)
 
 
 func _menu_logo() -> void:
-	for line in [["RIMBA", 96.0], ["TYCOON", 150.0]]:
+	for leaf in [[Vector2(2, 108), -0.9], [Vector2(228, 112), 0.9], [Vector2(4, 184), -1.7], [Vector2(232, 186), 1.7]]:
+		var t := _picture(root, "leaf", 74)
+		t.position = leaf[0]
+		t.pivot_offset = Vector2(37, 37)
+		t.rotation = leaf[1]
+	for line in [["RIMBA", 118.0, 52.0], ["TYCOON", 172.0, 30.0]]:
 		var l := _label(root, line[0], 62, false, GOLD)
 		l.autowrap_mode = TextServer.AUTOWRAP_OFF
 		l.add_theme_font_override("font", bold)
 		l.add_theme_color_override("font_outline_color", Color("7c2d12"))
 		l.add_theme_constant_override("outline_size", 18)
-		l.position = Vector2(40 if line[0] == "RIMBA" else 30, line[1] - 8)
-	var tag := _art(root, Vector2(34, 228), Vector2(270, 30), Hias.ribbon.bind(false))
-	var words := _text(tag, Vector2.ZERO, Vector2(270, 30), 15, Color("fde68a"))
+		l.position = Vector2(line[2], line[1] - 8)
+	var tag := _art(root, Vector2(32, 250), Vector2(268, 30), Hias.ribbon.bind(false))
+	var words := _text(tag, Vector2.ZERO, Vector2(268, 30), 15, Color("fde68a"))
 	words.text = "PETUALANGAN & TYCOON RIMBA"
 
 
@@ -1269,27 +1331,60 @@ func _menu_logo() -> void:
 func _menu_board(view: Vector2) -> void:
 	var board := PanelContainer.new()
 	board.add_theme_stylebox_override("panel", Hias.wood(22))
-	board.position = Vector2(24, 272)
-	board.size = Vector2(300, 10)
+	board.position = Vector2(22, 298)
+	board.size = Vector2(266, 10)
 	root.add_child(board)
 	var v := _box(board, true, 10)
-	var claimable := Data.MISSIONS.filter(func(x): return Meta.can_claim(profile, x)).size()
-	claimable += Meta.tasks(profile, Screens.today()).filter(func(t): return not t[0] in profile.task.done and int(profile.task.got.get(t[0], 0)) >= t[2]).size()
-	var waiting := Meta.pos_pending(profile, int(Time.get_unix_time_from_system()))
-	var full: bool = waiting >= Data.POS_HOURS * Data.POS_RATE * maxi(Meta.camp_level(profile, "pos"), 1)
-	for item in [["MARKAS", Screens.camp.bind(self), "hammer", "blue", ("!" if full else "•") if waiting > 0 else ""],
-			["BEKAL", _menu_gear, "cart", "gold", ""], ["SOSIAL", _menu_social, "user", "red", ""],
-			["PRESTASI", _menu_awards, "trophy", "violet", str(claimable) if claimable else ""]]:
-		var b := _button(v, item[0], item[1], item[2], item[3])
-		b.custom_minimum_size.y = minf(64.0, (view.y - 420) / 4.0)
+	for item in [["MARKAS", Screens.camp.bind(self), "markas", "blue", "markas"], ["BEKAL", _menu_gear, "bag", "gold", "bekal"],
+			["SOSIAL", _menu_social, "sosial", "red", ""], ["PRESTASI", _menu_awards, "trophy", "violet", "prestasi"]]:
+		var b := _button(v, item[0], item[1], "", item[3])
+		b.icon = Hias.art(item[2])
+		b.expand_icon = true
+		b.add_theme_constant_override("icon_max_width", 46)
+		b.custom_minimum_size.y = minf(64.0, (view.y - 438) / 4.0)
 		b.add_theme_font_size_override("font_size", 26)
 		if item[4] != "":
-			Hias.badge(b, item[4])
+			menu_refs["badge_" + item[4]] = Hias.badge(b, "")
+
+
+func _menu_play(view: Vector2) -> void:
+	var big := _button(root, "", Screens.play_menu.bind(self), "", "main")
+	var frame := _key(KINDS.main)
+	frame.border_color = GOLD
+	frame.set_border_width_all(7)
+	frame.border_width_bottom = 12
+	frame.set_corner_radius_all(24)
+	for state in ["normal", "hover", "pressed"]:
+		big.add_theme_stylebox_override(state, frame)
+	big.position = Vector2(view.x - 326, view.y - 150)
+	big.size = Vector2(300, 112)
+	_icon(big, "play", Vector2(24, 26), 58, Color("fef9c3"))
+	var word := _text(big, Vector2(88, 8), Vector2(200, 92), 68, Color("fef9c3"))
+	word.text = "MAIN"
+	word.add_theme_color_override("font_outline_color", Color("14532d"))
+	word.add_theme_constant_override("outline_size", 14)
+	var tag := _art(root, Vector2(view.x - 290, view.y - 50), Vector2(228, 30), Hias.ribbon.bind(false))
+	_text(tag, Vector2.ZERO, Vector2(228, 30), 15, Color("fde68a")).text = "MULAI PETUALANGAN"
+
+
+# Segarkan angka, nama, dan lencana menu (sesudah belanja, ambil hadiah, atau seiring waktu).
+func _sync_menu() -> void:
+	if playing or not menu_refs.has("name") or not is_instance_valid(menu_refs.name):
+		return
+	for key in ["coins", "wood", "coal", "gold", "kristal"]:
+		menu_refs[key].text = str(profile[key])
+	menu_refs.name.text = Social.my_name()
+	menu_refs.stage.text = "Babak %d" % Sfx.opt.unlocked
+	var counts := Meta.notices(profile, Screens.today(), int(Time.get_unix_time_from_system()))
+	for key in counts:
+		var badge: Label = menu_refs["badge_" + key]
+		badge.text = str(counts[key])
+		badge.visible = counts[key] > 0
 
 
 func _menu_gear() -> void:
 	Screens.category(self, "Bekal", [
-		["Toko", "Jual hasil, beli upgrade", "cart", "gold", Screens.shop.bind(self)],
+		["Toko", "Jual hasil, beli upgrade", "cart", "gold", Screens.shop.bind(self), Meta.notices(profile, Screens.today(), 0).bekal],
 		["Karakter", "%d tokoh, sebagian punya jurus sendiri" % Data.CHARS.size(), "user", "blue", Screens.characters.bind(self)],
 		["Senjata & jurus", "Sesuai karakter yang dipakai", "swords", "red", Screens.weapons.bind(self)]])
 
@@ -1304,7 +1399,7 @@ func _menu_social() -> void:
 
 func _menu_awards() -> void:
 	Screens.category(self, "Prestasi", [
-		["Misi", "Ambil hadiah koin", "book-open", "violet", Screens.missions.bind(self)],
+		["Misi", "Ambil hadiah koin", "book-open", "violet", Screens.missions.bind(self), Meta.notices(profile, Screens.today(), 0).prestasi],
 		["Koleksi", "Musuh dan bos yang pernah dikalahkan", "swords", "red", Screens.bestiary.bind(self)],
 		["Rekor", "Bandingkan dengan teman dan semua pemain", "trophy", "gold", Screens.records.bind(self)]])
 
@@ -1371,6 +1466,7 @@ func medal(key: String, parent: Node) -> Control:
 
 func _hud() -> void:
 	_screen()
+	_place_meter(false)
 	var view := root.get_viewport_rect().size
 	fog = ColorRect.new()  # kabut gangguan dari lawan mabar
 	fog.color = Color(0.82, 0.86, 0.92, 0.0)
@@ -1404,7 +1500,7 @@ func _hud() -> void:
 	_icon(banner, "timer", Vector2(26, 11), 24, Color("e2e8f0"))
 	hud_time = _text(banner, Vector2(52, 0), Vector2(wide * 0.22, 46), 24)
 	var coin_x := wide * 0.36
-	_icon(banner, "coins", Vector2(coin_x, 11), 24)
+	_picture(banner, "coins", 28).position = Vector2(coin_x - 2, 9)
 	hud_score = _text(banner, Vector2(coin_x + 26, 0), Vector2(wide * 0.24, 46), 26, GOLD)
 	hud_goal = _text(banner, Vector2(wide * 0.67, 0), Vector2(wide * 0.31, 46), 18, Color("fde68a"))
 	for x in [wide * 0.32, wide * 0.655]:

@@ -1,4 +1,4 @@
-# Update terakhir: Kamis, 17/12/2026 02:53 WIB
+# Update terakhir: Kamis, 17/12/2026 07:53 WIB
 # Popup di luar babak: toko, misi, karakter, rekor. `m` = main.gd (pembantu tombol/label ada di sana).
 extends RefCounted
 
@@ -343,6 +343,8 @@ static func camp(m) -> void:
 					Sfx.play("win")
 				m.save_profile()
 				camp(m), waiting > 0, "gold")
+			if waiting >= Data.POS_RATE * level:  # sama dengan lencana di menu
+				Hias.badge(line.get_child(line.get_child_count() - 1), "1")
 		elif key == "dapur":
 			for id in Data.MEALS:
 				var meal: Dictionary = Data.MEALS[id]
@@ -649,8 +651,10 @@ static func _mode_card(m, parent: Node, card: Array, index: int) -> void:
 # Menu utama dikelompokkan: tiap kelompok punya popup sendiri.
 static func category(m, title: String, items: Array) -> VBoxContainer:
 	var v: VBoxContainer = m.popup(title, 860)
-	for item in items:  # [judul, keterangan, ikon, warna, aksi]
+	for item in items:  # [judul, keterangan, ikon, warna, aksi, lencana (opsional)]
 		var b: Button = m._button(v, "%s\n%s" % [item[0], item[1]], item[4], item[2], item[3])
 		b.custom_minimum_size.y = 74
 		b.add_theme_font_size_override("font_size", 19)
+		if item.size() > 5:
+			Hias.badge(b, str(item[5]))
 	return v

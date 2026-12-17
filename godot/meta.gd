@@ -1,4 +1,4 @@
-# Update terakhir: Kamis, 17/12/2026 02:50 WIB
+# Update terakhir: Kamis, 17/12/2026 07:53 WIB
 # Profil pemain di luar babak: koin, barang, upgrade, karakter, misi, rekor. Murni data.
 class_name Meta
 extends RefCounted
@@ -340,6 +340,15 @@ static func unpack(text: String) -> Dictionary:
 # Skor terbaik yang pernah tercatat.
 static func best(p: Dictionary) -> int:
 	return int(p.board[0].score) if not p.board.is_empty() else 0
+
+
+# Angka lencana merah: hal yang bisa dilakukan sekarang di balik tiap tombol.
+static func notices(p: Dictionary, today: String, now: int) -> Dictionary:
+	var misi := Data.MISSIONS.filter(func(m): return can_claim(p, m)).size()
+	misi += tasks(p, today).filter(func(t): return not t[0] in p.task.done and int(p.task.got.get(t[0], 0)) >= t[2]).size()
+	var bekal: int = Data.UPGRADES.keys().filter(func(k): return level(p, k) < Data.UPGRADES[k].max and p.coins >= price(p, k)).size()
+	var pos := camp_level(p, "pos")  # Pos dianggap siap bila sudah terkumpul minimal satu jam
+	return {"prestasi": misi, "bekal": bekal, "markas": 1 if pos > 0 and pos_pending(p, now) >= Data.POS_RATE * pos else 0}
 
 
 static func mod_bonus(mods: Array) -> float:

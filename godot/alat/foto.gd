@@ -282,11 +282,19 @@ func _ready() -> void:
 	await _shot("hasil")
 	# ---------- v3.12.0 ----------
 	m.profile = Meta.load_from({"key": "0123456789abcdef", "coins": 5362, "wood": 169, "coal": 40, "gold": 14, "kristal": 6, "tutor": true,
-		"camp": {"pos": 2, "kandang": 3}, "pos_at": 1, "pet": "serigala", "seen": {"kroco": 12, "zombie": 3, "bos0": 1}})
+		"camp": {"pos": 2, "kandang": 3}, "pos_at": 1, "pet": "serigala", "seen": {"kroco": 12, "zombie": 3, "bos0": 1}, "stats": {"stages": 3, "kills": 40}})
 	m.close_popup()
 	m.show_menu()
 	await get_tree().create_timer(1.5).timeout
 	await _shot("v_menu")
+	m._menu_awards()
+	await _shot("v_prestasi")
+	for mission in Data.MISSIONS:  # ambil satu hadiah: angka lencana menu harus ikut turun
+		if Meta.claim(m.profile, mission) > 0:
+			break
+	m.save_profile()
+	m.close_popup()
+	await _shot("v_menu2")
 	Social.profile(m)
 	await get_tree().create_timer(0.8).timeout
 	await _shot("v_profil")

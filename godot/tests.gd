@@ -1,4 +1,4 @@
-# Update terakhir: Kamis, 17/12/2026 02:50 WIB
+# Update terakhir: Kamis, 17/12/2026 07:53 WIB
 # godot --headless --path . --script tests.gd
 extends SceneTree
 
@@ -485,6 +485,22 @@ func _init() -> void:
 	tut.apply({"t": "skill", "at": Vector2.ZERO})
 	var ended: Array = tut.apply({"t": "tick", "dt": 0.05, "at": Vector2.ZERO})
 	check(ended.any(func(x): return x.e == "over"), "tutorial selesai")
+
+	# ---------- v3.13.0: lencana ----------
+	var nb := Meta.load_from({})
+	var quiet := Meta.notices(nb, "2026-12-17", 100)
+	check(quiet.prestasi == 0 and quiet.bekal == 0 and quiet.markas == 0, "lencana kosong di awal")
+	nb.stats.stages = 3
+	nb.coins = 100000
+	nb.camp.pos = 1
+	nb.pos_at = 100
+	var busy_n := Meta.notices(nb, "2026-12-17", 100 + 3600)
+	check(busy_n.prestasi >= 2 and busy_n.bekal == Data.UPGRADES.size() and busy_n.markas == 1, "lencana terisi")
+	var before_claim: int = busy_n.prestasi
+	for mission in Data.MISSIONS:
+		if Meta.claim(nb, mission) > 0:
+			break
+	check(Meta.notices(nb, "2026-12-17", 100).prestasi <= before_claim, "lencana turun sesudah diambil")
 
 	print("GAGAL: ", fail)
 	quit(1 if fail else 0)

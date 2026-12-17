@@ -20,3 +20,5 @@ Semua aset berlisensi CC0 (domain publik), kecuali yang disebut.
 - Font: Plus Jakarta Sans (SIL OFL).
 - Koin, tumpukan koin, kunci, botol obat (`assets/items/`): KayKit Dungeon Remastered 1.0, CC0.
 - Perisai (`assets/items/`): KayKit Adventurers 1.0, CC0. Bentuk item lain dirakit di `barang.gd`.
+
+- `ui/*.png`: Microsoft Fluent Emoji (3D), MIT License, Copyright (c) Microsoft Corporation (lihat `ui/LICENSE-fluentui-emoji.txt`). `ui/gold.png` = ikon "Brick" yang diwarnai emas. https://github.com/microsoft/fluentui-emoji

@@ -1,4 +1,4 @@
-# Update terakhir: Kamis, 17/12/2026 02:53 WIB
+# Update terakhir: Kamis, 17/12/2026 07:53 WIB
 # Gambar 2D buatan sendiri: hiasan tombol, animasi menunggu, dan peta kecil.
 extends RefCounted
 
@@ -27,7 +27,7 @@ static func wood(radius := 18) -> StyleBoxFlat:
 
 
 # Lencana merah di sudut tombol.
-static func badge(on: Control, text: String) -> void:
+static func badge(on: Control, text: String) -> Label:
 	var l := Label.new()
 	l.text = text
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -43,7 +43,19 @@ static func badge(on: Control, text: String) -> void:
 	l.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	l.position = Vector2(-22, -10)
 	l.size = Vector2(32, 32)
+	l.visible = text != "" and text != "0"
 	on.add_child(l)
+	return l
+
+
+# Ikon berwarna (assets/ui): koin, kayu, batu bara, emas, kristal, tas, musuh, dan menu.
+static var _art := {}  # disimpan: gambar yang dipakai _draw tidak boleh ikut dibuang
+
+
+static func art(name: String) -> Texture2D:
+	if not _art.has(name):
+		_art[name] = load("res://assets/ui/%s.png" % name)
+	return _art[name]
 
 
 # Papan nama bersayap emas (bar atas dan pesan).
@@ -161,25 +173,7 @@ class Stock extends Control:
 		var x := (size.x - total) / 2
 		var y := size.y / 2
 		for v in values:
-			var c := Vector2(x + 9, y)
-			match v[0]:
-				"coins":
-					draw_circle(c, 8, Color("b45309"))
-					draw_circle(c, 6, Color("fbbf24"))
-				"wood":
-					draw_rect(Rect2(c - Vector2(9, 5), Vector2(15, 10)), Color("92551f"))
-					draw_circle(c + Vector2(6, 0), 5, Color("d9a066"))
-				"coal":
-					draw_colored_polygon(PackedVector2Array([c + Vector2(-8, 5), c + Vector2(-4, -6), c + Vector2(4, -7), c + Vector2(9, 4), c + Vector2(1, 8)]), Color("6b7280"))
-				"gold":
-					draw_colored_polygon(PackedVector2Array([c + Vector2(-9, 6), c + Vector2(-5, -5), c + Vector2(6, -5), c + Vector2(10, 6)]), Color("facc15"))
-				"kristal":
-					draw_colored_polygon(PackedVector2Array([c + Vector2(0, -9), c + Vector2(7, -1), c + Vector2(0, 9), c + Vector2(-7, -1)]), Color("22d3ee"))
-				"kill":
-					draw_circle(c, 7, Color("ef4444"))
-				"bag":
-					draw_rect(Rect2(c - Vector2(7, 4), Vector2(14, 11)), Color("a16207"))
-					draw_arc(c + Vector2(0, -4), 4, PI, TAU, 8, Color("a16207"), 2.5)
+			draw_texture_rect(load("res://hias.gd").art(v[0]), Rect2(x - 1, y - 11, 22, 22), false)
 			draw_string(font, Vector2(x + 22, y + 6), v[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color("f1f5f9"))
 			x += 26.0 + font.get_string_size(v[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x + 12.0
 

@@ -1,5 +1,13 @@
 # Riwayat versi
 
+## 3.13.0 (2026-12-17)
+- Sumber daya di kiri atas => Pindah ke tengah atas
+- Pengaturan, Suara, Bagikan di bawah => Pindah ke kiri atas, info FPS di bawahnya
+- Versi panjang di kiri => Singkat di tengah bawah
+- Lencana tidak cocok dengan isi => Sinkron dan muncul juga di dalam
+- Ikon sumber daya titik polos => Ikon 3D berwarna
+- Ukuran judul dan tombol => Disesuaikan
+
 ## 3.12.0 (2026-12-17)
 - RAM naik sampai 3 GB lalu aplikasi tertutup => MSAA dimatikan di HP (sumber bocor)
 - Halaman utama polos => Papan kayu, kartu profil, tombol MAIN besar
