@@ -1,4 +1,4 @@
-# Rimba Tycoon: Panduan Lengkap (v3.13.0)
+# Rimba Tycoon: Panduan Lengkap (v3.14.0)
 
 Dokumen ini menjelaskan cara bermain, fitur, dan cara kerja sistem. Tujuannya sebagai bahan diskusi dengan kolaborator dan AI.
 Terakhir diubah: Kamis, 17/12/2026 WIB. © 2026 Riyan.
@@ -30,7 +30,7 @@ Main, kumpulkan koin dan hasil hutan, beli upgrade, karakter, atau senjata, bang
 ### Menu utama
 | Letak | Isi |
 |---|---|
-| Kiri atas | Pengaturan, Suara, Bagikan. Di bawahnya info FPS dan ping (RAM bila dinyalakan) |
+| Kiri atas | Pengaturan, Suara, Bagikan. Di bawahnya info FPS dan ping (RAM bila dinyalakan). Judul dan pita berada rata tengah satu sama lain |
 | Tengah atas | Gudang: koin, kayu, batu bara, emas, kristal. Tombol **+** membuka Toko |
 | Kanan atas | Kartu profil: wajah karakter, nama, babak terbuka, Edit Profil |
 | Kiri | Logo, lalu MARKAS, BEKAL, SOSIAL, PRESTASI |
@@ -44,6 +44,14 @@ Main, kumpulkan koin dan hasil hutan, beli upgrade, karakter, atau senjata, bang
 | MARKAS | 1 bila Pos Penebang sudah mengumpulkan minimal 1 jam koin | Tombol Kumpulkan |
 | BEKAL | Jumlah upgrade yang koinnya cukup | Kartu Toko |
 | PRESTASI | Jumlah hadiah misi (harian dan panjang) yang belum diambil | Kartu Misi |
+
+### Atur halaman utama (Pengaturan, Atur halaman utama)
+Setiap bagian bisa dipindah, diperbesar atau diperkecil (50% sampai 150%), dan disembunyikan: Pengaturan, Suara, Bagikan, Info FPS, Gudang, Kartu profil, Judul, Papan tombol, MAIN, dan Versi. Pengaturan dan MAIN tidak bisa disembunyikan supaya pemain tidak terkunci.
+- Ketuk sebuah bagian (semuanya berbingkai tipis), lalu seret untuk memindah. Bingkai emas berdenyut menandai yang dipilih.
+- Panel di tengah layar: Kecilkan, Besarkan, saklar Tampilkan, Pindahkan panel ini (atas atau bawah), Kembalikan bawaan, Selesai.
+- Bagian yang disembunyikan tetap terlihat samar selama mengatur, supaya bisa ditampilkan lagi. Bagian tidak bisa digeser keluar layar.
+- Disimpan di `Sfx.opt.menu` sebagai `{kunci: [geser x, geser y, besar, tampil]}`. Info FPS hanya mengikuti geser dan besar di menu; saat main tetap di kiri bawah.
+- Tombol Suara dan Bagikan tidak lagi ada di Pengaturan, karena sudah ada di halaman utama.
 
 Angka gudang, nama, dan lencana disegarkan sendiri sesudah belanja atau mengambil hadiah. SOSIAL tidak punya lencana karena belum ada permintaan pertemanan atau pesan.
 
@@ -66,7 +74,7 @@ Hadiah: **Pos Penebang Lv 1 gratis**. Di tutorial pemain tidak bisa pingsan. Bis
 | Serang / tebang / tambang | Tahan SERANG | E |
 | Jurus | JURUS (saat penuh) | Q |
 | Lompat | LOMPAT | Spasi |
-| Atur letak tombol | Pengaturan, Atur tombol | sama |
+| Atur letak tombol main | Pengaturan, Atur tombol | sama |
 | Hindar (meluncur, kebal sebentar, jeda 1,2 dtk) | HINDAR | Shift |
 | Jeda | Tombol jeda (dua garis) | Esc |
 | Perbesar peta kecil | Ketuk petanya | (klik) |
@@ -196,6 +204,8 @@ Boleh tidak dipilih, paling banyak 2. Hadiah koin (koin yang dipungut, bonus bin
 | Fokus | Tiap serangan yang kena musuh mengisi JURUS 2% lebih | Penyihir, Tulang Penyihir, Vampir Tobat |
 | Penembak | Jangkauan serangan jarak jauh +25% | Pemburu, Penjaga Hutan, Kerangka Lincah |
 | Pemikul | Lari 15% lebih cepat saat tas penuh | Pengembara, Karyawan Toko, Hantu Baik |
+| Berkah Flora | 25% peluang +1 kayu saat pohon tumbang dan +1 kristal saat tambang pecah. JURUS terisi 15% lebih cepat di tema Hutan | Pawana |
+| Insting Tambang | Tambang dan peti 30% lebih kuat tanpa upgrade Pickaxe, tas +15 | Togar |
 
 ### Pet pendamping (Kandang Rimba di Markas, satu yang aktif)
 | Pet | Level Kandang | Kemampuan |
@@ -229,10 +239,10 @@ Jimat: **Magnet** (15 emas, 2 kristal), **Kritis** (25 emas, 6 kristal; kadang s
 Di Prestasi, Papan Misi: 3 misi acak yang berganti tiap hari (misalnya pakai HINDAR 10 kali, kalahkan bos, jual 20 kayu), hadiah 60 sampai 150 koin.
 
 ### Koleksi dan prestasi
-**Prestasi, Koleksi**: 12 jenis musuh dan 7 bos, lengkap dengan model 3D dan jumlah dikalahkan. Yang belum pernah dikalahkan tampil sebagai bayangan "???". Latihan dan tutorial tidak dihitung.
+**Prestasi, Koleksi**: 14 jenis musuh dan 7 bos, lengkap dengan model 3D dan jumlah dikalahkan. Yang belum pernah dikalahkan tampil sebagai bayangan "???". Latihan dan tutorial tidak dihitung.
 **Misi panjang** baru: Hindar Sempurna (25, 100) dan kumpulkan kristal (50, 200), selain kayu, emas, batu bara, musuh, bos, dan babak.
 
-- **15 karakter**. Sebagian memegang senjata pilihan. Karakter tanpa senjata punya serangan dan jurus sendiri:
+- **17 karakter**. Sebagian memegang senjata pilihan. Karakter tanpa senjata punya serangan dan jurus sendiri:
 
 | Karakter | Serangan | Jurus |
 |---|---|---|
@@ -242,6 +252,8 @@ Di Prestasi, Papan Misi: 3 misi acak yang berganti tiap hari (misalnya pakai HIN
 | Vampir Tobat | Gigitan bayangan | Isap Darah: nyawa pulih per musuh |
 | Hantu Baik | Bola arwah | Tabir Arwah: kebal 8 detik |
 | Tengkorak Gembul | Lempar tulang | Gempa: area luas |
+| Pawana (Dukun Rimba, 3900 koin) | Tongkat Alam melontarkan daun hijau. Damage 12, jangkauan 4,5, sedang | Akar Penjerat: semua musuh dalam jangkauan 9 terikat 3,5 detik, terluka 0,4 per detik, dan jatuh 2-3 koin |
+| Togar (Penambang Ulung, 4200 koin) | Beliung Baja berat dan melingkar, kena semua musuh dalam jangkauan 2,8. Damage 18, lambat | Hantaman Seismik: musuh terpental 3 meter dan semua batu dan tambang dalam jangkauan 9 langsung pecah |
 
 - **10 senjata** dalam 5 jenis (kapak, pedang, belati, sihir, busur). Tiap karakter bersenjata hanya melihat dan memakai jenis yang cocok, dan punya satu senjata bawaan gratis:
 
@@ -257,6 +269,16 @@ Di Prestasi, Papan Misi: 3 misi acak yang berganti tiap hari (misalnya pakai HIN
 | Kerangka Cilik | kapak, belati | Kapak Lincah |
 
 Layar Karakter menampilkan angkanya: nyawa (dasar 5), kecepatan lari, dan isi jurus dalam persen, berikut selisih dari karakter dasar, misalnya `110% (+10)`.
+
+**Pawana**: nyawa 5, lari 105% (+5), jurus 115% (+15). **Togar**: nyawa 6 (+1), lari 95% (-5), jurus 100%. Keduanya memegang alat khasnya sendiri (tongkat sulur berkristal, beliung baja) dan tidak memakai senjata toko. Pawana berjubah daun dengan topeng kayu, Togar bertopi lentera dengan tas kristal. Model dirakit dari karakter petualang yang sudah ada ditambah bentuk dasar, karena tidak ditemukan model gratis yang cocok.
+
+### Musuh baru
+| Musuh | Nyawa | Perilaku | Cara melawan | Jarahan | Muncul di |
+|---|---|---|---|---|---|
+| Golem Akar | 18 (kecepatan 0,9) | Lambat, tebal, kebal terdorong. Memukul dengan lingkaran merah dan tanda !. Tiap 8 detik **Hentakan Bumi**: lingkaran merah muncul di bawah kakimu dan meledak 1 detik kemudian, 2 nyawa | HINDAR atau LOMPAT tepat waktu (Hindar Sempurna dihitung) | Kayu 3-5, batu bara 1, 30% kristal 1 | Hutan, Gua. Juga Bertahan sesudah ±3 menit |
+| Kera Penjarah | 3 (kecepatan 4,2) | Berputar mengitarimu pada jarak ±5 dan melempar kelapa cepat. Bila kena, 50% peluang **Curi Tas**: 3 koin dari tas jatuh ke tanah dan harus dipungut lagi ("TAS DICURI!") | Serangan jarak jauh, atau jurus jerat | Koin 2-4, 15% buah pemulih 1 nyawa | Hutan, Bajak Laut |
+
+Di Babak Tebang kedua musuh belum keluar, karena daftar musuh babak hanya memakai jenis awal tiap tema. Mereka keluar di Perburuan Bos, Cari Sumber Daya, Teka-teki Rimba, dan Bertahan.
 
 ### Toko
 "Jual hasil hutan" menampilkan kartu per hasil: gambar 3D, stok, harga per buah, dan tombol Jual dengan jumlah koin yang didapat.
@@ -365,7 +387,7 @@ python rilis.py patch "sebelum => sesudah"       # bangun dan terbitkan
 - Co-op diuji dengan dua salinan game di satu PC, belum di dua HP sungguhan.
 - Di co-op posisi bos dan anak buah tidak disamakan antar HP.
 - Keseimbangan angka (harga, tantangan, pasif, pet, jurus bos) belum diuji oleh pemain.
-- Model musuh baru (kelelawar, boneka salju, kaktus, golem) dan pet dirakit dari bentuk dasar.
+- Model musuh baru (kelelawar, boneka salju, kaktus, golem, Golem Akar, Kera) dan pet, serta pakaian Pawana dan Togar, dirakit dari bentuk dasar dan belum semirip gambar rancangan.
 - Bos memakai model yang sama per tema; bedanya nama dan kekuatan.
 - Mabar online belum aktif.
 - Pencarian lokasi, laporan tertutup sendiri, dan lembar Undang belum diuji di HP asli.
