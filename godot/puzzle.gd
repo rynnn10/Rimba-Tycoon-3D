@@ -1,4 +1,4 @@
-# Update terakhir: Rabu, 16/12/2026 18:40 WIB
+# Update terakhir: Jumat, 18/12/2026 05:24 WIB
 # Teka-teki petualangan: murni data. Semua dimainkan dengan memukul benda ("use").
 class_name Puzzle
 extends RefCounted
@@ -13,6 +13,24 @@ const HINTS := {
 	"kunci": "Temukan 3 kunci: tersembunyi di dalam pohon",
 }
 const PLATES := [Vector2(-4, -4), Vector2(4, -4), Vector2(0, 4)]
+# Penjelasan tiap teka-teki: papan petunjuk di dunia dan popup info saat didekati. [judul, ringkas di papan, langkah..., tips]
+const INFO := {
+	"urutan": {"title": "Kristal Cahaya", "sign": "Ingat urutan cahaya,\nlalu pukul kristal\ndengan urutan sama",
+		"steps": ["4 kristal berwarna mengelilingimu: merah, biru, kuning, hijau.", "Kristal akan menyala dan membesar satu per satu, sebanyak 5 kali.", "Hafalkan urutannya, lalu PUKUL kristal dengan urutan yang sama persis.", "Salah pukul? Urutan diulang dan kamu mulai dari kristal pertama."],
+		"tip": "Sebut warnanya dalam hati: Merah, Biru, Kuning, Hijau."},
+	"tuas": {"title": "Tuas Berantai", "sign": "Nyalakan SEMUA tuas\n(1 pukulan membalik\njuga tetangganya)",
+		"steps": ["5 tuas mengelilingimu. Merah = mati, hijau = menyala.", "PUKUL satu tuas: tuas itu dan dua tetangganya (kiri dan kanan) berbalik.", "Tuas ujung bersambung dengan tuas di ujung lainnya, jadi melingkar.", "Selesai bila semua tuas hijau."],
+		"tip": "Teka-teki ini selalu bisa diselesaikan. Coba pukul tuas yang berbeda satu per satu."},
+	"angka": {"title": "Batu Angka", "sign": "Pukul batu angka dari\nyang TERKECIL ke\nyang terbesar",
+		"steps": ["5 batu bertuliskan angka berbeda mengelilingimu.", "PUKUL batu mulai dari angka paling kecil, lalu naik ke yang lebih besar.", "Batu yang benar menyala hijau.", "Salah urutan? Semua batu padam dan kamu mulai lagi dari angka terkecil."],
+		"tip": "Cari dulu angka terkecil, lalu urutkan di kepalamu sebelum memukul."},
+	"balok": {"title": "Dorong Peti", "sign": "Dorong 3 peti ke\nlingkaran emas\n(pukul dari belakang)",
+		"steps": ["3 peti kayu dan 3 lingkaran emas ada di lantai.", "PUKUL peti dari sisi BELAKANGNYA: peti terdorong 2 langkah menjauhi kamu.", "Peti berhenti bila bertabrakan dengan peti lain atau ujung peta.", "Selesai bila ketiga lingkaran terisi peti (lingkaran menyala hijau)."],
+		"tip": "Berdirilah di sisi yang berlawanan dengan arah yang kamu inginkan. Peti tidak bisa ditarik."},
+	"kunci": {"title": "Cari 3 Kunci", "sign": "3 kunci tersembunyi\ndi dalam pohon.\nTebang pohon-pohon!",
+		"steps": ["Tiga kunci tersembunyi di dalam pohon-pohon di sekitar sini.", "TEBANG pohon (tahan SERANG): kadang kunci keluar. Pasti ketemu tiap 4 pohon.", "Papan atas menunjukkan kunci yang sudah kamu temukan (x/3).", "Kunci ketiga membuka gerbang ke peta berikutnya."],
+		"tip": "Pohon emas dan pohon besar sama saja. Tebang yang paling dekat dulu."},
+}
 
 
 static func make(type: String, rng: RandomNumberGenerator) -> Dictionary:

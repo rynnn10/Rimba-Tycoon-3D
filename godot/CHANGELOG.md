@@ -1,5 +1,13 @@
 # Riwayat versi
 
+## 4.2.0 (2026-12-18)
+- Musuh kaku seperti benda => Golem, kaktus, boneka salju, kera, lebah bergerak seperti makhluk hidup
+- Lebah tanpa mata => Lebah bermata majemuk, sungut, sengat
+- Koleksi musuh menggulir sendiri dan pratinjau diam => Daftar stabil dan pratinjau bergerak
+- Lampu teka-teki polos => Kristal berputar, tuas, rune, tiang cahaya, papan petunjuk dan popup info
+- Markas hanya daftar => Diorama markas 3D di menu dan popup
+- Kartu profil polos => Lencana teman dan rekor
+
 ## 4.1.0 (2026-12-18)
 - Tambah teman langsung tanpa konfirmasi => Permintaan dan konfirmasi pertemanan, foto dan nama teman sinkron
 - Cari room Wi-Fi diam => Radar pencarian beranimasi

@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 18/12/2026 05:03 WIB
+# Update terakhir: Jumat, 18/12/2026 05:32 WIB
 # Popup di luar babak: toko, misi, karakter, rekor. `m` = main.gd (pembantu tombol/label ada di sana).
 extends RefCounted
 
@@ -330,7 +330,18 @@ static func camp(m) -> void:
 	var now := int(Time.get_unix_time_from_system())
 	var v: VBoxContainer = m.popup("Markas Rimba  ·  %d koin" % p.coins, 1000)
 	m._label(v, "Gudang: %d kayu  ·  %d bara  ·  %d emas  ·  %d kristal" % [p.wood, p.coal, p.gold, p.kristal], 18, true, m.DIM)
-	var list: VBoxContainer = m._scroll(v, 480)
+	var diorama: Node3D = m.World.make_markas({"pos": Meta.camp_level(p, "pos"), "dapur": Meta.camp_level(p, "dapur"), "kandang": Meta.camp_level(p, "kandang"), "altar": Meta.camp_level(p, "altar")})
+	var view: SubViewport = stage(m, v, Vector2(900, 230))  # pratinjau markas: tumbuh sesuai level bangunan
+	var holder := Node3D.new()
+	view.add_child(holder)
+	holder.add_child(diorama)
+	holder.scale = Vector3.ONE * 1.25
+	holder.position = Vector3(0, 0.15, 0)
+	holder.rotation.x = 0.25
+	var sway := holder.create_tween().set_loops()
+	sway.tween_property(holder, "rotation:y", 0.25, 3.0).from(-0.25).set_trans(Tween.TRANS_SINE)
+	sway.tween_property(holder, "rotation:y", -0.25, 3.0).set_trans(Tween.TRANS_SINE)
+	var list: VBoxContainer = m._scroll(v, 300)
 	for key in Data.CAMP:
 		var info: Dictionary = Data.CAMP[key]
 		var level := Meta.camp_level(p, key)
@@ -431,13 +442,20 @@ static func bestiary(m) -> void:
 	left.get_parent().size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	var right: VBoxContainer = m._box(row, true)
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var list_scroll: ScrollContainer = left.get_parent()
+	var picks := []
 	var show := func(pick: int) -> void:
+		var keep := list_scroll.scroll_vertical  # daftar tidak boleh bergeser sendiri saat tombol diketuk
 		for old in right.get_children():
 			old.queue_free()
+		for i in picks.size():
+			picks[i].modulate = Color("ffd166") if i == pick else Color.WHITE
 		var entry: Array = all[pick]
 		var known: bool = p.seen.has(entry[0])
 		var shape: Node3D = m.Panduan.foe_model(m, entry[2], entry[3])
 		m.Panduan.thing(m, right, shape, Vector2(420, 300))
+		_animate_preview(m, right, shape, entry)
+		list_scroll.set_deferred("scroll_vertical", keep)
 		if not known:  # belum pernah dikalahkan: hanya bayangan
 			var shade: StandardMaterial3D = m.World._paint(Color(0.02, 0.03, 0.08))
 			for part in shape.find_children("*", "MeshInstance3D", true, false):
@@ -446,8 +464,67 @@ static func bestiary(m) -> void:
 		m._label(right, entry[1] if known else "???", 28, true, m.GOLD)
 		m._label(right, "Dikalahkan %d kali" % p.seen[entry[0]] if known else "Belum pernah dikalahkan", 19, true, m.DIM)
 	for i in all.size():
-		m._button(left, all[i][1] if p.seen.has(all[i][0]) else "???", show.bind(i)).add_theme_font_size_override("font_size", 19)
+		var pick_button: Button = m._button(left, all[i][1] if p.seen.has(all[i][0]) else "???", show.bind(i))
+		pick_button.add_theme_font_size_override("font_size", 19)
+		pick_button.focus_mode = Control.FOCUS_NONE  # fokus tombol membuat daftar menggulir sendiri
+		picks.append(pick_button)
 	show.call(0)
+
+
+# Info teka-teki: gambar 3D benda yang dipukul, langkah-langkah, dan tips. Terbuka saat mendekat atau dari menu jeda.
+static func puzzle_info(m, type: String) -> void:
+	var info: Dictionary = Puzzle.INFO[type]
+	m.touches.clear()
+	m.stick = Vector2.ZERO
+	var v: VBoxContainer = m.popup("Teka-teki: %s" % info.title, 900)
+	var row: BoxContainer = m._box(v, false, 16)
+	var piece: Node3D
+	if type == "kunci":
+		piece = m.World.model("tree_oak")
+	else:
+		piece = m.world._make_prop({"id": 0, "pos": Vector2.ZERO, "v": 2, "on": true}, type)
+		piece.position = Vector3.ZERO
+	var left: VBoxContainer = m._box(row, true)
+	left.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	m.Panduan.thing(m, left, piece, Vector2(280, 280))
+	var right: VBoxContainer = m._box(row, true, 8)
+	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	m._label(right, "Cara menyelesaikan", 22, false, m.GOLD)
+	for i in info.steps.size():
+		var line: Label = m._label(right, "%d. %s" % [i + 1, info.steps[i]], 20, false)
+		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		line.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var tip: Label = m._label(right, "Tips: " + info.tip, 19, false, Color("7dd3fc"))
+	tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	tip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	m._button(v, "Mengerti", m.close_popup, "check", "main")
+
+
+# Pratinjau hidup: makhluk rakitan berjalan lalu diam bergantian (napas, kedip, ayunan); model berkerangka memutar animasinya.
+static func _animate_preview(m, holder: Node, shape: Node3D, entry: Array) -> void:
+	if shape.has_meta("crit"):
+		var tw := shape.create_tween().set_loops()  # terikat ke bentuknya: ikut mati saat pratinjau diganti
+		tw.tween_method(func(v: float): m.world.animate_critter(shape, v, fposmod(v, 10.0) > 5.0), 0.0, 10.0, 10.0)
+		return
+	var players := shape.find_children("*", "AnimationPlayer", true, false)
+	if players.is_empty():
+		return
+	var anim: AnimationPlayer = players[0]
+	var look: Array = m.World.BOSSES[entry[3]] if entry[2] == "bos" else m.World.FOE_MODELS[entry[2]]
+	var names: Dictionary = m.World.SKEL if look[2] == "skel" else m.World.MINI
+	var seq := [names.idle, names.run, names.windup, names.idle, names.stun]
+	var step := {"i": 0}
+	var play := func():
+		if not is_instance_valid(anim):
+			return
+		var label: String = seq[step.i % seq.size()]
+		step.i += 1
+		if anim.has_animation(label):
+			anim.get_animation(label).loop_mode = Animation.LOOP_LINEAR if label in [names.idle, names.run] else Animation.LOOP_NONE
+			anim.play(label, 0.15)
+	var tw := anim.create_tween().set_loops()
+	tw.tween_callback(play)
+	tw.tween_interval(2.2)
 
 
 static func records(m, who := "me", by := "best") -> void:

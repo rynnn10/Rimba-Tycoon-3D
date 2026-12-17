@@ -1,4 +1,4 @@
-# Update terakhir: Kamis, 17/12/2026 17:49 WIB
+# Update terakhir: Jumat, 18/12/2026 05:32 WIB
 # Tampilan 3D: arena per tema, pemain, musuh, sumber daya, efek. Keadaan dibaca dari Game.s.
 extends Node3D
 
@@ -648,7 +648,132 @@ func airborne() -> bool:
 	return height > 0.5
 
 
+# Markas Rimba 3D: pos penebang, dapur, kandang, dan altar tumbuh sesuai level bangunan (0 = belum ada, tampil sebagai tapak kosong).
+static func make_markas(levels: Dictionary) -> Node3D:
+	var root := Node3D.new()
+	var spots := {"pos": Vector3(-3.2, 0, 0), "dapur": Vector3(-1.1, 0, -0.4), "kandang": Vector3(1.2, 0, -0.4), "altar": Vector3(3.3, 0, 0)}
+	for key in spots:
+		var level: int = levels.get(key, 0)
+		var piece := Node3D.new()
+		piece.position = spots[key]
+		root.add_child(piece)
+		var pad := _cyl(0.95, 1.05, 0.12, Color("a8a29e") if level > 0 else Color("78716c"))
+		pad.position.y = 0.06
+		piece.add_child(pad)
+		if level == 0:
+			var stake := _cyl(0.04, 0.04, 0.7, Color("a16207"))  # patok penanda lahan kosong
+			stake.position = Vector3(0, 0.4, 0)
+			piece.add_child(stake)
+			var flag := _mesh(BoxMesh.new(), Color("facc15"))
+			flag.scale = Vector3(0.35, 0.2, 0.02)
+			flag.position = Vector3(0.18, 0.65, 0)
+			piece.add_child(flag)
+			continue
+		var grow := 0.75 + 0.07 * level  # makin tinggi level, makin besar
+		match key:
+			"pos":
+				var hut := _mesh(BoxMesh.new(), Color("a16207"))
+				hut.scale = Vector3(1.3, 0.9, 1.1) * grow
+				hut.position.y = 0.5 * grow
+				piece.add_child(hut)
+				var roof := CylinderMesh.new()
+				roof.top_radius = 0.0
+				roof.bottom_radius = 1.1 * grow
+				roof.height = 0.7 * grow
+				roof.radial_segments = 4
+				var cap := _mesh(roof, Color("7f1d1d"))
+				cap.position.y = 1.25 * grow
+				cap.rotation.y = PI / 4
+				piece.add_child(cap)
+				var door := _mesh(BoxMesh.new(), Color("451a03"))
+				door.scale = Vector3(0.3, 0.55, 0.02)
+				door.position = Vector3(0, 0.3 * grow, 0.57 * grow)
+				piece.add_child(door)
+				var sack := _ball(0.22, Color("facc15"), 0.5)  # koin menumpuk di depan pos
+				sack.position = Vector3(0.65 * grow, 0.2, 0.7)
+				sack.scale = Vector3(1, 0.7, 1)
+				piece.add_child(sack)
+			"dapur":
+				var stove := _cyl(0.55 * grow, 0.65 * grow, 0.8 * grow, Color("78716c"))
+				stove.position.y = 0.5 * grow
+				piece.add_child(stove)
+				var pot := _cyl(0.4 * grow, 0.3 * grow, 0.35, Color("1c1917"))
+				pot.position.y = 1.0 * grow
+				piece.add_child(pot)
+				var fire := _ball(0.18, Color("fb923c"), 3.0)
+				fire.position = Vector3(0, 0.3, 0.52 * grow)
+				piece.add_child(fire)
+				var smoke := CPUParticles3D.new()
+				smoke.amount = 8
+				smoke.lifetime = 2.0
+				smoke.position.y = 1.3 * grow
+				smoke.direction = Vector3.UP
+				smoke.spread = 12.0
+				smoke.initial_velocity_min = 0.5
+				smoke.initial_velocity_max = 0.9
+				smoke.gravity = Vector3.ZERO
+				var puff := SphereMesh.new()
+				puff.radius = 0.14
+				puff.height = 0.28
+				puff.radial_segments = 6
+				puff.rings = 3
+				puff.material = _paint(Color(0.85, 0.85, 0.88, 0.55))
+				smoke.mesh = puff
+				smoke.scale_amount_min = 0.7
+				smoke.scale_amount_max = 1.6
+				piece.add_child(smoke)
+			"kandang":
+				var pen := _mesh(BoxMesh.new(), Color("92400e"))
+				pen.scale = Vector3(1.4, 0.6, 1.0) * grow
+				pen.position.y = 0.35 * grow
+				piece.add_child(pen)
+				var gable := CylinderMesh.new()
+				gable.top_radius = 0.0
+				gable.bottom_radius = 0.95 * grow
+				gable.height = 0.5 * grow
+				gable.radial_segments = 4
+				var lid := _mesh(gable, Color("65a30d"))
+				lid.position.y = 0.95 * grow
+				lid.rotation.y = PI / 4
+				piece.add_child(lid)
+				var pet := _ball(0.2, Color("fde68a"))
+				pet.position = Vector3(0.35, 0.18, 0.62)
+				piece.add_child(pet)
+				var ear := _ball(0.08, Color("fde68a"))
+				ear.position = Vector3(0.35, 0.4, 0.62)
+				piece.add_child(ear)
+			"altar":
+				var step := _cyl(0.7 * grow, 0.85 * grow, 0.3, Color("57534e"))
+				step.position.y = 0.25
+				piece.add_child(step)
+				var pillar := _cyl(0.22 * grow, 0.3 * grow, 1.0 * grow, Color("a8a29e"))
+				pillar.position.y = 0.9 * grow
+				piece.add_child(pillar)
+				var gem := _gem(0.2 * grow, Color("c084fc"), 3.0)
+				gem.position.y = 1.75 * grow
+				gem.set_meta("spin", true)
+				piece.add_child(gem)
+	return root
+
+
+func show_markas(levels: Dictionary) -> void:
+	hide_markas()
+	var node := make_markas(levels)
+	node.name = "markas"
+	node.position = Vector3(0.5, 0, -6.5)
+	node.scale = Vector3.ONE * 1.15
+	add_child(node)
+
+
+func hide_markas() -> void:
+	if has_node("markas"):
+		var old := get_node("markas")
+		remove_child(old)
+		old.queue_free()
+
+
 func reset() -> void:
+	hide_markas()
 	zoom = 1.0
 	pan = Vector2.ZERO
 	player.position = Vector3.ZERO
@@ -970,15 +1095,61 @@ func _make_bee() -> Node3D:
 	var bee := Node3D.new()
 	bee.position.y = 1.3
 	root.add_child(bee)
-	bee.add_child(_ball(0.35, Color("facc15"), 0.4))
-	var head := _ball(0.24, Color("1f2937"))
-	head.position.z = 0.36
+	var black := Color("1f2937")
+	var abdomen := _ball(0.35, Color("facc15"), 0.4)
+	abdomen.scale = Vector3(1.0, 0.95, 1.35)
+	abdomen.position.z = -0.12
+	bee.add_child(abdomen)
+	for z in [-0.34, -0.12, 0.1]:  # pita hitam
+		var stripe := _ball(0.352, black)
+		stripe.scale = Vector3(1.0, 0.95, 0.16)
+		stripe.position = Vector3(0, 0, z)
+		bee.add_child(stripe)
+	var sting := _cyl(0.0, 0.07, 0.26, black)  # sengat
+	sting.rotation_degrees.x = -90
+	sting.position = Vector3(0, 0, -0.66)
+	bee.add_child(sting)
+	var head := _ball(0.25, black)
+	head.position = Vector3(0, 0.02, 0.38)
 	bee.add_child(head)
+	var eyes := []
+	for side in [-1.0, 1.0]:  # mata majemuk besar: bola biru gelap, kilau putih, dan pupil
+		var eye := _ball(0.15, Color("0ea5e9"), 0.35)
+		eye.position = Vector3(side * 0.16, 0.08, 0.52)
+		eye.scale = Vector3(0.9, 1.15, 0.9)
+		bee.add_child(eye)
+		var pupil := _ball(0.075, Color("0c0a09"))
+		pupil.position = Vector3(side * 0.18, 0.07, 0.63)
+		bee.add_child(pupil)
+		var glint := _ball(0.032, Color("ffffff"), 2.0)
+		glint.position = Vector3(side * 0.15, 0.13, 0.66)
+		bee.add_child(glint)
+		eyes.append(eye)
+		eyes.append(pupil)
+		eyes.append(glint)
+	var parts := {}
 	for side in [-1.0, 1.0]:
-		var wing := _ball(0.22, Color(0.9, 0.95, 1.0, 0.7))
-		wing.position = Vector3(side * 0.35, 0.28, -0.05)
-		wing.scale = Vector3(1.3, 0.25, 0.8)
-		bee.add_child(wing)
+		var feeler := Node3D.new()  # sungut: ruas panjang dengan bola di ujung
+		feeler.position = Vector3(side * 0.08, 0.24, 0.56)
+		bee.add_child(feeler)
+		feeler.add_child(_limb(Vector3.ZERO, Vector3(side * 0.1, 0.3, 0.16), 0.02, _paint(black)))
+		var tip := _ball(0.045, Color("facc15"), 0.6)
+		tip.position = Vector3(side * 0.1, 0.33, 0.17)
+		feeler.add_child(tip)
+		parts["feeler_l" if side < 0 else "feeler_r"] = feeler
+		for k in 3:  # tiga pasang kaki kecil
+			var leg := _limb(Vector3(side * 0.14, -0.26, 0.2 - k * 0.2), Vector3(side * 0.24, -0.52, 0.24 - k * 0.2), 0.022, _paint(black))
+			bee.add_child(leg)
+		for pair in 2:  # dua pasang sayap: depan besar, belakang kecil
+			var wing_pivot := Node3D.new()
+			wing_pivot.position = Vector3(side * 0.18, 0.3, 0.08 - pair * 0.22)
+			bee.add_child(wing_pivot)
+			var wing := _ball(0.3 - pair * 0.07, Color(0.9, 0.97, 1.0, 0.62))
+			wing.position = Vector3(side * (0.28 - pair * 0.05), 0.04, 0.0)
+			wing.scale = Vector3(1.3, 0.1, 0.7)
+			wing_pivot.add_child(wing)
+			parts[("wing%d_l" if side < 0 else "wing%d_r") % pair] = wing_pivot
+	root.set_meta("crit", {"kind": "bee", "body": bee, "base_y": 1.3, "parts": parts, "eyes": eyes, "eye_scale": eyes.map(func(e): return e.scale)})
 	return root
 
 
@@ -1009,12 +1180,30 @@ func _make_critter(kind: String, size: float) -> Node3D:
 			for side in [-1.0, 1.0]:
 				put.call(_ball(0.05, Color("111827")), Vector3(side * 0.1, 1.87, 0.25))
 				put.call(_ball(0.12, Color("78350f")), Vector3(side * 0.6, 1.3, 0), Vector3(2.4, 0.4, 0.4))
+				put.call(_ball(0.05, Color("78350f")), Vector3(side * 0.95, 1.45, 0), Vector3(0.5, 1.8, 0.5))  # ranting jari
+				put.call(_ball(0.09, Color("dc2626")), Vector3(side * 0.12, 1.5, 0.36), Vector3(2.4, 0.5, 1.0))  # syal
+			for dot in [Vector3(-0.15, 1.7, 0.27), Vector3(-0.07, 1.64, 0.3), Vector3(0.07, 1.64, 0.3), Vector3(0.15, 1.7, 0.27)]:
+				put.call(_ball(0.025, Color("111827")), dot)  # senyum arang
+			for y in [1.0, 0.75, 0.5]:
+				put.call(_ball(0.05, Color("111827")), Vector3(0, y, 0.54))  # kancing
+			put.call(_cyl(0.2, 0.2, 0.3, Color("111827")), Vector3(0, 2.15, 0))  # topi
+			put.call(_cyl(0.36, 0.36, 0.04, Color("111827")), Vector3(0, 2.0, 0))
+			put.call(_cyl(0.205, 0.205, 0.08, Color("dc2626")), Vector3(0, 2.05, 0))
 		"cactus":
 			put.call(_ball(0.45, Color("15803d")), Vector3(0, 0.95, 0), Vector3(1.0, 2.1, 1.0))
 			for side in [-1.0, 1.0]:
 				put.call(_ball(0.22, Color("16a34a")), Vector3(side * 0.62, 1.15 + side * 0.15, 0), Vector3(1.0, 1.8, 1.0))
 				put.call(_ball(0.08, Color("fde047"), 2.0), Vector3(side * 0.16, 1.35, 0.41))
 			put.call(_ball(0.16, Color("ec4899"), 0.5), Vector3(0, 1.95, 0))
+			for side in [-1.0, 1.0]:
+				put.call(_ball(0.1, Color("fafaf9")), Vector3(side * 0.17, 1.38, 0.38), Vector3(1.0, 1.2, 0.6))  # mata putih
+				put.call(_ball(0.055, Color("111827")), Vector3(side * 0.17, 1.37, 0.45))
+				put.call(_cyl(0.07, 0.1, 0.34, Color("15803d")), Vector3(side * 0.22, 0.2, 0))  # kaki
+				put.call(_ball(0.13, Color("166534")), Vector3(side * 0.22, 0.05, 0.08), Vector3(1.0, 0.5, 1.5))
+				put.call(_ball(0.04, Color("fef9c3")), Vector3(side * 0.62, 1.75 + side * 0.15, 0.1))  # duri di lengan
+			put.call(_ball(0.07, Color("3a0d0d")), Vector3(0, 1.18, 0.42), Vector3(1.8, 0.7, 0.5))  # mulut
+			for spine in [Vector3(-0.38, 0.7, 0.2), Vector3(0.38, 0.9, 0.2), Vector3(-0.3, 1.5, 0.24), Vector3(0.32, 1.55, 0.22), Vector3(0, 0.55, 0.42), Vector3(-0.1, 1.75, 0.3), Vector3(0.12, 0.8, 0.43)]:
+				put.call(_cyl(0.0, 0.035, 0.22, Color("fef9c3")), spine)
 		"golem":
 			for part in [[0.6, Vector3(0, 0.85, 0)], [0.34, Vector3(0, 1.65, 0.05)], [0.3, Vector3(-0.78, 0.8, 0.1)], [0.3, Vector3(0.78, 0.8, 0.1)],
 					[0.26, Vector3(-0.3, 0.24, 0)], [0.26, Vector3(0.3, 0.24, 0)]]:
@@ -1026,6 +1215,12 @@ func _make_critter(kind: String, size: float) -> Node3D:
 				put.call(_mesh(stone, Color("78716c")), part[1])
 			for side in [-1.0, 1.0]:
 				put.call(_ball(0.07, Color("22d3ee"), 3.0), Vector3(side * 0.13, 1.72, 0.36))
+				put.call(_ball(0.2, Color("57534e")), Vector3(side * 0.46, 1.38, 0), Vector3(1.0, 0.7, 1.0))  # bahu berbatu
+				put.call(_ball(0.07, Color("22d3ee"), 2.0), Vector3(side * 0.78, 0.9, 0.34), Vector3(0.5, 1.6, 0.5))  # retakan bercahaya
+				put.call(_ball(0.11, Color("4d7c2f")), Vector3(side * 0.5, 1.56, 0.05), Vector3(1.4, 0.5, 1.2))  # lumut
+			put.call(_ball(0.28, Color("57534e")), Vector3(0, 1.88, 0.18), Vector3(1.3, 0.3, 0.8))  # alis batu
+			put.call(_ball(0.06, Color("22d3ee"), 2.0), Vector3(0, 1.1, 0.5), Vector3(0.4, 2.2, 0.3))  # retakan dada
+			put.call(_ball(0.16, Color("4d7c2f")), Vector3(0.2, 1.55, -0.1), Vector3(1.4, 0.4, 1.1))
 		"root":  # Golem Akar: jalinan akar tua, lumut, dan kristal biru
 			var wood := Color("6b4a2b")
 			var bark := Color("8a5a33")
@@ -1128,8 +1323,164 @@ func _make_critter(kind: String, size: float) -> Node3D:
 			var tail := [Vector3(0, 0.58, -0.36), Vector3(0, 0.5, -0.72), Vector3(0, 0.72, -0.98), Vector3(0, 1.04, -1.0)]
 			for i in 3:
 				add.call(_limb(tail[i], tail[i + 1], 0.065, dark))
+	_rig_critter(root, body_, kind)
 	root.scale = Vector3.ONE * size
 	return root
+
+
+# Titik putar tiap bagian tubuh (kepala, lengan, kaki, ekor, sayap) dan aturan bagian mana milik siapa, menurut letaknya.
+const CRIT_PIVOTS := {
+	"golem": {"head": Vector3(0, 1.5, 0.05), "arm_l": Vector3(-0.6, 1.25, 0.05), "arm_r": Vector3(0.6, 1.25, 0.05), "leg_l": Vector3(-0.3, 0.5, 0), "leg_r": Vector3(0.3, 0.5, 0)},
+	"root": {"head": Vector3(0, 2.4, 0), "arm_l": Vector3(-0.95, 2.0, 0), "arm_r": Vector3(0.95, 2.0, 0), "leg_l": Vector3(-0.42, 0.9, 0), "leg_r": Vector3(0.42, 0.9, 0)},
+	"cactus": {"head": Vector3(0, 1.9, 0), "arm_l": Vector3(-0.35, 1.1, 0), "arm_r": Vector3(0.35, 1.1, 0), "leg_l": Vector3(-0.22, 0.38, 0), "leg_r": Vector3(0.22, 0.38, 0)},
+	"snow": {"head": Vector3(0, 1.5, 0), "arm_l": Vector3(-0.45, 1.3, 0), "arm_r": Vector3(0.45, 1.3, 0)},
+	"ape": {"head": Vector3(0, 1.4, 0.35), "arm_l": Vector3(-0.5, 1.25, 0.02), "arm_r": Vector3(0.5, 1.25, 0.02), "leg_l": Vector3(-0.28, 0.66, 0), "leg_r": Vector3(0.28, 0.66, 0), "tail": Vector3(0, 0.58, -0.36)},
+	"bat": {"wing_l": Vector3(-0.15, 0.05, 0), "wing_r": Vector3(0.15, 0.05, 0)},
+}
+
+
+static func _crit_group(kind: String, p: Vector3) -> String:
+	var side := "_l" if p.x < 0.0 else "_r"
+	match kind:
+		"golem":
+			if p.y > 1.45:
+				return "head"
+			if absf(p.x) > 0.62 and p.y > 0.55:
+				return "arm" + side
+			if p.y < 0.55 and absf(p.x) > 0.15:
+				return "leg" + side
+		"root":
+			if p.y > 2.35:
+				return "head"
+			if absf(p.x) > 0.85:
+				return "arm" + side
+			if p.y < 0.8 and absf(p.x) > 0.2 and absf(p.x) < 0.7:
+				return "leg" + side
+		"cactus":
+			if p.y > 1.8:
+				return "head"
+			if absf(p.x) > 0.5 and p.y > 0.9:
+				return "arm" + side
+			if p.y < 0.42 and absf(p.x) > 0.1:
+				return "leg" + side
+		"snow":
+			if p.y > 1.5:
+				return "head"
+			if absf(p.x) > 0.55:
+				return "arm" + side
+		"ape":
+			if p.z < -0.3:
+				return "tail"
+			if p.y >= 1.3 and absf(p.x) < 0.5:
+				return "head"
+			if absf(p.x) >= 0.5 and p.y >= 0.75:
+				return "arm" + side
+			if p.y < 0.75 and absf(p.x) > 0.15:
+				return "leg" + side
+		"bat":
+			if absf(p.x) > 0.3:
+				return "wing" + side
+	return ""
+
+
+# Pecah bentuk rakitan jadi bagian bergerak, lalu catat mata untuk berkedip.
+func _rig_critter(root: Node3D, body_: Node3D, kind: String) -> void:
+	var pivots: Dictionary = CRIT_PIVOTS.get(kind, {})
+	var made := {}
+	for child in body_.get_children():
+		var group := _crit_group(kind, child.position)
+		if group == "" or not pivots.has(group):
+			continue
+		if not made.has(group):
+			var pivot := Node3D.new()
+			pivot.position = pivots[group]
+			body_.add_child(pivot)
+			made[group] = pivot
+		child.reparent(made[group], false)
+		child.position -= pivots[group]
+	var eyes := []
+	for mi in body_.find_children("*", "MeshInstance3D", true, false):
+		var ball := mi.mesh as SphereMesh
+		var color := Color.GRAY
+		var lit := false
+		if mi.material_override is StandardMaterial3D:
+			color = mi.material_override.albedo_color
+		elif ball and ball.material is StandardMaterial3D:
+			color = ball.material.albedo_color
+			lit = ball.material.emission_enabled
+		var p: Vector3 = mi.position
+		var parent := mi.get_parent()
+		while parent and parent != body_:
+			p += parent.position
+			parent = parent.get_parent()
+		if ball and ball.radius <= 0.1 and mi.scale.is_equal_approx(Vector3.ONE) and p.z > 0.2 and p.y > 0.9 and (lit or color.get_luminance() < 0.2 or color.get_luminance() > 0.93):
+			eyes.append(mi)
+	root.set_meta("crit", {"kind": kind, "body": body_, "base_y": body_.position.y, "base_scale": body_.scale, "parts": made, "eyes": eyes, "eye_scale": eyes.map(func(e): return e.scale)})
+
+
+# Gerak makhluk rakitan: napas, langkah, ayunan lengan, kepala menoleh, mata berkedip, sayap mengepak.
+# `t` detik, `moving` berlari atau diam, `phase` pembeda antar makhluk. Dipakai di dunia dan di pratinjau koleksi.
+func animate_critter(root: Node3D, t: float, moving: bool, phase := 0.0) -> void:
+	if not root.has_meta("crit"):
+		return
+	var c: Dictionary = root.get_meta("crit")
+	var kind: String = c.kind
+	var body_: Node3D = c.body
+	var heavy: bool = kind in ["golem", "root"]
+	var s: float = t * ((4.5 if heavy else 8.0) if moving else 1.8) + phase
+	var swing := (0.55 if heavy else 0.8) if moving else 0.08
+	var flying: bool = kind in ["bee", "bat"]
+	if flying:
+		body_.position.y = c.base_y + sin(t * 3.2 + phase) * 0.18
+		body_.rotation.x = sin(t * 2.1 + phase) * 0.08 + (0.18 if moving else 0.0)
+		body_.rotation.z = sin(t * 2.7 + phase) * 0.07
+	else:
+		var hop := absf(sin(s)) * (0.07 if heavy else 0.2) if moving else sin(s) * 0.025
+		if kind == "snow":
+			hop = absf(sin(s * 0.7)) * 0.28 if moving else sin(s) * 0.02
+		body_.position.y = c.base_y + hop
+		var squash := 1.0 + (sin(s * (0.7 if kind == "snow" else 1.0)) * 0.05 if moving else sin(s) * 0.02)
+		var base: Vector3 = c.base_scale
+		body_.scale = Vector3(base.x / sqrt(squash), base.y * squash, base.z / sqrt(squash))
+		body_.rotation.z = sin(s) * (0.05 if heavy else 0.03) if moving else sin(t * 0.9 + phase) * 0.012
+		body_.rotation.x = 0.06 if moving else 0.0
+	var parts: Dictionary = c.parts
+	for name in parts:
+		var node: Node3D = parts[name]
+		match name:
+			"arm_l":
+				node.rotation.x = sin(s) * swing
+				node.rotation.z = (-0.1 - sin(t * 2.0 + phase) * 0.18) if kind in ["cactus", "snow"] else -0.05
+			"arm_r":
+				node.rotation.x = -sin(s) * swing
+				node.rotation.z = (0.1 + sin(t * 2.0 + phase + 1.0) * 0.18) if kind in ["cactus", "snow"] else 0.05
+			"leg_l":
+				node.rotation.x = -sin(s) * swing * 1.1
+			"leg_r":
+				node.rotation.x = sin(s) * swing * 1.1
+			"head":
+				node.rotation.y = sin(t * 0.8 + phase) * (0.18 if moving else 0.35)
+				node.rotation.x = sin(t * 1.7 + phase) * 0.05 + (sin(s * 2.0) * 0.05 if moving else 0.0)
+				node.rotation.z = sin(t * 1.1 + phase) * 0.04
+			"tail":
+				node.rotation.y = sin(s * 0.9) * 0.55
+			"wing_l":
+				node.rotation.z = sin(t * 16.0 + phase) * 0.55 + 0.25
+			"wing_r":
+				node.rotation.z = -sin(t * 16.0 + phase) * 0.55 - 0.25
+			"wing0_l", "wing1_l":
+				node.rotation.z = sin(t * 45.0 + phase) * 0.7
+			"wing0_r", "wing1_r":
+				node.rotation.z = -sin(t * 45.0 + phase) * 0.7
+			"feeler_l":
+				node.rotation.x = sin(t * 5.0 + phase) * 0.25
+			"feeler_r":
+				node.rotation.x = sin(t * 5.0 + phase + 1.3) * 0.25
+	var shut := fposmod(t + phase * 0.37, 3.6) < 0.13  # berkedip tiap ±3,6 detik
+	var eyes: Array = c.eyes
+	for i in eyes.size():
+		var base_eye: Vector3 = c.eye_scale[i]
+		eyes[i].scale = Vector3(base_eye.x, base_eye.y * (0.1 if shut else 1.0), base_eye.z)
 
 
 func _make_foe(f: Dictionary) -> Node3D:
@@ -1184,10 +1535,12 @@ func _pose_foe(f: Dictionary) -> void:
 	node.get_meta("warn").visible = state == "windup"
 	node.get_meta("zone").visible = state == "windup" and not Data.FOES[f.kind].get("ranged", false)
 	set_plate(node.get_meta("bar"), f.hp, f.max, "BOS  " if f.kind == "bos" else "")
-	if not node.has_meta("anim"):  # rakitan: cukup melayang / melompat-lompat
-		var wave := sin(Time.get_ticks_msec() * 0.012 + f.id)
-		var flying: bool = node.get_meta("rig") in ["bee", "bat"]
-		node.get_child(0).position.y = wave * 0.2 if flying else (absf(wave) * 0.2 if f.moving else 0.0)
+	if not node.has_meta("anim"):  # rakitan: dianimasikan sendiri (napas, langkah, ayunan, kedip)
+		animate_critter(node.get_child(0), Time.get_ticks_msec() / 1000.0, f.moving or state == "windup", f.id * 0.7)
+		if state == "windup":  # aba-aba pukulan: condong ke depan
+			node.get_child(0).rotation.x = lerpf(node.get_child(0).rotation.x, 0.45, 0.4)
+		else:
+			node.get_child(0).rotation.x = lerpf(node.get_child(0).rotation.x, 0.0, 0.2)
 		return
 	var a: AnimationPlayer = node.get_meta("anim")
 	var old: String = node.get_meta("state")
@@ -1650,16 +2003,21 @@ func _make_prop(o: Dictionary, type: String) -> Node3D:
 	root.position = Vector3(o.pos.x, 0, o.pos.y)
 	root.set_meta("radius", 1.0)
 	var lamp: MeshInstance3D
+	var top := 2.0
 	match type:
-		"urutan":
-			var prism := CylinderMesh.new()
-			prism.top_radius = 0.0
-			prism.bottom_radius = 0.55
-			prism.height = 1.8
-			prism.radial_segments = 6
-			lamp = _mesh(prism, Color(Puzzle.COLORS[o.v]))
-			lamp.position.y = 0.9
-		"tuas":
+		"urutan":  # kristal dua piramida melayang di atas tapak batu, berputar
+			var gem := SphereMesh.new()
+			gem.radius = 0.5
+			gem.height = 1.7
+			gem.radial_segments = 6
+			gem.rings = 1
+			lamp = _mesh(gem, Color(Puzzle.COLORS[o.v]), 0.5)
+			lamp.position.y = 1.35
+			var base := _cyl(0.7, 0.85, 0.35, Color("57534e"))
+			base.position.y = 0.18
+			root.add_child(base)
+			top = 2.6
+		"tuas":  # tiang dengan tuas yang bisa naik turun
 			var post := CylinderMesh.new()
 			post.top_radius = 0.18
 			post.bottom_radius = 0.4
@@ -1667,21 +2025,107 @@ func _make_prop(o: Dictionary, type: String) -> Node3D:
 			var stand := _mesh(post, Color("57534e"))
 			stand.position.y = 0.5
 			root.add_child(stand)
-			lamp = _ball(0.42, Color("f43f5e"))
-			lamp.position.y = 1.3
-		"angka":
+			var handle := Node3D.new()
+			handle.position.y = 1.0
+			root.add_child(handle)
+			var stick := _cyl(0.07, 0.07, 0.9, Color("d6d3d1"))
+			stick.position.y = 0.45
+			handle.add_child(stick)
+			lamp = _ball(0.3, Color("f43f5e"), 0.6)
+			lamp.position.y = 0.95
+			handle.add_child(lamp)
+			root.set_meta("handle", handle)
+			top = 2.6
+		"angka":  # papan batu berbingkai rune bercahaya
 			var block := BoxMesh.new()
 			block.size = Vector3(1.2, 1.2, 0.6)
 			lamp = _mesh(block, Color("78716c"))
 			lamp.position.y = 0.6
+			var frame := BoxMesh.new()
+			frame.size = Vector3(1.32, 1.32, 0.5)
+			var rune := _mesh(frame, Color("38bdf8"), 1.2)
+			rune.position.y = 0.6
+			rune.scale = Vector3(1.0, 1.0, 0.9)
+			root.add_child(rune)
+			root.set_meta("rune", rune)
 			var number := _label(root, str(o.v), 1.75, Color.WHITE, 130)
 			number.no_depth_test = false
+			top = 2.6
 		"balok":
 			root.add_child(model("dungeon/box_large", 0.85))
 			lamp = _ball(0.18, Color("78716c"))
 			lamp.position.y = 1.7
-	root.add_child(lamp)
+	if lamp.get_parent() == null:  # lampu tuas sudah menempel di gagangnya
+		root.add_child(lamp)
 	root.set_meta("lamp", lamp)
+	# cahaya: cincin di tanah, tiang cahaya tipis, dan kerlip yang naik
+	var ring_mesh := TorusMesh.new()
+	ring_mesh.inner_radius = 0.95
+	ring_mesh.outer_radius = 1.12
+	var ring_ := _mesh(ring_mesh, Color(1, 1, 1, 0.6), 1.0)
+	ring_.position.y = 0.06
+	root.add_child(ring_)
+	root.set_meta("ring", ring_)
+	var beam := CylinderMesh.new()
+	beam.top_radius = 0.05
+	beam.bottom_radius = 0.5
+	beam.height = top + 1.0
+	var shaft := _mesh(beam, Color(1, 1, 1, 0.14), 0.8)
+	shaft.position.y = (top + 1.0) / 2.0
+	shaft.visible = false
+	root.add_child(shaft)
+	root.set_meta("shaft", shaft)
+	var sparks := CPUParticles3D.new()
+	sparks.amount = 10
+	sparks.lifetime = 1.6
+	sparks.position.y = 0.3
+	sparks.direction = Vector3.UP
+	sparks.spread = 18.0
+	sparks.initial_velocity_min = 0.6
+	sparks.initial_velocity_max = 1.4
+	sparks.gravity = Vector3.ZERO
+	sparks.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	sparks.emission_sphere_radius = 0.7
+	var dot := SphereMesh.new()
+	dot.radius = 0.05
+	dot.height = 0.1
+	dot.radial_segments = 4
+	dot.rings = 2
+	dot.material = _paint(Color.WHITE, 2.0)
+	sparks.mesh = dot
+	sparks.emitting = false
+	root.add_child(sparks)
+	root.set_meta("sparks", sparks)
+	root.set_meta("lit_before", false)
+	return root
+
+
+# Papan petunjuk di dunia: judul dan satu kalimat cara menyelesaikan teka-teki di dekatnya.
+func _make_sign(type: String) -> Node3D:
+	var info: Dictionary = Puzzle.INFO[type]
+	var root := Node3D.new()
+	root.position = Vector3(0, 0, -2.4)
+	var post := _cyl(0.08, 0.1, 1.7, Color("78350f"))
+	post.position.y = 0.85
+	root.add_child(post)
+	var board := BoxMesh.new()
+	board.size = Vector3(2.5, 1.35, 0.1)
+	var plank := _mesh(board, Color("a16207"))
+	plank.position.y = 1.9
+	root.add_child(plank)
+	var edge := BoxMesh.new()
+	edge.size = Vector3(2.62, 1.47, 0.06)
+	var trim := _mesh(edge, Color("451a03"))
+	trim.position = Vector3(0, 1.9, -0.03)
+	root.add_child(trim)
+	var title := _label(root, info.title, 2.42, Color("fde047"), 30)
+	title.no_depth_test = false
+	title.billboard = BaseMaterial3D.BILLBOARD_DISABLED
+	title.position.z = 0.07
+	var body_ := _label(root, info.sign, 1.74, Color("fef3c7"), 21)
+	body_.no_depth_test = false
+	body_.billboard = BaseMaterial3D.BILLBOARD_DISABLED
+	body_.position.z = 0.07
 	return root
 
 
@@ -1708,6 +2152,19 @@ func _sync_puzzle(s: Dictionary) -> void:
 	var puzzle: Dictionary = s.get("puzzle", {})
 	var type: String = puzzle.get("type", "")
 	_match(props, puzzle.get("objects", []), _make_prop.bind(type))
+	if type != "" and (not has_node("puzzle_sign") or get_node("puzzle_sign").get_meta("type") != type):
+		if has_node("puzzle_sign"):
+			var stale := get_node("puzzle_sign")
+			remove_child(stale)
+			stale.queue_free()
+		var sign_ := _make_sign(type)
+		sign_.name = "puzzle_sign"
+		sign_.set_meta("type", type)
+		add_child(sign_)
+	elif type == "" and has_node("puzzle_sign"):
+		var old_sign := get_node("puzzle_sign")
+		remove_child(old_sign)
+		old_sign.queue_free()
 	_match(gates, s.get("portals", []), _make_gate)
 	if type == "balok" and not has_node("plates"):
 		var holder := Node3D.new()
@@ -1734,11 +2191,41 @@ func _sync_puzzle(s: Dictionary) -> void:
 		var mat: StandardMaterial3D = lamp.mesh.material
 		if type == "tuas" or type == "balok" or type == "angka":
 			mat.albedo_color = Color("4ade80") if lit else (Color("f43f5e") if type == "tuas" else Color("78716c"))
-		mat.emission_enabled = lit
+		var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.005 + o.id * 1.3)
+		mat.emission_enabled = true
 		mat.emission = mat.albedo_color
-		mat.emission_energy_multiplier = 2.5
+		mat.emission_energy_multiplier = (2.8 + pulse * 1.4) if lit else (0.35 + pulse * 0.35)  # menyala terang, redup bernapas
 		if type == "urutan":
-			lamp.scale = Vector3.ONE * (1.35 if flash == o.v else 1.0)
+			lamp.scale = lamp.scale.lerp(Vector3.ONE * (1.45 if flash == o.v else 1.0), 0.3)
+			lamp.rotation.y += 0.04 if lit else 0.012  # kristal berputar
+			lamp.position.y = 1.35 + sin(Time.get_ticks_msec() * 0.003 + o.id) * 0.1
+		if type == "tuas":
+			var handle: Node3D = node.get_meta("handle")
+			handle.rotation.z = lerpf(handle.rotation.z, -0.7 if lit else 0.7, 0.25)
+		var glow_color: Color = Color(Puzzle.COLORS[o.v]) if type == "urutan" else (Color("4ade80") if lit else Color("fb7185") if type == "tuas" else Color("7dd3fc"))
+		if node.has_meta("rune"):
+			var rune_mat: StandardMaterial3D = node.get_meta("rune").mesh.material
+			rune_mat.albedo_color = glow_color
+			rune_mat.emission = glow_color
+			rune_mat.emission_energy_multiplier = 2.2 + pulse if lit else 0.6 + pulse * 0.5
+		var ring_node: MeshInstance3D = node.get_meta("ring")
+		var ring_mat: StandardMaterial3D = ring_node.mesh.material
+		ring_mat.albedo_color = Color(glow_color, 0.75 if lit else 0.3)
+		ring_mat.emission = glow_color
+		ring_mat.emission_energy_multiplier = (1.8 + pulse) if lit else 0.5
+		ring_node.scale = Vector3.ONE * (1.0 + (0.1 + 0.1 * pulse if lit else 0.0))
+		var shaft_node: MeshInstance3D = node.get_meta("shaft")
+		shaft_node.visible = lit
+		var shaft_mat: StandardMaterial3D = shaft_node.mesh.material
+		shaft_mat.albedo_color = Color(glow_color, 0.16)
+		shaft_mat.emission = glow_color
+		var sparks: CPUParticles3D = node.get_meta("sparks")
+		sparks.emitting = lit
+		(sparks.mesh.material as StandardMaterial3D).albedo_color = glow_color
+		(sparks.mesh.material as StandardMaterial3D).emission = glow_color
+		if lit and not node.get_meta("lit_before"):
+			burst(Vector2(node.position.x, node.position.z), glow_color, 14)  # letupan saat menyala
+		node.set_meta("lit_before", lit)
 	for gate in s.get("portals", []):
 		var node: Node3D = gates[gate.id]
 		var color := Color("4ade80") if gate.open else Color("f43f5e")

@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 18/12/2026 05:07 WIB
+# Update terakhir: Jumat, 18/12/2026 05:32 WIB
 # Menu, HUD, kontrol sentuh, popup. Aturan di game.gd, tampilan 3D di world.gd.
 extends Node
 
@@ -11,7 +11,7 @@ const Lapor := preload("res://lapor.gd")
 const Hias := preload("res://hias.gd")
 const Panduan := preload("res://panduan.gd")
 const BASE_FONT := preload("res://font/fredoka.ttf")
-const UPDATED := "Jumat, 18/12/2026 05:15 WIB"  # diisi otomatis oleh rilis.py
+const UPDATED := "Jumat, 18/12/2026 05:35 WIB"  # diisi otomatis oleh rilis.py
 const INK := Color("f8fafc")
 const DIM := Color("a5b4cf")
 const GOLD := Color("ffd166")
@@ -79,6 +79,7 @@ var racing := false  # babak ini lomba mabar
 var found_host := ""  # IP room yang ditemukan di Wi-Fi
 var found_hosts := {}  # ip -> nama host, semua room yang ketemu selama mencari
 var searching := false  # layar Mabar sedang menampilkan animasi cari room
+var info_seen := {}  # jenis teka-teki yang infonya sudah terbuka otomatis (per sesi)
 var watching := false  # sedang menonton lomba mabar (bukan bermain)
 var follow := ""  # id pemain yang diikuti penonton
 var board_label: Label
@@ -743,6 +744,7 @@ func _process(delta: float) -> void:
 			_react(game.apply(pending.action))
 			pending = {}
 	_react(game.apply({"t": "tick", "dt": delta, "at": world.pos2(), "air": world.airborne()}))
+	_puzzle_near()
 	if racing:
 		mabar.report(world.pos2(), world.player.rotation.y, game.s.score, game.s.hearts, game.s.over, game.s.dealt)
 		if mabar.coop:
@@ -828,6 +830,22 @@ func _count(stat: String) -> void:
 func _struggle() -> void:
 	if game.s.stuck > 0.0 and not game.apply({"t": "struggle"}).is_empty():
 		Sfx.play("hit", 0.5, 1.8)
+
+
+# Mendekati papan petunjuk atau benda teka-teki: info teka-teki terbuka sendiri (sekali per jenis per sesi).
+func _puzzle_near() -> void:
+	if not game.s.has("puzzle") or game.s.puzzle.solved or mode == "ajar":
+		return
+	var type: String = game.s.puzzle.type
+	if info_seen.has(type) or overlay or game.s.elapsed < 2.0:
+		return
+	var at := world.pos2()
+	var near := at.distance_to(Vector2(0, -2.4)) < 3.2  # papan petunjuk
+	for o in game.s.puzzle.objects:
+		near = near or at.distance_to(o.pos) < 2.6
+	if near:
+		info_seen[type] = true
+		Screens.puzzle_info(self, type)
 
 
 # Mabar: combo x5 atau jurus mengirim gangguan ke lawan teratas (paling cepat tiap 8 detik).
@@ -1341,6 +1359,8 @@ func show_pause() -> void:
 			_bank_trip()
 			show_menu()
 			Screens.atlas(self)])
+	if mode in ["tualang", "ekspedisi"] and game.s.has("puzzle") and not game.s.puzzle.solved:
+		items.append(["Info teka-teki", "Cara menyelesaikan teka-teki di sini", "info", "blue", Screens.puzzle_info.bind(self, game.s.puzzle.type)])
 	if mode == "ekspedisi":
 		items.append(["Ekspedisi", "Pilih ekspedisi lain", "flag", "blue", func():
 			_zone_save()
@@ -1415,6 +1435,7 @@ func show_menu() -> void:
 	for spot in [Vector2(4, 1), Vector2(6, -3), Vector2(2.5, -5)]:
 		demo.spawn_foe(kinds[int(spot.x) % kinds.size()], spot).wake = 0.0
 	world.sync(demo.s)
+	world.show_markas({"pos": Meta.camp_level(profile, "pos"), "dapur": Meta.camp_level(profile, "dapur"), "kandang": Meta.camp_level(profile, "kandang"), "altar": Meta.camp_level(profile, "altar")})
 	_screen()
 	var view := root.get_viewport_rect().size
 	menu_refs = {}
@@ -1691,6 +1712,8 @@ func _menu_card(view: Vector2) -> void:
 	menu_refs.name.autowrap_mode = TextServer.AUTOWRAP_OFF
 	menu_refs.name.clip_text = true
 	menu_refs.stage = _label(words, "", 17, false, GOLD)
+	var chips := _box(v, false, 6)
+	menu_refs.chips = chips
 	var edit := _button(v, "Edit Profil", Social.profile.bind(self), "user", "violet")
 	edit.custom_minimum_size.y = 46
 	edit.add_theme_font_size_override("font_size", 20)
@@ -1764,6 +1787,24 @@ func _sync_menu() -> void:
 		menu_refs[key].text = str(profile[key])
 	menu_refs.name.text = Social.my_name()
 	menu_refs.stage.text = "Babak %d" % Sfx.opt.unlocked
+	var chips: Control = menu_refs.chips
+	for old in chips.get_children():
+		old.queue_free()
+	for chip in [["Teman %d" % profile.friends.size(), Color("38bdf8")], ["Rekor %d" % Meta.best(profile), Color("facc15")]]:
+		var badge := PanelContainer.new()
+		var tint := StyleBoxFlat.new()
+		tint.bg_color = Color(chip[1], 0.22)
+		tint.border_color = chip[1]
+		tint.set_border_width_all(2)
+		tint.set_corner_radius_all(12)
+		tint.content_margin_left = 8
+		tint.content_margin_right = 8
+		tint.content_margin_top = 1
+		tint.content_margin_bottom = 1
+		badge.add_theme_stylebox_override("panel", tint)
+		var text := _label(badge, chip[0], 15, false, chip[1])
+		text.autowrap_mode = TextServer.AUTOWRAP_OFF
+		chips.add_child(badge)
 	var counts := Meta.notices(profile, Screens.today(), int(Time.get_unix_time_from_system()))
 	counts.sosial = requests.size()
 	for key in counts:

@@ -743,5 +743,10 @@ func _init() -> void:
 	var Mabar2 = load("res://mabar.gd")
 	check(Mabar2.clean({"watch": true}).watch and not Mabar2.clean({}).watch, "kursi penonton dikenali")
 
+	var Pz = load("res://puzzle.gd")
+	for kind in ["urutan", "tuas", "angka", "balok", "kunci"]:
+		var inf: Dictionary = Pz.INFO.get(kind, {})
+		check(Pz.HINTS.has(kind) and inf.has("title") and inf.has("sign") and inf.get("steps", []).size() >= 3 and inf.has("tip"), "info teka-teki lengkap: " + kind)
+
 	print("GAGAL: ", fail)
 	quit(1 if fail else 0)
