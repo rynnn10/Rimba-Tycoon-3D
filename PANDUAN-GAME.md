@@ -1,4 +1,4 @@
-# Rimba Tycoon: Panduan Lengkap (v3.14.4)
+# Rimba Tycoon: Panduan Lengkap (v4.0.0)
 
 Dokumen ini menjelaskan cara bermain, fitur, dan cara kerja sistem. Tujuannya sebagai bahan diskusi dengan kolaborator dan AI.
 Terakhir diubah: Kamis, 17/12/2026 WIB. © 2026 Riyan.
@@ -153,6 +153,7 @@ Semua mode ada di tombol **MAIN**, masing-masing dengan kartu bergambar bergerak
 | Perburuan Bos | 3 gelombang anak buah, lalu bos dan pengawalnya | Bos kalah (menang) atau pingsan | MAIN |
 | Cari Sumber Daya | Peta bebas, kumpulkan harta, belanja di toko keliling | Pingsan atau keluar (hasil tetap disimpan) | MAIN |
 | Teka-teki Rimba | 9 peta tersambung portal, pecahkan teka-teki | Pingsan | MAIN |
+| Ekspedisi | Perjalanan RPG 7 zona panjang sampai bos, 3 ekspedisi berurutan | Bos kalah (tamat) atau pingsan | MAIN |
 | Bertahan | Hidup selama mungkin, bos tiap 60 detik | Pingsan | MAIN |
 | Mabar Lomba Tebang | Skor tertinggi di babak yang sama | Waktu habis | MAIN atau Sosial |
 | Mabar Lawan Bos Bersama | Kalahkan satu bos bareng teman | Bos kalah, atau semua pingsan | MAIN atau Sosial |
@@ -174,6 +175,28 @@ Tombol **TOKO** menghentikan permainan: jual hasil, beli upgrade, atau beli beka
 
 ### Teka-teki Rimba
 Jenis: urutan kristal, tuas yang saling membalik, batu angka, dorong peti, cari 3 kunci di pohon. Peta selesai membuka portal ke peta sebelah.
+
+### Ekspedisi (v4.0.0)
+Perjalanan berzona seperti RPG. Tiap ekspedisi punya **7 zona** yang tersambung gerbang hijau. Zona berupa persegi panjang panjang (sekitar 36 x 80 m, kemah 30 x 48 m, bos 44 x 60 m), bukan pulau bulat. Hanya satu zona yang dimuat sekali waktu, jadi memori HP tetap datar.
+
+| Zona | Isi | Gerbang depan terbuka bila |
+|---|---|---|
+| 1. Tepi Gerbang | Pohon, tambang, musuh penjaga, penduduk pemberi misi kayu | Kalahkan 4 musuh |
+| 2. Lembah (cabang) | Tiga gerbang: Jalur Atas, Jalur Bawah, dan kembali | Jalur Atas bebas. Jalur Bawah (jembatan) butuh **5 kayu**, yang dipotong saat lewat |
+| 3. Jalur Atas | Banyak musuh, peti harta, **Pintu Retak** | Bebas |
+| 3. Jalur Bawah | Aman, banyak kayu dan batu bara | Bebas |
+| 4. Kuil (teka-teki) | Teka-teki dari Teka-teki Rimba | Teka-teki selesai (dapat koin) |
+| 5. Kemah | Aman dari gelombang musuh. **Api unggun**, penduduk misi bunuh, Pintu Retak | Bebas |
+| 6. Bos | Bos tema, pengawal, 3 peti harta saat bos kalah | Tidak ada, bos kalah berarti tamat |
+
+- **Tiga ekspedisi**: Rimba Terlarang (hadiah tamat 400 koin), Makam Sunyi (700, terbuka sesudah Rimba Terlarang tamat), Gurun Kutukan (1000, terbuka sesudah Makam Sunyi tamat). Ulangi kapan saja dari awal.
+- **Api unggun**: berdiri di dekatnya, pulihkan **2 nyawa** sekali per kunjungan dan jadikan kemah itu **titik simpan**. Sesudah pingsan, tombol "Coba lagi dari kemah" gratis mulai dari kemah terakhir, kantong tetap dibawa pulang. Di layar pilih ekspedisi ada juga "Lanjut dari kemah".
+- **Penduduk (tanda !)**: dekati, ketuk Terima misi. Misi **kayu**: serahkan 10 (atau 8) kayu dari kantong, hadiah koin dan peti harta. Misi **bunuh**: kalahkan 3 musuh tertentu di zona itu, hadiah koin dan **buff serangan +20%** sampai ekspedisi berakhir. Hadiah tidak bisa diambil dua kali, dan status misi tersimpan walau kamu keluar zona.
+- **Pintu Retak**: batu retak (HP 9) yang hanya pecah bila beliung **Lv 2 atau lebih**, karakter dengan pasif tambang (Togar), atau terkena **Bom** (jarak 8 m). Isinya 3 kristal dan 6 koin. Sekali dibuka, tidak muncul lagi.
+- **Cerita**: tiap masuk zona muncul pita satu kalimat. Papan atas menampilkan nama zona (mis. "Kuil Lumut 5/7") dan tujuan (Musuh 2/4, Teka-teki, Istirahat, Kalahkan bos).
+- **Peta kecil**: di zona panjang peta berpusat di kamu dan menampilkan radius 24 m. Ketuk peta untuk membuka **Peta Jalur**: simpul tiap zona dan garis gerbangnya, zona belum dikunjungi tampil "???", lingkaran emas = posisi sekarang.
+- **Kantong**: tiap pindah zona kantong disimpan ke gudang, nyawa, jurus, dan bekal ikut terbawa.
+- **Aturan arena**: arena bulat lama tidak berubah. Zona Ekspedisi memakai batas persegi panjang (`Game.clamp_in`), musuh dan benda diletakkan di dalam persegi panjang itu.
 
 ### Latihan karakter dan senjata
 Di layar Karakter atau Senjata, tombol **Coba** membuka arena 30 detik berisi satu pohon dan satu boneka latihan yang tidak menyerang. Tidak ada hadiah dan tidak mengubah koin, bekal, atau misi.
@@ -331,7 +354,7 @@ rilis.py     bangun APK dan terbitkan
 `main.gd` mengubah kejadian menjadi suara dan efek, lalu `world.sync(s)` menyamakan tampilan 3D dengan keadaan.
 Karena aturan tidak bergantung pada tampilan, aturan bisa dites tanpa layar.
 
-Mode dalam `game.gd`: `babak`, `bertahan`, `buru`, `jelajah`, `tualang`, `latih` (coba karakter), `ajar` (tutorial). Co-op adalah `buru` dengan `s.coop` = jumlah pemain.
+Mode dalam `game.gd`: `babak`, `bertahan`, `buru`, `jelajah`, `tualang`, `ekspedisi` (zona panjang, v4.0.0), `latih` (coba karakter), `ajar` (tutorial). Co-op adalah `buru` dengan `s.coop` = jumlah pemain.
 Co-op tidak punya "server permainan": tiap HP melaporkan total kerusakannya ke bos lewat data kursi yang dikirim berkala, lalu nyawa bos = maksimum dikurangi jumlah semua.
 
 ### Alur data
