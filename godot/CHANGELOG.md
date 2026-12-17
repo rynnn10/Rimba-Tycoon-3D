@@ -1,5 +1,8 @@
 # Riwayat versi
 
+## 3.14.4 (2026-12-17)
+- Dua tombol Undang teman => Satu di menu Sosial
+
 ## 3.14.3 (2026-12-17)
 - Tombol Undang teman diam saja => Lembar Bagikan terbuka, diuji di HP
 

@@ -325,7 +325,6 @@ static func friends(m) -> void:
 	var p: Dictionary = m.profile
 	var v: VBoxContainer = m.popup("Teman  ·  %d" % p.friends.size(), 960)
 	m._label(v, "Kode temanmu: " + p.code, 22, true, m.GOLD)
-	m._button(v, "Undang teman (WhatsApp, medsos)", invite.bind(m), "share-2", "main")
 	if URL != "":
 		var find: BoxContainer = m._box(v, false)
 		var input := LineEdit.new()
