@@ -1,4 +1,4 @@
-# Rimba Tycoon: Panduan Lengkap (v5.0.0)
+# Rimba Tycoon: Panduan Lengkap (v5.0.1)
 
 Dokumen ini menjelaskan cara bermain, fitur, dan cara kerja sistem. Tujuannya sebagai bahan diskusi dengan kolaborator dan AI.
 Terakhir diubah: Jumat, 18/12/2026 WIB. © 2026 Riyan.
@@ -453,6 +453,19 @@ Mode baru di menu MAIN. Terbuka sesudah **Ekspedisi pertama tamat**. Lima ruang 
 
 Nyawa dan JURUS dibawa antar ruang. Hasil yang dipungut masuk gudang tiap pindah ruang. Pingsan berarti mengulang dari ruang pertama. Perjalanan gua **tidak bisa dilanjutkan** setelah keluar ke menu. Waktu tercepat tiap tingkat dicatat.
 
+## 4.12 Perbaikan v5.0.1: kartu profil dan audit
+
+- **Kartu profil** di menu utama dirapikan: nama, level, dan bilah EXP di samping wajah; lencana Teman dan Rekor sama lebar.
+- **Simpanan Ekspedisi setengah rusak** sekarang dilengkapi, tidak membuat game macet.
+- **Audit di PC** (60 kali ganti mode): jumlah node tetap 487, tidak ada node yatim, memori datar di 79 sampai 87 MB, memuat mode 0,1 sampai 0,6 detik. Ini angka PC, bukan HP.
+
+### Uji manual di HP (belum dikerjakan)
+1. Pasang APK terbaru. Di Pengaturan nyalakan "Tampilkan FPS" dan "pemakaian RAM".
+2. Mainkan 15 menit: Babak, Ekspedisi (pindah zona), Gua Rahasia, lalu kembali ke menu. Catat FPS terendah dan RAM di awal serta akhir.
+3. Saat bermain, tekan Home, buka aplikasi lain, lalu kembali. Permainan harus masih ada.
+4. Cek tombol di tepi layar: tidak tertutup poni atau bilah navigasi.
+5. Mabar dua HP di Wi-Fi yang sama: musuh harus sama; coba host menjeda.
+
 ## 5. Sosial
 
 - **Profil**: nama, semboyan, provinsi, kota, kode teman 6 huruf, statistik, serta koin, kayu, batu bara, emas, dan kristal yang dimiliki. Provinsi dan kota bisa diisi otomatis dari lokasi HP (izin lokasi Android; koordinat tidak disimpan atau dikirim) dengan animasi radar selama mencari, atau lewat **Pilih dari daftar** (38 provinsi, 514 kabupaten/kota).
@@ -561,19 +574,21 @@ python rilis.py patch "sebelum => sesudah"       # bangun dan terbitkan
 - Pencarian lokasi dan laporan tertutup sendiri diperbaiki (v4.4.0 dan v4.4.1) tetapi belum dibuktikan di HP asli.
 - Progres tersimpan di HP; cadangan server hanya untuk pemain yang sudah mengisi nama.
 
-## 8. Rencana pengembangan menuju v5.0
+## 8. Rencana pengembangan
 
-Hasil audit (18/12/2026): sudah ada upgrade toko, karakter, senjata, perk, misi, Markas (koin offline 8 jam, dapur, kandang, altar jimat), aba-aba jurus bos, cuaca yang bisa dimatikan, Ekspedisi, dan musuh mabar dari host. Saat audit belum ada level akun, pohon skill, fase bos, kerajinan, dan dungeon. Satu fitur satu rilis:
+Sudah selesai: simpanan aman, level dan skill, bos bertahap, Bengkel, Gua Rahasia (v4.5.1 sampai v5.0.0).
 
 | Versi | Isi |
 |---|---|
-| 4.5.1 | Simpanan aman dengan cadangan (selesai) |
-| 4.6.0 | Level akun (EXP) dan pohon skill: Tebang, Tarung, Jelajah (selesai) |
-| 4.7.0 | Bos bertahap: fase amarah, pola jurus tambahan, bilah nyawa bos, bahan taring (selesai) |
-| 4.8.0 | Bengkel kerajinan di Markas (selesai) |
-| 5.0.0 | Gua Rahasia: 5 ruang acak, jebakan, teka-teki, peti, bos, 3 tingkat kesulitan (selesai) |
+| 5.0.1 | Kartu profil rapi dan audit memori (selesai) |
+| 5.1.0 | Grafis Otomatis/Hemat/Normal/Tinggi, FPS 30/60, simpan saat ke latar belakang, aman dari poni |
+| 5.2.0 | Pindah host dan sambung ulang di Wi-Fi |
+| 5.3.0 | Kebun dan pekerja di Markas, siang-malam bergulir |
+| 5.4.0 | Desa yang bisa dijelajahi |
+| 5.5.0 | World Boss mingguan |
+| menyusul | Mabar online, begitu alamat Firebase tersedia |
 
-Sesudahnya: uji di HP asli lalu atur ulang angka, pindah host saat host keluar, mabar online, musik bos dan kostum.
+Belum dijadwalkan: penyeimbangan karakter dan senjata (perlu data dari main sungguhan), tantangan mingguan, dekorasi, kostum, musik bos, server pemegang aturan.
 
 ## 9. Pertanyaan untuk didiskusikan
 
