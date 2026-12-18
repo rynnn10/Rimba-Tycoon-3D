@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 18/12/2026 17:55 WIB
+# Update terakhir: Jumat, 18/12/2026 20:04 WIB
 # Mabar "Lomba Tebang": semua pemain main babak yang sama (benih sama) serentak,
 # saling melihat posisi dan skor. Host menyimpan daftar pemain dan menyiarkannya.
 extends Node
@@ -16,6 +16,8 @@ signal sim(from: String, msg: Dictionary)  # musuh bersama: kabar dari host, ata
 signal joined(player_name: String, back: bool)  # ada yang masuk; back = dia pernah di room ini
 signal left(player_name: String)
 signal late(level: int, seed_value: int)  # saya masuk saat lomba sedang berjalan: pilih pemain atau penonton
+signal notice(text: String)
+signal took_over  # host keluar dan sekarang saya host-nya
 
 const PRANKS := ["musuh", "kabut", "beku"]
 
@@ -32,6 +34,12 @@ var known := {}  # kode pemain yang pernah di room ini (untuk pesan "kembali")
 var greeted := false  # sudah ditawari jadi penonton sesudah masuk
 var live_now := false  # host: ada lomba yang sedang berjalan
 var synced := false  # tamu: host memegang musuh (host versi lama tidak mengirim tanda ini)
+var host_id := ""
+var migrating := false  # host hilang: sedang sambung ulang / pindah host
+var attempts: Array = []  # alamat yang dicoba berurutan; "" = saya jadi host
+var retry := 0.0
+var absent := {}  # host baru: kursi yang belum tersambung lagi
+var absent_wait := 0.0
 
 
 func _ready() -> void:
@@ -41,8 +49,13 @@ func _ready() -> void:
 	net.connected.connect(_on_connected)
 	net.message.connect(_on_message)
 	net.found.connect(func(ip, host_name): found.emit(ip, host_name))
-	net.status.connect(func(text): failed.emit(text))
+	net.lost.connect(_on_lost)
+	net.status.connect(func(text):
+		if not migrating:
+			failed.emit(text))
 	net.failed.connect(func(text):
+		if migrating:  # percobaan berikutnya diatur _process
+			return
 		_reset()
 		failed.emit(text)
 		changed.emit())
@@ -90,6 +103,74 @@ func _reset() -> void:
 	greeted = false
 	live_now = false
 	synced = false
+	host_id = ""
+	migrating = false
+	attempts = []
+	absent = {}
+
+
+# Pengganti host: pemain (bukan penonton) yang paling lama di room. "" = tidak ada yang bisa.
+static func heir(list: Dictionary, old_host: String) -> String:
+	var best := []
+	for id in list:
+		var seat: Dictionary = list[id]
+		if id != old_host and seat.ip != "":
+			var rank := [int(seat.watch), seat.order, id]
+			if best.is_empty() or rank < best:
+				best = rank
+	return "" if best.is_empty() else best[2]
+
+
+func _on_lost() -> void:
+	var next := heir(seats, host_id)
+	if not seats.has(net.id) or host_id == "" or next == "":
+		net._fail("Host keluar.")
+		return
+	# semua mencoba host lama sekali (mungkin hanya sinyal saya), lalu pindah ke penggantinya
+	attempts = [net.host_ip]
+	if next == net.id:
+		attempts.append("")
+	else:
+		var ip: String = seats[next].ip
+		attempts.append_array([ip, ip, ip])
+	migrating = true
+	retry = 0.3
+	net.stop()
+	notice.emit("Sambungan ke host putus, mencoba menyambung lagi...")
+
+
+func _attempt() -> void:
+	if attempts.is_empty():  # semua gagal
+		net.stop()
+		_reset()
+		failed.emit("Host tidak tersambung lagi. Lanjut main sendiri")
+		changed.emit()
+		return
+	var target: String = attempts.pop_front()
+	retry = 4.0
+	if target != "":
+		net.join_lan(target)
+		return
+	var waiting := seats.duplicate()
+	waiting.erase(host_id)
+	waiting.erase(net.id)
+	seats.erase(host_id)
+	net.host_label = mine.name
+	net.host_lan()
+	if not net.hosting:
+		attempts = []
+		retry = 0.0
+		return
+	absent = waiting
+	absent_wait = 12.0
+	took_over.emit()
+
+
+func _next_order() -> int:
+	var top := 0
+	for id in seats:
+		top = maxi(top, seats[id].order)
+	return top + 1
 
 
 # Musuh bersama hanya di Wi-Fi/hotspot: internet terlalu lambat untuk posisi musuh.
@@ -111,7 +192,7 @@ static func clean(d: Dictionary) -> Dictionary:
 	return {"name": str(d.get("name", "Pemain")).strip_edges().left(14), "code": str(d.get("code", "")).left(8), "motto": str(d.get("motto", "")).left(40),
 		"char": clampi(int(d.get("char", 0)), 0, Data.CHARS.size() - 1), "weapon": clampi(int(d.get("weapon", 0)), 0, Data.WEAPONS.size() - 1),
 		"x": clampf(float(d.get("x", 0)), -30, 30), "y": clampf(float(d.get("y", 0)), -30, 30), "r": float(d.get("r", 0)),
-		"score": maxi(int(d.get("score", 0)), 0), "hearts": clampi(int(d.get("hearts", 5)), 0, 20), "done": bool(d.get("done", false)), "dmg": clampf(float(d.get("dmg", 0)), 0, 100000), "since": maxi(int(d.get("since", 0)), 0), "watch": bool(d.get("watch", false))}
+		"score": maxi(int(d.get("score", 0)), 0), "hearts": clampi(int(d.get("hearts", 5)), 0, 20), "done": bool(d.get("done", false)), "dmg": clampf(float(d.get("dmg", 0)), 0, 100000), "since": maxi(int(d.get("since", 0)), 0), "watch": bool(d.get("watch", false)), "order": maxi(int(d.get("order", 0)), 0), "ip": str(d.get("ip", "")).left(45)}
 
 
 func start(at_level: int, together := false) -> void:
@@ -230,12 +311,17 @@ func _diff(before: Dictionary) -> void:
 
 
 func _publish() -> void:
-	net.publish({"t": "room", "game": GAME, "seats": seats, "level": level, "seed": seed_value, "round": round_no, "coop": coop, "live": live(), "sync": true})
+	net.publish({"t": "room", "game": GAME, "seats": seats, "level": level, "seed": seed_value, "round": round_no, "coop": coop, "live": live(), "sync": true, "host": net.id})
 
 
 func _on_connected() -> void:
+	if migrating:
+		migrating = false
+		attempts = []
+		notice.emit("Sekarang kamu jadi host" if net.hosting else "Tersambung lagi")
 	if net.hosting:
-		seats[net.id] = mine.duplicate()
+		host_id = net.id
+		seats[net.id] = clean(mine)
 		_publish()
 	else:
 		net.send(_packet("join"))
@@ -267,12 +353,17 @@ func _on_message(from: String, msg: Dictionary) -> void:
 				net.publish(msg)
 			return
 		elif msg.get("t") == "join" and (seats.has(from) or seats.size() < Net.MAX_PLAYERS):
+			var order: int = seats[from].order if seats.has(from) else _next_order()
 			seats[from] = clean(msg)
 			seats[from].since = round_no  # lomba sebelum dia masuk tidak diikutkan
+			seats[from].order = order  # urutan dan alamat ditentukan host, bukan kiriman tamu
+			seats[from].ip = net.address(from) if net.backend == "lan" else ""
+			absent.erase(from)
 		elif msg.get("t") == "pos" and seats.has(from):
-			var since: int = seats[from].since
+			var kept: Dictionary = seats[from]
 			seats[from] = clean(msg)
-			seats[from].since = since
+			for key in ["since", "order", "ip"]:
+				seats[from][key] = kept[key]
 			if playing:  # disiarkan berkala oleh _process
 				return
 		else:
@@ -300,6 +391,7 @@ func _on_message(from: String, msg: Dictionary) -> void:
 		var latest := int(msg.get("round", 0))
 		live_now = bool(msg.get("live", false))
 		synced = bool(msg.get("sync", false))
+		host_id = str(msg.get("host", ""))
 		if seats.has(net.id) and latest > maxi(round_no, seats[net.id].since):
 			round_no = latest
 			playing = true
@@ -312,6 +404,22 @@ func _on_message(from: String, msg: Dictionary) -> void:
 
 
 func _process(delta: float) -> void:
+	if migrating:
+		retry -= delta
+		if retry <= 0.0:
+			_attempt()
+		if migrating:
+			return
+	if not absent.is_empty():
+		absent_wait -= delta
+		if absent_wait <= 0.0:  # yang tidak kembali dikeluarkan supaya lomba bisa selesai
+			for id in absent:
+				if seats.has(id):
+					left.emit(seats[id].name)
+					seats.erase(id)
+			absent = {}
+			_publish()
+			changed.emit()
 	if not busy():
 		return
 	tick += delta

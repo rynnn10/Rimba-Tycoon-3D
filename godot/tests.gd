@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 18/12/2026 19:57 WIB
+# Update terakhir: Jumat, 18/12/2026 20:04 WIB
 # godot --headless --path . --script tests.gd
 extends SceneTree
 
@@ -945,6 +945,19 @@ func _init() -> void:
 	var pas: Transform2D = Suara.safe_fit(Vector2(1600, 720), Vector2(2400, 1080), Rect2(90, 0, 2310, 1080), Vector2(2400, 1080))
 	check(is_equal_approx((pas * Vector2.ZERO).x, 60.0) and is_equal_approx((pas * Vector2(1600, 0)).x, 1540.0), "tombol menjauhi poni di kedua sisi")
 	check(Suara.safe_fit(Vector2(1280, 720), Vector2(1280, 720), Rect2(0, 0, 1280, 720), Vector2(1280, 720)) == Transform2D.IDENTITY, "tanpa poni tampilan tidak diubah")
+
+	var Regu = load("res://mabar.gd")
+	var kursi := {"h": Regu.clean({"ip": ""}), "a": Regu.clean({"ip": "10.0.0.2", "order": 2}), "b": Regu.clean({"ip": "10.0.0.3", "order": 1, "watch": true}), "c": Regu.clean({"ip": "10.0.0.4", "order": 3})}
+	check(Regu.heir(kursi, "h") == "a", "host baru = pemain paling lama, penonton belakangan")
+	check(Regu.heir({"h": kursi.h}, "h") == "", "tanpa calon tidak ada host baru")
+	check(Regu.heir({"h": kursi.h, "b": kursi.b}, "h") == "b", "penonton jadi host bila tidak ada pemain lain")
+	var warisan = G.new()
+	warisan.setup(3, 7, {}, "babak")
+	warisan.s.puppet = true
+	warisan.s.time = 10.0
+	warisan.spawn_foe("bos", Vector2(3, 3)).id = 500
+	warisan.take_over()
+	check(not warisan.s.puppet and warisan.s.next_id >= 500 and warisan.s.boss_done, "mengambil alih musuh: id tidak bentrok, bos tidak dobel")
 
 	print("GAGAL: ", fail)
 	quit(1 if fail else 0)

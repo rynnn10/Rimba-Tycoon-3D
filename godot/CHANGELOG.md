@@ -1,5 +1,10 @@
 # Riwayat versi
 
+## 5.2.0 (2026-12-18)
+- Host keluar, room bubar => Pemain lain jadi host
+- Sinyal putus sebentar => Menyambung lagi sendiri
+- Musuh membeku sesudah host hilang => Lanjut sendiri
+
 ## 5.1.0 (2026-12-18)
 - Satu saklar grafis hemat => Otomatis, Hemat, Normal, Tinggi
 - FPS tanpa batas => Bisa dibatasi 30

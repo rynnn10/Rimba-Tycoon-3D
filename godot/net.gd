@@ -11,6 +11,9 @@ signal message(from: String, msg: Dictionary)
 signal status(text: String)
 signal failed(text: String)
 signal found(ip: String, host_name: String)
+signal lost  # Wi-Fi: sambungan ke host putus (mabar.gd memutuskan sambung ulang / pindah host)
+
+var host_ip := ""  # Wi-Fi: alamat host yang sedang disambung
 
 const PORT := 7777
 const BEACON_PORT := 7778
@@ -45,9 +48,12 @@ func _ready() -> void:
 		if hosting and peers.has(peer):
 			message.emit(peers[peer], {"t": "bye"})
 			peers.erase(peer))
-	multiplayer.connected_to_server.connect(func(): connected.emit())
+	multiplayer.connected_to_server.connect(func():
+		var server := (multiplayer.multiplayer_peer as ENetMultiplayerPeer).get_peer(1)
+		server.set_timeout(0, 3000, 6000)  # host mati mendadak ketahuan dalam hitungan detik
+		connected.emit())
 	multiplayer.connection_failed.connect(func(): _fail("Gagal terhubung ke host."))
-	multiplayer.server_disconnected.connect(func(): _fail("Host keluar."))
+	multiplayer.server_disconnected.connect(func(): lost.emit())
 
 
 static func pack(d: Dictionary) -> String:
@@ -63,7 +69,8 @@ static func unpack(text: String):
 
 func send(msg: Dictionary) -> void:
 	if backend == "lan":
-		_up.rpc_id(1, id, msg)
+		if multiplayer.multiplayer_peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED:
+			_up.rpc_id(1, id, msg)
 	elif backend == "online":
 		seq += 1
 		writer.request(HTTPClient.METHOD_PUT, "rooms/%s/acts/%s-%d-%d" % [code, id, Time.get_ticks_msec(), seq],
@@ -119,6 +126,14 @@ func _fail(text: String) -> void:
 
 # ---------- LAN / hotspot ----------
 
+# Alamat Wi-Fi seorang tamu, menurut host.
+func address(player: String) -> String:
+	for peer in peers:
+		if peers[peer] == player:
+			return (multiplayer.multiplayer_peer as ENetMultiplayerPeer).get_peer(peer).get_remote_address()
+	return ""
+
+
 func host_lan() -> void:
 	stop()
 	var peer := ENetMultiplayerPeer.new()
@@ -152,6 +167,7 @@ func join_lan(ip: String) -> void:
 		return
 	multiplayer.multiplayer_peer = peer
 	backend = "lan"
+	host_ip = ip
 	status.emit("Menghubungkan ke %s..." % ip)
 
 

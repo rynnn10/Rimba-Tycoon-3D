@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 18/12/2026 19:57 WIB
+# Update terakhir: Jumat, 18/12/2026 20:04 WIB
 # Aturan "Rimba Rush": seluruh keadaan satu Dictionary `s`, semua perubahan lewat apply(). Tanpa node.
 class_name Game
 extends RefCounted
@@ -972,6 +972,16 @@ func net_apply(msg: Dictionary, from: String, me: String, at: Vector2, air: bool
 
 func _clean_spot(v, other: Vector2) -> Vector2:
 	return v.clamp(Vector2(-60, -60), Vector2(60, 60)) if v is Vector2 and v.is_finite() else other
+
+
+# Host keluar dan saya penggantinya: musuh terakhir yang saya terima sekarang saya yang gerakkan.
+func take_over() -> void:
+	s.puppet = false
+	for foe in s.enemies:
+		s.next_id = maxi(s.next_id, foe.id)
+	s.wave_wait = maxf(s.wave_wait, 6.0)
+	if s.enemies.any(func(f): return f.kind == "bos") or (s.mode == "babak" and s.time <= TIME - 20.0):
+		s.boss_done = true  # bos babak ini sudah pernah muncul di host lama
 
 
 # Tamu: samakan daftar musuh dengan milik host.

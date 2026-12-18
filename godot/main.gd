@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 18/12/2026 19:57 WIB
+# Update terakhir: Jumat, 18/12/2026 20:04 WIB
 # Menu, HUD, kontrol sentuh, popup. Aturan di game.gd, tampilan 3D di world.gd.
 extends Node
 
@@ -11,7 +11,7 @@ const Lapor := preload("res://lapor.gd")
 const Hias := preload("res://hias.gd")
 const Panduan := preload("res://panduan.gd")
 const BASE_FONT := preload("res://font/fredoka.ttf")
-const UPDATED := "Jumat, 18/12/2026 19:58 WIB"  # diisi otomatis oleh rilis.py
+const UPDATED := "Jumat, 18/12/2026 20:07 WIB"  # diisi otomatis oleh rilis.py
 const INK := Color("f8fafc")
 const DIM := Color("a5b4cf")
 const GOLD := Color("ffd166")
@@ -130,6 +130,11 @@ func _ready() -> void:
 	mabar.lifted.connect(func():
 		if playing and game:
 			_react(game.apply({"t": "lift"})))
+	mabar.notice.connect(_toast)
+	mabar.took_over.connect(func():
+		if racing and game and game.s.sync and game.s.puppet:
+			game.take_over()
+			sim_quiet = 0.0)
 	mabar.failed.connect(func(text):
 		_toast(text)
 		if watching:
@@ -901,8 +906,8 @@ func _share_foes(delta: float) -> void:
 			if game:
 				world.sync(game.s)
 	else:
-		sim_quiet += delta
-		if sim_quiet > 3.0 and playing and mabar.live_now:  # host diam (keluar layar): musuh dijalankan sendiri
+		sim_quiet = 0.0 if mabar.migrating else sim_quiet + delta
+		if sim_quiet > 3.0 and playing and (mabar.live_now or not mabar.busy()):  # host diam atau hilang: musuh dijalankan sendiri
 			game.s.sync = false
 			game.s.puppet = false
 			game.outbox.clear()
