@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 18/12/2026 23:03 WIB
+# Update terakhir: Jumat, 18/12/2026 23:44 WIB
 # Popup di luar babak: toko, misi, karakter, rekor. `m` = main.gd (pembantu tombol/label ada di sana).
 extends RefCounted
 
@@ -118,10 +118,11 @@ static func missions(m) -> void:
 		var words: VBoxContainer = m._box(line, true, 4)
 		var have := mini(int(p.task.got.get(task[0], 0)), task[2])
 		m._label(words, "%s %d×  ·  %d/%d" % [task[1], task[2], have, task[2]], 20, false)
+		m._label(words, "Hadiah: %d koin" % task[3], 16, false, m.DIM)
 		var gauge: ProgressBar = m._progress(words, Color("38bdf8"), 14)
 		gauge.max_value = task[2]
 		gauge.value = have
-		var take: Button = m._button(line, "Diambil" if task[0] in p.task.done else "Ambil %d" % task[3], func():
+		var take: Button = m._button(line, "Diambil" if task[0] in p.task.done else "Ambil", func():
 			if Meta.claim_task(p, task) > 0:
 				Sfx.play("win")
 			m.save_profile()
@@ -155,10 +156,12 @@ static func missions(m) -> void:
 		var goal: int = mission[3][mini(tier, mission[3].size() - 1)]
 		var info: VBoxContainer = m._box(row, true, 4)
 		m._label(info, "%s  ·  %d/%d" % [mission[1], mini(int(p.stats.get(mission[2], 0)), goal), goal], 20, false)
+		if not done:
+			m._label(info, "Hadiah: %d koin" % mission[4][tier], 16, false, m.DIM)
 		var bar: ProgressBar = m._progress(info, m.GOLD, 14)
 		bar.max_value = goal
 		bar.value = p.stats.get(mission[2], 0)
-		var claim: Button = m._button(row, "Tamat" if done else "Ambil %d" % mission[4][tier], func():
+		var claim: Button = m._button(row, "Tamat" if done else "Ambil", func():
 			if Meta.claim(p, mission) > 0:
 				Sfx.play("win")
 			m.save_profile()
@@ -458,8 +461,8 @@ static func camp(m) -> void:
 			var line: BoxContainer = m._box(card, false)
 			var goods := Meta.pos_goods(p, now)
 			var hours := clampf((now - int(p.pos_at)) / 3600.0, 0.0, Data.POS_HOURS)
-			m._label(line, "Pekerja: %d koin per jam, +%d kayu, +%s bara/jam/lv\n%s  ·  terkumpul %d koin, %d kayu, %d bara" % [Data.POS_RATE * level,
-				int(Data.WORKER.wood), str(Data.WORKER.coal).replace(".", ","),
+			m._label(line, "Hasil saat ini (Lv %d): %d koin, %d kayu, %s bara per jam, maks %d jam\n%s  ·  terkumpul %d koin, %d kayu, %d bara" % [level,
+				Data.POS_RATE * level, int(Data.WORKER.wood * level), str(Data.WORKER.coal * level).trim_suffix(".0").replace(".", ","), Data.POS_HOURS,
 				"PENUH (%d/%d jam)" % [Data.POS_HOURS, Data.POS_HOURS] if hours >= Data.POS_HOURS else "Terisi %d/%d jam" % [int(hours), Data.POS_HOURS],
 				waiting, goods.wood, goods.coal], 18, false, m.GOLD)
 			_side_button(m, line, "Kumpulkan", func():
@@ -1102,10 +1105,10 @@ static func _mode_card(m, parent: Node, card: Array, index: int) -> void:
 	note.clip_text = true
 	var info: Button = m._button(b, "", mode_info.bind(m, card[0], card[1]), "info", "blue")
 	info.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	info.offset_left = -70
+	info.offset_left = -58
 	info.offset_right = -10
 	info.offset_top = 10
-	info.offset_bottom = 66
+	info.offset_bottom = 54
 
 
 # Menu utama dikelompokkan: tiap kelompok punya popup sendiri.

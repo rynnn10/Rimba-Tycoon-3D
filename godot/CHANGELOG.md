@@ -1,5 +1,11 @@
 # Riwayat versi
 
+## 5.8.1 (2026-12-18)
+- Data uji salah nyawa dan durasi => Sesuai akhir sesi
+- Lencana menu angka besar => Paling banyak 9+
+- Suara menumpuk pecah => Diberi jeda
+- Label Pos membingungkan => Total sesuai level
+
 ## 5.8.0 (2026-12-18)
 - Mode berderet tanpa kelompok => Tiga kelompok dan syarat di kartu
 - Hanya misi harian => Ada misi mingguan

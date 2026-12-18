@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 18/12/2026 23:03 WIB
+# Update terakhir: Jumat, 18/12/2026 23:44 WIB
 # godot --headless --path . --script tests.gd
 extends SceneTree
 
@@ -1134,6 +1134,14 @@ func _init() -> void:
 	check(Meta.buy_decor(baru, "obor") and baru.wood == 100 and baru.gold == 10 and not Meta.buy_decor(baru, "obor") and Meta.load_from(baru).decor == ["obor"], "hiasan dibayar sekali dan tersimpan")
 	var csv := Meta.telemetry_csv([{"mode": "babak", "level": 1, "attack_power": 10, "remaining_hp": 3, "session_duration": 60, "fps_min": null, "fps_average": null, "ram_peak": null}])
 	check(csv == ",".join(Meta.TELEMETRY) + "\nbabak,1,10,3,60,,,\n", "data uji: angka kosong tetap kosong")
+
+	var cuplik := {"mode": "raya", "level": 0, "frames": 0, "sum": 0.0, "low": INF, "ram": 0.0}
+	var baris := Meta.telemetry_row(cuplik, {"damage": 4.032, "hearts": -1, "elapsed": 35.9})
+	check(baris.remaining_hp == 0 and baris.session_duration == 35 and baris.attack_power == 4.03 and baris.fps_min == null and baris.ram_peak == null, "data uji memakai keadaan akhir sesi")
+	check(Meta.badge_text(9) == "9" and Meta.badge_text(35) == "9+", "lencana dibatasi 9+")
+	var Bunyi = load("res://sfx.gd")
+	var terakhir := {}
+	check(Bunyi.allowed(terakhir, "hit", 1000) and not Bunyi.allowed(terakhir, "hit", 1030) and Bunyi.allowed(terakhir, "fall", 1030) and Bunyi.allowed(terakhir, "hit", 1060), "jeda minimal suara yang sama")
 
 	print("GAGAL: ", fail)
 	quit(1 if fail else 0)

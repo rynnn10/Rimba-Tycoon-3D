@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 18/12/2026 23:03 WIB
+# Update terakhir: Jumat, 18/12/2026 23:44 WIB
 # Menu, HUD, kontrol sentuh, popup. Aturan di game.gd, tampilan 3D di world.gd.
 extends Node
 
@@ -11,7 +11,7 @@ const Lapor := preload("res://lapor.gd")
 const Hias := preload("res://hias.gd")
 const Panduan := preload("res://panduan.gd")
 const BASE_FONT := preload("res://font/fredoka.ttf")
-const UPDATED := "Jumat, 18/12/2026 23:14 WIB"  # diisi otomatis oleh rilis.py
+const UPDATED := "Jumat, 18/12/2026 23:46 WIB"  # diisi otomatis oleh rilis.py
 const INK := Color("f8fafc")
 const DIM := Color("a5b4cf")
 const GOLD := Color("ffd166")
@@ -394,6 +394,7 @@ func _stay() -> void:
 # how "tualang": level = nomor peta; carry = keadaan yang dibawa dari peta sebelumnya.
 func start(level: int, how := "babak", carry := {}, seed_value := 0) -> void:
 	close_popup()
+	_log_session()
 	save_wait = 3.0
 	racing = how in ["babak", "buru"] and seed_value != 0
 	online_run = racing and mabar.net.backend == "online"
@@ -453,7 +454,6 @@ func start(level: int, how := "babak", carry := {}, seed_value := 0) -> void:
 	world.set_hero(look.char, look.weapon)
 	world.set_aura(Meta.worn(profile, "aura"))
 	Meta.weekly(profile, Screens.week())
-	_log_session()
 	sample = {"mode": how, "level": level, "frames": 0, "sum": 0.0, "low": INF, "ram": 0.0, "from": Time.get_ticks_msec()}
 	world.set_theme(game.s.theme, game.s.half)
 	world.reset()
@@ -927,18 +927,13 @@ func _sample(delta: float) -> void:
 		sample.sum += fps
 		sample.low = minf(sample.low, fps)
 	sample.ram = maxf(sample.ram, float(memory_mb()))
-	sample.hp = int(game.s.hearts)
-	sample.power = snappedf(float(game.s.damage), 0.01)
-	sample.until = Time.get_ticks_msec()
 
 
 # Simpan ringkasan sesi di HP (50 terakhir). Tidak pernah dikirim sendiri.
 func _log_session() -> void:
-	if sample.has("until"):
+	if not sample.is_empty() and game and game.s.elapsed >= 1.0:
 		var rows := telemetry_rows()
-		rows.append({"mode": sample.mode, "level": sample.level, "attack_power": sample.power, "remaining_hp": sample.hp,
-			"session_duration": int((sample.until - sample.from) / 1000), "fps_min": int(sample.low) if sample.frames > 0 else null,
-			"fps_average": snappedf(sample.sum / sample.frames, 0.1) if sample.frames > 0 else null, "ram_peak": int(sample.ram) if sample.ram > 0.0 else null})
+		rows.append(Meta.telemetry_row(sample, game.s))
 		var file := FileAccess.open(TELEMETRY_FILE, FileAccess.WRITE)
 		if file:
 			file.store_string(JSON.stringify(rows.slice(-50)))
@@ -2012,7 +2007,7 @@ func _menu_card(view: Vector2) -> void:
 		style.border_color = framed.color
 		style.set_border_width_all(5)
 	if Meta.title_of(profile) != "":
-		var rank := _label(words, Meta.title_of(profile), 14, false, Color("c084fc"))
+		var rank := _label(words, Meta.title_of(profile), 15, false, Color("f5d0fe"))
 		rank.autowrap_mode = TextServer.AUTOWRAP_OFF
 		rank.clip_text = true
 	menu_refs.xp = _progress(words, Color("a78bfa"), 10)
@@ -2115,12 +2110,13 @@ func _sync_menu() -> void:
 		var text := _label(badge, chip[0], 15, true, chip[1])
 		text.autowrap_mode = TextServer.AUTOWRAP_OFF
 		chips.add_child(badge)
+	Meta.weekly(profile, Screens.week())  # lencana tidak memakai misi minggu lalu
 	var counts := Meta.notices(profile, Screens.today(), int(Time.get_unix_time_from_system()))
 	counts.sosial = requests.size()
 	counts.bekal += Meta.points(profile)
 	for key in counts:
 		var badge: Label = menu_refs["badge_" + key]
-		badge.text = str(counts[key])
+		badge.text = Meta.badge_text(counts[key])
 		badge.visible = counts[key] > 0
 
 

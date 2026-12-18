@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 18/12/2026 22:41 WIB
+# Update terakhir: Jumat, 18/12/2026 23:44 WIB
 # Suara, musik, dan pengaturan + rekor yang disimpan (pola sfx.gd Nusapoli).
 extends Node
 
@@ -104,8 +104,19 @@ func set_opt(key: String, value) -> void:
 		apply_music()
 
 
+const GAP_MS := 50  # suara yang sama tidak ditumpuk: pukulan area ke banyak musuh tidak pecah
+var last_play := {}
+
+
+static func allowed(last: Dictionary, name: String, now: int) -> bool:
+	if now - int(last.get(name, -GAP_MS)) < GAP_MS:
+		return false
+	last[name] = now
+	return true
+
+
 func play(name: String, volume := 1.0, pitch := 1.0) -> void:
-	if opt.mute or not opt.sfx or not streams.has(name):
+	if opt.mute or not opt.sfx or not streams.has(name) or not allowed(last_play, name, Time.get_ticks_msec()):
 		return
 	next = (next + 1) % players.size()
 	var p := players[next]

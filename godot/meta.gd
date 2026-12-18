@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 18/12/2026 23:03 WIB
+# Update terakhir: Jumat, 18/12/2026 23:44 WIB
 # Profil pemain di luar babak: koin, barang, upgrade, karakter, misi, rekor. Murni data.
 class_name Meta
 extends RefCounted
@@ -571,6 +571,20 @@ static func buy_decor(p: Dictionary, id: String) -> bool:
 
 
 const TELEMETRY := ["mode", "level", "attack_power", "remaining_hp", "session_duration", "fps_min", "fps_average", "ram_peak"]
+
+
+# Satu baris data uji. Nyawa, serangan, dan lama main diambil dari keadaan TERAKHIR game (bukan cuplikan
+# tiap detik): dulu pingsan tercatat masih punya nyawa dan waktu jeda ikut terhitung.
+static func telemetry_row(sample: Dictionary, s: Dictionary) -> Dictionary:
+	var seen: bool = sample.frames > 0
+	return {"mode": sample.mode, "level": sample.level, "attack_power": snappedf(float(s.damage), 0.01), "remaining_hp": maxi(int(s.hearts), 0),
+		"session_duration": int(s.elapsed), "fps_min": int(sample.low) if seen else null,
+		"fps_average": snappedf(sample.sum / sample.frames, 0.1) if seen else null, "ram_peak": int(sample.ram) if sample.ram > 0.0 else null}
+
+
+# Angka lencana menu: besar sekali cukup ditulis "9+".
+static func badge_text(n: int) -> String:
+	return "9+" if n > 9 else str(n)
 
 
 # Angka yang tidak tersedia dibiarkan kosong (null), tidak dikarang.

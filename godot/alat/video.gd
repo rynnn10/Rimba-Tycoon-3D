@@ -43,32 +43,16 @@ func _ready() -> void:
 
 
 func _adegan() -> void:
-	await _say("Rimba Tycoon 5.8.0: misi mingguan, gelar, dan hiasan Markas", 3.0)
+	await _say("Rimba Tycoon 5.8.1: perbaikan kecil", 2.5)
 	m.profile.xp = 999999
 	m.known_level = 30
-	m.profile.wood = 2000
-	m.profile.gold = 300
-	m.profile.taring = 30
-	m.profile.camp = {"pos": 3, "dapur": 2}
-	Layar.play_menu(m)
-	await _say("Mode kini berkelompok, kartu terkunci menulis syaratnya", 4.0)
-	Layar.missions(m)
-	await _say("Tiga misi mingguan baru, ganti tiap Senin", 4.0)
-	m.profile.raya = {"best": 1.0}
-	m.profile.gua = {"best2": 90}
-	Layar.cosmetics(m)
-	await _say("Gelar, aura, dan bingkai: hadiah pencapaian, hanya tampilan", 4.0)
-	Meta.wear(m.profile, "ungu")
-	Meta.wear(m.profile, "penjaga")
-	Meta.wear(m.profile, "emas")
-	m.close_popup()
+	m.profile.camp = {"pos": 3}
 	m.show_menu()
-	await _say("Terpasang di kartu profil dan di bawah kaki hero", 3.5)
-	m.profile.decor = ["obor", "patung"]
+	await _say("Lencana menu tidak lagi angka besar: paling banyak 9+", 3.5)
 	Layar.camp(m)
-	await _say("Markas bisa dihias obor dan patung", 3.5)
-	m.show_settings()
-	await _say("Pengaturan: salin data uji untuk dicoba di HP", 3.0)
+	await _say("Pos Penebang menulis hasil total sesuai levelnya", 3.5)
+	Layar.missions(m)
+	await _say("Tombol Ambil seragam, hadiahnya ditulis jelas", 3.5)
 	m.close_popup()
 
 
