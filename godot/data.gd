@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 18/12/2026 18:33 WIB
+# Update terakhir: Jumat, 18/12/2026 20:11 WIB
 # Semua angka dan daftar game. Ubah keseimbangan permainan di sini.
 class_name Data
 extends RefCounted
@@ -221,10 +221,18 @@ const CAMP := {
 	"dapur": {"name": "Dapur Rimba", "info": "Masak bekal untuk permainan berikutnya.", "max": 5, "cost": {"wood": 60, "coal": 12, "coins": 200}},
 	"kandang": {"name": "Kandang Rimba", "info": "Rumah pet pendamping. Tiap level membuka satu pet.", "max": 3, "cost": {"wood": 50, "coal": 10, "coins": 250}},
 	"bengkel": {"name": "Bengkel", "info": "Membuat ramuan, batu asah, dan Jimat Taring. Tiap level membuka resep.", "max": 3, "cost": {"wood": 80, "coal": 20, "coins": 300}},
+	"kebun": {"name": "Kebun Rimba", "info": "Tanam bibit, panen sesudah beberapa jam. Tiap level membuka bibit.", "max": 3, "cost": {"wood": 40, "coins": 150}},
 	"altar": {"name": "Altar Relik", "info": "Membuka jimat permanen. Level 3 memberi 2 slot.", "max": 5, "cost": {"gold": 10, "kristal": 3, "coins": 300}},
 }
 const POS_RATE := 12  # koin per jam per level
 const POS_HOURS := 8
+# Pekerja Pos (per jam per level), dikumpulkan bersama koin.
+const WORKER := {"wood": 2.0, "coal": 0.5}
+const CROPS := {
+	"kayu": {"name": "Bibit Pohon", "need": 1, "hours": 2, "cost": {"coins": 40}, "gain": {"wood": 30}},
+	"bara": {"name": "Pohon Arang", "need": 2, "hours": 4, "cost": {"coins": 60, "wood": 10}, "gain": {"coal": 14}},
+	"obat": {"name": "Tanaman Obat", "need": 3, "hours": 6, "cost": {"coins": 120}, "gain": {"obat": 1}},
+}
 const MEALS := {
 	"sup": {"name": "Sup Jamur", "info": "Pulih 1 nyawa berkala", "need": 1, "cost": {"wood": 15, "coins": 40}},
 	"kopi": {"name": "Kopi Rimba", "info": "JURUS lebih cepat penuh", "need": 2, "cost": {"wood": 25, "coins": 60}},

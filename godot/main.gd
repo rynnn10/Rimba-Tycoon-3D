@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 18/12/2026 20:04 WIB
+# Update terakhir: Jumat, 18/12/2026 20:13 WIB
 # Menu, HUD, kontrol sentuh, popup. Aturan di game.gd, tampilan 3D di world.gd.
 extends Node
 
@@ -11,7 +11,7 @@ const Lapor := preload("res://lapor.gd")
 const Hias := preload("res://hias.gd")
 const Panduan := preload("res://panduan.gd")
 const BASE_FONT := preload("res://font/fredoka.ttf")
-const UPDATED := "Jumat, 18/12/2026 20:07 WIB"  # diisi otomatis oleh rilis.py
+const UPDATED := "Jumat, 18/12/2026 20:15 WIB"  # diisi otomatis oleh rilis.py
 const INK := Color("f8fafc")
 const DIM := Color("a5b4cf")
 const GOLD := Color("ffd166")
@@ -321,6 +321,7 @@ func _graphics() -> void:
 	var lite: bool = Sfx.low()
 	var normal: bool = Sfx.opt.gfx == 2  # Normal: ada bayangan, tanpa pendar, resolusi 3D 85%
 	Engine.max_fps = 30 if Sfx.opt.cap30 else 60
+	world.sky_mode = Sfx.opt.sky
 	world.sun.directional_shadow_max_distance = 60.0 if Sfx.opt.gfx == 3 else 45.0
 	world.sun.shadow_enabled = not lite
 	world.leaves.emitting = not lite
@@ -2837,6 +2838,19 @@ func show_settings() -> void:
 
 func show_sound() -> void:
 	var v := popup("Suara & tampilan", 700)
+	var time := _box(v, false)
+	_label(time, "Siang-malam", 17, false, DIM)
+	var sky := OptionButton.new()
+	for name in ["Ikut jam HP", "Bergulir (4 menit)", "Selalu siang"]:
+		sky.add_item(name)
+	sky.selected = Sfx.opt.sky
+	sky.custom_minimum_size = Vector2(430, 46)
+	sky.item_selected.connect(func(i):
+		Sfx.set_opt("sky", i)
+		world.night_now = -1.0  # pakai pilihan baru sekarang juga
+		world.sky_wait = 0.0
+		_graphics())
+	time.add_child(sky)
 	var pick := _box(v, false)
 	_label(pick, "Grafis", 17, false, DIM)
 	var gfx := OptionButton.new()

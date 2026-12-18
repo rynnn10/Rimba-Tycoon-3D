@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 18/12/2026 19:57 WIB
+# Update terakhir: Jumat, 18/12/2026 20:14 WIB
 # Popup di luar babak: toko, misi, karakter, rekor. `m` = main.gd (pembantu tombol/label ada di sana).
 extends RefCounted
 
@@ -377,7 +377,7 @@ static func camp(m) -> void:
 	view.add_child(holder)
 	holder.add_child(diorama)
 	holder.scale = Vector3.ONE * 1.25
-	holder.position = Vector3(0, 0.15, 0)
+	holder.position = Vector3(0, 0.45, 0)
 	holder.rotation.x = 0.25
 	var sway := holder.create_tween().set_loops()
 	sway.tween_property(holder, "rotation:y", 0.25, 3.0).from(-0.25).set_trans(Tween.TRANS_SINE)
@@ -411,7 +411,8 @@ static func camp(m) -> void:
 		elif key == "pos":
 			var waiting := Meta.pos_pending(p, now)
 			var line: BoxContainer = m._box(card, false)
-			m._label(line, "%d koin per jam  ·  terkumpul %d koin" % [Data.POS_RATE * level, waiting], 18, false, m.GOLD)
+			var goods := Meta.pos_goods(p, now)
+			m._label(line, "Pekerja: %d koin per jam  ·  terkumpul %d koin, %d kayu, %d bara" % [Data.POS_RATE * level, waiting, goods.wood, goods.coal], 18, false, m.GOLD)
 			_side_button(m, line, "Kumpulkan", func():
 				if Meta.collect(p, int(Time.get_unix_time_from_system())) > 0:
 					Sfx.play("win")
@@ -419,6 +420,31 @@ static func camp(m) -> void:
 				camp(m), waiting > 0, "gold")
 			if waiting >= Data.POS_RATE * level:  # sama dengan lencana di menu
 				Hias.badge(line.get_child(line.get_child_count() - 1), "1")
+		elif key == "kebun":
+			var left := Meta.garden_left(p, now)
+			if left >= 0:
+				var line: BoxContainer = m._box(card, false)
+				var crop: Dictionary = Data.CROPS[p.garden.crop]
+				m._label(line, "%s: %s" % [crop.name, "siap dipanen" if left == 0 else "panen %d jam %d menit lagi" % [left / 3600, ceili(left % 3600 / 60.0)]], 18, false, m.GOLD)
+				_side_button(m, line, "Panen", func():
+					if not Meta.harvest(p, int(Time.get_unix_time_from_system())).is_empty():
+						Sfx.play("win")
+					m.save_profile()
+					camp(m), left == 0, "gold")
+				if left == 0:
+					Hias.badge(line.get_child(line.get_child_count() - 1), "1")
+			else:
+				for id in Data.CROPS:
+					var crop: Dictionary = Data.CROPS[id]
+					var line: BoxContainer = m._box(card, false)
+					var need: String = "" if level >= crop.need else "  (butuh Lv %d)" % crop.need
+					var gain: String = "1 Ramuan Obat" if id == "obat" else _cost_text(crop.gain)
+					m._label(line, "%s: %s dalam %d jam%s\n%s" % [crop.name, gain, crop.hours, need, _cost_text(crop.cost)], 17, false, m.GOLD)
+					_side_button(m, line, "Tanam", func():
+						if Meta.plant(p, id, int(Time.get_unix_time_from_system())):
+							Sfx.play("power")
+						m.save_profile()
+						camp(m), level >= crop.need and Meta.can_pay(p, crop.cost), "gold")
 		elif key == "dapur":
 			for id in Data.MEALS:
 				var meal: Dictionary = Data.MEALS[id]

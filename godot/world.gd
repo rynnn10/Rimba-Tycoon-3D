@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 18/12/2026 18:34 WIB
+# Update terakhir: Jumat, 18/12/2026 20:13 WIB
 # Tampilan 3D: arena per tema, pemain, musuh, sumber daya, efek. Keadaan dibaca dari Game.s.
 extends Node3D
 
@@ -72,7 +72,6 @@ var bubble: MeshInstance3D  # perisai
 var aim_ring: MeshInstance3D  # penanda sasaran di tanah
 var dash_left := 0.0
 var dash_dir := Vector2.ZERO
-var theme_id := 0
 var half := Vector2(Game.ARENA, Game.ARENA)  # setengah ukuran arena (bulat bila x == y)
 var floor_node: MeshInstance3D
 var hero := -1
@@ -305,22 +304,39 @@ func _floor() -> void:
 
 
 # Warna langit, tanah, dan hiasan tema. Malam mengikuti jam HP (seperti versi lama).
-func set_theme(id: int, arena := Vector2(Game.ARENA, Game.ARENA)) -> void:
-	var hour: int = Time.get_datetime_dict_from_system().hour
-	var night := hour >= 18 or hour < 6
-	var look: Dictionary = Data.THEMES[id]
+# Langit dan matahari menurut gelap malam (0 siang .. 1 malam). Tidak membangun ulang apa pun.
+var theme_id := 0
+var night_now := -1.0
+var sky_mode := 0  # diisi main.gd dari pengaturan
+const Settings := preload("res://sfx.gd")  # nama autoload tidak dikenal saat tes
+var sky_wait := 0.0
+
+
+func _night() -> float:
+	return Settings.night_amount(sky_mode, Time.get_datetime_dict_from_system().hour, Time.get_ticks_msec() / 1000.0)
+
+
+func _daylight(night: float) -> void:
+	night_now = night
+	var look: Dictionary = Data.THEMES[theme_id]
 	var sky: ProceduralSkyMaterial = environment.sky.sky_material
-	sky.sky_top_color = Color(look.sky[0]).darkened(0.6 if night else 0.0)
-	sky.sky_horizon_color = Color(look.sky[1]).darkened(0.6 if night else 0.0)
+	sky.sky_top_color = Color(look.sky[0]).darkened(0.6 * night)
+	sky.sky_horizon_color = Color(look.sky[1]).darkened(0.6 * night)
 	sky.ground_horizon_color = sky.sky_horizon_color
 	sky.ground_bottom_color = Color(look.ground[0])
-	environment.ambient_light_color = Color("8ea0d8") if night else Color("c8cfc0")
-	environment.ambient_light_energy = 0.6 if night else 0.32
-	environment.fog_light_color = sky.sky_horizon_color.lerp(Color("9fc4dd"), 0.5).darkened(0.55 if night else 0.0)
+	environment.ambient_light_color = Color("c8cfc0").lerp(Color("8ea0d8"), night)
+	environment.ambient_light_energy = lerpf(0.32, 0.6, night)
+	environment.fog_light_color = sky.sky_horizon_color.lerp(Color("9fc4dd"), 0.5).darkened(0.55 * night)
+	sun.light_color = Color("ffe6c0").lerp(Color("a5b4fc"), night)
+	sun.light_energy = lerpf(0.85, 0.75, night)
+
+
+func set_theme(id: int, arena := Vector2(Game.ARENA, Game.ARENA)) -> void:
+	theme_id = id
+	_daylight(_night())
+	var look: Dictionary = Data.THEMES[id]
 	environment.fog_density = WEATHER[id % WEATHER.size()].fog
 	_weather(id)
-	sun.light_color = Color("a5b4fc") if night else Color("ffe6c0")
-	sun.light_energy = 0.75 if night else 0.85
 
 	if ground.get_meta("theme", -1) != id:  # tekstur tanah hanya dibuat ulang bila tema berganti
 		ground.set_meta("theme", id)
@@ -813,7 +829,7 @@ func airborne() -> bool:
 # Markas Rimba 3D: pos penebang, dapur, kandang, dan altar tumbuh sesuai level bangunan (0 = belum ada, tampil sebagai tapak kosong).
 static func make_markas(levels: Dictionary) -> Node3D:
 	var root := Node3D.new()
-	var spots := {"pos": Vector3(-3.2, 0, 0), "dapur": Vector3(-1.1, 0, -0.4), "kandang": Vector3(1.2, 0, -0.4), "altar": Vector3(3.3, 0, 0), "bengkel": Vector3(0.05, 0, -2.1)}
+	var spots := {"pos": Vector3(-3.2, 0, 0), "dapur": Vector3(-1.1, 0, -0.4), "kandang": Vector3(1.2, 0, -0.4), "altar": Vector3(3.3, 0, 0), "bengkel": Vector3(0.05, 0, -2.1), "kebun": Vector3(0.1, 0, 1.5)}
 	for key in spots:
 		var level: int = levels.get(key, 0)
 		var piece := Node3D.new()
@@ -833,6 +849,15 @@ static func make_markas(levels: Dictionary) -> Node3D:
 			continue
 		var grow := 0.75 + 0.07 * level  # makin tinggi level, makin besar
 		match key:
+			"kebun":
+				var soil := _mesh(BoxMesh.new(), Color("5b3a1e"))
+				soil.scale = Vector3(1.3, 0.14, 0.9)
+				soil.position.y = 0.18
+				piece.add_child(soil)
+				for i in 3 + level * 2:
+					var sprout := _ball(0.09 + 0.02 * level, Color("4ade80") if i % 3 else Color("facc15"))
+					sprout.position = Vector3(-0.5 + (i % 5) * 0.25, 0.34, -0.22 + (i / 5) * 0.4)
+					piece.add_child(sprout)
 			"bengkel":
 				var forge := _mesh(BoxMesh.new(), Color("57534e"))  # tungku
 				forge.scale = Vector3(0.6, 0.7, 0.6) * grow
@@ -930,6 +955,22 @@ static func make_markas(levels: Dictionary) -> Node3D:
 				gem.position.y = 1.75 * grow
 				gem.set_meta("spin", true)
 				piece.add_child(gem)
+	# Pekerja yang terlihat: [bangunan, karakter, gerakan, letak]
+	for job in [["pos", 0, "1H_Melee_Attack_Chop", Vector3(-0.85, 0.1, 0.75)], ["dapur", 6, "Interact", Vector3(0.75, 0.1, 0.45)],
+			["bengkel", 0, "1H_Melee_Attack_Slice_Diagonal", Vector3(1.0, 0.1, 0.45)]]:
+		if levels.get(job[0], 0) == 0:
+			continue
+		var man := build_hero(job[1], Data.CHARS[job[1]].get("start", 0))
+		man.scale *= 0.55
+		man.position = spots[job[0]] + job[3]
+		man.rotation.y = atan2(-job[3].x, -job[3].z)  # menghadap bangunannya
+		root.add_child(man)
+		var players := man.find_children("*", "AnimationPlayer", true, false)
+		if players.size() and players[0].has_animation(job[2]):
+			var a: AnimationPlayer = players[0]
+			var move: String = job[2]
+			a.animation_finished.connect(func(_done): a.play(move))
+			a.play(move)
 	return root
 
 
@@ -2648,3 +2689,13 @@ func tidy() -> void:
 	for list in [foes, trees, ores]:
 		for node in list.values():
 			node.get_meta("bar").visible = false
+
+
+func _process(delta: float) -> void:  # siang-malam: cukup dicek sekali per detik
+	sky_wait -= delta
+	if sky_wait > 0.0 or environment == null:
+		return
+	sky_wait = 1.0
+	var night := _night()
+	if night_now < 0.0 or absf(night - night_now) > 0.02:
+		_daylight(night)

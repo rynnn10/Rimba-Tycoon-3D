@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 18/12/2026 19:50 WIB
+# Update terakhir: Jumat, 18/12/2026 20:13 WIB
 # Profil pemain di luar babak: koin, barang, upgrade, karakter, misi, rekor. Murni data.
 class_name Meta
 extends RefCounted
@@ -8,7 +8,7 @@ static func fresh() -> Dictionary:
 	return {"ver": 1, "gua": {}, "kit": {}, "asah": 0, "taring": 0, "xp": 0, "skills": {}, "coins": 0, "wood": 0, "coal": 0, "gold": 0, "kristal": 0, "up": {}, "owned": [0], "char": 0, "arms": [0], "weapon": 0,
 		"stats": {}, "claimed": {}, "daily": "", "board": [], "adv": {"solved": [], "at": 0, "seen": [0]}, "exp": {},
 		"friends": [], "motto": "", "city": "", "province": "", "code": "", "key": "", "hunt": 0,
-		"camp": {}, "meal": "", "charms": [], "slots": [], "pos_at": 0, "task": {}, "pet": "", "mined": {}, "seen": {}, "tutor": false}
+		"camp": {}, "meal": "", "charms": [], "slots": [], "pos_at": 0, "task": {}, "pet": "", "mined": {}, "seen": {}, "tutor": false, "garden": {}}
 
 
 # Lengkapi simpanan lama dengan kunci yang belum ada.
@@ -27,6 +27,7 @@ static func load_from(saved: Dictionary) -> Dictionary:
 	p.asah = int(p.asah)
 	p.kit = p.kit.duplicate() if p.kit is Dictionary else {}
 	p.gua = p.gua.duplicate() if p.gua is Dictionary else {}
+	p.garden = p.garden.duplicate() if p.garden is Dictionary and Data.CROPS.has(p.garden.get("crop")) else {}
 	p.skills = p.skills.duplicate() if p.skills is Dictionary else {}
 	if saved.has("xp"):
 		p.xp = int(p.xp)
@@ -287,12 +288,51 @@ static func pos_pending(p: Dictionary, now: int) -> int:
 	return int(hours * Data.POS_RATE * camp_level(p, "pos"))
 
 
+# Hasil para pekerja Pos sejak terakhir dikumpulkan (dibatasi sama seperti koin).
+static func pos_goods(p: Dictionary, now: int) -> Dictionary:
+	var hours := clampf((now - int(p.pos_at)) / 3600.0, 0.0, Data.POS_HOURS)
+	var out := {}
+	for k in Data.WORKER:
+		out[k] = int(hours * Data.WORKER[k] * camp_level(p, "pos"))
+	return out
+
+
 static func collect(p: Dictionary, now: int) -> int:
 	var got := pos_pending(p, now)
 	if got > 0:
+		var goods := pos_goods(p, now)
+		for k in goods:
+			p[k] += goods[k]
 		p.coins += got
 		p.pos_at = now
 	return got
+
+
+static func plant(p: Dictionary, id: String, now: int) -> bool:
+	if not p.garden.is_empty() or camp_level(p, "kebun") < Data.CROPS[id].need or not pay(p, Data.CROPS[id].cost):
+		return false
+	p.garden = {"crop": id, "at": now}
+	return true
+
+
+# Detik sampai panen; 0 = siap, -1 = tidak ada tanaman.
+static func garden_left(p: Dictionary, now: int) -> int:
+	if p.garden.is_empty():
+		return -1
+	return maxi(int(p.garden.at) + int(Data.CROPS[p.garden.crop].hours) * 3600 - now, 0)
+
+
+static func harvest(p: Dictionary, now: int) -> Dictionary:
+	if garden_left(p, now) != 0:
+		return {}
+	var gain: Dictionary = Data.CROPS[p.garden.crop].gain
+	for k in gain:
+		if Data.RECIPES.has(k):  # ramuan masuk stok bekal
+			p.kit[k] = int(p.kit.get(k, 0)) + gain[k]
+		else:
+			p[k] += gain[k]
+	p.garden = {}
+	return gain
 
 
 static func cook(p: Dictionary, meal: String) -> bool:
@@ -478,7 +518,7 @@ static func notices(p: Dictionary, today: String, now: int) -> Dictionary:
 	misi += tasks(p, today).filter(func(t): return not t[0] in p.task.done and int(p.task.got.get(t[0], 0)) >= t[2]).size()
 	var bekal: int = Data.UPGRADES.keys().filter(func(k): return level(p, k) < Data.UPGRADES[k].max and p.coins >= price(p, k)).size()
 	var pos := camp_level(p, "pos")  # Pos dianggap siap bila sudah terkumpul minimal satu jam
-	return {"prestasi": misi, "bekal": bekal, "markas": 1 if pos > 0 and pos_pending(p, now) >= Data.POS_RATE * pos else 0}
+	return {"prestasi": misi, "bekal": bekal, "markas": (1 if pos > 0 and pos_pending(p, now) >= Data.POS_RATE * pos else 0) + (1 if now > 0 and garden_left(p, now) == 0 else 0)}
 
 
 static func mod_bonus(mods: Array) -> float:

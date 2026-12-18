@@ -1,5 +1,11 @@
 # Riwayat versi
 
+## 5.3.0 (2026-12-18)
+- Markas sepi => Pekerja terlihat bekerja
+- Tidak ada kebun => Kebun Rimba: tanam dan panen
+- Pos hanya koin => Juga kayu dan bara
+- Langit tetap => Siang-malam bisa bergulir
+
 ## 5.2.0 (2026-12-18)
 - Host keluar, room bubar => Pemain lain jadi host
 - Sinyal putus sebentar => Menyambung lagi sendiri

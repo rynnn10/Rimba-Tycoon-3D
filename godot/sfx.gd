@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 18/12/2026 19:57 WIB
+# Update terakhir: Jumat, 18/12/2026 20:11 WIB
 # Suara, musik, dan pengaturan + rekor yang disimpan (pola sfx.gd Nusapoli).
 extends Node
 
@@ -6,7 +6,7 @@ var CONFIG := "user://config.cfg"
 const NAMES := ["chop", "fall", "power", "hit", "jump", "tap", "win", "lose", "combo"]
 
 var opt := {"sfx": true, "music": true, "vibe": true, "mute": false, "sfx_vol": 1.0, "music_vol": 0.7,
-	"name": "", "unlocked": 1, "best": {}, "stars": {}, "profile": {}, "fps": false, "lite": false, "gfx": 0, "cap30": false, "weather": true, "meter": true, "assist": true, "crash": "", "crash_seen": 0, "hud": {}, "menu": {}}
+	"name": "", "unlocked": 1, "best": {}, "stars": {}, "profile": {}, "fps": false, "lite": false, "gfx": 0, "cap30": false, "weather": true, "sky": 0, "meter": true, "assist": true, "crash": "", "crash_seen": 0, "hud": {}, "menu": {}}
 var streams := {}
 var players: Array[AudioStreamPlayer] = []
 var music: AudioStreamPlayer
@@ -76,6 +76,15 @@ static func old_gfx(cfg: ConfigFile, now: int) -> int:
 	if not cfg.has_section_key("opt", "gfx") and cfg.get_value("opt", "lite", false):
 		return 1
 	return clampi(now, 0, 3)
+
+
+# Siang-malam: 0 ikut jam HP, 1 bergulir (4 menit sekali putar), 2 selalu siang.
+static func night_amount(mode: int, hour: int, seconds: float) -> float:
+	if mode == 2:
+		return 0.0
+	if mode == 1:
+		return clampf(0.5 - cos(seconds / 240.0 * TAU), 0.0, 1.0)
+	return 1.0 if hour >= 18 or hour < 6 else 0.0
 
 
 # Poni/lubang kamera: seluruh tombol dikecilkan ke tengah sebesar sisi yang paling terpotong.

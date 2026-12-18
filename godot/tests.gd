@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 18/12/2026 20:04 WIB
+# Update terakhir: Jumat, 18/12/2026 20:11 WIB
 # godot --headless --path . --script tests.gd
 extends SceneTree
 
@@ -958,6 +958,15 @@ func _init() -> void:
 	warisan.spawn_foe("bos", Vector2(3, 3)).id = 500
 	warisan.take_over()
 	check(not warisan.s.puppet and warisan.s.next_id >= 500 and warisan.s.boss_done, "mengambil alih musuh: id tidak bentrok, bos tidak dobel")
+
+	var kebun: Dictionary = Mt.load_from({"coins": 1000, "camp": {"kebun": 1, "pos": 10}, "pos_at": 1000})
+	check(not Mt.plant(kebun, "obat", 1000) and Mt.plant(kebun, "kayu", 1000) and not Mt.plant(kebun, "kayu", 1000), "kebun: bibit sesuai level, satu tanaman sekali")
+	check(Mt.garden_left(kebun, 1000) == 7200 and Mt.harvest(kebun, 8199).is_empty(), "belum waktunya tidak bisa dipanen")
+	check(Mt.harvest(kebun, 8200).wood == 30 and kebun.wood == 30 and Mt.garden_left(kebun, 8200) == -1, "panen menambah kayu")
+	Mt.collect(kebun, 1000 + 99 * 3600)
+	check(kebun.wood == 30 + 160 and kebun.coal == 40, "pekerja dibatasi 8 jam: 160 kayu, 40 bara di Pos level 10")
+	check(Mt.load_from({"garden": {"crop": "hilang"}}).garden.is_empty(), "tanaman tak dikenal diabaikan")
+	check(Suara.night_amount(2, 23, 0.0) == 0.0 and Suara.night_amount(0, 23, 0.0) == 1.0 and Suara.night_amount(1, 12, 0.0) == 0.0 and Suara.night_amount(1, 12, 120.0) == 1.0, "tiga pilihan siang-malam")
 
 	print("GAGAL: ", fail)
 	quit(1 if fail else 0)
