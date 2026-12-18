@@ -1,4 +1,4 @@
-# Rimba Tycoon: Panduan Lengkap (v4.4.0)
+# Rimba Tycoon: Panduan Lengkap (v4.4.1)
 
 Dokumen ini menjelaskan cara bermain, fitur, dan cara kerja sistem. Tujuannya sebagai bahan diskusi dengan kolaborator dan AI.
 Terakhir diubah: Jumat, 18/12/2026 WIB. © 2026 Riyan.
@@ -345,6 +345,13 @@ Di Babak Tebang kedua musuh belum keluar, karena daftar musuh babak hanya memaka
 - **Saklar cuaca:** Suara & tampilan, "Efek cuaca". Grafis hemat juga mematikannya.
 - **Teka-teki:** tombol INFO pindah ke kiri tombol Jeda, papan petunjuk pindah ke samping supaya tidak tertimpa batang nyawa.
 
+## 4.5 Perbaikan v4.4.1
+
+- **Tombol INFO teka-teki** hanya muncul saat berdiri di dekat papan petunjuk. Popup otomatis sekali per jenis dan tombol di menu Jeda tetap ada.
+- **Laporan "tertutup sendiri"** tidak pernah terisi karena galat yang sama dengan lokasi (`list.get(i)`). Sudah diperbaiki.
+- **Ganti menu atau zona** lebih ringan: tanah dan cuaca tidak dibuat ulang bila temanya sama.
+- **Tombol kembali HP** di layar pilih area foto bug sekarang berarti Batal.
+
 ## 5. Sosial
 
 - **Profil**: nama, semboyan, provinsi, kota, kode teman 6 huruf, statistik, serta koin, kayu, batu bara, emas, dan kristal yang dimiliki. Provinsi dan kota bisa diisi otomatis dari lokasi HP (izin lokasi Android; koordinat tidak disimpan atau dikirim) dengan animasi radar selama mencari, atau lewat **Pilih dari daftar** (38 provinsi, 514 kabupaten/kota).
@@ -449,7 +456,7 @@ python rilis.py patch "sebelum => sesudah"       # bangun dan terbitkan
 - Model musuh baru (kelelawar, boneka salju, kaktus, golem, Golem Akar, Kera) dan pet, serta pakaian Pawana dan Togar, dirakit dari bentuk dasar dan belum semirip gambar rancangan.
 - Bos memakai model yang sama per tema; bedanya nama dan kekuatan.
 - Mabar online belum aktif.
-- Pencarian lokasi, laporan tertutup sendiri, dan lembar Undang belum diuji di HP asli.
+- Pencarian lokasi dan laporan tertutup sendiri diperbaiki (v4.4.0 dan v4.4.1) tetapi belum dibuktikan di HP asli.
 - Progres tersimpan di HP; cadangan server hanya untuk pemain yang sudah mengisi nama.
 
 ## 8. Rencana pengembangan (usulan)
