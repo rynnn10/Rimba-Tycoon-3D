@@ -1,7 +1,7 @@
-# Rimba Tycoon: Panduan Lengkap (v5.7.0)
+# Rimba Tycoon: Panduan Lengkap (v5.7.1)
 
 Dokumen ini menjelaskan cara bermain, fitur, dan cara kerja sistem. Tujuannya sebagai bahan diskusi dengan kolaborator dan AI.
-Terakhir diubah: Jumat, 18/12/2026 22:30 WIB. © 2026 Riyan.
+Terakhir diubah: Jumat, 18/12/2026 23:30 WIB. © 2026 Riyan.
 
 ## 1. Ringkasan
 
@@ -571,6 +571,17 @@ Dari `alat/simulasi.gd`: bot sederhana, 6 permainan per baris, tiga tipe pemain.
 - **Rekor tercepat**: waktu tercepat menumbangkan bos, tampil di layar World Boss. Hanya dihitung bila bos tumbang.
 - **Musik**: World Boss punya musik sendiri (buatan sendiri), ikut saklar dan volume musik di Suara & tampilan.
 - Angka 2,5 detik dan 2 kali belum diuji pemain sungguhan.
+
+## 4.21 Perbaikan v5.7.1
+
+- **Atur tombol dan Atur halaman utama** sekarang ikut digeser menjauhi poni seperti layar aslinya, jadi kotak sentuh pas di HP berponi.
+- **Profil teman**: menu Teman, tombol **Lihat**: karakter, semboyan, level, gelar, babak, peta bos, skor, provinsi. Angka muncul sesudah temanmu juga memakai v5.7.1 dan membuka game. Kota dan koin tidak ikut dikirim.
+- **Teman**: tombol **Salin** kode, dan jumlah permintaan masuk selalu tampil.
+- **Kabar naik level** ditahan sampai kembali ke menu, tidak menutupi layar hasil.
+- **World Boss**: kamera lebih tinggi dan mundur; nama selalu "Raja ..."; bar hitung mundur titik lemah; pukulan titik lemah berangka emas "2x!" dengan hentakan singkat; bos tidak mengeluarkan jurus baru selama terbuka; suara sendiri untuk aba-aba dan titik lemah; musik meredup di akhir; hasil "X% kerusakan (sisa Y%)".
+- **Tampilan**: gambar kartu mode tanpa bar nyawa, penanda gulir di daftar panjang, tulisan MULAI PETUALANGAN lebih jelas, alas Markas berwarna tanah, kartu Pos Penebang menulis hasil per jam dan isi kapasitas (8 jam).
+- **Mabar online**: catatan beda dengan Wi-Fi, pesan jelas untuk kode salah, room tidak ada, versi beda, dan timeout 20 detik.
+- **Video**: satu file `VIDEO-FITUR.mp4` di folder utama proyek, ditimpa tiap update.
 
 ## 5. Sosial
 
