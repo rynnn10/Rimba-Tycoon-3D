@@ -1,5 +1,10 @@
 # Riwayat versi
 
+## 5.7.2 (2026-12-18)
+- Musuh ramai berat di Normal => Bayangan musuh dimatikan
+- Tamu menunggu host selamanya => Pesan sesudah 20 detik
+- Cincin JURUS bisa salah gambar => Sudah benar
+
 ## 5.7.1 (2026-12-18)
 - Kotak atur meleset di HP berponi => Kotak sentuh pas
 - Tidak ada profil teman => Tombol Lihat profil

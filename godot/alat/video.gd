@@ -43,44 +43,18 @@ func _ready() -> void:
 
 
 func _adegan() -> void:
-	await _say("Rimba Tycoon 5.7.1: perbaikan tampilan dan World Boss", 2.5)
-	Layar.play_menu(m)
-	await _say("Gambar mode lebih jelas, dan ada penanda bila daftar masih bisa digulir", 3.5)
-	m.close_popup()
-	m.show_menu_editor()
-	await _say("Atur halaman utama: kotak sentuh sekarang pas juga di HP berponi", 3.5)
-	m.menu_edit = false
-	m.show_menu()
-	load("res://social.gd").URL = "http://127.0.0.1:9/x"  # tombol Lihat tampil, tidak ada data terkirim
-	load("res://social.gd").friends(m, false)
-	await _say("Teman: ada tombol Salin kode dan Lihat profil", 3.5)
-	load("res://social.gd").URL = ""
-	m.close_popup()
+	await _say("Rimba Tycoon 5.7.2: lebih ringan dan mabar lebih jelas", 3.0)
 	m.profile.xp = 999999
 	m.known_level = 30
-	m.start(0, "raya")
-	var bos := {}
-	while bos.is_empty():
-		await wait(0.2)
-		m.game.s.safe = 99.0
-		for musuh in m.game.s.enemies:
-			if musuh.kind == "bos":
-				bos = musuh
-	m.world.player.position = Vector3(bos.pos.x, 0, bos.pos.y + 4.5)
-	await _say("World Boss: kamera lebih tinggi, seluruh tubuh Raja kelihatan", 3.5)
-	caption.text = "Titik lemah: ada hitung mundur, angka emas 2x"
-	bos.cast = {}
-	bos.special = 99.0
-	for i in 24:
-		bos.open = maxf(float(bos.get("open", 0.0)), 0.4) if i > 0 else 2.5
-		m.game.s.safe = 99.0
-		if i % 5 == 1:
-			m._react(m.game.apply({"t": "attack", "at": Vector2(bos.pos.x, bos.pos.y + 2.0)}))
-		await wait(0.1)
-	bos.hp = bos.max * 0.3
-	await wait(0.3)
-	m.game.s.time = 0.05
-	await _say("Hasil: persen kerusakan dan sisa nyawa bos", 4.0)
+	m.start(3, "bertahan")
+	await wait(2.0)
+	for i in 16:
+		m.game.spawn_foe(Data.THEMES[m.game.s.theme].foes[i % 3], m.world.pos2() + Vector2.from_angle(i * 0.4) * 7.0).wake = 0.0
+	m.game.s.safe = 99.0
+	await _say("Preset Normal: bayangan musuh dimatikan supaya ramai tidak berat", 4.0)
+	m.show_menu()
+	load("res://social.gd").lobby(m)
+	await _say("Mabar: bila host tidak menjawab 20 detik, muncul pesan", 4.0)
 	m.close_popup()
 
 

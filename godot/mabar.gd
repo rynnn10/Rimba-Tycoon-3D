@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 18/12/2026 20:04 WIB
+# Update terakhir: Jumat, 18/12/2026 22:58 WIB
 # Mabar "Lomba Tebang": semua pemain main babak yang sama (benih sama) serentak,
 # saling melihat posisi dan skor. Host menyimpan daftar pemain dan menyiarkannya.
 extends Node
@@ -40,6 +40,7 @@ var attempts: Array = []  # alamat yang dicoba berurutan; "" = saya jadi host
 var retry := 0.0
 var absent := {}  # host baru: kursi yang belum tersambung lagi
 var absent_wait := 0.0
+var unseated := 0.0  # tamu: lama belum dicatat host (room penuh / host mati tanpa pamit)
 
 
 func _ready() -> void:
@@ -107,6 +108,7 @@ func _reset() -> void:
 	migrating = false
 	attempts = []
 	absent = {}
+	unseated = 0.0
 
 
 # Pengganti host: pemain (bukan penonton) yang paling lama di room. "" = tidak ada yang bisa.
@@ -421,6 +423,10 @@ func _process(delta: float) -> void:
 			_publish()
 			changed.emit()
 	if not busy():
+		return
+	unseated = 0.0 if net.hosting or seats.has(net.id) else unseated + delta
+	if unseated > Net.JOIN_WAIT:
+		net._fail("Host tidak menjawab atau room sudah penuh")
 		return
 	tick += delta
 	var every := 0.15 if net.backend == "lan" else 0.7

@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 18/12/2026 22:43 WIB
+# Update terakhir: Jumat, 18/12/2026 22:56 WIB
 # Menu, HUD, kontrol sentuh, popup. Aturan di game.gd, tampilan 3D di world.gd.
 extends Node
 
@@ -11,7 +11,7 @@ const Lapor := preload("res://lapor.gd")
 const Hias := preload("res://hias.gd")
 const Panduan := preload("res://panduan.gd")
 const BASE_FONT := preload("res://font/fredoka.ttf")
-const UPDATED := "Jumat, 18/12/2026 22:51 WIB"  # diisi otomatis oleh rilis.py
+const UPDATED := "Jumat, 18/12/2026 23:00 WIB"  # diisi otomatis oleh rilis.py
 const INK := Color("f8fafc")
 const DIM := Color("a5b4cf")
 const GOLD := Color("ffd166")
@@ -326,6 +326,7 @@ func _graphics() -> void:
 	world.sky_mode = Sfx.opt.sky
 	world.sun.directional_shadow_max_distance = 60.0 if Sfx.opt.gfx == 3 else 45.0
 	world.sun.shadow_enabled = not lite
+	world.foe_shadow = Sfx.opt.gfx == 3
 	world.leaves.emitting = not lite
 	world.lite = lite or not Sfx.opt.weather
 	if world.weather:
@@ -2247,7 +2248,7 @@ func _hud() -> void:
 	skill_label = skill_btn.get_child(0)
 	jump_btn = medal("jump", root)
 	dash_btn = medal("dash", root)
-	skill_btn.draw.connect(_draw_rage)
+	skill_btn.draw.connect(_draw_rage.bind(skill_btn))
 	guide_arrow = _pointer(Vector2.ZERO, 0.0)
 	stick_base = Hias.Stick.new()
 	stick_base.size = Vector2.ONE * 214
@@ -2464,11 +2465,11 @@ func _refresh_hud() -> void:
 
 
 # Cincin pengisian di tombol JURUS.
-func _draw_rage() -> void:
+func _draw_rage(button: Control) -> void:  # gambar di tombol pengirim sinyal, bukan skill_btn terbaru
 	if not game:
 		return
-	var c := skill_btn.size / 2
-	skill_btn.draw_arc(c, c.x + 7, -PI / 2, -PI / 2 + TAU * game.s.rage / Game.RAGE, 48, GOLD, 7.0, true)
+	var c := button.size / 2
+	button.draw_arc(c, c.x + 7, -PI / 2, -PI / 2 + TAU * game.s.rage / Game.RAGE, 48, GOLD, 7.0, true)
 
 
 func _inside(p: Control, at: Vector2) -> bool:

@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 18/12/2026 22:43 WIB
+# Update terakhir: Jumat, 18/12/2026 22:56 WIB
 # Tampilan 3D: arena per tema, pemain, musuh, sumber daya, efek. Keadaan dibaca dari Game.s.
 extends Node3D
 
@@ -81,6 +81,7 @@ var bars := {}  # id -> papan darah pohon/batu
 var player_bar: Node3D
 var zoom := 1.0  # menu: cubit untuk memperbesar
 var raid := false  # sedang World Boss
+var foe_shadow := false  # diisi main.gd: hanya preset Tinggi
 var pan := Vector2.ZERO  # menu: geser peta
 var yaw := 0.0  # diputar dengan menggeser layar
 var height := 0.0
@@ -1987,6 +1988,13 @@ func attack_critter(root: Node3D, k: float) -> void:
 		body_.position.z = 0.0
 
 
+# Bayangan matahari menggambar ulang tiap bagian model; 20 musuh = separuh beban. Hanya preset Tinggi.
+func _shade(node: Node) -> void:
+	if not foe_shadow:
+		for part in node.find_children("*", "GeometryInstance3D", true, false):
+			part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
 func _make_foe(f: Dictionary) -> Node3D:
 	var look: Array = BOSSES[f.theme] if f.kind == "bos" else FOE_MODELS[f.kind]
 	var root: Node3D
@@ -2027,6 +2035,7 @@ func _make_foe(f: Dictionary) -> Node3D:
 	var warn := _label(root, "!", top + 0.5, Color("fde047"), 110)
 	warn.visible = false
 	root.set_meta("warn", warn)
+	_shade(root)
 	return root
 
 

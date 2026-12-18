@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 18/12/2026 22:43 WIB
+# Update terakhir: Jumat, 18/12/2026 22:58 WIB
 # godot --headless --path . --script tests.gd
 extends SceneTree
 
@@ -1066,6 +1066,23 @@ func _init() -> void:
 	sambung._process(1.0)
 	check(pesan_gagal.size() == 2 and sambung.code == "", "sesudah keluar tidak ada kabar lagi")
 	sambung.free()
+
+	var Ruang = load("res://mabar.gd")
+	var ruang = Ruang.new()
+	ruang.net = Jaringan.new()
+	var kabar := []
+	ruang.net.failed.connect(func(t): kabar.append(t))
+	ruang.net.backend = "online"
+	ruang._process(Jaringan.JOIN_WAIT + 1.0)
+	check(ruang.net.backend == "" and kabar.size() == 1 and kabar[0].begins_with("Host tidak menjawab"), "tamu tidak menunggu host selamanya")
+	ruang.migrating = true
+	ruang.seats = {"x": {}}
+	ruang.leave()
+	check(ruang.seats.is_empty() and not ruang.migrating and ruang.attempts.is_empty() and not ruang.busy() and ruang.unseated == 0.0, "keluar room membersihkan keadaan")
+	ruang._process(60.0)
+	check(kabar.size() == 1, "sesudah keluar room tidak ada timer yang menyala")
+	ruang.net.free()
+	ruang.free()
 
 	print("GAGAL: ", fail)
 	quit(1 if fail else 0)
