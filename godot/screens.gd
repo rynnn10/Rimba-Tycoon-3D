@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 18/12/2026 11:17 WIB
+# Update terakhir: Jumat, 18/12/2026 18:14 WIB
 # Popup di luar babak: toko, misi, karakter, rekor. `m` = main.gd (pembantu tombol/label ada di sana).
 extends RefCounted
 
@@ -65,6 +65,43 @@ static func shop(m) -> void:
 		buy.disabled = now >= info.max or p.coins < Meta.price(p, key)
 		buy.size_flags_horizontal = Control.SIZE_SHRINK_END
 		buy.custom_minimum_size.x = 170
+
+
+static func skills(m) -> void:
+	var p: Dictionary = m.profile
+	var lv := Meta.level_of(p)
+	var v: VBoxContainer = m.popup("Pohon Skill  ·  %d koin" % p.coins, 1000)
+	m.overlay.set_meta("redo", skills.bind(m))
+	var top: BoxContainer = m._box(m._card(v, m.CARD), true, 4)
+	var last := lv >= Data.LEVEL_MAX
+	m._label(top, "Level %d  ·  %s  ·  poin skill: %d" % [lv, "level tertinggi" if last else "EXP %d/%d" % [p.xp, Meta.xp_for(lv)], Meta.points(p)], 22, true, m.GOLD)
+	var gauge: ProgressBar = m._progress(top, Color("a78bfa"), 16)
+	gauge.max_value = 1.0
+	gauge.value = 1.0 if last else float(p.xp - Meta.xp_for(lv - 1)) / (Meta.xp_for(lv) - Meta.xp_for(lv - 1))
+	var list: VBoxContainer = m._scroll(v, 400)
+	var columns: BoxContainer = m._box(list, false, 10)
+	for branch in Data.BRANCHES:
+		var column: VBoxContainer = m._box(columns, true, 8)
+		column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		m._label(column, Data.BRANCHES[branch][0], 24, true, Color(Data.BRANCHES[branch][1]))
+		for id in Data.SKILLS:
+			if Data.SKILLS[id][0] != branch:
+				continue
+			var card: VBoxContainer = m._box(m._card(column, m.CARD), true, 3)
+			var have := Meta.skill(p, id)
+			m._label(card, "%s  %s" % [Data.SKILLS[id][1], "●".repeat(have) + "○".repeat(Data.SKILL_MAX - have)], 19)
+			m._label(card, Data.SKILLS[id][2], 16, true, m.DIM)
+			var learn: Button = m._button(card, "Penuh" if have >= Data.SKILL_MAX else "Pelajari (1 poin)", func():
+				if Meta.learn(p, id):
+					Sfx.play("power")
+					m.save_profile()
+				skills(m), "", "main")
+			learn.disabled = have >= Data.SKILL_MAX or Meta.points(p) < 1
+	var reset: Button = m._button(v, "Reset skill (%d koin)" % Data.SKILL_RESET, func():
+		if Meta.reset_skills(p):
+			m.save_profile()
+		skills(m), "refresh-cw")
+	reset.disabled = p.coins < Data.SKILL_RESET or p.skills.is_empty()
 
 
 static func missions(m) -> void:

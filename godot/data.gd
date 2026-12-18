@@ -1,4 +1,4 @@
-# Update terakhir: Kamis, 17/12/2026 17:50 WIB
+# Update terakhir: Jumat, 18/12/2026 18:14 WIB
 # Semua angka dan daftar game. Ubah keseimbangan permainan di sini.
 class_name Data
 extends RefCounted
@@ -178,6 +178,24 @@ const CHESTS := 3  # peti harta per perjalanan Cari Sumber Daya
 const BOSS_CAST := ["terjang", "meteor", "meteor", "terjang", "gelombang", "gelombang", "gelombang"]
 
 # ---------- Markas Rimba ----------
+# Pohon skill: id = [cabang, nama, keterangan per level]. Tiap skill maksimal SKILL_MAX level, 1 poin per level.
+const BRANCHES := {"tebang": ["Tebang", "4ade80"], "tarung": ["Tarung", "f87171"], "jelajah": ["Jelajah", "38bdf8"]}
+const SKILLS := {
+	"kapak": ["tebang", "Kapak Tajam", "+6% kerusakan ke pohon"],
+	"rezeki": ["tebang", "Rezeki Kayu", "8% peluang kayu dobel"],
+	"tepat": ["tebang", "Tebasan Tepat", "5% peluang tebang kritis"],
+	"kuat": ["tarung", "Lengan Kuat", "+4% serangan"],
+	"kritis": ["tarung", "Mata Elang", "+2% serangan kritis"],
+	"semangat": ["tarung", "Semangat", "JURUS terisi 6% lebih cepat"],
+	"lari": ["jelajah", "Langkah Ringan", "+3% kecepatan lari"],
+	"tas": ["jelajah", "Tas Lebar", "+5 muatan di Cari Sumber Daya"],
+	"bijih": ["jelajah", "Mata Tambang", "5% peluang kristal dari tambang"],
+}
+const SKILL_MAX := 3
+const LEVEL_MAX := 30
+const LEVEL_COIN := 50  # hadiah naik level: 50 x level baru
+const SKILL_RESET := 300
+
 const CAMP := {
 	"pos": {"name": "Pos Penebang", "info": "Menghasilkan koin walau game ditutup (maksimal 8 jam).", "max": 10, "cost": {"wood": 30, "coal": 8, "coins": 120}},
 	"dapur": {"name": "Dapur Rimba", "info": "Masak bekal untuk permainan berikutnya.", "max": 5, "cost": {"wood": 60, "coal": 12, "coins": 200}},

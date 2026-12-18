@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 18/12/2026 18:10 WIB
+# Update terakhir: Jumat, 18/12/2026 18:18 WIB
 # Menu, HUD, kontrol sentuh, popup. Aturan di game.gd, tampilan 3D di world.gd.
 extends Node
 
@@ -11,7 +11,7 @@ const Lapor := preload("res://lapor.gd")
 const Hias := preload("res://hias.gd")
 const Panduan := preload("res://panduan.gd")
 const BASE_FONT := preload("res://font/fredoka.ttf")
-const UPDATED := "Jumat, 18/12/2026 18:10 WIB"  # diisi otomatis oleh rilis.py
+const UPDATED := "Jumat, 18/12/2026 18:18 WIB"  # diisi otomatis oleh rilis.py
 const INK := Color("f8fafc")
 const DIM := Color("a5b4cf")
 const GOLD := Color("ffd166")
@@ -82,6 +82,7 @@ var searching := false  # layar Mabar sedang menampilkan animasi cari room
 var puzzle_btn: Button  # buka lagi info teka-teki
 var bubble_btn: CanvasLayer  # balon foto bug
 const SIGN_AT := Vector2(-2.9, -1.6)  # letak papan petunjuk (sama dengan World._make_sign)
+var known_level := 0  # level terakhir yang sudah dirayakan
 var sim_tick := 0.0
 var sim_quiet := 0.0  # tamu: lama tidak ada kabar musuh dari host
 var crop_cancel := Callable()  # terisi selama layar pilih area foto bug terbuka
@@ -110,6 +111,7 @@ func _ready() -> void:
 	get_tree().quit_on_go_back = false
 	theme = _make_theme()
 	profile = Meta.load_from(Sfx.opt.profile)
+	known_level = Meta.level_of(profile)
 	world = World.new()
 	add_child(world)
 	if profile.code == "" or profile.key == "":
@@ -711,6 +713,11 @@ func resume(how: String) -> void:
 
 
 func save_profile() -> void:
+	var lv := Meta.level_of(profile)
+	if known_level > 0 and lv > known_level:
+		Sfx.play("win", 1.0, 1.3)
+		Hias.celebrate(self, "Naik ke level %d! +1 poin skill" % lv, Color("a78bfa"))
+	known_level = lv
 	Sfx.set_opt("profile", profile.duplicate(true))
 	_sync_menu.call_deferred()
 
@@ -1361,6 +1368,7 @@ func _results(stars: int, fainted: bool) -> void:
 	_label(v, "Skor %d%s" % [game.s.score, "  ·  peringkat #%d" % rank if rank > 0 else ""], 30)
 	_label(v, "Pohon %d%s  ·  Musuh kalah %d" % [game.s.felled, "" if endless else " dari target %d" % Game.target_for(level), game.s.kills], 22, true, DIM)
 	_label(v, "Dapat: %d koin, %d kayu, %d batu bara, %d emas" % [int(game.s.bag.coins) + stars * 20, game.s.bag.wood, game.s.bag.coal, game.s.bag.gold], 22, true, GOLD)
+	_label(v, "+%d EXP  ·  Level %d" % [game.s.get("xp_gain", 0), Meta.level_of(profile)], 20, true, Color("a78bfa"))
 	if racing:
 		mabar.report(world.pos2(), world.player.rotation.y, game.s.score, game.s.hearts, true)
 		var table := _label(v, _ranking_text(), 24)
@@ -1782,6 +1790,9 @@ func _menu_card(view: Vector2) -> void:
 	menu_refs.name.autowrap_mode = TextServer.AUTOWRAP_OFF
 	menu_refs.name.clip_text = true
 	menu_refs.stage = _label(words, "", 17, false, GOLD)
+	menu_refs.xp = _progress(words, Color("a78bfa"), 10)
+	menu_refs.xp.max_value = 1.0
+	menu_refs.xp.step = 0.0
 	var chips := _box(v, false, 6)
 	menu_refs.chips = chips
 	var edit := _button(v, "Edit Profil", Social.profile.bind(self), "user", "violet")
@@ -1856,7 +1867,9 @@ func _sync_menu() -> void:
 	for key in ["coins", "wood", "coal", "gold", "kristal"]:
 		menu_refs[key].text = str(profile[key])
 	menu_refs.name.text = Social.my_name()
-	menu_refs.stage.text = "Babak %d" % Sfx.opt.unlocked
+	menu_refs.stage.text = "Lv %d  ·  Babak %d" % [Meta.level_of(profile), Sfx.opt.unlocked]
+	var lv := Meta.level_of(profile)
+	menu_refs.xp.value = 1.0 if lv >= Data.LEVEL_MAX else float(profile.xp - Meta.xp_for(lv - 1)) / (Meta.xp_for(lv) - Meta.xp_for(lv - 1))
 	var chips: Control = menu_refs.chips
 	for old in chips.get_children():
 		old.queue_free()
@@ -1877,6 +1890,7 @@ func _sync_menu() -> void:
 		chips.add_child(badge)
 	var counts := Meta.notices(profile, Screens.today(), int(Time.get_unix_time_from_system()))
 	counts.sosial = requests.size()
+	counts.bekal += Meta.points(profile)
 	for key in counts:
 		var badge: Label = menu_refs["badge_" + key]
 		badge.text = str(counts[key])
@@ -1887,7 +1901,8 @@ func _menu_gear() -> void:
 	Screens.category(self, "Bekal", [
 		["Toko", "Jual hasil, beli upgrade", "cart", "gold", Screens.shop.bind(self), Meta.notices(profile, Screens.today(), 0).bekal],
 		["Karakter", "%d tokoh, sebagian punya jurus sendiri" % Data.CHARS.size(), "user", "blue", Screens.characters.bind(self)],
-		["Senjata & jurus", "Sesuai karakter yang dipakai", "swords", "red", Screens.weapons.bind(self)]], _menu_gear)
+		["Senjata & jurus", "Sesuai karakter yang dipakai", "swords", "red", Screens.weapons.bind(self)],
+		["Pohon Skill", "Level %d, poin tersisa %d" % [Meta.level_of(profile), Meta.points(profile)], "book-open", "violet", Screens.skills.bind(self), Meta.points(profile)]], _menu_gear)
 
 
 func _menu_social() -> void:

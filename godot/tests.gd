@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 18/12/2026 18:09 WIB
+# Update terakhir: Jumat, 18/12/2026 18:14 WIB
 # godot --headless --path . --script tests.gd
 extends SceneTree
 
@@ -807,6 +807,34 @@ func _init() -> void:
 	for extra in ["", ".bak", ".tmp"]:
 		DirAccess.remove_absolute(path + extra)
 	check(load("res://meta.gd").load_from({"coins": 5}).ver == 1, "simpan lama tanpa versi tetap terbaca")
+
+	# level akun dan pohon skill
+	var Mt = load("res://meta.gd")
+	var lama_: Dictionary = Mt.load_from({"stats": {"fall": 50, "kills": 20, "bosses": 1}})
+	check(lama_.xp == 255 and Mt.level_of(lama_) == 2 and lama_.skills.is_empty(), "level: pemain lama dapat EXP dari statistik")
+	var baru_: Dictionary = Mt.fresh()
+	check(Mt.level_of(baru_) == 1 and not Mt.learn(baru_, "kuat"), "level: tanpa poin tidak bisa belajar")
+	Mt.gain_xp(baru_, 300)
+	check(Mt.level_of(baru_) == 3 and Mt.points(baru_) == 2 and baru_.coins == 50 * 2 + 50 * 3, "level: naik dua tingkat dapat koin dan poin")
+	check(Mt.learn(baru_, "kuat") and Mt.learn(baru_, "kuat") and not Mt.learn(baru_, "lari") and Mt.points(baru_) == 0, "skill: poin terpakai")
+	check(not Mt.reset_skills(baru_) and Mt.points(baru_) == 0, "skill: reset butuh koin")
+	baru_.coins = 300
+	check(Mt.reset_skills(baru_) and Mt.points(baru_) == 2 and baru_.coins == 0, "skill: reset mengembalikan poin")
+	var polos_ = G.new()
+	polos_.setup(3, 0, Mt.fresh(), "babak")
+	var jago: Dictionary = Mt.fresh()
+	jago.skills = {"kuat": 3, "lari": 2, "tas": 3, "tepat": 99}
+	var terlatih = G.new()
+	terlatih.setup(3, 0, jago, "babak")
+	check(is_equal_approx(terlatih.s.damage, polos_.s.damage * 1.12) and is_equal_approx(terlatih.s.speed, polos_.s.speed * 1.06) and terlatih.s.bag_max == polos_.s.bag_max + 15 and terlatih.s.sk.tepat == 3, "skill: efek terpasang dan level dibatasi")
+	var buku_: Dictionary = Mt.fresh()
+	var jalan_ := {"mode": "tualang", "felled": 10, "bosses": 1, "kills": 4, "score": 0, "bag": {"coins": 0, "wood": 0, "coal": 0, "gold": 2, "kristal": 0}, "level": 1}
+	Mt.bank(buku_, jalan_, 0, "2026-12-18")
+	check(buku_.xp == 20 + 55 + 20 + 4, "level: EXP dari hasil ronde")
+	jalan_.kills = 0
+	jalan_.bag.gold = 0
+	Mt.bank(buku_, jalan_, 0, "2026-12-18")
+	check(buku_.xp == 99, "level: setor kedua tidak menghitung ulang")
 
 	print("GAGAL: ", fail)
 	quit(1 if fail else 0)

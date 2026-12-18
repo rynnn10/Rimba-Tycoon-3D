@@ -1,5 +1,10 @@
 # Riwayat versi
 
+## 4.6.0 (2026-12-18)
+- Tidak ada level => Level akun dan EXP
+- Kemajuan hanya dari koin => Pohon skill 3 cabang
+- Kartu profil => Bilah EXP
+
 ## 4.5.1 (2026-12-18)
 - Simpanan rusak membuat progres hilang => Ada cadangan otomatis
 - Menyimpan menimpa langsung => Ditulis aman lalu diganti

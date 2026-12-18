@@ -1,11 +1,11 @@
-# Update terakhir: Jumat, 18/12/2026 18:09 WIB
+# Update terakhir: Jumat, 18/12/2026 18:14 WIB
 # Profil pemain di luar babak: koin, barang, upgrade, karakter, misi, rekor. Murni data.
 class_name Meta
 extends RefCounted
 
 
 static func fresh() -> Dictionary:
-	return {"ver": 1, "coins": 0, "wood": 0, "coal": 0, "gold": 0, "kristal": 0, "up": {}, "owned": [0], "char": 0, "arms": [0], "weapon": 0,
+	return {"ver": 1, "xp": 0, "skills": {}, "coins": 0, "wood": 0, "coal": 0, "gold": 0, "kristal": 0, "up": {}, "owned": [0], "char": 0, "arms": [0], "weapon": 0,
 		"stats": {}, "claimed": {}, "daily": "", "board": [], "adv": {"solved": [], "at": 0, "seen": [0]}, "exp": {},
 		"friends": [], "motto": "", "city": "", "province": "", "code": "", "key": "", "hunt": 0,
 		"camp": {}, "meal": "", "charms": [], "slots": [], "pos_at": 0, "task": {}, "pet": "", "mined": {}, "seen": {}, "tutor": false}
@@ -23,9 +23,60 @@ static func load_from(saved: Dictionary) -> Dictionary:
 	p.weapon = int(p.weapon)
 	p.hunt = int(p.hunt)
 	p.pos_at = int(p.pos_at)
+	p.skills = p.skills.duplicate() if p.skills is Dictionary else {}
+	if saved.has("xp"):
+		p.xp = int(p.xp)
+	else:  # pemain lama: EXP awal dari statistik yang sudah ada
+		p.xp = mini(int(p.stats.get("fall", 0)) * 2 + int(p.stats.get("kills", 0)) * 5 + int(p.stats.get("bosses", 0)) * 55, xp_for(Data.LEVEL_MAX - 1))
 	p.exp = p.exp.duplicate(true) if p.exp is Dictionary else {}
 	p.adv = {"solved": p.adv.get("solved", []).map(func(x): return int(x)), "at": int(p.adv.get("at", 0)), "seen": p.adv.get("seen", [0]).map(func(x): return int(x))}
 	return p
+
+
+# ---------- level akun dan skill ----------
+
+static func xp_for(n: int) -> int:  # EXP total untuk naik n kali
+	return 50 * n * (n + 1)
+
+
+static func level_of(p: Dictionary) -> int:
+	var lv := 1
+	while lv < Data.LEVEL_MAX and int(p.get("xp", 0)) >= xp_for(lv):
+		lv += 1
+	return lv
+
+
+static func gain_xp(p: Dictionary, n: int) -> void:
+	var before := level_of(p)
+	p.xp = int(p.get("xp", 0)) + maxi(n, 0)
+	for lv in range(before + 1, level_of(p) + 1):
+		p.coins += Data.LEVEL_COIN * lv
+
+
+static func skill(p: Dictionary, id: String) -> int:
+	return clampi(int(p.get("skills", {}).get(id, 0)), 0, Data.SKILL_MAX)
+
+
+static func points(p: Dictionary) -> int:
+	var used := 0
+	for id in Data.SKILLS:
+		used += skill(p, id)
+	return level_of(p) - 1 - used
+
+
+static func learn(p: Dictionary, id: String) -> bool:
+	if not Data.SKILLS.has(id) or points(p) < 1 or skill(p, id) >= Data.SKILL_MAX:
+		return false
+	p.skills[id] = skill(p, id) + 1
+	return true
+
+
+static func reset_skills(p: Dictionary) -> bool:
+	if p.coins < Data.SKILL_RESET or p.skills.is_empty():
+		return false
+	p.coins -= Data.SKILL_RESET
+	p.skills = {}
+	return true
 
 
 # Kemajuan satu ekspedisi (dibuat bila belum ada): zona terakhir, titik simpan, tamat, zona yang pernah dikunjungi, status tiap zona.
@@ -136,6 +187,7 @@ static func claim(p: Dictionary, m: Array) -> int:
 	var reward: int = m[4][tier(p, m[0])]
 	p.claimed[m[0]] = tier(p, m[0]) + 1
 	p.coins += reward
+	gain_xp(p, 60)
 	return reward
 
 
@@ -289,6 +341,7 @@ static func claim_task(p: Dictionary, t: Array) -> int:
 		return 0
 	p.task.done.append(t[0])
 	p.coins += t[3]
+	gain_xp(p, 40)
 	return t[3]
 
 
@@ -388,6 +441,13 @@ static func bank(p: Dictionary, s: Dictionary, stars: int, today: String) -> int
 	p.coins += int(s.bag.coins) + bonus
 	p.stats["kills"] = int(p.stats.get("kills", 0)) + int(s.kills)
 	p.stats["bosses"] = int(p.stats.get("bosses", 0)) + int(s.bosses)
+	if not s.mode in ["latih", "ajar"]:
+		# pohon dan bos tidak di-nol-kan tiap setor perjalanan, jadi yang sudah dihitung dicatat
+		var held: int = int(s.felled) * 2 + int(s.bosses) * 55
+		var got: int = held - int(s.get("xp_done", 0)) + int(s.kills) * 5 + int(s.bag.get("coal", 0) + s.bag.get("gold", 0) + s.bag.get("kristal", 0)) * 2 + stars * 10
+		s.xp_done = held
+		s.xp_gain = got
+		gain_xp(p, got)
 	p.stats["stages"] = int(p.stats.get("stages", 0)) + (1 if stars > 0 else 0)
 	if s.score <= 0 or not s.mode in ["babak", "bertahan"]:
 		return 0

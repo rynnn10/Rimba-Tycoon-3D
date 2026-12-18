@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 18/12/2026 17:55 WIB
+# Update terakhir: Jumat, 18/12/2026 18:14 WIB
 # Aturan "Rimba Rush": seluruh keadaan satu Dictionary `s`, semua perubahan lewat apply(). Tanpa node.
 class_name Game
 extends RefCounted
@@ -159,6 +159,15 @@ func apply_gear(p: Dictionary) -> void:
 	s.magnet_reach = 3.0 + altar if "magnet" in p.slots else 0.0
 	if "tebang" in p.slots:
 		s.wait *= 1.0 - (0.08 + 0.02 * altar)
+	# pohon skill
+	s.sk = {}
+	for id in Data.SKILLS:
+		s.sk[id] = Meta.skill(p, id)
+	s.damage *= 1.0 + 0.04 * s.sk.kuat
+	s.speed *= 1.0 + 0.03 * s.sk.lari
+	s.crit += 0.02 * s.sk.kritis
+	s.rage_mult *= 1.0 + 0.06 * s.sk.semangat
+	s.bag_max += 5 * s.sk.tas
 	s.regen = 34.0 - 4.0 * dapur if s.meal == "sup" else 0.0  # detik per 1 nyawa
 	if s.meal == "kopi":
 		s.rage_mult *= 1.25 + 0.05 * (dapur - 2)
@@ -439,7 +448,7 @@ func _chop(id: int, at: Vector2) -> Array:
 		if at.distance_to(tree.pos) > s.reach:
 			return []
 		_keep_combo()  # tiap ayunan yang kena menjaga combo
-		var dealt: float = tree.hp if s.golden > 0.0 else _crit(s.damage * (1.2 if s.perk == "tebang" else 1.0))
+		var dealt: float = tree.hp if s.golden > 0.0 else _crit(s.damage * (1.2 if s.perk == "tebang" else 1.0) * (1.0 + 0.06 * s.sk.kapak)) * _luck(0.05 * s.sk.tepat)
 		tree.hp -= dealt
 		if tree.hp > 0.0:
 			return [{"e": "chop", "id": id, "pos": tree.pos, "dmg": dealt}]
@@ -454,6 +463,7 @@ func _fell(tree: Dictionary, at: Vector2) -> Dictionary:
 	var wood: int = (tree.size + 1) * (3 if tree.rare else 1)
 	if s.perk == "tebang" and rng.randf() < 0.2:
 		wood *= 2
+	wood *= int(_luck(0.08 * s.sk.rezeki))
 	s.felled += 1
 	var full := wood > bag_room()
 	wood = mini(wood, bag_room())
@@ -533,6 +543,8 @@ func _break(ore: Dictionary, at: Vector2) -> Dictionary:
 		s.bag[{"emas": "gold", "batu_bara": "coal", "kristal": "kristal"}[ore.type]] += amount
 		if s.perk == "flora" and rng.randf() < 0.25 and bag_room() > 0:
 			s.bag.kristal += 1
+		if _luck(0.05 * s.sk.bijih) > 1.0 and bag_room() > 0:
+			s.bag.kristal += 1
 		if s.mode != "jelajah" and not ore.has("until"):  # di Cari Sumber Daya tambang habis tidak tumbuh lagi
 			_spawn_ore(at, ore.type)
 	_add_rage(10.0)
@@ -544,6 +556,11 @@ func bag_room() -> int:
 	if s.mode != "jelajah":
 		return 1000000
 	return maxi(s.bag_max - int(s.bag.wood + s.bag.coal + s.bag.gold + s.bag.kristal), 0)
+
+
+# 2 bila beruntung. Tanpa skill tidak mengundi, supaya urutan acak tidak berubah.
+func _luck(chance: float) -> float:
+	return 2.0 if chance > 0.0 and rng.randf() < chance else 1.0
 
 
 func _crit(damage: float) -> float:
