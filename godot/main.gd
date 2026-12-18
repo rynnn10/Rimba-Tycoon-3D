@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 18/12/2026 21:38 WIB
+# Update terakhir: Jumat, 18/12/2026 22:34 WIB
 # Menu, HUD, kontrol sentuh, popup. Aturan di game.gd, tampilan 3D di world.gd.
 extends Node
 
@@ -1584,10 +1584,21 @@ func _screen() -> Control:
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	layer.add_child(root)
-	if OS.has_feature("mobile"):
-		layer.transform = Sfx.safe_fit(root.get_viewport_rect().size, DisplayServer.window_get_size(),
-			Rect2(DisplayServer.get_display_safe_area()), DisplayServer.screen_get_size())
+	_fit(layer)
+	_fit(fps_label.get_parent())
 	return root
+
+
+var safe_test := Transform2D()  # hanya untuk skrip uji: meniru geseran poni di PC
+
+
+# Geseran aman-poni. SEMUA lapisan yang posisinya dicocokkan dengan HUD harus lewat sini,
+# termasuk layar atur tombol dan atur halaman utama; kalau tidak, kotak sentuhnya meleset di HP berponi.
+func _fit(layer: CanvasLayer) -> void:
+	layer.transform = safe_test
+	if OS.has_feature("mobile"):
+		layer.transform = Sfx.safe_fit(get_viewport().get_visible_rect().size, DisplayServer.window_get_size(),
+			Rect2(DisplayServer.get_display_safe_area()), DisplayServer.screen_get_size())
 
 
 # Panel menempel di sisi layar. h/v: 0 awal, 1 tengah, 2 akhir.
@@ -1769,6 +1780,7 @@ func show_menu_editor() -> void:
 	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	overlay.tree_exited.connect(layer.queue_free)
 	layer.add_child(overlay)
+	_fit(layer)
 	var picked := ["judul"]
 	var held := [false]
 	var box := _art(overlay, Vector2.ZERO, Vector2.ZERO, func(c: Control):
@@ -2233,9 +2245,14 @@ func show_layout() -> void:
 	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	overlay.tree_exited.connect(layer.queue_free)
 	layer.add_child(overlay)
+	_fit(layer)
 	var dim := ColorRect.new()
 	dim.color = Color(0.03, 0.05, 0.12, 0.9)
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	dim.offset_left = -200  # tepi yang digeser dari poni ikut digelapkan
+	dim.offset_right = 200
+	dim.offset_top = -100
+	dim.offset_bottom = 100
 	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	overlay.add_child(dim)
 	var medals := {}

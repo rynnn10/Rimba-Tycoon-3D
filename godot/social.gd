@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 18/12/2026 21:25 WIB
+# Update terakhir: Jumat, 18/12/2026 22:34 WIB
 # Profil, teman, dan lobi mabar. `m` = main.gd.
 extends RefCounted
 
@@ -36,7 +36,7 @@ static func sync_profile(m, retry := true, then := Callable()) -> void:
 	var p: Dictionary = m.profile
 	ask(m, {"action": "save", "key": p.key, "code": p.code, "name": my_name(), "motto": p.motto, "city": p.city,
 		"province": p.province, "best": Meta.best(p), "char": Data.CHARS[p.char].name, "coins": p.coins, "stage": Sfx.opt.unlocked, "maps": p.adv.solved.size(), "hunt": p.hunt,
-		"kills": int(p.stats.get("kills", 0)), "bosses": int(p.stats.get("bosses", 0)), "version": Update.version(), "ci": p.char},
+		"kills": int(p.stats.get("kills", 0)), "bosses": int(p.stats.get("bosses", 0)), "version": Update.version(), "ci": p.char, "level": Meta.level_of(p), "title": p.title},
 		func(data):
 			if data.get("error") == "code_taken" and retry:  # kode teman kebetulan sama dengan orang lain
 				p.code = new_code()
@@ -412,6 +412,10 @@ static func friends(m, refresh := true) -> void:
 			Screens.face(m, row, clampi(int(f.char), 0, Data.CHARS.size() - 1), 0, 64.0)
 		var words: Label = m._label(row, "%s  (%s)\n%s" % [f.name, f.code, f.motto if f.motto != "" else "terakhir main " + f.last], 19, false)
 		words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		if URL != "":
+			var see: Button = m._button(row, "Lihat", view_friend.bind(m, f), "user", "violet")
+			see.size_flags_horizontal = Control.SIZE_SHRINK_END
+			see.custom_minimum_size.x = 140
 		var remove: Button = m._button(row, "Hapus", func():
 			p.friends.erase(f)
 			m.save_profile()
@@ -420,6 +424,30 @@ static func friends(m, refresh := true) -> void:
 		remove.custom_minimum_size.x = 140
 	if refresh:
 		_refresh_friends(m)
+
+
+# Profil seorang teman, diambil dari server tiap dibuka.
+static func view_friend(m, f: Dictionary) -> void:
+	var v: VBoxContainer = m.popup("Profil %s" % f.name, 900)
+	var row: BoxContainer = m._box(v, false, 18)
+	Screens.face(m, row, clampi(int(f.char), 0, Data.CHARS.size() - 1), 0, 120.0)
+	var words: VBoxContainer = m._box(row, true, 4)
+	m._label(words, "%s  ·  %s" % [f.name, f.code], 26, false, m.GOLD)
+	m._label(words, Data.CHARS[clampi(int(f.char), 0, Data.CHARS.size() - 1)].name, 18, false)
+	if f.motto != "":
+		m._label(words, "\"%s\"" % f.motto, 18, false, m.DIM)
+	var state: Label = m._label(v, "Mengambil data...", 18, true, m.DIM)
+	var box: VBoxContainer = m._box(v, true, 6)
+	ask(m, {"action": "find", "code": f.code}, func(data):
+		if not is_instance_valid(box):
+			return
+		if data.has("error"):
+			state.text = str(data.error)
+			return
+		var lines: Array = Meta.friend_lines(data)
+		state.text = "" if not lines.is_empty() else "Temanmu belum memperbarui game, jadi angkanya belum ada"
+		for line in lines:
+			m._label(box, line, 20, true))
 
 
 static func _refresh_friends(m) -> void:

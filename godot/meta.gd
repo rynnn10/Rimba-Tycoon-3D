@@ -577,3 +577,16 @@ static func bank(p: Dictionary, s: Dictionary, stars: int, today: String) -> int
 	p.board.sort_custom(func(a, b): return a.score > b.score)
 	p.board = p.board.slice(0, 10)
 	return p.board.find(row) + 1
+
+
+# Baris angka profil dari jawaban server; kosong bila server belum punya angkanya.
+static func friend_lines(d: Dictionary) -> Array:
+	if int(d.get("level", 0)) < 1:
+		return []
+	var lines := ["Level %d%s" % [int(d.level), "  ·  " + str(d.title).left(30) if str(d.get("title", "")) != "" else ""],
+		"Babak terbuka %d  ·  peta bos %d  ·  teka-teki selesai %d" % [int(d.get("stage", 1)), int(d.get("hunt", 0)), int(d.get("maps", 0))],
+		"Skor terbaik %d  ·  musuh kalah %d  ·  bos kalah %d" % [int(d.get("best", 0)), int(d.get("kills", 0)), int(d.get("bosses", 0))]]
+	var extra: Array = [str(d.get("province", "")).left(30), "diperbarui " + str(d.updated).left(10) if str(d.get("updated", "")) != "" else ""].filter(func(x): return x != "")
+	if not extra.is_empty():
+		lines.append("  ·  ".join(extra))
+	return lines

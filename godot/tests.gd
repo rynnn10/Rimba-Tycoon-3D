@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 18/12/2026 21:38 WIB
+# Update terakhir: Jumat, 18/12/2026 22:34 WIB
 # godot --headless --path . --script tests.gd
 extends SceneTree
 
@@ -1021,6 +1021,9 @@ func _init() -> void:
 	var juara_lemah: Dictionary = load("res://meta.gd").load_from({})
 	var MetaLemah = load("res://meta.gd")
 	check(MetaLemah.raya_reward(juara_lemah, 1.0, "a", 0, 90.0).record and not MetaLemah.raya_reward(juara_lemah, 1.0, "b", 0, 120.0).record and MetaLemah.raya_reward(juara_lemah, 1.0, "c", 0, 60.0).record and is_equal_approx(juara_lemah.raya.fast, 60.0), "rekor tercepat World Boss")
+
+	var MetaTeman = load("res://meta.gd")
+	check(MetaTeman.friend_lines({"name": "A"}).is_empty() and MetaTeman.friend_lines({"level": 3, "stage": 4, "title": "Penakluk Salju"})[0] == "Level 3  ·  Penakluk Salju", "baris profil teman")
 
 	print("GAGAL: ", fail)
 	quit(1 if fail else 0)

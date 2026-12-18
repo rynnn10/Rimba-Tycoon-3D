@@ -1,4 +1,4 @@
-// Update terakhir: Jumat, 18/12/2026 09:00 WIB
+// Update terakhir: Jumat, 18/12/2026 22:34 WIB
 // Server profil dan pertemanan Rimba Tycoon. Data tersimpan di Script Properties dan disalin ke Google Sheet.
 // "p_<kunci>" = sidik data terakhir pemain, "c_<kode teman>" = data publik yang boleh dicari orang lain.
 // Lembar: Profil (keadaan terbaru), Riwayat (tiap perubahan), Cadangan (progres untuk dipulihkan).
@@ -47,12 +47,14 @@ function save(q) {
       id: fingerprint(q.key), code: q.code, name: text(q.name, 14) || 'Pemain', char: text(q.char, 30), city: text(q.city, 30),
       motto: text(q.motto, 40), coins: num(q.coins), stage: num(q.stage), maps: num(q.maps), hunt: num(q.hunt),
       kills: num(q.kills), bosses: num(q.bosses), version: text(q.version, 12), updated: new Date().toISOString(),
-      province: text(q.province, 30), best: num(q.best)
+      province: text(q.province, 30), best: num(q.best), level: num(q.level), title: text(q.title, 30)
     };
     var mark = hash(JSON.stringify(d, function (k, v) { return k === 'updated' ? undefined : v; }));
     var changed = props.getProperty('p_' + q.key) !== mark;
     props.setProperty('p_' + q.key, mark);
-    props.setProperty('c_' + q.code, JSON.stringify({ owner: d.id, name: d.name, motto: d.motto, ci: num(q.ci) }));
+    // selain nama dan karakter: angka kemajuan untuk halaman profil teman (kota dan koin tidak ikut)
+    props.setProperty('c_' + q.code, JSON.stringify({ owner: d.id, name: d.name, motto: d.motto, ci: num(q.ci), province: d.province,
+      level: d.level, title: d.title, stage: d.stage, maps: d.maps, hunt: d.hunt, kills: d.kills, bosses: d.bosses, best: d.best, updated: d.updated }));
     sheetRow(d, changed);
     return { ok: true };
   } finally {
@@ -66,7 +68,9 @@ function find(q) {
   var saved = PropertiesService.getScriptProperties().getProperty('c_' + q.code);
   if (!saved) return { error: 'Kode teman tidak ditemukan' };
   var d = JSON.parse(saved);
-  return { name: d.name, motto: d.motto, char: d.ci || 0 };
+  return { name: d.name, motto: d.motto, char: d.ci || 0, province: d.province || '', level: d.level || 0, title: d.title || '',
+    stage: d.stage || 0, maps: d.maps || 0, hunt: d.hunt || 0, kills: d.kills || 0, bosses: d.bosses || 0, best: d.best || 0,
+    updated: String(d.updated || '').slice(0, 10) };
 }
 
 // Data publik beberapa teman sekaligus (nama, semboyan, karakter) supaya daftar teman selalu sama dengan profil mereka.

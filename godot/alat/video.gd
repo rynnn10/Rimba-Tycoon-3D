@@ -2,7 +2,7 @@ extends Node
 # Update terakhir: Jumat, 18/12/2026 21:00 WIB
 # Video pendek fitur baru tiap rilis (bahan diskusi dengan developer lain). Ganti isi _adegan() tiap rilis, lalu:
 #   python alat/video.py
-# Hasilnya riwayat/berikut.mp4, ikut diunggah rilis.py bersama APK.
+# Hasilnya ../VIDEO-FITUR.mp4 (ditimpa tiap update), ikut diunggah rilis.py bersama APK.
 
 var m
 var caption: Label
