@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 18/12/2026 05:06 WIB
+# Update terakhir: Jumat, 18/12/2026 17:55 WIB
 # Aturan "Rimba Rush": seluruh keadaan satu Dictionary `s`, semua perubahan lewat apply(). Tanpa node.
 class_name Game
 extends RefCounted
@@ -65,7 +65,7 @@ func setup(level: int, seed_value := 0, profile := {}, mode := "babak") -> void:
 		"meal": p.meal, "mods": profile.get("mods", []).duplicate(), "guard": 0.0, "pet": "", "bite": 0.0, "bird": {}, "bird_wait": Data.COURIER_WAIT,
 		"step": 0, "coop": int(profile.get("coop", 0)), "dealt": 0.0, "ally_dmg": 0.0, "down": 0.0, "regen_wait": 0.0, "event_wait": EVENT_EVERY, "trader": {}, "chests": Data.CHESTS, "stuck": 0.0, "fog": 0.0,
 		"rage": 0.0, "kills": 0, "bosses": 0, "revived": false, "next_id": 1, "over": false,
-		"bag": {"wood": 0, "coal": 0, "gold": 0, "kristal": 0, "coins": 0}, "half": Vector2(ARENA, ARENA), "shared": seed_value != 0, "spectator": bool(profile.get("watch", false)),
+		"bag": {"wood": 0, "coal": 0, "gold": 0, "kristal": 0, "coins": 0}, "half": Vector2(ARENA, ARENA), "shared": seed_value != 0, "spectator": bool(profile.get("watch", false)), "sync": false, "puppet": false, "away": false,
 		"buff": bool(profile.get("buff", false)), "secret": false, "zone_kills": {}, "foes": [], "cleared": false, "quota": 0}
 	if "polos" in s.mods:
 		p.meal = ""
@@ -594,6 +594,7 @@ func _attack(at: Vector2) -> Array:
 
 
 func _skill(at: Vector2) -> Array:
+	var sent := outbox.size()
 	if s.rage < RAGE:
 		return []
 	s.safe = maxf(s.safe, 1.0)
@@ -633,6 +634,12 @@ func _skill(at: Vector2) -> Array:
 			for ore in s.ores.duplicate():
 				if at.distance_to(ore.pos) <= reach:
 					out.append(_break(ore, at))
+	if s.puppet:  # pingsan, ikatan akar, dan pentalan juga dikabarkan ke host
+		for note in outbox.slice(sent):
+			if stun > 0.0 or s.jurus == "seismik":
+				note.stun = stun
+				note.dot = stun if s.jurus == "jerat" else 0.0
+				note.push = s.jurus == "seismik"
 	s.shots.clear()
 	s.rage = 0.0  # pohon dan musuh yang kena jurus tidak langsung mengisinya lagi
 	return out
@@ -643,6 +650,10 @@ func _heavy(foe: Dictionary) -> bool:
 
 
 func _hurt_foe(foe: Dictionary, damage: float, from: Vector2, quiet := false) -> Dictionary:
+	if s.puppet:  # tamu: kirim pukulan ke host; kematian menunggu kabar host
+		outbox.append({"k": "hit", "id": foe.id, "dmg": damage, "at": from})
+		foe.hp = maxf(foe.hp - damage, 0.01)
+		return {"e": "foe_hit", "id": foe.id, "pos": foe.pos, "dmg": damage}
 	if s.mode == "ajar" and foe.kind == "bos" and s.step < 3:
 		damage = 0.0  # tutorial: bos baru bisa kalah sesudah dihindari
 	if s.coop > 1 and foe.kind == "bos":
@@ -659,6 +670,16 @@ func _hurt_foe(foe: Dictionary, damage: float, from: Vector2, quiet := false) ->
 				foe.pos = fit((foe.pos + (foe.pos - from).normalized() * 1.2), 0.0)
 		return {"e": "foe_hit", "id": foe.id, "pos": foe.pos, "dmg": damage}
 	s.enemies.erase(foe)
+	if s.sync:
+		var by: String = hitter if not quiet else str(foe.get("by", ""))
+		outbox.append({"k": "kill", "id": foe.id, "by": by})
+		if by != "":
+			return {"e": "gone_foe", "id": foe.id, "pos": foe.pos}
+	return _reward(foe, damage)
+
+
+# Hadiah menumbangkan musuh: skor, koin, jarahan, rage.
+func _reward(foe: Dictionary, damage: float) -> Dictionary:
 	s.kills += 1
 	s.zone_kills[foe.kind] = int(s.zone_kills.get(foe.kind, 0)) + 1
 	var npc: Dictionary = s.get("npc", {})
@@ -690,6 +711,154 @@ func _hurt_foe(foe: Dictionary, damage: float, from: Vector2, quiet := false) ->
 	return {"e": "kill", "kind": "bos%d" % foe.theme if boss else foe.kind, "dmg": damage, "id": foe.id, "pos": foe.pos, "points": points, "combo": s.combo, "boss": boss}
 
 
+# ---------- mabar: host memegang musuh ----------
+# sync = lomba dengan musuh bersama; puppet = saya tamu (musuh datang dari host); away = saya tidak bisa disasar.
+var outbox: Array = []  # kejadian yang harus dikirim ke HP lain (diambil main.gd)
+var hitter := ""  # id tamu yang pukulannya sedang diterapkan host; kosong = saya sendiri
+var targets: Array = []  # posisi pemain lain yang masih hidup (diisi main.gd di host)
+
+
+# Sasaran musuh: pemain hidup terdekat. INF bila tidak ada.
+func _aim_at(foe: Dictionary, at: Vector2) -> Vector2:
+	if not s.sync:
+		return at
+	var best := Vector2.INF if s.away or s.hearts <= 0 or s.spectator else at
+	for spot in targets:
+		if best == Vector2.INF or foe.pos.distance_to(spot) < foe.pos.distance_to(best):
+			best = spot
+	return best
+
+
+# Tebasan musuh mendarat: tiap HP menghitung lukanya sendiri.
+func _strike(foe: Dictionary, at: Vector2, air: bool) -> Array:
+	var info: Dictionary = Data.FOES[foe.kind]
+	var boss: bool = foe.kind == "bos"
+	var out := []
+	if (not air or info.get("flies", false)) and at.distance_to(foe.pos) <= (2.4 if boss else 1.5) + 0.5:
+		var hit := _hurt_player((3 if "keras" in s.mods else 2) if boss else 1)
+		if not hit.is_empty():
+			out.append(hit)
+			if not s.puppet and (info.get("drain", false) or (boss and Data.THEMES[foe.theme].boss == "drain")):
+				foe.hp = minf(foe.hp + (4.0 if boss else 1.0), foe.max)
+	out.append({"e": "strike", "pos": foe.pos, "to": at, "kind": foe.kind})  # tebasan terlihat walau meleset
+	return out
+
+
+# Host tetap menjalankan musuh walau ia sendiri menjeda, pingsan, atau sudah selesai.
+func host_foes(dt: float, at: Vector2) -> void:
+	s.away = true
+	s.elapsed += dt
+	if s.mode == "babak":
+		s.time = maf(s.time - dt)
+	s.frozen = maf(s.frozen - dt)
+	_foes(dt, at, false)
+	s.shots.clear()  # peluru sudah dikabarkan ke tamu; di sini tidak ada yang menggerakkannya
+	s.away = false
+
+
+func foes_packet() -> Array:
+	return s.enemies.map(func(f): return [f.id, f.kind, f.pos, f.hp, f.max, f.windup, f.stun, f.wake, f.moving, f.theme])
+
+
+# Pesan dari HP lain. Isinya tidak dipercaya: jenis dikenal dan angkanya dibatasi.
+func net_apply(msg: Dictionary, from: String, me: String, at: Vector2, air: bool) -> Array:
+	var out := []
+	var events = msg.get("ev", [])
+	if not events is Array:
+		return out
+	for ev in events.slice(0, 40):
+		if not ev is Dictionary:
+			continue
+		var id := int(ev.get("id", -1))
+		var found: Array = s.enemies.filter(func(f): return f.id == id)
+		var foe: Dictionary = found[0] if not found.is_empty() else {}
+		if not s.puppet:  # host: pukulan tamu
+			if ev.get("k") == "freeze":  # tamu memakai jam beku: semua musuh berhenti
+				s.frozen = 5.0
+				continue
+			if ev.get("k") != "hit" or foe.is_empty():
+				continue
+			var from_at := _clean_spot(ev.get("at"), foe.pos + Vector2.RIGHT)
+			hitter = from
+			var damage := clampf(float(ev.get("dmg", 0.0)), 0.0, 200.0)
+			if damage > 0.0:
+				out.append(_hurt_foe(foe, damage, from_at))
+			if ev.has("stun") and foe in s.enemies:  # sesudah luka: pingsan biasa tidak menimpa pingsan jurus
+				foe.stun = clampf(float(ev.stun), 0.0, 5.0)
+				foe.dot = clampf(float(ev.get("dot", 0.0)), 0.0, 5.0)
+				foe.by = from
+				if ev.get("push", false) and not _heavy(foe):
+					foe.pos = fit(foe.pos + (foe.pos - from_at).normalized() * 3.0, 0.0)
+			hitter = ""
+			continue
+		match ev.get("k"):
+			"kill":
+				if foe.is_empty():
+					continue
+				s.enemies.erase(foe)
+				out.append(_reward(foe, float(foe.hp)) if str(ev.get("by")) == me else {"e": "gone_foe", "id": id, "pos": foe.pos})
+			"strike":
+				if not foe.is_empty():
+					out.append_array(_strike(foe, at, air))
+			"shoot":
+				var dir := _clean_spot(ev.get("dir"), Vector2.ZERO)
+				if s.shots.size() < 40:
+					_shoot(_clean_spot(ev.get("from"), Vector2.ZERO), dir.normalized(), str(ev.get("kind", "")))
+					out.append({"e": "shoot"})
+			"cast":
+				var cast = ev.get("cast")
+				if foe.is_empty() or not cast is Dictionary or not CAST_TIME.has(cast.get("type")):
+					continue
+				var spots: Array = []
+				if cast.get("spots") is Array:
+					for p in cast.spots.slice(0, 6):
+						spots.append(_clean_spot(p, Vector2.ZERO))
+				foe.cast = {"type": cast.type, "left": CAST_TIME[cast.type], "from": _clean_spot(cast.get("from"), foe.pos), "radius": 0.0, "hit": false,
+					"to": _clean_spot(cast.get("to"), foe.pos), "spots": spots if not spots.is_empty() else [foe.pos]}
+				out.append({"e": "cast", "id": id, "type": cast.type})
+	if s.puppet and msg.get("foes") is Array:
+		out.append_array(_take_foes(msg.foes))
+		if s.mode == "buru" and msg.get("hunt") is Array and msg.hunt.size() == 3:
+			if int(msg.hunt[0]) > s.hunt.wave:
+				s.hunt.wave = int(msg.hunt[0])
+				out.append({"e": "wave", "n": s.hunt.wave})
+			s.hunt.boss = bool(msg.hunt[1])
+			s.hunt.won = bool(msg.hunt[2])
+	return out
+
+
+func _clean_spot(v, other: Vector2) -> Vector2:
+	return v.clamp(Vector2(-60, -60), Vector2(60, 60)) if v is Vector2 and v.is_finite() else other
+
+
+# Tamu: samakan daftar musuh dengan milik host.
+func _take_foes(list: Array) -> Array:
+	var out := []
+	var old := {}
+	for foe in s.enemies:
+		old[foe.id] = foe
+	var now: Array = []
+	for row in list.slice(0, 30):
+		if not row is Array or row.size() < 10 or not Data.FOES.has(row[1]):
+			continue
+		var id := int(row[0])
+		var foe: Dictionary = old.get(id, {})
+		if foe.is_empty():
+			foe = {"id": id, "kind": row[1], "pos": _clean_spot(row[2], Vector2.ZERO), "cool": 0.0, "trick": 4.0, "cast": {}, "special": 5.0,
+				"theme": clampi(int(row[9]), 0, Data.THEMES.size() - 1)}
+			out.append({"e": "boss"} if row[1] == "bos" else {"e": "spawn", "id": id})
+		foe.pos = _clean_spot(row[2], foe.pos)
+		foe.hp = float(row[3])
+		foe.max = maxf(float(row[4]), 0.1)
+		foe.windup = float(row[5])
+		foe.stun = float(row[6])
+		foe.wake = float(row[7])
+		foe.moving = bool(row[8])
+		now.append(foe)
+	s.enemies = now
+	return out
+
+
 func spawn_foe(kind: String, at: Vector2) -> Dictionary:
 	var hp: float = Data.FOES[kind].hp + (s.level if kind == "bos" else 0)
 	var foe := {"id": _id(), "kind": kind, "pos": at, "hp": hp, "max": hp, "windup": 0.0, "cool": 0.0, "stun": 0.0, "wake": 1.2,
@@ -718,7 +887,12 @@ func _wave_kinds() -> Array:
 
 func _foes(dt: float, at: Vector2, air: bool) -> Array:
 	var out := []
-	if s.mode == "latih" or s.spectator:  # penonton tidak melawan musuh
+	if s.puppet:  # tamu: hanya jurus bos yang dihitung di sini (lukanya milik saya)
+		for foe in s.enemies:
+			if not foe.cast.is_empty():
+				out.append_array(_casting(foe, dt, at, air))
+		return out
+	if s.mode == "latih" or (s.spectator and not s.sync):  # penonton tidak melawan musuh
 		return out
 	if s.mode == "ajar":
 		return _move_foes(dt, at, air)
@@ -795,7 +969,7 @@ func _hunt_waves(dt: float, at: Vector2) -> Array:
 # Co-op: nyawa bos = maksimum dikurangi kerusakan semua pemain.
 func _share_boss(at: Vector2) -> Array:
 	for foe in s.enemies.duplicate():
-		if foe.kind != "bos" or s.coop <= 1:
+		if foe.kind != "bos" or s.coop <= 1 or s.sync:  # musuh bersama: nyawa bos sudah milik host
 			continue
 		foe.hp = minf(foe.hp, foe.max - s.dealt - s.ally_dmg)
 		if foe.hp <= 0.0:
@@ -826,17 +1000,21 @@ func _move_foes(dt: float, at: Vector2, air: bool) -> Array:
 			continue
 		if (foe.kind == "bos" and s.mode != "ajar") or foe.kind == "akar":
 			foe.special -= dt
-			if foe.special <= 0.0 and at.distance_to(foe.pos) < 12.0 and foe.windup <= 0.0:
-				out.append_array(_start_cast(foe, at))
+			var mark := _aim_at(foe, at)
+			if foe.special <= 0.0 and mark != Vector2.INF and mark.distance_to(foe.pos) < 12.0 and foe.windup <= 0.0:
+				out.append_array(_start_cast(foe, mark))
 				continue
 		if foe.stun > 0.0:
 			foe.stun -= dt
 			continue
-		out.append_array(_act(foe, dt, at, air))
+		var aim := _aim_at(foe, at)
+		if aim != Vector2.INF:
+			out.append_array(_act(foe, dt, aim, at, air))
 	return out
 
 
-func _act(foe: Dictionary, dt: float, at: Vector2, air: bool) -> Array:
+# `aim` = pemain yang dikejar, `at` = posisi saya (luka hanya dihitung untuk saya).
+func _act(foe: Dictionary, dt: float, aim: Vector2, at: Vector2, air: bool) -> Array:
 	var info: Dictionary = Data.FOES[foe.kind]
 	var boss: bool = foe.kind == "bos"
 	var trick: String = Data.THEMES[foe.theme].boss if boss else ""
@@ -845,7 +1023,7 @@ func _act(foe: Dictionary, dt: float, at: Vector2, air: bool) -> Array:
 	if foe.trick <= 0.0:
 		foe.trick = 6.0 if boss else 3.5
 		if info.get("blink", false):  # hantu berpindah dekat pemain
-			foe.pos = fit((at + Vector2.from_angle(boss_rng.randf() * TAU) * 3.5), 0.0)
+			foe.pos = fit((aim + Vector2.from_angle(boss_rng.randf() * TAU) * 3.5), 0.0)
 			out.append({"e": "blink", "pos": foe.pos})
 		elif trick == "summon" and s.enemies.size() < 10:
 			for i in 2:
@@ -853,7 +1031,7 @@ func _act(foe: Dictionary, dt: float, at: Vector2, air: bool) -> Array:
 				out.append({"e": "spawn", "id": minion.id})
 		elif trick == "volley":
 			for angle in [-0.35, 0.0, 0.35]:
-				_shoot(foe.pos, (at - foe.pos).normalized().rotated(angle), foe.kind)
+				_shoot(foe.pos, (aim - foe.pos).normalized().rotated(angle), foe.kind)
 
 	var reach := 2.4 if boss else 1.5
 	var ranged: bool = info.get("ranged", false)
@@ -865,31 +1043,27 @@ func _act(foe: Dictionary, dt: float, at: Vector2, air: bool) -> Array:
 		if foe.windup <= 0.0:
 			foe.cool = 2.4 if ranged else 1.4
 			if ranged:
-				_shoot(foe.pos, (at - foe.pos).normalized(), foe.kind)
+				_shoot(foe.pos, (aim - foe.pos).normalized(), foe.kind)
 				out.append({"e": "shoot"})
-			elif (not air or info.get("flies", false)) and at.distance_to(foe.pos) <= reach + 0.5:
-				var hit := _hurt_player((3 if "keras" in s.mods else 2) if boss else 1)
-				if not hit.is_empty():
-					out.append(hit)
-					if info.get("drain", false) or trick == "drain":
-						foe.hp = minf(foe.hp + (4.0 if boss else 1.0), foe.max)
-			if not ranged:  # tebasan terlihat walau meleset
-				out.append({"e": "strike", "pos": foe.pos, "to": at, "kind": foe.kind})
+			else:
+				if s.sync:
+					outbox.append({"k": "strike", "id": foe.id})
+				out.append_array(_strike(foe, at, air))
 		return out
-	var away: float = at.distance_to(foe.pos)
+	var away: float = aim.distance_to(foe.pos)
 	if away <= reach:
 		if orbit:  # mengitari pemain pada jarak sekitar 5
 			var turn: float = (1.0 if foe.id % 2 == 0 else -1.0) * info.speed * dt / maxf(away, 1.0)
-			foe.pos = fit((at + (foe.pos - at).rotated(turn).normalized() * lerpf(away, 5.0, minf(2.0 * dt, 1.0))), 0.5)
+			foe.pos = fit((aim + (foe.pos - aim).rotated(turn).normalized() * lerpf(away, 5.0, minf(2.0 * dt, 1.0))), 0.5)
 			foe.moving = true
 		if foe.cool <= 0.0:
 			foe.windup = WINDUP
 			out.append({"e": "windup", "id": foe.id})
 		return out
 	foe.moving = true
-	foe.pos = foe.pos.move_toward(at, minf(info.speed * (1.3 if "keras" in s.mods else 1.0) * dt, away - reach * 0.8))
+	foe.pos = foe.pos.move_toward(aim, minf(info.speed * (1.3 if "keras" in s.mods else 1.0) * dt, away - reach * 0.8))
 	if not info.get("flies", false) and not info.get("blink", false):
-		foe.pos = _avoid(foe.pos, at)
+		foe.pos = _avoid(foe.pos, aim)
 	for other in s.enemies:  # jangan menumpuk
 		var d: float = foe.pos.distance_to(other.pos)
 		if other.id != foe.id and d < 1.1 and d > 0.001:
@@ -916,6 +1090,8 @@ func _start_cast(foe: Dictionary, at: Vector2) -> Array:
 			for i in 2:
 				var minion := spawn_foe("kroco", fit((foe.pos + Vector2.from_angle(boss_rng.randf() * TAU) * 2.0), 0.0))
 				out.append({"e": "spawn", "id": minion.id})
+	if s.sync:
+		outbox.append({"k": "cast", "id": foe.id, "cast": foe.cast.duplicate(true)})
 	return out
 
 
@@ -990,11 +1166,13 @@ func _avoid(pos: Vector2, goal: Vector2) -> Vector2:
 
 func _shoot(from: Vector2, dir: Vector2, kind := "") -> void:
 	s.shots.append({"id": _id(), "pos": from, "vel": dir * (10.5 if kind == "kera" else 7.5), "life": 3.0, "kind": kind})
+	if s.sync and not s.puppet:
+		outbox.append({"k": "shoot", "from": from, "dir": dir, "kind": kind})
 
 
 # Kosong bila pemain sedang kebal.
 func _hurt_player(amount: int) -> Dictionary:
-	if s.safe > 0.0 or s.shield > 0.0 or s.down > 0.0:
+	if s.safe > 0.0 or s.shield > 0.0 or s.down > 0.0 or s.away:
 		return {}
 	s.safe = 1.2
 	if s.perk == "perisai" and s.guard <= 0.0:
@@ -1030,7 +1208,10 @@ func _use_item(type: String, at := Vector2.INF) -> Array:
 		"hati": s.hearts = mini(s.hearts + 1, s.max_hearts)
 		"magnet": s.magnet = 8.0
 		"perisai": s.shield = 8.0
-		"beku": s.frozen = 5.0
+		"beku":
+			s.frozen = 5.0
+			if s.puppet:
+				outbox.append({"k": "freeze"})
 		"ganda": s.double = 10.0
 		"bom":
 			s.shots.clear()

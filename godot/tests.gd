@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 18/12/2026 05:07 WIB
+# Update terakhir: Jumat, 18/12/2026 17:55 WIB
 # godot --headless --path . --script tests.gd
 extends SceneTree
 
@@ -749,6 +749,42 @@ func _init() -> void:
 		check(Pz.HINTS.has(kind) and inf.has("title") and inf.has("sign") and inf.get("steps", []).size() >= 3 and inf.has("tip"), "info teka-teki lengkap: " + kind)
 
 	check(load("res://world.gd").WEATHER.size() == load("res://data.gd").THEMES.size(), "tiap tema punya cuaca")
+
+	# musuh bersama mabar: host memegang, tamu mengikuti
+	var G = load("res://game.gd")
+	var host = G.new()
+	host.setup(3, 77, {}, "babak")
+	host.s.sync = true
+	var guest = G.new()
+	guest.setup(3, 77, {}, "babak")
+	guest.s.sync = true
+	guest.s.puppet = true
+	for i in 40:
+		guest.apply({"t": "tick", "dt": 0.5, "at": Vector2.ZERO})
+	check(guest.s.enemies.is_empty(), "mabar: tamu tidak memunculkan musuh sendiri")
+	var mf: Dictionary = host.spawn_foe("golem", Vector2(3, 0))
+	mf.wake = 0.0
+	guest.net_apply({"ev": [], "foes": host.foes_packet()}, "h", "g1", Vector2.ZERO, false)
+	check(guest.s.enemies.size() == 1 and guest.s.enemies[0].id == mf.id and guest.s.enemies[0].pos == mf.pos, "mabar: potret host sampai di tamu")
+	guest._hurt_foe(guest.s.enemies[0], 99.0, Vector2.ZERO)
+	check(guest.s.enemies.size() == 1 and guest.outbox.size() == 1 and guest.s.kills == 0, "mabar: pukulan tamu dikirim, belum dapat hadiah")
+	var seen: Array = host.net_apply({"ev": guest.outbox}, "g1", "h", Vector2.ZERO, false)
+	check(host.s.enemies.is_empty() and host.s.kills == 0 and seen.any(func(e): return e.e == "gone_foe"), "mabar: host menerapkan pukulan tamu tanpa mengambil hadiah")
+	var got: Array = guest.net_apply({"ev": host.outbox, "foes": host.foes_packet()}, "h", "g1", Vector2.ZERO, false)
+	check(guest.s.kills == 1 and guest.s.enemies.is_empty() and got.any(func(e): return e.e == "kill"), "mabar: hadiah untuk pemukul terakhir")
+	host.targets = [Vector2(10, 0)]
+	check(host._aim_at({"pos": Vector2(9, 0)}, Vector2.ZERO) == Vector2(10, 0) and host._aim_at({"pos": Vector2(1, 0)}, Vector2.ZERO) == Vector2.ZERO, "mabar: musuh mengejar pemain terdekat")
+	host.s.away = true
+	check(host._hurt_player(1).is_empty() and host._aim_at({"pos": Vector2(1, 0)}, Vector2.ZERO) == Vector2(10, 0), "mabar: host yang jeda tidak disasar")
+	host.s.away = false
+	guest.net_apply({"ev": [{"k": "shoot", "from": Vector2(INF, 0), "dir": "x"}, 5], "foes": [[1, "naga"], "rusak"]}, "h", "g1", Vector2.ZERO, false)
+	check(guest.s.enemies.is_empty(), "mabar: data rusak diabaikan")
+	var sf: Dictionary = host.spawn_foe("golem", Vector2(3, 0))
+	host.net_apply({"ev": [{"k": "hit", "id": sf.id, "dmg": 0.5, "stun": 3.5, "dot": 3.5, "at": Vector2.ZERO}, {"k": "freeze"}]}, "g1", "h", Vector2.ZERO, false)
+	check(sf.stun == 3.5 and sf.dot == 3.5 and host.s.frozen == 5.0, "mabar: pingsan jurus dan jam beku tamu sampai ke host")
+	var solo = G.new()
+	solo.setup(3, 0, {}, "babak")
+	check(solo._aim_at({"pos": Vector2.ZERO}, Vector2(2, 2)) == Vector2(2, 2) and not solo.s.sync, "solo tidak berubah")
 
 	print("GAGAL: ", fail)
 	quit(1 if fail else 0)

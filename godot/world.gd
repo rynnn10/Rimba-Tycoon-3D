@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 18/12/2026 17:49 WIB
+# Update terakhir: Jumat, 18/12/2026 17:54 WIB
 # Tampilan 3D: arena per tema, pemain, musuh, sumber daya, efek. Keadaan dibaca dari Game.s.
 extends Node3D
 
@@ -1944,7 +1944,8 @@ func kill(id: int, at: Vector2, points: int, combo: int, boss: bool) -> void:
 	burst(at, Color("e2e8f0"), 60 if boss else 24)
 	ring(at, 6.0 if boss else 2.0, Color("c084fc") if boss else Color("f8fafc"))
 	shake = 0.9 if boss else 0.3
-	popup_text(at, "+%d%s" % [points, "  x%d" % combo if combo > 1 else ""], Color("fca5a5"))
+	if points > 0:
+		popup_text(at, "+%d%s" % [points, "  x%d" % combo if combo > 1 else ""], Color("fca5a5"))
 	if not foes.has(id):
 		return
 	var node: Node3D = foes[id]

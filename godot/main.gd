@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 18/12/2026 17:49 WIB
+# Update terakhir: Jumat, 18/12/2026 17:55 WIB
 # Menu, HUD, kontrol sentuh, popup. Aturan di game.gd, tampilan 3D di world.gd.
 extends Node
 
@@ -11,7 +11,7 @@ const Lapor := preload("res://lapor.gd")
 const Hias := preload("res://hias.gd")
 const Panduan := preload("res://panduan.gd")
 const BASE_FONT := preload("res://font/fredoka.ttf")
-const UPDATED := "Jumat, 18/12/2026 17:50 WIB"  # diisi otomatis oleh rilis.py
+const UPDATED := "Jumat, 18/12/2026 17:59 WIB"  # diisi otomatis oleh rilis.py
 const INK := Color("f8fafc")
 const DIM := Color("a5b4cf")
 const GOLD := Color("ffd166")
@@ -82,6 +82,8 @@ var searching := false  # layar Mabar sedang menampilkan animasi cari room
 var puzzle_btn: Button  # buka lagi info teka-teki
 var bubble_btn: CanvasLayer  # balon foto bug
 const SIGN_AT := Vector2(-2.9, -1.6)  # letak papan petunjuk (sama dengan World._make_sign)
+var sim_tick := 0.0
+var sim_quiet := 0.0  # tamu: lama tidak ada kabar musuh dari host
 var crop_cancel := Callable()  # terisi selama layar pilih area foto bug terbuka
 var info_seen := {}  # jenis teka-teki yang infonya sudah terbuka otomatis (per sesi)
 var watching := false  # sedang menonton lomba mabar (bukan bermain)
@@ -120,6 +122,7 @@ func _ready() -> void:
 	add_child(mabar)
 	mabar.changed.connect(_mabar_changed)
 	mabar.sabotaged.connect(_sabotaged)
+	mabar.sim.connect(_sim)
 	mabar.lifted.connect(func():
 		if playing and game:
 			_react(game.apply({"t": "lift"})))
@@ -400,6 +403,13 @@ func start(level: int, how := "babak", carry := {}, seed_value := 0) -> void:
 	look.coop = mabar.seats.size() if racing and mabar.coop else 0
 	Meta.tasks(profile, Screens.today())
 	game.setup(level, seed_value, look, how)
+	sim_tick = 0.0
+	sim_quiet = 0.0
+	if racing and mabar.shared_foes():  # musuh dipegang host
+		game.s.sync = true
+		game.s.puppet = not mabar.net.hosting
+		if game.s.spectator and mabar.net.hosting:
+			game.s.wave_wait = 4.0
 	if how == "tualang":
 		map_id = level
 		profile.adv.at = level
@@ -725,6 +735,7 @@ func _process(delta: float) -> void:
 	if menu_spin:
 		world.yaw += delta * 0.15
 		world.move(Vector2.ZERO, delta, 1.0)
+	_share_foes(delta)
 	if not playing or overlay or Update.is_open():
 		return
 	var input := stick
@@ -839,6 +850,49 @@ func _count(stat: String) -> void:
 func _struggle() -> void:
 	if game.s.stuck > 0.0 and not game.apply({"t": "struggle"}).is_empty():
 		Sfx.play("hit", 0.5, 1.8)
+
+
+# Musuh bersama: host menjalankan dan menyiarkan, tamu mengirim pukulannya.
+func _share_foes(delta: float) -> void:
+	if not racing or not game or not game.s.sync:
+		return
+	var host: bool = not game.s.puppet
+	if host:
+		game.targets = mabar.others().filter(func(x): return x.hearts > 0 and not x.done).map(func(x): return Vector2(x.x, x.y))
+		# saya menjeda, pingsan, atau sudah selesai: musuh tetap jalan untuk yang lain
+		if mabar.live() and (not playing or overlay or Update.is_open() or game.s.over or game.s.down > 0.0):
+			game.host_foes(delta, world.pos2())
+			if game:
+				world.sync(game.s)
+	else:
+		sim_quiet += delta
+		if sim_quiet > 3.0 and playing and mabar.live_now:  # host diam (keluar layar): musuh dijalankan sendiri
+			game.s.sync = false
+			game.s.puppet = false
+			game.outbox.clear()
+			game.s.enemies.clear()
+			_toast("Host tidak mengirim kabar: musuh dijalankan sendiri")
+			return
+	sim_tick += delta
+	if sim_tick < 0.1 or (not host and game.outbox.is_empty()):
+		return
+	sim_tick = 0.0
+	var msg := {"ev": game.outbox.duplicate()}
+	game.outbox.clear()
+	if host:
+		msg.foes = game.foes_packet()
+		if game.s.mode == "buru":
+			msg.hunt = [game.s.hunt.wave, game.s.hunt.boss, game.s.hunt.won]
+	mabar.send_sim(msg)
+
+
+func _sim(from: String, msg: Dictionary) -> void:
+	if not racing or not game or not game.s.sync:
+		return
+	sim_quiet = 0.0
+	var events: Array = game.net_apply(msg, from, mabar.net.id, world.pos2(), world.airborne())
+	if playing:
+		_react(events)
 
 
 # Mendekati papan petunjuk atau benda teka-teki: info teka-teki terbuka sendiri (sekali per jenis per sesi).
@@ -1063,6 +1117,8 @@ func _react(events: Array) -> void:
 				world.strike(ev.pos, ev.to, ev.kind == "bos")
 			"windup":
 				Sfx.play("tap", 0.7, 0.6)
+			"gone_foe":  # ditumbangkan pemain lain
+				world.kill(ev.id, ev.pos, 0, 0, false)
 			"foe_hit":
 				Sfx.play("hit", 0.8, randf_range(1.1, 1.3))
 				Sfx.vibrate(30)
@@ -2785,7 +2841,7 @@ func _crop_shot(shot: Image) -> void:
 	layer.layer = 17
 	add_child(layer)
 	var was_paused := get_tree().paused
-	get_tree().paused = true
+	get_tree().paused = not racing
 	layer.process_mode = Node.PROCESS_MODE_ALWAYS
 	var view := get_viewport().get_visible_rect().size
 	var photo := TextureRect.new()

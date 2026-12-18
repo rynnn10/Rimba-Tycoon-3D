@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 18/12/2026 05:06 WIB
+# Update terakhir: Jumat, 18/12/2026 17:55 WIB
 # Mabar "Lomba Tebang": semua pemain main babak yang sama (benih sama) serentak,
 # saling melihat posisi dan skor. Host menyimpan daftar pemain dan menyiarkannya.
 extends Node
@@ -12,6 +12,7 @@ signal failed(text: String)
 signal found(ip: String, host_name: String)
 signal sabotaged(kind: String)
 signal lifted  # co-op: saya dibangunkan teman
+signal sim(from: String, msg: Dictionary)  # musuh bersama: kabar dari host, atau pukulan tamu
 signal joined(player_name: String, back: bool)  # ada yang masuk; back = dia pernah di room ini
 signal left(player_name: String)
 signal late(level: int, seed_value: int)  # saya masuk saat lomba sedang berjalan: pilih pemain atau penonton
@@ -30,6 +31,7 @@ var tick := 0.0
 var known := {}  # kode pemain yang pernah di room ini (untuk pesan "kembali")
 var greeted := false  # sudah ditawari jadi penonton sesudah masuk
 var live_now := false  # host: ada lomba yang sedang berjalan
+var synced := false  # tamu: host memegang musuh (host versi lama tidak mengirim tanda ini)
 
 
 func _ready() -> void:
@@ -87,6 +89,21 @@ func _reset() -> void:
 	known = {}
 	greeted = false
 	live_now = false
+	synced = false
+
+
+# Musuh bersama hanya di Wi-Fi/hotspot: internet terlalu lambat untuk posisi musuh.
+func shared_foes() -> bool:
+	return net.backend == "lan" and (net.hosting or synced)
+
+
+func send_sim(msg: Dictionary) -> void:
+	msg.t = "sim"
+	msg.game = GAME
+	if net.hosting:
+		net.publish(msg, false)
+	else:
+		net.send(msg)
 
 
 # Data dari jaringan tidak dipercaya: dibatasi sebelum dipakai.
@@ -213,7 +230,7 @@ func _diff(before: Dictionary) -> void:
 
 
 func _publish() -> void:
-	net.publish({"t": "room", "game": GAME, "seats": seats, "level": level, "seed": seed_value, "round": round_no, "coop": coop, "live": live()})
+	net.publish({"t": "room", "game": GAME, "seats": seats, "level": level, "seed": seed_value, "round": round_no, "coop": coop, "live": live(), "sync": true})
 
 
 func _on_connected() -> void:
@@ -239,6 +256,10 @@ func _on_message(from: String, msg: Dictionary) -> void:
 			seats.erase(from)
 		elif msg.get("game") != GAME:
 			return
+		elif msg.get("t") == "sim":
+			if seats.has(from):
+				sim.emit(from, msg)
+			return
 		elif msg.get("t") in ["ganggu", "bangkit"]:  # teruskan ke sasarannya
 			if str(msg.get("to")) == str(net.id):
 				_prank(msg)
@@ -261,6 +282,8 @@ func _on_message(from: String, msg: Dictionary) -> void:
 		changed.emit()
 	elif from == "h" and msg.get("t") in ["ganggu", "bangkit"] and msg.get("game") == GAME:
 		_prank(msg)
+	elif from == "h" and msg.get("t") == "sim" and msg.get("game") == GAME:
+		sim.emit(from, msg)
 	elif from == "h" and msg.get("t") == "room" and msg.get("game") == GAME:
 		var list = msg.get("seats")
 		if not list is Dictionary:
@@ -276,6 +299,7 @@ func _on_message(from: String, msg: Dictionary) -> void:
 		coop = bool(msg.get("coop", false))
 		var latest := int(msg.get("round", 0))
 		live_now = bool(msg.get("live", false))
+		synced = bool(msg.get("sync", false))
 		if seats.has(net.id) and latest > maxi(round_no, seats[net.id].since):
 			round_no = latest
 			playing = true

@@ -70,8 +70,9 @@ func send(msg: Dictionary) -> void:
 			JSON.stringify({"p": id, "m": JSON.stringify(msg)}), _written)
 
 
-func publish(msg: Dictionary) -> void:
-	last_state = msg
+func publish(msg: Dictionary, keep := true) -> void:
+	if keep:  # keadaan yang dikirim ke pemain yang baru tersambung
+		last_state = msg
 	if backend == "lan":
 		if not multiplayer.get_peers().is_empty():
 			_down.rpc(msg)

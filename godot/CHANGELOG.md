@@ -1,5 +1,12 @@
 # Riwayat versi
 
+## 4.5.0 (2026-12-18)
+- Musuh di tiap HP berbeda => Sama, dipegang host
+- Posisi bos co-op tidak sama => Posisi dan nyawa bos sama
+- Musuh hanya mengejar pemain sendiri => Mengejar pemain terdekat
+- Hadiah musuh => Untuk pemukul terakhir
+- Host menjeda => Musuh tetap jalan untuk teman
+
 ## 4.4.1 (2026-12-18)
 - Tombol INFO selalu tampil => Hanya di dekat papan
 - Laporan tertutup sendiri tidak terisi => Dibaca dengan benar
