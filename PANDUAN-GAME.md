@@ -1,7 +1,7 @@
-# Rimba Tycoon: Panduan Lengkap (v5.6.0)
+# Rimba Tycoon: Panduan Lengkap (v5.7.0)
 
 Dokumen ini menjelaskan cara bermain, fitur, dan cara kerja sistem. Tujuannya sebagai bahan diskusi dengan kolaborator dan AI.
-Terakhir diubah: Jumat, 18/12/2026 22:00 WIB. © 2026 Riyan.
+Terakhir diubah: Jumat, 18/12/2026 22:30 WIB. © 2026 Riyan.
 
 ## 1. Ringkasan
 
@@ -559,6 +559,14 @@ Dari `alat/simulasi.gd`: bot sederhana, 6 permainan per baris, tiga tipe pemain.
 | World Boss | Kerusakan pemula 10%, biasa 35%, mahir 89% | Sesuai tujuan, hadiah mengikuti persentase | Biarkan sampai ada data manusia | Tidak ada |
 | Pos Penebang | 12 koin per jam per level | Kecil dibanding satu permainan | Biarkan, sifatnya bonus | Tidak ada |
 
+## 4.20 World Boss: titik lemah, statistik, rekor, musik (v5.7.0)
+
+- **Titik lemah**: begitu bos selesai mengeluarkan jurus, lingkar emas menyala **2,5 detik** dan muncul "TITIK LEMAH!". Semua kerusakan pada bos saat itu **2 kali**. Nyawa bos tidak dinaikkan.
+- **Ringkasan hasil**: kerusakan, jumlah pukulan titik lemah, Hindar Sempurna, dan waktu.
+- **Rekor tercepat**: waktu tercepat menumbangkan bos, tampil di layar World Boss. Hanya dihitung bila bos tumbang.
+- **Musik**: World Boss punya musik sendiri (buatan sendiri), ikut saklar dan volume musik di Suara & tampilan.
+- Angka 2,5 detik dan 2 kali belum diuji pemain sungguhan.
+
 ## 5. Sosial
 
 - **Profil**: nama, semboyan, provinsi, kota, kode teman 6 huruf, statistik, serta koin, kayu, batu bara, emas, dan kristal yang dimiliki. Provinsi dan kota bisa diisi otomatis dari lokasi HP (izin lokasi Android; koordinat tidak disimpan atau dikirim) dengan animasi radar selama mencari, atau lewat **Pilih dari daftar** (38 provinsi, 514 kabupaten/kota).
@@ -680,7 +688,7 @@ Sudah selesai: simpanan aman, level dan skill, bos bertahap, Bengkel, Gua Rahasi
 | 5.4.0 | Desa yang bisa dijelajahi (selesai) |
 | 5.5.0 | World Boss mingguan (selesai) |
 | 5.6.0 | Mabar online, info tiap mode, pengaturan di jeda, video fitur, laporan keseimbangan (selesai) |
-| 5.7.0 | World Boss: titik lemah, statistik, rekor waktu, musik |
+| 5.7.0 | World Boss: titik lemah, statistik, rekor waktu, musik (selesai) |
 | menyusul | Tantangan mingguan, tujuan level 30, kosmetik, dekorasi |
 
 Belum dijadwalkan: penyeimbangan karakter dan senjata (perlu data dari main sungguhan), matchmaking, server pemegang aturan.
