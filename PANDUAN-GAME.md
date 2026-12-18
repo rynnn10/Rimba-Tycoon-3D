@@ -1,7 +1,7 @@
-# Rimba Tycoon: Panduan Lengkap (v5.9.0)
+# Rimba Tycoon: Panduan Lengkap (v5.10.0)
 
 Dokumen ini menjelaskan cara bermain, fitur, dan cara kerja sistem. Tujuannya sebagai bahan diskusi dengan kolaborator dan AI.
-Terakhir diubah: Sabtu, 19/12/2026 05:00 WIB. © 2026 Riyan.
+Terakhir diubah: Sabtu, 19/12/2026 06:30 WIB. © 2026 Riyan.
 
 ## 1. Ringkasan
 
@@ -686,6 +686,20 @@ Ini hasil bot sederhana, **bukan** bukti game terlalu sulit atau sudah seimbang.
 **Tampilan**: bos punya tanduk, mahkota duri, atau batu melayang menurut peta; Markas punya tab Bangunan dan Hiasan; Gelar punya saringan, pratinjau, tanda "Dipakai"; Papan Misi menghitung mundur pergantian dan punya tombol Main; asap Markas menipis; gambar kartu Perburuan dan Cari Sumber Daya lebih jelas.
 
 **Data uji (CSV/JSON)**, kolom: `mode, account_level, stage_index, attack_power, remaining_hp, session_duration, outcome, damage_dealt, boss_hp_pct, fps_min, fps_average, ram_peak`. `outcome` = `menang`, `pingsan`, `waktu_habis`, `keluar`. `damage_dealt` dan `attack_power` angka dalam (layar 10x). `boss_hp_pct` kosong bila tidak ada bos. Baris lama: `level` dibaca sebagai `stage_index`.
+
+## 4.26 Versi 5.10.0
+
+- **Login 7 Hari**: kartu hadiah berikon. Hari 1 sampai 6 dalam dua baris, hari 7 kartu hadiah utama. Kartu "Selesai" bercentang, "HARI INI" menyala dan berdenyut, hari berikutnya bergembok. Ada bar `X/7 hari` dan hitung mundur ke pukul 00:00. Hadiah dan aturannya tetap.
+- **Profil teman**: popup langsung terbuka dengan radar dan kerangka berkilau. Batas tunggu 9 detik, lalu ada tombol **Coba lagi**. Hasil terakhir disimpan dan ditampilkan bersama waktunya bila gagal.
+- **Senjata musuh**: dibuat khusus (pedang bergerigi, belati berkait, kapak bertanduk, tongkat kristal retak, kapak bos berduri). Aksennya menyala saat musuh memberi aba-aba. Senjata pemain tidak berubah.
+- **Markas**: stok dan biaya berupa ikon. Hijau = cukup, jingga "kurang N" = kurang. Pos punya bar waktu (emas bila penuh). Bangunan punya ikon dan bar level. Diorama berdiri di pulau rumput.
+- **Papan Misi**: hadiah berikon, tombol **Main** di tiap misi menuju mode yang cocok.
+- **Gelar & Kosmetik**: tombol **Lihat** mencoba di pratinjau karakter sebelum **Pakai**.
+- **Preset**: wajah, senjata, peliharaan, jimat; tombol **Label** (Tebang, Bos, Jelajah, Gua); menimpa preset berisi minta konfirmasi.
+- **Lobi Mabar**: 4 kursi, **Salin IP** / Salin kode, alamat Wi-Fi 192.168 ditulis lebih dulu.
+- **Halaman utama**: strip "Ambil semua" menyebut isinya (Login, Misi, Pos, Kebun) dan kini ikut mengambil Pos dan Kebun. Lencana PRESTASI ikut menghitung Login.
+- **Lainnya**: satu bilah nyawa bos (dengan fase dan MENGAMUK), pesan di bawah saat melawan bos dan di Desa, kilat saat kena pukul, warga Desa berbalon ikon, layar pembuka beralas rumput.
+- **Ikon** baru dari Fluent Emoji (MIT), sama dengan ikon lama.
 
 ## 5. Sosial
 
