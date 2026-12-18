@@ -1,7 +1,7 @@
-# Rimba Tycoon: Panduan Lengkap (v5.8.1)
+# Rimba Tycoon: Panduan Lengkap (v5.9.0)
 
 Dokumen ini menjelaskan cara bermain, fitur, dan cara kerja sistem. Tujuannya sebagai bahan diskusi dengan kolaborator dan AI.
-Terakhir diubah: Sabtu, 19/12/2026 03:00 WIB. © 2026 Riyan.
+Terakhir diubah: Sabtu, 19/12/2026 05:00 WIB. © 2026 Riyan.
 
 ## 1. Ringkasan
 
@@ -658,6 +658,34 @@ Ini hasil bot sederhana, **bukan** bukti game terlalu sulit atau sudah seimbang.
 - **Arti kolom**: `mode` = nama dalam (`babak`, `buru`, `jelajah`, `tualang`, `ekspedisi`, `gua`, `bertahan`, `raya` = World Boss, `latih`, `ajar` = tutorial, `desa`). `level` = nomor babak/peta/tingkat yang dipilih, bukan level akun (World Boss selalu 0). `attack_power` = angka dalam; yang tampil di layar 10 kalinya (4,03 = SERANG 40, nyawa World Boss 2200 = 220 dalam). Ekspedisi dan Gua mencatat satu baris per zona/ruang.
 - **Lencana menu** dibatasi "9+". **Suara** yang sama berjarak minimal 0,05 detik supaya tidak pecah.
 - **Pos Penebang** menulis hasil total sesuai level. **Misi**: tombol klaim seragam "Ambil", hadiah ditulis di bawah judul.
+
+## 4.25 Versi 5.9.0
+
+**Room Mabar hangus otomatis**
+- Sendirian di lobi: 180 detik. Ada tamu masuk: hitungan berhenti; tamu keluar lagi: mulai dari 180.
+- Sesudah ronde, tinggal 1 pemain: 60 detik.
+- Lobi menampilkan "Room hangus dalam MM:SS", peringatan di 30 dan 10 detik, tombol **Perpanjang** (ulang 180, jeda 5 detik).
+- Room online: host mengirim detak tiap 15 detik. Tanpa detak 90 detik, tamu kembali ke menu Mabar; yang baru mencoba gabung ditolak "Room sudah hangus atau host sudah keluar." Room buatan versi lama tidak punya detak, jadi tidak ditolak.
+
+**Lobi**: tamu menekan **Siap**; host diberi tahu bila ada yang belum siap tapi tetap boleh mulai. Host bisa **Kick** (yang dikeluarkan tidak bisa masuk lagi ke room itu). Saat lomba ada tombol **CHAT** berisi 6 pesan: Sini!, Tolong!, Mantap!, Tunggu!, Hati-hati!, GG! (balon 2,5 detik, jeda 2 detik).
+
+**Suara**: dibuat dengan kode (tanpa file tambahan). Ayunan per jenis senjata dan per jurus karakter tanpa senjata; bunyi kena menurut bahan musuh (daging, tulang, batu, kayu, hantu, serangga, salju, bos); titik lemah, ditahan, musuh dan bos mati; aba-aba dan jurus bos; dash, gesit, mendarat, terluka, detak jantung saat nyawa 2 atau kurang, bebas beku, JURUS penuh; peti, tas penuh, pedagang, gelombang, barang; fanfare bos dan World Boss. Musik mengecil sebentar saat suara penting; nada diacak tipis; 16 saluran; saklar dan volume Efek suara berlaku.
+
+**Preset** (Bekal): 3 slot menyimpan karakter, senjata, peliharaan, dan jimat.
+
+**Login 7 hari** (Prestasi): 50 koin, 30 kayu, 10 bara, 100 koin, 2 kristal, 1 taring, lalu 3 kristal + 1 Ramuan Obat. Terlewat 1 hari masih lanjut, lebih dari itu kembali ke hari 1. Jam dimundurkan tidak memberi hadiah.
+
+**Siap Diambil**: tombol di bawah halaman utama bila ada 2 hadiah atau lebih (atau hadiah login), sekali ketuk mengambil semua.
+
+**Saran Kekuatan** di kartu mode (tidak mengunci): Babak 14 (tampil mulai babak 4), Perburuan 20, Ekspedisi 24, Gua 28, World Boss 40 SERANG.
+
+**Berkah Gua Rahasia**: sesudah ruang 1, 2, 3 pilih 1 dari 3 tawaran: Serangan +25%, Nyawa +2 (langsung terisi), JURUS 30% lebih cepat, Lari +15%, Koin jatuh 2x. Berlaku sampai keluar gua.
+
+**Desa Rimba**: warga punya balon celetukan, ada **Boneka Latihan** (latihan 30 detik) dan **Papan World Boss**.
+
+**Tampilan**: bos punya tanduk, mahkota duri, atau batu melayang menurut peta; Markas punya tab Bangunan dan Hiasan; Gelar punya saringan, pratinjau, tanda "Dipakai"; Papan Misi menghitung mundur pergantian dan punya tombol Main; asap Markas menipis; gambar kartu Perburuan dan Cari Sumber Daya lebih jelas.
+
+**Data uji (CSV/JSON)**, kolom: `mode, account_level, stage_index, attack_power, remaining_hp, session_duration, outcome, damage_dealt, boss_hp_pct, fps_min, fps_average, ram_peak`. `outcome` = `menang`, `pingsan`, `waktu_habis`, `keluar`. `damage_dealt` dan `attack_power` angka dalam (layar 10x). `boss_hp_pct` kosong bila tidak ada bos. Baris lama: `level` dibaca sebagai `stage_index`.
 
 ## 5. Sosial
 
