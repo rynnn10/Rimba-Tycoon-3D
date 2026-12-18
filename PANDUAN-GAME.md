@@ -1,4 +1,4 @@
-# Rimba Tycoon: Panduan Lengkap (v5.1.0)
+# Rimba Tycoon: Panduan Lengkap (v5.2.0)
 
 Dokumen ini menjelaskan cara bermain, fitur, dan cara kerja sistem. Tujuannya sebagai bahan diskusi dengan kolaborator dan AI.
 Terakhir diubah: Jumat, 18/12/2026 WIB. © 2026 Riyan.
@@ -483,6 +483,15 @@ Buka tombol **Suara** di menu utama.
 - **Lanjutkan**: permainan yang terputus sekarang tetap bisa dilanjutkan sesudah update game. Menyimpan saat aplikasi ditinggal ke latar belakang sudah ada sejak sebelumnya.
 - Mematikan "Efek cuaca" tetap berlaku di semua mode grafis.
 
+## 4.14 Mabar Wi-Fi: sambung ulang dan pindah host (v5.2.0)
+
+- Sambungan ke host putus: HP mencoba menyambung lagi ke host yang sama.
+- Host benar-benar hilang: **pemain yang paling lama di room jadi host** (penonton dipilih terakhir). Yang lain menyambung otomatis ke HP itu. Ronde, skor, dan musuh yang terakhir terlihat diteruskan. Butuh kira-kira 5 sampai 10 detik.
+- Pemain yang tidak kembali dalam 12 detik dikeluarkan dari room.
+- Semua percobaan gagal: permainan diteruskan sendirian dan musuh berjalan normal lagi (dulu bisa membeku).
+- Semua HP harus memakai v5.2.0 atau lebih baru. Mabar online tidak ikut pindah host.
+- Sudah diuji dengan tiga salinan game di satu laptop. Belum diuji di HP asli lewat Wi-Fi.
+
 ## 5. Sosial
 
 - **Profil**: nama, semboyan, provinsi, kota, kode teman 6 huruf, statistik, serta koin, kayu, batu bara, emas, dan kristal yang dimiliki. Provinsi dan kota bisa diisi otomatis dari lokasi HP (izin lokasi Android; koordinat tidak disimpan atau dikirim) dengan animasi radar selama mencari, atau lewat **Pilih dari daftar** (38 provinsi, 514 kabupaten/kota).
@@ -583,7 +592,7 @@ python rilis.py patch "sebelum => sesudah"       # bangun dan terbitkan
 - Level, skill, fase bos, Bengkel, dan Gua Rahasia (v4.6.0 sampai v5.0.0) baru diuji di PC; angkanya belum diseimbangkan oleh pemain.
 - Perbaikan memori belum dibuktikan di HP asli. Di PC memori tetap datar dengan 30 musuh.
 - Mabar dan musuh bersama diuji dengan dua salinan game di satu PC, belum di dua HP sungguhan.
-- Host keluar tetap menutup room (belum ada pindah host).
+- Mabar online: host keluar tetap menutup room (pindah host hanya di Wi-Fi).
 - Keseimbangan angka (harga, tantangan, pasif, pet, jurus bos) belum diuji oleh pemain.
 - Model musuh baru (kelelawar, boneka salju, kaktus, golem, Golem Akar, Kera) dan pet, serta pakaian Pawana dan Togar, dirakit dari bentuk dasar dan belum semirip gambar rancangan.
 - Bos memakai model yang sama per tema; bedanya nama dan kekuatan.
@@ -599,7 +608,7 @@ Sudah selesai: simpanan aman, level dan skill, bos bertahap, Bengkel, Gua Rahasi
 |---|---|
 | 5.0.1 | Kartu profil rapi dan audit memori (selesai) |
 | 5.1.0 | Grafis Otomatis/Hemat/Normal/Tinggi, FPS 30/60, simpanan tahan update, aman dari poni (selesai) |
-| 5.2.0 | Pindah host dan sambung ulang di Wi-Fi |
+| 5.2.0 | Pindah host dan sambung ulang di Wi-Fi (selesai) |
 | 5.3.0 | Kebun dan pekerja di Markas, siang-malam bergulir |
 | 5.4.0 | Desa yang bisa dijelajahi |
 | 5.5.0 | World Boss mingguan |
