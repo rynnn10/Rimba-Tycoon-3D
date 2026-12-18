@@ -1,5 +1,11 @@
 # Riwayat versi
 
+## 5.1.0 (2026-12-18)
+- Satu saklar grafis hemat => Otomatis, Hemat, Normal, Tinggi
+- FPS tanpa batas => Bisa dibatasi 30
+- Lanjutkan hilang sesudah update => Tetap bisa dilanjutkan
+- Tombol bisa tertutup poni => Digeser ke area aman
+
 ## 5.0.1 (2026-12-18)
 - Kartu profil berantakan => Rapi, lencana sama lebar
 - Simpanan Ekspedisi setengah rusak => Dilengkapi otomatis

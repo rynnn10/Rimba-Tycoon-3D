@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 18/12/2026 19:48 WIB
+# Update terakhir: Jumat, 18/12/2026 19:57 WIB
 # Menu, HUD, kontrol sentuh, popup. Aturan di game.gd, tampilan 3D di world.gd.
 extends Node
 
@@ -11,7 +11,7 @@ const Lapor := preload("res://lapor.gd")
 const Hias := preload("res://hias.gd")
 const Panduan := preload("res://panduan.gd")
 const BASE_FONT := preload("res://font/fredoka.ttf")
-const UPDATED := "Jumat, 18/12/2026 19:53 WIB"  # diisi otomatis oleh rilis.py
+const UPDATED := "Jumat, 18/12/2026 19:58 WIB"  # diisi otomatis oleh rilis.py
 const INK := Color("f8fafc")
 const DIM := Color("a5b4cf")
 const GOLD := Color("ffd166")
@@ -276,8 +276,9 @@ func _fps_overlay() -> void:
 					Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0, game.s.enemies.size() if game else 0]
 			fps_label.text = text
 		# HP kewalahan: turunkan grafis sendiri
-		slow = slow + 0.5 if playing and not overlay and Engine.get_frames_per_second() < 30 else 0.0
-		if slow >= 5.0 and not Sfx.opt.lite:
+		var floor_fps := 24 if Sfx.opt.cap30 else 30  # batas 30 FPS tidak boleh dianggap patah-patah
+		slow = slow + 0.5 if playing and not overlay and Engine.get_frames_per_second() < floor_fps else 0.0
+		if slow >= 5.0 and Sfx.opt.gfx == 0 and not Sfx.opt.lite:
 			Sfx.set_opt("lite", true)
 			_graphics()
 			_toast("Grafis hemat dinyalakan agar tidak patah-patah"))
@@ -312,14 +313,17 @@ func _ping() -> void:
 
 
 func _graphics() -> void:
-	var lite: bool = Sfx.opt.lite
+	var lite: bool = Sfx.low()
+	var normal: bool = Sfx.opt.gfx == 2  # Normal: ada bayangan, tanpa pendar, resolusi 3D 85%
+	Engine.max_fps = 30 if Sfx.opt.cap30 else 60
+	world.sun.directional_shadow_max_distance = 60.0 if Sfx.opt.gfx == 3 else 45.0
 	world.sun.shadow_enabled = not lite
 	world.leaves.emitting = not lite
 	world.lite = lite or not Sfx.opt.weather
 	if world.weather:
 		world.weather.visible = not world.lite
-	world.environment.glow_enabled = not lite
-	get_viewport().scaling_3d_scale = 0.7 if lite else 1.0
+	world.environment.glow_enabled = not lite and not normal
+	get_viewport().scaling_3d_scale = 0.7 if lite else (0.85 if normal else 1.0)
 
 
 func _notification(what: int) -> void:
@@ -678,14 +682,18 @@ func keep() -> void:
 		return
 	var f := FileAccess.open(save_path(mode), FileAccess.WRITE)
 	if f:
-		f.store_var({"v": Update.version(), "arg": level_arg(), "at": world.pos2(), "yaw": world.yaw, "game": game.snapshot()})
+		f.store_var({"v": Update.version(), "fmt": Game.SAVE_FMT, "arg": level_arg(), "at": world.pos2(), "yaw": world.yaw, "game": game.snapshot()})
 
 
-# Kosong bila tidak ada, atau dibuat versi lain.
+# Kosong bila tidak ada, atau bentuk simpanannya sudah lama.
 func saved(how: String) -> Dictionary:
 	var f := FileAccess.open(save_path(how), FileAccess.READ)
 	var data = f.get_var() if f else null
-	return data if data is Dictionary and data.get("v") == Update.version() else {}
+	if not data is Dictionary:
+		return {}
+	# simpanan tetap dipakai sesudah update selama bentuknya sama (lihat Game.SAVE_FMT)
+	var fmt: int = data.get("fmt", 1 if str(data.get("v")).begins_with("5.") else 0)
+	return data if fmt == Game.SAVE_FMT else {}
 
 
 func forget(how: String) -> void:
@@ -754,8 +762,8 @@ func _process(delta: float) -> void:
 	if save_wait <= 0.0:
 		save_wait = 3.0
 		Lapor.mark("%s%s" % ["mode " + mode if playing else "layar", "" if not overlay else " (popup %s)" % last_popup], memory_mb())
-		if memory_mb() > 1200 and not Sfx.opt.lite:  # pengaman: jangan sampai dimatikan Android
-			Sfx.set_opt("lite", true)
+		if memory_mb() > 1200 and not Sfx.low():  # pengaman: jangan sampai dimatikan Android
+			Sfx.set_opt("gfx", 1)
 			_graphics()
 			_toast("Memori HP menipis: mode ringan dinyalakan")
 		keep()
@@ -1512,6 +1520,9 @@ func _screen() -> Control:
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	layer.add_child(root)
+	if OS.has_feature("mobile"):
+		layer.transform = Sfx.safe_fit(root.get_viewport_rect().size, DisplayServer.window_get_size(),
+			Rect2(DisplayServer.get_display_safe_area()), DisplayServer.screen_get_size())
 	return root
 
 
@@ -2348,6 +2359,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if not playing or overlay:
 		return
+	if root.get_parent() is CanvasLayer:  # sentuhan disamakan dengan tombol yang digeser dari poni
+		event = event.xformed_by(root.get_parent().transform.affine_inverse())
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode in [KEY_E, KEY_SPACE]:
 		_struggle()
 	if event is InputEventScreenTouch:
@@ -2819,8 +2832,20 @@ func show_settings() -> void:
 
 func show_sound() -> void:
 	var v := popup("Suara & tampilan", 700)
+	var pick := _box(v, false)
+	_label(pick, "Grafis", 17, false, DIM)
+	var gfx := OptionButton.new()
+	for name in ["Otomatis (turun sendiri bila patah-patah)", "Hemat", "Normal", "Tinggi"]:
+		gfx.add_item(name)
+	gfx.selected = Sfx.opt.gfx
+	gfx.custom_minimum_size = Vector2(430, 46)
+	gfx.item_selected.connect(func(i):
+		Sfx.set_opt("gfx", i)
+		Sfx.set_opt("lite", false)  # memilih lagi = mencoba dari grafis penuh
+		_graphics())
+	pick.add_child(gfx)
 	for part in [["mute", "Senyapkan semua"], ["music", "Musik latar"], ["sfx", "Efek suara"], ["vibe", "Getar"],
-			["lite", "Grafis hemat (kalau patah-patah)"], ["weather", "Efek cuaca (kabut, hujan, salju, pasir)"], ["assist", "Bantu kamera saat menyerang"], ["meter", "Tampilkan FPS dan jaringan (ms)"], ["fps", "Tampilkan juga pemakaian RAM"]]:
+			["cap30", "Batasi 30 FPS (lebih adem dan hemat baterai)"], ["weather", "Efek cuaca (kabut, hujan, salju, pasir)"], ["assist", "Bantu kamera saat menyerang"], ["meter", "Tampilkan FPS dan jaringan (ms)"], ["fps", "Tampilkan juga pemakaian RAM"]]:
 		var c := CheckButton.new()
 		c.text = part[1]
 		c.button_pressed = Sfx.opt[part[0]]

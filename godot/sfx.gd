@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 18/12/2026 18:09 WIB
+# Update terakhir: Jumat, 18/12/2026 19:57 WIB
 # Suara, musik, dan pengaturan + rekor yang disimpan (pola sfx.gd Nusapoli).
 extends Node
 
@@ -6,7 +6,7 @@ var CONFIG := "user://config.cfg"
 const NAMES := ["chop", "fall", "power", "hit", "jump", "tap", "win", "lose", "combo"]
 
 var opt := {"sfx": true, "music": true, "vibe": true, "mute": false, "sfx_vol": 1.0, "music_vol": 0.7,
-	"name": "", "unlocked": 1, "best": {}, "stars": {}, "profile": {}, "fps": false, "lite": false, "weather": true, "meter": true, "assist": true, "crash": "", "crash_seen": 0, "hud": {}, "menu": {}}
+	"name": "", "unlocked": 1, "best": {}, "stars": {}, "profile": {}, "fps": false, "lite": false, "gfx": 0, "cap30": false, "weather": true, "meter": true, "assist": true, "crash": "", "crash_seen": 0, "hud": {}, "menu": {}}
 var streams := {}
 var players: Array[AudioStreamPlayer] = []
 var music: AudioStreamPlayer
@@ -45,6 +45,7 @@ func _ready() -> void:
 	restored = read[1]
 	for k in opt:
 		opt[k] = cfg.get_value("opt", k, opt[k])
+	opt.gfx = old_gfx(cfg, opt.gfx)
 	for arg in OS.get_cmdline_user_args():  # simulator: beri nama supaya terdaftar di server dan bisa dicari sebagai teman
 		if arg.begins_with("hp=") and opt.name == "":
 			opt.name = "Penebang %d" % int(arg.trim_prefix("hp="))
@@ -59,6 +60,30 @@ func _ready() -> void:
 	music.stream = song
 	add_child(music)
 	apply_music()
+
+
+# Grafis: 0 Otomatis, 1 Hemat, 2 Normal, 3 Tinggi. "lite" = Otomatis sudah turun sendiri.
+static func gfx_low(o: Dictionary) -> bool:
+	return o.gfx == 1 or (o.gfx == 0 and o.lite)
+
+
+func low() -> bool:
+	return gfx_low(opt)
+
+
+# Simpanan sebelum v5.1.0: saklar "Grafis hemat" menyala berarti memilih Hemat.
+static func old_gfx(cfg: ConfigFile, now: int) -> int:
+	if not cfg.has_section_key("opt", "gfx") and cfg.get_value("opt", "lite", false):
+		return 1
+	return clampi(now, 0, 3)
+
+
+# Poni/lubang kamera: seluruh tombol dikecilkan ke tengah sebesar sisi yang paling terpotong.
+static func safe_fit(view: Vector2, window: Vector2, safe: Rect2, screen: Vector2) -> Transform2D:
+	var side := maxf(maxf(safe.position.x, screen.x - safe.end.x), 0.0) * view.x / maxf(window.x, 1.0)
+	side = minf(side, view.x * 0.08)
+	var k := 1.0 - 2.0 * side / maxf(view.x, 1.0)
+	return Transform2D(0.0, Vector2(k, k), 0.0, Vector2(side, view.y * (1.0 - k) / 2.0))
 
 
 func set_opt(key: String, value) -> void:

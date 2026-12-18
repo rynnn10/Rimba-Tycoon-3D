@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 18/12/2026 18:33 WIB
+# Update terakhir: Jumat, 18/12/2026 19:57 WIB
 # Aturan "Rimba Rush": seluruh keadaan satu Dictionary `s`, semua perubahan lewat apply(). Tanpa node.
 class_name Game
 extends RefCounted
@@ -503,6 +503,10 @@ func apply(a: Dictionary) -> Array:
 
 
 # Simpanan untuk melanjutkan permainan yang terputus.
+# Naikkan bila bentuk "s" berubah (kunci baru di musuh dsb.): simpanan "Lanjutkan" lama jadi dibuang.
+const SAVE_FMT := 1
+
+
 func snapshot() -> Dictionary:
 	return {"s": s.duplicate(true), "rng": rng.state, "spawn": spawn_rng.state, "boss": boss_rng.state}
 

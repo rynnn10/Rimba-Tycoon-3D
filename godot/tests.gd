@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 18/12/2026 19:50 WIB
+# Update terakhir: Jumat, 18/12/2026 19:57 WIB
 # godot --headless --path . --script tests.gd
 extends SceneTree
 
@@ -936,6 +936,15 @@ func _init() -> void:
 
 	var half_save: Dictionary = Mt.load_from({"exp": {"0": {"done": true}}})
 	check(Mt.expedition(half_save, 0).done and Mt.expedition(half_save, 0).zone == 0 and Mt.expedition(half_save, 0).zones is Dictionary, "simpanan ekspedisi setengah rusak dilengkapi")
+
+	var Suara = load("res://sfx.gd")
+	check(Suara.gfx_low({"gfx": 1, "lite": false}) and Suara.gfx_low({"gfx": 0, "lite": true}) and not Suara.gfx_low({"gfx": 3, "lite": true}), "mode grafis menentukan hemat atau tidak")
+	var cfg_lama := ConfigFile.new()
+	cfg_lama.set_value("opt", "lite", true)
+	check(Suara.old_gfx(cfg_lama, 0) == 1 and Suara.old_gfx(ConfigFile.new(), 9) == 3, "pilihan grafis hemat lama jadi Hemat")
+	var pas: Transform2D = Suara.safe_fit(Vector2(1600, 720), Vector2(2400, 1080), Rect2(90, 0, 2310, 1080), Vector2(2400, 1080))
+	check(is_equal_approx((pas * Vector2.ZERO).x, 60.0) and is_equal_approx((pas * Vector2(1600, 0)).x, 1540.0), "tombol menjauhi poni di kedua sisi")
+	check(Suara.safe_fit(Vector2(1280, 720), Vector2(1280, 720), Rect2(0, 0, 1280, 720), Vector2(1280, 720)) == Transform2D.IDENTITY, "tanpa poni tampilan tidak diubah")
 
 	print("GAGAL: ", fail)
 	quit(1 if fail else 0)
