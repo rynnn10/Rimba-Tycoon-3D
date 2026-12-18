@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 18/12/2026 23:03 WIB
+# Update terakhir: Jumat, 18/12/2026 23:55 WIB
 # Profil, teman, dan lobi mabar. `m` = main.gd.
 extends RefCounted
 
@@ -488,8 +488,27 @@ static func _refresh_friends(m) -> void:
 
 static func lobby_key(m) -> String:
 	var mabar: Node = m.mabar
-	return str([mabar.busy(), mabar.in_room(), mabar.net.code, m.found_host, m.searching, m.found_hosts.keys(), mabar.seats.keys(),
-		mabar.seats.values().map(func(s): return [s.name, s.char, s.motto])])
+	return str([mabar.busy(), mabar.in_room(), mabar.net.code, m.found_host, m.searching, m.found_hosts.keys(), mabar.seats.keys(), mabar.expiry >= 0.0,
+		mabar.seats.values().map(func(s): return [s.name, s.char, s.motto, s.ready])])
+
+
+static func expiry_text(left: float) -> String:
+	var sec := ceili(maxf(left, 0.0))
+	return "Room hangus dalam %02d:%02d jika belum ada pemain lain" % [sec / 60, sec % 60]
+
+
+# Ada yang belum siap: tanya dulu.
+static func _start(m, level: int, together: bool) -> void:
+	var waiting: Array = m.mabar.unready()
+	if waiting.is_empty():
+		m.mabar.start(level, together)
+		return
+	var v: VBoxContainer = m.popup("Belum semua siap", 700)
+	m._label(v, "Belum siap: %s. Tetap mulai?" % ", ".join(waiting), 22)
+	var row: BoxContainer = m._box(v, false)
+	m._button(row, "Tunggu dulu", func(): lobby(m), "arrow-left")
+	m._button(row, "Mulai saja", func():
+		m.mabar.start(level, together), "play", "main")
 
 
 # Layar cari room: radar beranimasi, room yang ketemu muncul sebagai tombol Gabung.
@@ -571,19 +590,44 @@ static func lobby(m) -> void:
 			eye.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 			eye.modulate = Color("7dd3fc")
 			row.add_child(eye)
-		m._label(row, "%s%s  ·  %s%s\n%s" % [seat.name, "  (kamu)" if id == net.id else "", Data.CHARS[seat.char].name, "  ·  PENONTON" if seat.watch else "", seat.motto], 19, false)
+		var state: String = "  ·  PENONTON" if seat.watch else ("  ·  HOST" if id == mabar.host_id else ("  ·  Siap" if seat.ready else "  ·  Belum siap"))
+		var words: Label = m._label(row, "%s%s  ·  %s%s\n%s" % [seat.name, "  (kamu)" if id == net.id else "", Data.CHARS[seat.char].name, state, seat.motto], 19, false)
+		words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		if id == net.id and not net.hosting and not seat.watch:
+			var toggle: Button = m._button(row, "Batal siap" if seat.ready else "Siap", func():
+				Sfx.play("siap")
+				mabar.set_ready(not seat.ready)
+				lobby(m), "", "gold" if seat.ready else "main")
+			toggle.size_flags_horizontal = Control.SIZE_SHRINK_END
+			toggle.custom_minimum_size.x = 170
+		if net.hosting and id != net.id:
+			var out: Button = m._button(row, "Kick", func():
+				mabar.kick(id)
+				lobby(m), "x", "red")
+			out.size_flags_horizontal = Control.SIZE_SHRINK_END
+			out.custom_minimum_size.x = 130
 		if id != net.id and not is_friend(m, seat.code):
 			var add: Button = m._button(row, "+ Teman", func():
 				add_by_code(m, seat.code), "", "violet")
 			add.size_flags_horizontal = Control.SIZE_SHRINK_END
 			add.custom_minimum_size.x = 170
+	if net.hosting and mabar.expiry >= 0.0:
+		var timer_row: BoxContainer = m._box(v, false)
+		var left: Label = m._label(timer_row, expiry_text(mabar.expiry), 20, true, Color("fda4af"))
+		left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		m.overlay.set_meta("hangus", left)
+		var more: Button = m._button(timer_row, "Perpanjang", func():
+			if mabar.extend():
+				left.text = expiry_text(mabar.expiry), "", "gold")
+		more.size_flags_horizontal = Control.SIZE_SHRINK_END
+		more.custom_minimum_size.x = 200
 	var buttons: BoxContainer = m._box(v, false)
 	if net.hosting and mabar.in_room():
 		var level: int = Sfx.opt.unlocked
-		var start: Button = m._button(buttons, "Mulai lomba (babak %d)" % level, mabar.start.bind(level), "play", "main")
+		var start: Button = m._button(buttons, "Mulai lomba (babak %d)" % level, _start.bind(m, level, false), "play", "main")
 		start.disabled = mabar.seats.size() < 2
 		var map: int = mini(m.profile.hunt, Data.HUNTS.size() - 1)
-		var raid: Button = m._button(buttons, "Lawan Bos: %s" % Data.HUNTS[map].boss, mabar.start.bind(map, true), "swords", "red")
+		var raid: Button = m._button(buttons, "Lawan Bos: %s" % Data.HUNTS[map].boss, _start.bind(m, map, true), "swords", "red")
 		raid.disabled = mabar.seats.size() < 2
 	m._button(buttons, "Undang", invite.bind(m), "share-2", "blue")
 	m._button(buttons, "Keluar room", func():

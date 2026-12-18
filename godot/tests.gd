@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 18/12/2026 23:44 WIB
+# Update terakhir: Sabtu, 19/12/2026 00:08 WIB
 # godot --headless --path . --script tests.gd
 extends SceneTree
 
@@ -1132,8 +1132,12 @@ func _init() -> void:
 	baru.wood = 500
 	baru.gold = 40
 	check(Meta.buy_decor(baru, "obor") and baru.wood == 100 and baru.gold == 10 and not Meta.buy_decor(baru, "obor") and Meta.load_from(baru).decor == ["obor"], "hiasan dibayar sekali dan tersimpan")
-	var csv := Meta.telemetry_csv([{"mode": "babak", "level": 1, "attack_power": 10, "remaining_hp": 3, "session_duration": 60, "fps_min": null, "fps_average": null, "ram_peak": null}])
-	check(csv == ",".join(Meta.TELEMETRY) + "\nbabak,1,10,3,60,,,\n", "data uji: angka kosong tetap kosong")
+	var csv := Meta.telemetry_csv([{"mode": "babak", "level": 1.0, "attack_power": 4.0300001, "remaining_hp": 3.0, "session_duration": 60.0, "fps_min": null, "fps_average": null, "ram_peak": null}])
+	check(csv == ",".join(Meta.TELEMETRY) + "\nbabak,,1,4.03,3,60,,,,,,\n", "data uji: baris lama terbaca, bulat tanpa .0, kosong tetap kosong")
+	var raya_row := Meta.telemetry_row({"mode": "raya", "level": 0, "account": 30, "frames": 0, "sum": 0.0, "low": INF, "ram": 0.0, "end": {"stars": 0, "fainted": true}},
+		{"damage": 4.0, "hearts": 0, "elapsed": 35.0, "total": 120.0, "bosses": 0, "enemies": [{"kind": "bos", "hp": 100.0, "max": 220.0}]})
+	check(raya_row.stage_index == 0 and raya_row.account_level == 30 and raya_row.outcome == "pingsan" and raya_row.boss_hp_pct == 46 and raya_row.damage_dealt == 120.0, "data uji World Boss: tingkat 0, pingsan, sisa bos")
+	check(Meta.outcome({}, {"hearts": 2}) == "keluar" and Meta.outcome({"stars": 2, "fainted": false}, {"hearts": 2}) == "menang" and Meta.outcome({"stars": 0, "fainted": false}, {"hearts": 2}) == "waktu_habis", "data uji: hasil sesi")
 
 	var cuplik := {"mode": "raya", "level": 0, "frames": 0, "sum": 0.0, "low": INF, "ram": 0.0}
 	var baris := Meta.telemetry_row(cuplik, {"damage": 4.032, "hearts": -1, "elapsed": 35.9})
@@ -1142,6 +1146,100 @@ func _init() -> void:
 	var Bunyi = load("res://sfx.gd")
 	var terakhir := {}
 	check(Bunyi.allowed(terakhir, "hit", 1000) and not Bunyi.allowed(terakhir, "hit", 1030) and Bunyi.allowed(terakhir, "fall", 1030) and Bunyi.allowed(terakhir, "hit", 1060), "jeda minimal suara yang sama")
+
+	# masa berlaku room
+	check(Data.room_timer(-1.0, 1, false, false, 1.0) == Data.ROOM_IDLE, "room baru diberi 180 detik")
+	check(Data.room_timer(1.0, 1, false, false, 2.0) == 0.0, "sendirian lewat 180 detik = hangus")
+	check(Data.room_timer(100.0, 2, false, false, 1.0) == -1.0 and Data.room_timer(-1.0, 1, false, false, 0.1) == 180.0, "tamu masuk menghentikan, tamu keluar mulai ulang")
+	check(Data.room_timer(-1.0, 1, true, false, 1.0) == Data.ROOM_AFTER and Data.room_timer(0.5, 1, true, false, 1.0) == 0.0, "sesudah ronde 60 detik")
+	check(Data.room_timer(-1.0, 1, true, true, 1.0) == -1.0, "lomba berjalan tidak dihitung")
+	check(not Data.beat_dead(1000.0, 91000.0) and Data.beat_dead(1000.0, 91001.0), "detak mati lebih dari 90 detik")
+	var lobi = Ruang.new()
+	lobi.net = Jaringan.new()
+	lobi.net.backend = "lan"
+	lobi.net.hosting = true
+	lobi.net.id = "h"
+	var tutup := []
+	lobi.failed.connect(func(t): tutup.append(t))
+	lobi.seats = {"h": Ruang.clean({"name": "Host"})}
+	lobi.host_id = "h"
+	lobi._age(0.1)
+	lobi._age(170.0)
+	check(lobi.expiry == 10.0 and lobi.extend() and lobi.expiry == Data.ROOM_IDLE and not lobi.extend(), "perpanjang mengulang 180 dan ada jeda")
+	lobi.seats["t"] = Ruang.clean({"name": "Sari"})
+	lobi._age(0.1)
+	check(lobi.expiry == -1.0 and lobi.unready() == ["Sari"], "tamu masuk: timer mati, belum siap tercatat")
+	lobi.seats["t"].ready = true
+	lobi.say_wait = 0.0
+	check(lobi.unready().is_empty() and lobi.say(2) and not lobi.say(3), "siap, dan quick-chat berjeda")
+	lobi.kick("t")
+	lobi._on_message("t", {"t": "join", "game": "rimba", "name": "Sari"})
+	check(not lobi.seats.has("t") and lobi.kicked.has("t"), "yang dikeluarkan tidak bisa masuk lagi")
+	lobi._age(0.1)
+	lobi._age(Data.ROOM_IDLE + 1.0)
+	check(tutup.size() == 1 and tutup[0].begins_with("Room sudah hangus") and lobi.seats.is_empty() and lobi.expiry == -1.0, "hangus: room dibersihkan")
+	lobi.net.free()
+	lobi.free()
+
+	# suara: semua nama yang dipanggil kode harus ada
+	var polos := RegEx.create_from_string('Sfx\\.play\\("([a-z_]+)"')
+	var tak_ada := []
+	for berkas in DirAccess.get_files_at("res://"):
+		if berkas.ends_with(".gd"):
+			for cocok in polos.search_all(FileAccess.get_file_as_string("res://" + berkas)):
+				var nama := cocok.get_string(1)
+				if not nama.ends_with("_") and not nama in Bunyi.NAMES and Bunyi.recipe(nama).is_empty():
+					tak_ada.append(nama)
+	for kind in Data.FOES:
+		if Bunyi.recipe(Bunyi.hit_name(kind)).is_empty():
+			tak_ada.append(kind)
+	for senjata in Data.WEAPONS:
+		if Bunyi.recipe("swing_" + senjata.kind).is_empty():
+			tak_ada.append(senjata.kind)
+	for orang in Data.CHARS:
+		if orang.has("power") and (Bunyi.recipe("jurus_" + orang.power.jurus).is_empty() or not Bunyi.TONES.has(orang.power.jurus)):
+			tak_ada.append(orang.power.jurus)
+	for jurus in ["terjang", "meteor", "gelombang", "duri"]:
+		if Bunyi.recipe("cast_" + jurus).is_empty():
+			tak_ada.append(jurus)
+	check(tak_ada.is_empty(), "suara tanpa resep: %s" % str(tak_ada))
+	var wav = Bunyi.synth(Bunyi.recipe("hit_bos"))
+	check(wav.data.size() > 4000 and wav.mix_rate == Bunyi.RATE, "suara buatan berisi data")
+
+	# preset, login, siap diambil, berkah gua, saran
+	var p9 := Meta.fresh()
+	p9.owned = [0, 1]
+	p9.char = 1
+	p9.slots = ["kritis"]
+	p9.charms = ["kritis"]
+	Meta.save_preset(p9, 0)
+	p9.char = 0
+	p9.slots = []
+	check(Meta.apply_preset(p9, 0) and p9.char == 1 and p9.slots == ["kritis"] and not Meta.apply_preset(p9, 2), "preset disimpan dan dipakai")
+	p9.owned = [0]
+	p9.char = 0
+	check(not Meta.apply_preset(p9, 0) and p9.char == 0, "preset karakter yang tidak dimiliki ditolak")
+	var v58 := Meta.fresh()
+	v58.erase("presets")
+	v58.erase("login")
+	check(Meta.load_from(v58).presets == {} and Meta.load_from(v58).login == {}, "simpanan v5.8 tetap terbaca")
+	var p10 := Meta.fresh()
+	check(Meta.claim_login(p10, 100) == "50 koin" and p10.coins == 50 and Meta.claim_login(p10, 100) == "" and Meta.claim_login(p10, 99) == "", "login sehari sekali, jam mundur ditolak")
+	check(Meta.claim_login(p10, 102) == "30 kayu" and Meta.claim_login(p10, 105) == "50 koin", "terlewat sehari lanjut, lebih dari itu ulang")
+	for i in range(106, 112):
+		Meta.claim_login(p10, i)
+	check(p10.kit.get("obat", 0) == 1 and Meta.login_state(p10, 112).at == 0, "hari ke-7 lalu kembali ke awal")
+	check(Meta.ready_count(Meta.fresh(), "2026-12-18", 10, 100) == 1 and Meta.claim_all(Meta.fresh(), "2026-12-18", 10, 100) == 1, "siap diambil menghitung login")
+	var tanpa = Game.new()
+	tanpa.setup(0, 5, Meta.fresh(), "gua")
+	var berkah := Meta.fresh()
+	berkah["buffs"] = ["serang", "nyawa", "koin"]
+	var dengan = Game.new()
+	dengan.setup(0, 5, berkah, "gua")
+	check(is_equal_approx(dengan.s.damage, tanpa.s.damage * 1.25) and dengan.s.max_hearts == tanpa.s.max_hearts + 2 and dengan.s.hearts == dengan.s.max_hearts and is_equal_approx(dengan.s.coin_mult, tanpa.s.coin_mult * 2.0), "berkah gua berlaku")
+	check(Meta.serang(Meta.fresh()) == 10, "angka SERANG untuk saran")
+
+	check(Meta.reset_text(4 * 86400) == "Harian ganti 24 jam 0 menit lagi  ·  Mingguan 7 hari 0 jam lagi" and Meta.reset_text(4 * 86400 - 3600).begins_with("Harian ganti 1 jam 0 menit"), "hitung mundur misi (Senin)")
 
 	print("GAGAL: ", fail)
 	quit(1 if fail else 0)

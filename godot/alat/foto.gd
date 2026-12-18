@@ -1,4 +1,4 @@
-# Update terakhir: Sabtu, 19/12/2026 01:50 WIB
+# Update terakhir: Sabtu, 19/12/2026 00:13 WIB
 # Cek tampilan: godot --path . alat/foto.tscn -- <folder-hasil>
 extends Node
 
@@ -415,6 +415,32 @@ func _verify() -> void:
 	Social.profile(m)
 	await get_tree().create_timer(0.8).timeout
 	await _shot("w10_profil")
+	# v5.9.0: hitung mundur room, preset, login, berkah gua, desa, pratinjau kosmetik, tab hiasan
+	m.close_popup()
+	var layar = load("res://screens.gd")
+	var v59 := [["x01_login", layar.login], ["x02_preset", layar.presets], ["x03_gelar", layar.cosmetics], ["x04_misi", layar.missions]]
+	for row in v59:
+		row[1].call(m)
+		await get_tree().create_timer(0.8).timeout
+		await _shot(row[0])
+		m.close_popup()
+	layar.camp_tab = 1
+	layar.camp(m)
+	await get_tree().create_timer(0.8).timeout
+	await _shot("x05_hiasan")
+	m.close_popup()
+	m.mabar.host(false, Social.me(m))
+	Social.lobby(m)
+	await get_tree().create_timer(1.2).timeout
+	await _shot("x06_room_hitung_mundur")
+	m.mabar.leave()
+	m.start(0, "desa")
+	await get_tree().create_timer(5.0).timeout
+	await _shot("x07_desa")
+	m.start(0, "gua")
+	layar.gua_buff(m, {"buffs": [], "hearts": 3}, 0)
+	await get_tree().create_timer(0.8).timeout
+	await _shot("x08_berkah_gua")
 
 
 func _shot(name: String) -> void:

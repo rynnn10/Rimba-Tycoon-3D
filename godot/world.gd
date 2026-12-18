@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 18/12/2026 23:03 WIB
+# Update terakhir: Sabtu, 19/12/2026 00:08 WIB
 # Tampilan 3D: arena per tema, pemain, musuh, sumber daya, efek. Keadaan dibaca dari Game.s.
 extends Node3D
 
@@ -955,6 +955,11 @@ static func make_markas(levels: Dictionary, decor := []) -> Node3D:
 				puff.rings = 3
 				puff.material = _paint(Color(0.85, 0.85, 0.88, 0.55))
 				smoke.mesh = puff
+				var fade_out := Gradient.new()  # asap menipis, bukan bola abu-abu pekat
+				fade_out.set_color(0, Color(1, 1, 1, 0.7))
+				fade_out.set_color(1, Color(1, 1, 1, 0.0))
+				smoke.color_ramp = fade_out
+				puff.material.vertex_color_use_as_albedo = true
 				smoke.scale_amount_min = 0.7
 				smoke.scale_amount_max = 1.6
 				piece.add_child(smoke)
@@ -1060,6 +1065,7 @@ func show_desa() -> void:
 		cap.rotation.y = PI / 4
 		root.add_child(cap)
 		var man := build_hero(who.char, Data.CHARS[who.char].get("start", 0))
+		man.name = who.id
 		man.position = at
 		root.add_child(man)
 		var players := man.find_children("*", "AnimationPlayer", true, false)
@@ -2027,6 +2033,42 @@ func _shade(node: Node) -> void:
 			part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
+# Ciri tambahan bos tiap peta: tanduk, mahkota duri, atau batu yang melayang berputar.
+func _crown(root: Node3D, theme: int) -> void:
+	var color := Color.from_hsv(fmod(theme * 0.137, 1.0), 0.75, 1.0)
+	var ring := Node3D.new()
+	ring.position.y = 4.5
+	root.add_child(ring)
+	var kind := theme % 3
+	var count: int = [2, 7, 4][kind]
+	for i in count:
+		var shape: PrimitiveMesh
+		if kind == 2:
+			var rock := SphereMesh.new()
+			rock.radius = 0.34
+			rock.height = 0.68
+			rock.radial_segments = 5
+			rock.rings = 2
+			shape = rock
+		else:
+			var cone := CylinderMesh.new()
+			cone.top_radius = 0.0
+			cone.bottom_radius = 0.2 if kind == 0 else 0.13
+			cone.height = 1.0 if kind == 0 else 0.55
+			cone.radial_segments = 6
+			shape = cone
+		var part := _mesh(shape, color)
+		var turn := TAU * i / count
+		var radius: float = [0.55, 0.6, 1.5][kind]
+		part.position = Vector3(cos(turn) * radius, 0.0, sin(turn) * radius if kind > 0 else 0.0)
+		if kind == 0:
+			part.rotation.z = -0.6 if i == 0 else 0.6
+		ring.add_child(part)
+	if kind == 2:
+		ring.position.y = 2.2
+		ring.create_tween().set_loops().tween_property(ring, "rotation:y", TAU, 4.0).from(0.0)
+
+
 func _make_foe(f: Dictionary) -> Node3D:
 	var look: Array = BOSSES[f.theme] if f.kind == "bos" else FOE_MODELS[f.kind]
 	var root: Node3D
@@ -2048,6 +2090,8 @@ func _make_foe(f: Dictionary) -> Node3D:
 			a.play("idle")
 			shape.scale = Vector3.ONE * 0.1
 			shape.create_tween().tween_property(shape, "scale", Vector3.ONE * look[1], 1.0).set_trans(Tween.TRANS_BACK)
+	if f.kind == "bos":
+		_crown(root, f.theme)
 	root.position = Vector3(f.pos.x, 0, f.pos.y)
 	root.set_meta("rig", look[2])
 	root.set_meta("state", "wake")
@@ -2556,6 +2600,27 @@ func _make_ghost(seat: Dictionary) -> Node3D:
 
 
 # Pemain lain: hanya tampilan, tidak padat.
+# Balon pesan di atas karakter, hilang sendiri.
+func chat_bubble(node: Node3D, text: String) -> void:
+	var old: Node = node.get_node_or_null("balon")
+	if old:
+		old.name = "balon_lama"
+		old.queue_free()
+	var label := Label3D.new()
+	label.name = "balon"
+	label.text = "  %s  " % text
+	label.font_size = 64
+	label.pixel_size = 0.008
+	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	label.no_depth_test = true
+	label.outline_size = 24
+	label.modulate = Color("fef9c3")
+	label.outline_modulate = Color("1e293b")
+	label.position.y = 2.9
+	node.add_child(label)
+	label.create_tween().tween_callback(label.queue_free).set_delay(2.5)
+
+
 func sync_ghosts(list: Array) -> void:
 	_match(ghosts, list, _make_ghost)
 	for seat in list:

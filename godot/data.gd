@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 18/12/2026 23:03 WIB
+# Update terakhir: Sabtu, 19/12/2026 00:03 WIB
 # Semua angka dan daftar game. Ubah keseimbangan permainan di sini.
 class_name Data
 extends RefCounted
@@ -178,10 +178,21 @@ const MODE_INFO := {
 
 
 # Desa Rimba: warga yang bisa didatangi. "screen" = layar lama yang dibuka.
+# ---------- login 7 hari (hari ke-1 sampai 7) ----------
+const LOGIN := [{"coins": 50}, {"wood": 30}, {"coal": 10}, {"coins": 100}, {"kristal": 2}, {"taring": 1}, {"kristal": 3, "obat": 1}]
+const LOGIN_NAMES := {"coins": "koin", "wood": "kayu", "coal": "bara", "kristal": "kristal", "taring": "taring", "obat": "Ramuan Obat"}
+# Saran SERANG (angka di layar) per mode. Hanya saran, tidak mengunci apa pun.
+const SUGGEST := {"babak": 14, "buru": 20, "ekspedisi": 24, "gua": 28, "raya": 40}
+# Berkah Gua Rahasia: dipilih sesudah ruang 1, 2, dan 3; berlaku sampai keluar gua.
+const GUA_BUFFS := {"serang": ["Serangan +25%", "swords"], "nyawa": ["Nyawa +2", "heart"], "jurus": ["JURUS terisi 30% lebih cepat", "flame"],
+	"cepat": ["Lari +15%", "play"], "koin": ["Koin jatuh 2x", "coins"]}
+
 const DESA := [
 	{"id": "toko", "name": "Pedagang", "pos": Vector2(-5, -2), "char": 2, "screen": "shop", "open": "Buka toko", "say": "Kayu, bara, emas: semua saya beli. Mau lihat-lihat?"},
 	{"id": "tempa", "name": "Pandai Besi", "pos": Vector2(5, -2), "char": 3, "screen": "camp", "open": "Ke Bengkel di Markas", "say": "Bawa bahannya, biar saya tempa. Tungkuku ada di Markasmu."},
 	{"id": "misi", "name": "Tetua Desa", "pos": Vector2(0, -6), "char": 1, "screen": "missions", "open": "Lihat papan misi", "say": "Hutan selalu butuh pertolongan. Ada tugas untukmu hari ini."},
+	{"id": "latih", "name": "Boneka Latihan", "pos": Vector2(-7, -8), "char": 7, "screen": "latih", "open": "Latihan 30 detik", "say": "Pukul boneka ini untuk mencoba serang, jurus, dan hindar."},
+	{"id": "papan", "name": "Papan World Boss", "pos": Vector2(7, -8), "char": 4, "screen": "raya", "open": "Lihat bos minggu ini", "say": "Pengintai menempel kabar bos minggu ini di sini."},
 ]
 
 
@@ -332,6 +343,35 @@ const DECOR := {
 	"obor": {"name": "Obor Rimba", "info": "Dua obor menyala di depan Markas.", "cost": {"wood": 400, "gold": 30}},
 	"patung": {"name": "Patung Raja Rimba", "info": "Patung emas di belakang Markas.", "cost": {"wood": 600, "gold": 80, "taring": 10}},
 }
+# ---------- masa berlaku room mabar ----------
+const ROOM_IDLE := 180.0  # detik host boleh menunggu sendirian di lobi
+const ROOM_AFTER := 60.0  # sesudah ronde, bila tinggal 1 pemain
+const ROOM_BEAT := 15.0  # jeda detak host online
+const ROOM_DEAD := 90.0  # tanpa detak selama ini = room hangus
+const ROOM_WARN := [30, 10]  # peringatan di sisa detik ini
+const ROOM_GONE := "Room sudah hangus atau host sudah keluar."
+const QUICK_CHAT := ["Sini!", "Tolong!", "Mantap!", "Tunggu!", "Hati-hati!", "GG!"]
+
+
+# Sisa waktu room. -1 = tidak dihitung (cukup pemain atau lomba berjalan); 0 = hangus.
+static func room_timer(left: float, players: int, after_round: bool, live: bool, dt: float) -> float:
+	if players >= 2 or live:
+		return -1.0
+	if left < 0.0:
+		return ROOM_AFTER if after_round else ROOM_IDLE
+	return maxf(left - dt, 0.0)
+
+
+# Waktu server (milidetik), jadi jam HP yang salah tidak berpengaruh.
+static func beat_dead(last_ms: float, now_ms: float) -> bool:
+	return now_ms - last_ms > ROOM_DEAD * 1000.0
+
+
+# Celetukan warga Desa (balon di atas kepala).
+const BALON := {"toko": ["Harga bagus hari ini!", "Kayu kering laku keras"], "tempa": ["Tungku sudah panas", "Kapakmu perlu diasah?"],
+	"misi": ["Hutan memanggil", "Sudah ambil hadiahmu?"], "latih": ["Pukul aku!", "Latihan dulu"], "papan": ["Bos sudah terlihat!", "Siapkan diri"]}
+
+
 const REVIVE_COST := 200
 
 # harga naik: base * (level sekarang + 1)

@@ -1,5 +1,13 @@
 # Riwayat versi
 
+## 5.9.0 (2026-12-19)
+- Room kosong tetap ada => Hangus otomatis
+- Suara itu-itu saja => Puluhan efek baru
+- Lobi polos => Siap, Kick, Chat cepat
+- Hadiah diambil satu-satu => Login 7 hari dan Siap Diambil
+- Gua datar => Pilih berkah
+- Data uji kurang => Kolom lengkap
+
 ## 5.8.1 (2026-12-18)
 - Data uji salah nyawa dan durasi => Sesuai akhir sesi
 - Lencana menu angka besar => Paling banyak 9+

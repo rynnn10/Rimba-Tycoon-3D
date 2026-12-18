@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 18/12/2026 23:44 WIB
+# Update terakhir: Sabtu, 19/12/2026 00:08 WIB
 # Profil pemain di luar babak: koin, barang, upgrade, karakter, misi, rekor. Murni data.
 class_name Meta
 extends RefCounted
@@ -9,7 +9,7 @@ static func fresh() -> Dictionary:
 		"stats": {}, "claimed": {}, "daily": "", "board": [], "adv": {"solved": [], "at": 0, "seen": [0]}, "exp": {},
 		"friends": [], "motto": "", "city": "", "province": "", "code": "", "key": "", "hunt": 0,
 		"camp": {}, "meal": "", "charms": [], "slots": [], "pos_at": 0, "task": {}, "pet": "", "mined": {}, "seen": {}, "tutor": false, "garden": {}, "raya": {}, "title": "",
-		"weekly": {}, "cos": [], "wear": {}, "decor": []}
+		"weekly": {}, "cos": [], "wear": {}, "decor": [], "presets": {}, "login": {}}
 
 
 # Lengkapi simpanan lama dengan kunci yang belum ada.
@@ -33,6 +33,8 @@ static func load_from(saved: Dictionary) -> Dictionary:
 	p.weekly = p.weekly if p.weekly is Dictionary and p.weekly.get("got") is Dictionary else {}
 	p.cos = p.cos.filter(func(x): return Data.COSMETICS.has(x)) if p.cos is Array else []
 	p.wear = p.wear if p.wear is Dictionary else {}
+	p.presets = p.presets if p.presets is Dictionary else {}
+	p.login = p.login if p.login is Dictionary else {}
 	p.decor = p.decor.filter(func(x): return Data.DECOR.has(x)) if p.decor is Array else []
 	p.garden = p.garden.duplicate() if p.garden is Dictionary and Data.CROPS.has(p.garden.get("crop")) else {}
 	p.skills = p.skills.duplicate() if p.skills is Dictionary else {}
@@ -483,6 +485,13 @@ static func week_of(local: int) -> int:
 	return (local / 86400 + 3) / 7
 
 
+# Sisa waktu sampai misi harian (tengah malam) dan mingguan (Senin) berganti. `local` = detik waktu lokal.
+static func reset_text(local: int) -> String:
+	var day := 86400 - local % 86400
+	var week := 604800 - (local + 3 * 86400) % 604800
+	return "Harian ganti %d jam %d menit lagi  ·  Mingguan %d hari %d jam lagi" % [day / 3600, day % 3600 / 60, week / 86400, week % 86400 / 3600]
+
+
 # Tiga misi minggu ini. Hanya maju: jam HP yang dimundurkan tidak mengulang minggu.
 # Jam yang DIMAJUKAN tidak bisa dicegah tanpa server.
 static func weekly(p: Dictionary, week: int) -> Array:
@@ -570,16 +579,40 @@ static func buy_decor(p: Dictionary, id: String) -> bool:
 	return true
 
 
-const TELEMETRY := ["mode", "level", "attack_power", "remaining_hp", "session_duration", "fps_min", "fps_average", "ram_peak"]
+const TELEMETRY := ["mode", "account_level", "stage_index", "attack_power", "remaining_hp", "session_duration", "outcome", "damage_dealt", "boss_hp_pct", "fps_min", "fps_average", "ram_peak"]
 
 
 # Satu baris data uji. Nyawa, serangan, dan lama main diambil dari keadaan TERAKHIR game (bukan cuplikan
 # tiap detik): dulu pingsan tercatat masih punya nyawa dan waktu jeda ikut terhitung.
 static func telemetry_row(sample: Dictionary, s: Dictionary) -> Dictionary:
 	var seen: bool = sample.frames > 0
-	return {"mode": sample.mode, "level": sample.level, "attack_power": snappedf(float(s.damage), 0.01), "remaining_hp": maxi(int(s.hearts), 0),
+	var boss: Array = s.get("enemies", []).filter(func(f): return f.kind == "bos")
+	return {"mode": sample.mode, "account_level": sample.get("account"), "stage_index": sample.level, "outcome": outcome(sample.get("end", {}), s),
+		"damage_dealt": snappedf(float(s.get("total", 0.0)), 0.01),
+		"boss_hp_pct": ceili(boss[0].hp / boss[0].max * 100.0) if boss.size() else (0 if int(s.get("bosses", 0)) > 0 else null), "attack_power": snappedf(float(s.damage), 0.01), "remaining_hp": maxi(int(s.hearts), 0),
 		"session_duration": int(s.elapsed), "fps_min": int(sample.low) if seen else null,
 		"fps_average": snappedf(sample.sum / sample.frames, 0.1) if seen else null, "ram_peak": int(sample.ram) if sample.ram > 0.0 else null}
+
+
+# Hasil sesi: menang, pingsan, waktu_habis, atau keluar (belum tamat saat ditinggalkan).
+static func outcome(end: Dictionary, s: Dictionary) -> String:
+	if end.get("fainted", false) or int(s.get("hearts", 1)) <= 0:
+		return "pingsan"
+	if end.is_empty():
+		return "keluar"
+	return "menang" if int(end.get("stars", 0)) > 0 else "waktu_habis"
+
+
+# Angka bulat tanpa ".0", pecahan dua angka. Baris lama ("level") dipindah ke stage_index.
+static func tidy(rows: Array) -> Array:
+	return rows.map(func(row):
+		var out := {}
+		for k in TELEMETRY:
+			var v = row.get(k, row.get("level") if k == "stage_index" else null)
+			if v is float:
+				v = int(v) if v == floorf(v) else snappedf(v, 0.01)
+			out[k] = v
+		return out)
 
 
 # Angka lencana menu: besar sekali cukup ditulis "9+".
@@ -588,10 +621,81 @@ static func badge_text(n: int) -> String:
 
 
 # Angka yang tidak tersedia dibiarkan kosong (null), tidak dikarang.
+# ---------- preset (karakter, senjata, peliharaan, jimat) ----------
+
+static func save_preset(p: Dictionary, i: int) -> void:
+	p.presets[str(i)] = {"char": int(p.char), "weapon": int(p.weapon), "pet": str(p.pet), "slots": p.slots.duplicate()}
+
+
+# Hanya yang masih dimiliki yang dipakai.
+static func apply_preset(p: Dictionary, i: int) -> bool:
+	var set_: Dictionary = p.presets.get(str(i), {})
+	if set_.is_empty() or not int(set_.char) in p.owned:
+		return false
+	p.char = int(set_.char)
+	if int(set_.weapon) in p.arms:
+		p.weapon = int(set_.weapon)
+	p.pet = str(set_.pet)
+	p.slots = set_.slots.filter(func(x): return x in p.charms)
+	return true
+
+
+# ---------- login 7 hari ----------
+
+# `day` = nomor hari lokal. Jam dimundurkan tidak memberi hadiah; urutan ulang bila terlewat lebih dari 1 hari.
+static func login_state(p: Dictionary, day: int) -> Dictionary:
+	var last := int(p.login.get("day", 0))
+	var at := int(p.login.get("next", 0)) % Data.LOGIN.size()
+	if day <= last:
+		return {"ready": false, "at": at}
+	return {"ready": true, "at": 0 if day - last > 2 else at}
+
+
+static func login_text(reward: Dictionary) -> String:
+	return " + ".join(reward.keys().map(func(k): return "%d %s" % [reward[k], Data.LOGIN_NAMES[k]]))
+
+
+static func claim_login(p: Dictionary, day: int) -> String:
+	var state := login_state(p, day)
+	if not state.ready:
+		return ""
+	var reward: Dictionary = Data.LOGIN[state.at]
+	for k in reward:
+		if k == "obat":
+			p.kit[k] = int(p.kit.get(k, 0)) + reward[k]
+		else:
+			p[k] = int(p[k]) + reward[k]
+	p.login = {"day": day, "next": state.at + 1}
+	return login_text(reward)
+
+
+# ---------- "Siap Diambil" ----------
+
+static func ready_count(p: Dictionary, today: String, week: int, day: int) -> int:
+	weekly(p, week)
+	return notices(p, today, 0).prestasi + (1 if login_state(p, day).ready else 0)
+
+
+static func claim_all(p: Dictionary, today: String, week: int, day: int) -> int:
+	var n := 1 if claim_login(p, day) != "" else 0
+	for t in weekly(p, week):
+		n += 1 if claim_weekly(p, t) else 0
+	for t in tasks(p, today):
+		n += 1 if claim_task(p, t) > 0 else 0
+	for m in Data.MISSIONS:
+		n += 1 if claim(p, m) > 0 else 0
+	return n
+
+
+# Angka SERANG yang tampil di layar, untuk dibandingkan dengan saran mode.
+static func serang(p: Dictionary) -> int:
+	return Data.num(axe_damage(p) * (1.0 + 0.04 * skill(p, "kuat")))
+
+
 static func telemetry_csv(rows: Array) -> String:
 	var lines := [",".join(TELEMETRY)]
-	for row in rows:
-		lines.append(",".join(TELEMETRY.map(func(k): return "" if row.get(k) == null else str(row[k]))))
+	for row in tidy(rows):
+		lines.append(",".join(TELEMETRY.map(func(k): return "" if row[k] == null else ("%.2f" % row[k] if row[k] is float else str(row[k])))))
 	return "\n".join(lines) + "\n"
 
 

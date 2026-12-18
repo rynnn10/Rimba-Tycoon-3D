@@ -40,6 +40,8 @@ var pending_state := ""  # hanya state terbaru yang perlu dikirim
 var done_acts := {}  # aksi yang sudah diproses host
 var waited := 0.0  # lama membuat / masuk room
 var seq := 0
+var beat_wait := 0.0  # host: kapan detak berikutnya
+var beat_age := -1.0  # tamu: lama sejak detak terakhir; -1 = host lama, tidak mengirim detak
 
 
 func _ready() -> void:
@@ -84,7 +86,7 @@ func publish(msg: Dictionary, keep := true) -> void:
 	if keep:  # keadaan yang dikirim ke pemain yang baru tersambung
 		last_state = msg
 	if backend == "lan":
-		if not multiplayer.get_peers().is_empty():
+		if is_inside_tree() and not multiplayer.get_peers().is_empty():
 			_down.rpc(msg)
 	elif backend == "online":
 		pending_state = pack(msg)
@@ -117,6 +119,7 @@ func stop() -> void:
 	hosting = false
 	beacon = false
 	pending_state = ""
+	beat_age = -1.0
 	peers.clear()
 	last_state = {}
 	done_acts.clear()
@@ -215,15 +218,30 @@ func _try_create() -> void:
 	writer.request(HTTPClient.METHOD_GET, "rooms/%s/host" % room, "", func(http_code: int, used):
 		if not _ok(http_code):
 			return
-		if used != null:  # kode sudah dipakai orang lain
+		if used != null:  # kode sudah dipakai orang lain; bila room Rimba lama yang ditinggalkan, bersihkan
+			_sweep(room)
 			_try_create()
 			return
 		writer.request(HTTPClient.METHOD_PUT, "rooms/" + room, JSON.stringify({"host": id, "state": "", "ver": ROOM_VER}), func(put_code: int, _data):
 			if not _ok(put_code):
 				return
 			code = room
+			_beat()
 			reader.listen("rooms/%s/acts" % room, _on_acts)
 			connected.emit()))
+
+
+# Detak host disimpan di acts/beat: aturan database menolak kolom baru di akar room.
+func _beat() -> void:
+	beat_wait = Data.ROOM_BEAT
+	writer.request(HTTPClient.METHOD_PUT, "rooms/%s/acts/beat" % code, JSON.stringify({"p": id, "m": "{}", "at": {".sv": "timestamp"}}), _written)
+
+
+# Room Rimba yang detaknya sudah lebih dari sehari: hapus. Longgar, karena pembandingnya jam HP ini.
+func _sweep(room: String) -> void:
+	writer.request(HTTPClient.METHOD_GET, "rooms/%s/acts/beat" % room, "", func(_c: int, beat):
+		if beat is Dictionary and Time.get_unix_time_from_system() * 1000.0 - float(beat.get("at", 0)) > 86400000.0:
+			writer.request(HTTPClient.METHOD_DELETE, "rooms/" + room))
 
 
 func online_join(room: String) -> void:
@@ -239,9 +257,26 @@ func online_join(room: String) -> void:
 		if bad != "":
 			_fail(bad)
 			return
-		code = room
-		reader.listen("rooms/%s" % room, _on_room)
-		connected.emit())
+		_check_alive(room))
+
+
+# Room yang hostnya sudah mati ditolak langsung: bandingkan detaknya dengan jam server.
+func _check_alive(room: String) -> void:
+	writer.request(HTTPClient.METHOD_GET, "rooms/%s/acts/beat" % room, "", func(_c: int, beat):
+		if not beat is Dictionary:  # host versi lama
+			_enter(room)
+			return
+		writer.request(HTTPClient.METHOD_PUT, "rooms/%s/acts/t-%s" % [room, id], JSON.stringify({"p": id, "m": "{}", "at": {".sv": "timestamp"}}), func(_p: int, probe):
+			if probe is Dictionary and Data.beat_dead(float(beat.get("at", 0)), float(probe.get("at", 0))):
+				writer.request(HTTPClient.METHOD_DELETE, "rooms/" + room, "", func(_d: int, _e): _fail(Data.ROOM_GONE))
+				return
+			_enter(room)))
+
+
+func _enter(room: String) -> void:
+	code = room
+	reader.listen("rooms/%s" % room, _on_room)
+	connected.emit()
 
 
 # Kenapa room tidak bisa dimasuki ("" = boleh). 73xx = format room Rimba yang lain.
@@ -284,7 +319,7 @@ func _on_acts(kind: String, data) -> void:
 	keys.sort()
 	for key in keys:
 		var act = acts[key]
-		if done_acts.has(key) or not act is Dictionary or backend != "online":
+		if key == "beat" or done_acts.has(key) or not act is Dictionary or backend != "online":
 			continue
 		done_acts[key] = false  # false = belum dihapus dari server
 		var msg = JSON.parse_string(str(act.get("m", "")))
@@ -312,6 +347,8 @@ func _on_room(kind: String, data) -> void:
 	var live: bool = base != ""  # data awal berisi suara lama: tidak diputar
 	for key in changes:
 		var value = changes[key]
+		if (key == "acts" and value is Dictionary and value.has("beat")) or key == "acts/beat":
+			beat_age = 0.0
 		if key == "acts" and value is Dictionary:
 			continue
 		if key == "state":
@@ -362,6 +399,16 @@ func _process(delta: float) -> void:
 				host_name = packet.get_slice("|", 1)
 		if host_ip != "":  # dikirim sesudah loop: penerimanya menutup udp (dulu aplikasi mental)
 			found.emit(host_ip, host_name)
+	if backend == "online" and code != "":
+		if hosting:
+			beat_wait -= delta
+			if beat_wait <= 0.0:
+				_beat()
+		elif beat_age >= 0.0:
+			beat_age += delta
+			if beat_age > Data.ROOM_DEAD:
+				_fail(Data.ROOM_GONE)
+				return
 	if backend == "online" and code == "":  # offline / server lambat: jangan menunggu selamanya
 		waited += delta
 		if waited > JOIN_WAIT:

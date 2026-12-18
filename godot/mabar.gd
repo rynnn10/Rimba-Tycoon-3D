@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 18/12/2026 22:58 WIB
+# Update terakhir: Jumat, 18/12/2026 23:55 WIB
 # Mabar "Lomba Tebang": semua pemain main babak yang sama (benih sama) serentak,
 # saling melihat posisi dan skor. Host menyimpan daftar pemain dan menyiarkannya.
 extends Node
@@ -18,6 +18,7 @@ signal left(player_name: String)
 signal late(level: int, seed_value: int)  # saya masuk saat lomba sedang berjalan: pilih pemain atau penonton
 signal notice(text: String)
 signal took_over  # host keluar dan sekarang saya host-nya
+signal said(id: String, text: String)  # quick-chat pemain lain
 
 const PRANKS := ["musuh", "kabut", "beku"]
 
@@ -40,6 +41,11 @@ var attempts: Array = []  # alamat yang dicoba berurutan; "" = saya jadi host
 var retry := 0.0
 var absent := {}  # host baru: kursi yang belum tersambung lagi
 var absent_wait := 0.0
+var expiry := -1.0  # host: sisa detik sebelum room hangus (-1 = tidak dihitung)
+var extend_wait := 0.0
+var say_wait := 0.0
+var kicked := {}  # host: id yang dikeluarkan
+var heard := {}  # id -> nomor pesan quick-chat terakhir
 var unseated := 0.0  # tamu: lama belum dicatat host (room penuh / host mati tanpa pamit)
 
 
@@ -109,6 +115,9 @@ func _reset() -> void:
 	attempts = []
 	absent = {}
 	unseated = 0.0
+	expiry = -1.0
+	kicked = {}
+	heard = {}
 
 
 # Pengganti host: pemain (bukan penonton) yang paling lama di room. "" = tidak ada yang bisa.
@@ -194,7 +203,8 @@ static func clean(d: Dictionary) -> Dictionary:
 	return {"name": str(d.get("name", "Pemain")).strip_edges().left(14), "code": str(d.get("code", "")).left(8), "motto": str(d.get("motto", "")).left(40),
 		"char": clampi(int(d.get("char", 0)), 0, Data.CHARS.size() - 1), "weapon": clampi(int(d.get("weapon", 0)), 0, Data.WEAPONS.size() - 1),
 		"x": clampf(float(d.get("x", 0)), -30, 30), "y": clampf(float(d.get("y", 0)), -30, 30), "r": float(d.get("r", 0)),
-		"score": maxi(int(d.get("score", 0)), 0), "hearts": clampi(int(d.get("hearts", 5)), 0, 20), "done": bool(d.get("done", false)), "dmg": clampf(float(d.get("dmg", 0)), 0, 100000), "since": maxi(int(d.get("since", 0)), 0), "watch": bool(d.get("watch", false)), "order": maxi(int(d.get("order", 0)), 0), "ip": str(d.get("ip", "")).left(45)}
+		"score": maxi(int(d.get("score", 0)), 0), "hearts": clampi(int(d.get("hearts", 5)), 0, 20), "done": bool(d.get("done", false)), "dmg": clampf(float(d.get("dmg", 0)), 0, 100000), "since": maxi(int(d.get("since", 0)), 0), "watch": bool(d.get("watch", false)), "order": maxi(int(d.get("order", 0)), 0), "ip": str(d.get("ip", "")).left(45),
+		"ready": bool(d.get("ready", false)), "say": clampi(int(d.get("say", 0)), 0, Data.QUICK_CHAT.size() - 1), "say_n": maxi(int(d.get("say_n", 0)), 0)}
 
 
 func start(at_level: int, together := false) -> void:
@@ -209,6 +219,8 @@ func start(at_level: int, together := false) -> void:
 		seats[id].done = false
 		seats[id].dmg = 0.0
 		seats[id].hearts = 5
+		seats[id].ready = false
+	mine.ready = false
 	mine.dmg = 0.0
 	mine.hearts = 5
 	mine.score = 0
@@ -216,6 +228,88 @@ func start(at_level: int, together := false) -> void:
 	_publish()
 	playing = true
 	started.emit(seed_value, level)
+
+
+# Saya mengubah sesuatu di kursi saya (siap, pesan): sampaikan sekarang juga.
+func _tell() -> void:
+	if net.hosting:
+		if seats.has(net.id):
+			seats[net.id] = clean(mine)
+			_publish()
+	elif seats.has(net.id):
+		net.send(_packet("pos"))
+	changed.emit()
+
+
+func set_ready(on: bool) -> void:
+	mine.ready = on
+	if seats.has(net.id):
+		seats[net.id].ready = on
+	_tell()
+
+
+# Pemain lain yang belum menekan Siap.
+func unready() -> Array:
+	return seats.keys().filter(func(id): return id != host_id and not seats[id].watch and not seats[id].ready).map(func(id): return seats[id].name)
+
+
+func kick(id: String) -> void:
+	if not net.hosting or id == net.id or not seats.has(id):
+		return
+	kicked[id] = true
+	var who: String = seats[id].name
+	seats.erase(id)
+	_publish()
+	notice.emit("%s dikeluarkan dari room" % who)
+	changed.emit()
+
+
+# Quick-chat, paling cepat tiap 2 detik.
+func say(index: int) -> bool:
+	if say_wait > 0.0 or not seats.has(net.id):
+		return false
+	say_wait = 2.0
+	mine.say = index
+	mine.say_n = int(mine.get("say_n", 0)) + 1
+	_tell()
+	return true
+
+
+func _hear() -> void:
+	for id in seats:
+		var n := int(seats[id].get("say_n", 0))
+		if heard.has(id) and heard[id] != n and id != net.id:
+			said.emit(id, Data.QUICK_CHAT[seats[id].say])
+		heard[id] = n
+
+
+func extend() -> bool:
+	if expiry < 0.0 or extend_wait > 0.0:
+		return false
+	expiry = Data.ROOM_IDLE
+	extend_wait = 5.0
+	return true
+
+
+# Host: hitung masa berlaku. Mengembalikan true bila room baru saja ditutup.
+func _age(delta: float) -> bool:
+	extend_wait -= delta
+	if not (net.hosting and seats.has(net.id)):
+		expiry = -1.0
+		return false
+	var before := expiry
+	var active: int = seats.values().filter(func(x): return not x.watch).size()
+	expiry = Data.room_timer(before, active, round_no > 0, live(), delta)
+	if expiry == 0.0:
+		leave()
+		failed.emit("Room sudah hangus karena tidak ada pemain aktif.")
+		return true
+	for mark in Data.ROOM_WARN:
+		if before > mark and expiry >= 0.0 and expiry <= mark:
+			notice.emit("Room hangus dalam %d detik" % mark)
+	if (before < 0.0) != (expiry < 0.0):
+		changed.emit()
+	return false
 
 
 # Keadaan saya selama lomba (dikirim berkala).
@@ -313,7 +407,7 @@ func _diff(before: Dictionary) -> void:
 
 
 func _publish() -> void:
-	net.publish({"t": "room", "game": GAME, "seats": seats, "level": level, "seed": seed_value, "round": round_no, "coop": coop, "live": live(), "sync": true, "host": net.id})
+	net.publish({"t": "room", "game": GAME, "kicked": kicked.keys(), "seats": seats, "level": level, "seed": seed_value, "round": round_no, "coop": coop, "live": live(), "sync": true, "host": net.id})
 
 
 func _on_connected() -> void:
@@ -354,7 +448,7 @@ func _on_message(from: String, msg: Dictionary) -> void:
 			else:
 				net.publish(msg)
 			return
-		elif msg.get("t") == "join" and (seats.has(from) or seats.size() < Net.MAX_PLAYERS):
+		elif msg.get("t") == "join" and not kicked.has(from) and (seats.has(from) or seats.size() < Net.MAX_PLAYERS):
 			var order: int = seats[from].order if seats.has(from) else _next_order()
 			seats[from] = clean(msg)
 			seats[from].since = round_no  # lomba sebelum dia masuk tidak diikutkan
@@ -380,6 +474,10 @@ func _on_message(from: String, msg: Dictionary) -> void:
 	elif from == "h" and msg.get("t") == "room" and msg.get("game") == GAME:
 		var list = msg.get("seats")
 		if not list is Dictionary:
+			return
+		if msg.get("kicked") is Array and net.id in msg.kicked:
+			leave()
+			failed.emit("Kamu dikeluarkan host dari room.")
 			return
 		var before := seats.duplicate(true)
 		seats = {}
@@ -423,6 +521,10 @@ func _process(delta: float) -> void:
 			_publish()
 			changed.emit()
 	if not busy():
+		return
+	say_wait -= delta
+	_hear()
+	if _age(delta):
 		return
 	unseated = 0.0 if net.hosting or seats.has(net.id) else unseated + delta
 	if unseated > Net.JOIN_WAIT:

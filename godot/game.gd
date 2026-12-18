@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 18/12/2026 22:41 WIB
+# Update terakhir: Jumat, 18/12/2026 23:58 WIB
 # Aturan "Rimba Rush": seluruh keadaan satu Dictionary `s`, semua perubahan lewat apply(). Tanpa node.
 class_name Game
 extends RefCounted
@@ -296,7 +296,16 @@ func _setup_room(level: int, carry: Dictionary) -> Dictionary:
 	s.log_wait = INF
 	s.wave_wait = INF
 	s.coin_mult *= Data.GUA_REWARD[diff]
-	s.gua = {"diff": diff, "room": at, "seed": seed_value, "type": type, "waves": 0, "traps": [], "t": float(carry.get("gua_t", 0.0))}
+	s.gua = {"diff": diff, "room": at, "seed": seed_value, "type": type, "waves": 0, "traps": [], "t": float(carry.get("gua_t", 0.0)), "buffs": carry.get("buffs", [])}
+	for buff in s.gua.buffs:  # berkah yang dipilih di antara ruang
+		match buff:
+			"serang": s.damage *= 1.25
+			"nyawa":
+				s.max_hearts += 2
+				s.hearts = s.max_hearts
+			"jurus": s.rage_mult *= 1.3
+			"cepat": s.speed *= 1.15
+			"koin": s.coin_mult *= 2.0
 	s.portals = [] if type == "bos" else [{"id": at + 1, "pos": Vector2(0, -s.half.y + 3.0), "open": false, "label": "Ruang %d/5" % (at + 2), "cost": 0, "fwd": true, "hint": ""}]
 	var ores: Array = []
 	match type:
@@ -813,6 +822,7 @@ func _hurt_foe(foe: Dictionary, damage: float, from: Vector2, quiet := false) ->
 			damage *= Data.RAYA_WEAK
 			s.raya.weak += 1
 		s.raya.dmg += clampf(damage, 0.0, foe.hp)
+	s.total = float(s.get("total", 0.0)) + clampf(damage, 0.0, maxf(foe.hp, 0.0))  # untuk data uji
 	if s.puppet:  # tamu: kirim pukulan ke host; kematian menunggu kabar host
 		outbox.append({"k": "hit", "id": foe.id, "dmg": damage, "at": from})
 		foe.hp = maxf(foe.hp - damage, 0.01)

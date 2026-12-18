@@ -43,16 +43,40 @@ func _ready() -> void:
 
 
 func _adegan() -> void:
-	await _say("Rimba Tycoon 5.8.1: perbaikan kecil", 2.5)
+	await _say("Rimba Tycoon 5.9.0", 2.0)
 	m.profile.xp = 999999
 	m.known_level = 30
-	m.profile.camp = {"pos": 3}
+	m.profile.cos = ["emas", "salju", "penjelajah"]
 	m.show_menu()
-	await _say("Lencana menu tidak lagi angka besar: paling banyak 9+", 3.5)
+	await _say("Siap Diambil: semua hadiah sekali ketuk", 3.0)
+	Layar.login(m)
+	await _say("Login 7 hari", 3.0)
+	m.close_popup()
+	Layar.presets(m)
+	await _say("Preset: 3 susunan perlengkapan", 3.0)
+	m.close_popup()
+	Layar.play_menu(m)
+	await _say("Saran kekuatan di kartu mode", 3.0)
+	m.close_popup()
 	Layar.camp(m)
-	await _say("Pos Penebang menulis hasil total sesuai levelnya", 3.5)
+	await _say("Markas: tab Bangunan dan Hiasan", 3.0)
+	m.close_popup()
+	Layar.cosmetics(m)
+	await _say("Gelar: saringan dan pratinjau", 3.0)
+	m.close_popup()
 	Layar.missions(m)
-	await _say("Tombol Ambil seragam, hadiahnya ditulis jelas", 3.5)
+	await _say("Papan Misi: hitung mundur dan tombol Main", 3.0)
+	m.close_popup()
+	m.start(0, "desa")
+	await _say("Desa: boneka latihan dan papan World Boss", 4.0)
+	m.start(2, "buru")
+	m.game.spawn_foe("bos", Vector2(0, -3))
+	await _say("Bos lebih beragam, suara pertempuran baru", 4.0)
+	m.mabar.host(false, m.Social.me(m))
+	m.show_menu()
+	m.Social.lobby(m)
+	await _say("Room kosong hangus sendiri. Ada Siap, Kick, dan Chat", 4.5)
+	m.mabar.leave()
 	m.close_popup()
 
 

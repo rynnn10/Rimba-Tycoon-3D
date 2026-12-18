@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 18/12/2026 23:44 WIB
+# Update terakhir: Sabtu, 19/12/2026 00:09 WIB
 # Popup di luar babak: toko, misi, karakter, rekor. `m` = main.gd (pembantu tombol/label ada di sana).
 extends RefCounted
 
@@ -111,7 +111,13 @@ static func skills(m) -> void:
 static func missions(m) -> void:
 	var p: Dictionary = m.profile
 	var v: VBoxContainer = m.popup("Papan Misi  ·  %d koin" % p.coins, 1000)
-	var list: VBoxContainer = m._scroll(v, 500)
+	var head: BoxContainer = m._box(v, false)
+	var left: Label = m._label(head, Meta.reset_text(int(Time.get_unix_time_from_system()) + int(Time.get_time_zone_from_system().bias) * 60), 17, true, m.DIM)
+	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_side_button(m, head, "Main", func():
+		m.close_popup()
+		play_menu(m), not m.playing)
+	var list: VBoxContainer = m._scroll(v, 440)
 	m._label(list, "Misi harian (ganti tiap hari)", 22, false, m.GOLD)
 	for task in Meta.tasks(p, today()):
 		var line: BoxContainer = m._box(m._card(list, m.CARD), false)
@@ -396,15 +402,32 @@ static func cosmetics(m) -> void:
 	var p: Dictionary = m.profile
 	Meta.unlock_cosmetics(p)
 	var v: VBoxContainer = m.popup("Gelar & Kosmetik", 900)
-	var list: VBoxContainer = m._scroll(v, 500)
+	var frame := Meta.worn(p, "frame")
+	var preview := PanelContainer.new()
+	var box := StyleBoxFlat.new()
+	box.bg_color = m.CARD
+	box.set_corner_radius_all(14)
+	box.set_content_margin_all(10)
+	box.set_border_width_all(5 if not frame.is_empty() else 1)
+	box.border_color = frame.color if not frame.is_empty() else m.DIM
+	preview.add_theme_stylebox_override("panel", box)
+	v.add_child(preview)
+	var aura := Meta.worn(p, "aura")
+	m._label(preview, "%s  ·  %s\nAura: %s" % [Sfx.opt.name if Sfx.opt.name != "" else "Penebang", Meta.title_of(p),
+		aura.get("name", "tidak ada")], 20, true, aura.get("color", m.INK))
+	var kinds := ["", "title", "frame", "aura"]
+	_tabs(m, v, ["Semua", "Gelar", "Bingkai", "Aura"], kinds.find(cos_tab), func(i):
+		cos_tab = kinds[i]
+		cosmetics(m))
+	var list: VBoxContainer = m._scroll(v, 330)
 	m._label(list, "Hanya tampilan: tidak menambah kekuatan.", 17, true, m.DIM)
-	for id in Data.COSMETICS:
+	for id in Data.COSMETICS.keys().filter(func(k): return cos_tab == "" or Data.COSMETICS[k].kind == cos_tab):
 		var item: Dictionary = Data.COSMETICS[id]
 		var line: BoxContainer = m._box(m._card(list, m.CARD), false)
 		var owned: bool = id in p.cos
 		var on: bool = p.wear.get(item.kind, "") == id
 		var words: Label = m._label(line, "%s  ·  %s\n%s" % [{"title": "Gelar", "aura": "Aura", "frame": "Bingkai"}[item.kind], item.name,
-			"Sudah dimiliki" if owned else "Terkunci: " + Data.NEEDS[item.need]], 20, false, item.get("color", m.INK) if owned else m.DIM)
+			("Dipakai" if on else "Sudah dimiliki") if owned else "Terkunci: " + Data.NEEDS[item.need]], 20, false, item.get("color", m.INK) if owned else m.DIM)
 		words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		_side_button(m, line, "Lepas" if on else "Pakai", func():
 			if Meta.wear(p, id):
@@ -412,6 +435,16 @@ static func cosmetics(m) -> void:
 			m.save_profile()
 			m.world.set_aura(Meta.worn(p, "aura"))
 			cosmetics(m), owned, "blue" if on else "gold")
+
+
+static var camp_tab := 0
+static var cos_tab := ""
+
+
+static func _tabs(m, v: Node, names: Array, active: int, pick: Callable) -> void:
+	var row: BoxContainer = m._box(v, false)
+	for i in names.size():
+		m._button(row, names[i], pick.bind(i), "", "main" if i == active else "soft")
 
 
 static func camp(m) -> void:
@@ -430,8 +463,11 @@ static func camp(m) -> void:
 	var sway := holder.create_tween().set_loops()
 	sway.tween_property(holder, "rotation:y", 0.25, 3.0).from(-0.25).set_trans(Tween.TRANS_SINE)
 	sway.tween_property(holder, "rotation:y", -0.25, 3.0).set_trans(Tween.TRANS_SINE)
-	var list: VBoxContainer = m._scroll(v, 300)
-	for key in Data.CAMP:
+	_tabs(m, v, ["Bangunan", "Hiasan"], camp_tab, func(i):
+		camp_tab = i
+		camp(m))
+	var list: VBoxContainer = m._scroll(v, 250)
+	for key in (Data.CAMP if camp_tab == 0 else {}):
 		var info: Dictionary = Data.CAMP[key]
 		var level := Meta.camp_level(p, key)
 		var card: VBoxContainer = m._card(list, m.CARD)
@@ -534,6 +570,8 @@ static func camp(m) -> void:
 
 # Konfirmasi sebelum membuat: pratinjau 3D, bahan, lalu Buat.
 
+	if camp_tab == 0:
+		return
 	var deco: VBoxContainer = m._card(list, m.CARD)
 	m._label(deco, "Hiasan Markas", 20, false, m.GOLD)
 	for id in Data.DECOR:
@@ -1035,9 +1073,79 @@ static func folk(m, who: Dictionary) -> void:
 static func _folk_open(m, screen: String) -> void:
 	m.close_popup()
 	match screen:
+		"latih": m.start(0, "latih", {"char": m.profile.char, "weapon": m.profile.weapon, "back": m.start.bind(0, "desa")})
+		"raya": raya(m)
 		"shop": shop(m)
 		"camp": camp(m)
 		"missions": missions(m)
+
+
+static func day() -> int:
+	return int((Time.get_unix_time_from_system() + Time.get_time_zone_from_system().bias * 60) / 86400.0)
+
+
+static func login(m) -> void:
+	var p: Dictionary = m.profile
+	var state := Meta.login_state(p, day())
+	var v: VBoxContainer = m.popup("Login 7 Hari", 760)
+	for i in Data.LOGIN.size():
+		var mark := "sudah diambil" if i < state.at else ("HARI INI" if i == state.at and state.ready else "")
+		m._label(v, "Hari %d  ·  %s  %s" % [i + 1, Meta.login_text(Data.LOGIN[i]), mark], 20, true, m.GOLD if i == state.at and state.ready else (m.DIM if i < state.at else m.INK))
+	_side_button(m, v, "Ambil" if state.ready else "Besok lagi", func():
+		var got := Meta.claim_login(p, day())
+		if got != "":
+			Sfx.play("peti")
+			m.save_profile()
+			m._toast("Dapat " + got)
+		login(m), state.ready, "gold")
+
+
+static func claim_all(m) -> void:
+	var n := Meta.claim_all(m.profile, today(), week(), day())
+	Sfx.play("peti")
+	m.save_profile()
+	m.show_menu()
+	m._toast("%d hadiah diambil" % n)
+
+
+static func presets(m) -> void:
+	var p: Dictionary = m.profile
+	var v: VBoxContainer = m.popup("Preset", 860)
+	for i in 3:
+		var kept: Dictionary = p.presets.get(str(i), {})
+		var line: BoxContainer = m._box(m._card(v, m.CARD), false)
+		var text := "kosong"
+		if not kept.is_empty():
+			var hero: Dictionary = Data.CHARS[int(kept.char)]
+			text = "%s  ·  %s  ·  %d jimat" % [hero.name, hero.power.jurus_name if hero.has("power") else Data.WEAPONS[int(kept.weapon)].name, kept.slots.size()]
+		var words: Label = m._label(line, "Preset %d\n%s" % [i + 1, text], 20, false)
+		words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_side_button(m, line, "Simpan sekarang", func():
+			Meta.save_preset(p, i)
+			Sfx.play("siap")
+			m.save_profile()
+			presets(m), true, "blue")
+		_side_button(m, line, "Pakai", func():
+			if Meta.apply_preset(p, i):
+				Sfx.play("power")
+				m.save_profile()
+				m.show_menu()
+				m._toast("Preset %d dipakai" % (i + 1)), not kept.is_empty(), "gold")
+
+
+static func gua_buff(m, next: Dictionary, diff: int) -> void:
+	var v: VBoxContainer = m.popup("Pilih berkah gua", 760, false)
+	m.overlay.set_meta("wajib", true)
+	var pool: Array = Data.GUA_BUFFS.keys().filter(func(k): return not k in next.buffs)
+	pool.shuffle()
+	for id in pool.slice(0, 3):
+		m._button(v, Data.GUA_BUFFS[id][0], func():
+			Sfx.play("pulih")
+			next.buffs.append(id)
+			if id == "nyawa":
+				next.hearts += 2
+			m.close_popup()
+			m._gua_enter(next, diff), Data.GUA_BUFFS[id][1], "violet")
 
 
 # World Boss: bos minggu ini.
@@ -1103,6 +1211,20 @@ static func _mode_card(m, parent: Node, card: Array, index: int) -> void:
 	var note: Label = m._label(words, "Terkunci: " + lock if lock != "" else ("▶ Bisa dilanjutkan" if waiting else card[2]), 16, true, m.GOLD if waiting or lock != "" else m.INK)
 	note.autowrap_mode = TextServer.AUTOWRAP_OFF
 	note.clip_text = true
+	var need: int = Data.SUGGEST.get(card[0], 0)
+	if need > 0 and lock == "" and (card[0] != "babak" or Sfx.opt.unlocked >= 4):
+		var mine := Meta.serang(m.profile)
+		var chip := Label.new()  # Label biasa: ukurannya pas sepanjang teks
+		chip.text = " Saran SERANG %d · kamu %d " % [need, mine]
+		chip.add_theme_font_size_override("font_size", 14)
+		chip.add_theme_color_override("font_color", Color("bbf7d0") if mine >= need else Color("fed7aa"))
+		b.add_child(chip)
+		var back := StyleBoxFlat.new()
+		back.bg_color = Color(0.05, 0.08, 0.05, 0.82)
+		back.set_corner_radius_all(8)
+		chip.add_theme_stylebox_override("normal", back)
+		chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		chip.position = Vector2(14, 14)
 	var info: Button = m._button(b, "", mode_info.bind(m, card[0], card[1]), "info", "blue")
 	info.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	info.offset_left = -58
