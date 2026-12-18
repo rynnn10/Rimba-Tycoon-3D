@@ -1,7 +1,7 @@
-# Rimba Tycoon: Panduan Lengkap (v5.7.2)
+# Rimba Tycoon: Panduan Lengkap (v5.8.0)
 
 Dokumen ini menjelaskan cara bermain, fitur, dan cara kerja sistem. Tujuannya sebagai bahan diskusi dengan kolaborator dan AI.
-Terakhir diubah: Sabtu, 19/12/2026 00:40 WIB. © 2026 Riyan.
+Terakhir diubah: Sabtu, 19/12/2026 02:10 WIB. © 2026 Riyan.
 
 ## 1. Ringkasan
 
@@ -591,6 +591,66 @@ Dari `alat/simulasi.gd`: bot sederhana, 6 permainan per baris, tiga tipe pemain.
 - Ukuran di laptop (bukan HP), 20 musuh di preset Normal: draw call 2549 menjadi 1442, waktu frame 50 ms menjadi 33 sampai 41 ms. Alat ukur: `godot --disable-vsync --path . alat/ukur.tscn`.
 - Batasan online: aturan database masih terbuka bagi yang tahu alamat dan kode 6 angka; skor teman tidak bisa dibuktikan karena tidak ada server pemegang aturan. Tamu di lobi tidak langsung tahu bila host mati tanpa pamit sesudah dia masuk.
 - Daftar uji di HP asli: `CHECKLIST-UJI-HP.md`.
+
+## 4.23 Baru di v5.8.0
+
+### Mau main apa?
+Kartu mode dikelompokkan: **Utama** (Babak Tebang, Perburuan Bos, Cari Sumber Daya), **Petualangan & Tantangan** (Ekspedisi, Teka-teki Rimba, Gua Rahasia, Bertahan, World Boss), **Sosial & Santai** (Desa Rimba, Mabar). Kartu terkunci menulis syaratnya: Gua Rahasia sesudah Ekspedisi pertama tamat, World Boss mulai level 10. Syarat tidak diubah.
+
+### Misi mingguan (Prestasi, Papan Misi)
+Tiga misi, diganti tiap Senin 00:00 waktu HP. Semua bisa tanpa internet.
+
+| Misi | Target | Koin | Kristal | Taring |
+|---|---|---|---|---|
+| Menangkan babak atau perburuan | 8 | 500 | 5 | 1 |
+| Kalahkan bos | 5 | 600 | 6 | 2 |
+| Kalahkan musuh | 150 | 450 | 5 | 1 |
+| Tebang pohon | 200 | 450 | 4 | 1 |
+| Tambang batu atau peti | 40 | 400 | 6 | 1 |
+| Tamatkan Ekspedisi atau Gua Rahasia | 1 | 700 | 8 | 2 |
+
+Tiap hadiah hanya sekali diambil, plus 120 EXP. Memundurkan jam HP tidak mengulang minggu; memajukan jam tidak bisa dicegah tanpa server.
+
+### Gelar, aura, bingkai (Edit Profil, tombol Gelar)
+Hanya tampilan, tidak menambah kekuatan. Berlaku surut untuk pemain lama.
+
+| Syarat | Hadiah |
+|---|---|
+| Level 30 | Gelar Penjelajah Rimba, Bingkai Emas |
+| Tumbangkan World Boss | Aura Salju |
+| Tamatkan Ekspedisi ke-3 | Gelar Pemburu Relik, Bingkai Daun |
+| Tamatkan Gua Rahasia Sulit | Gelar Penjaga Rimba, Aura Relik |
+
+### Hiasan Markas
+Di bagian bawah daftar Markas, posisinya tetap.
+
+| Hiasan | Harga |
+|---|---|
+| Obor Rimba | 400 kayu, 30 emas |
+| Patung Raja Rimba | 600 kayu, 80 emas, 10 taring |
+
+### Data uji (Pengaturan)
+Tombol **Salin data uji (CSV)** dan **(JSON)** menyalin ringkasan 50 sesi terakhir: mode, level, kekuatan serang, nyawa tersisa, lama sesi, FPS terendah dan rata-rata, RAM tertinggi. Disimpan hanya di HP, tidak pernah dikirim sendiri, tanpa nama atau lokasi. Angka yang tidak tersedia dikosongkan.
+
+### Simpanan lama
+Simpanan v5.7 dibuka apa adanya; kolom baru (misi mingguan, kosmetik, hiasan) mulai kosong.
+
+### Simulasi keseimbangan
+`godot --headless --path . --script alat/simulasi.gd`: bot lama dan bot pintar, 8 percobaan per mode, pemain "biasa".
+
+| Mode | Lama | Pintar | Catatan bot pintar |
+|---|---|---|---|
+| Babak 1 | 5/8 | 8/8 | |
+| Babak 5 | 0/8 | 0/8 | kena pukul terus, waktu terpotong 5 detik tiap kena; pohon 2 sampai 6 dari 14 |
+| Perburuan peta 1 | 8/8 | 8/8 | |
+| Perburuan peta 4 | 0/8 | 0/8 | pingsan |
+| Cari Sumber Daya (180 dtk) | 4/8 | 4/8 | |
+| Bertahan (300 dtk) | 0/8 | 0/8 | pingsan sekitar detik 85 |
+| World Boss | 0/8 | 0/8 | pingsan sekitar detik 59 |
+| Ekspedisi 1 | 0/8 | 0/8 | pingsan di zona pertama |
+| Gua Rahasia Mudah | 0/8 | 5/8 | |
+
+Ini hasil bot sederhana, **bukan** bukti game terlalu sulit atau sudah seimbang. Aturan dan harga tidak diubah. Perlu dicoba manusia dulu, terutama Babak 5, Perburuan peta 4, dan zona pertama Ekspedisi.
 
 ## 5. Sosial
 
