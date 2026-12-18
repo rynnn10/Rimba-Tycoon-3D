@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 18/12/2026 18:33 WIB
+# Update terakhir: Jumat, 18/12/2026 19:48 WIB
 # Menu, HUD, kontrol sentuh, popup. Aturan di game.gd, tampilan 3D di world.gd.
 extends Node
 
@@ -11,7 +11,7 @@ const Lapor := preload("res://lapor.gd")
 const Hias := preload("res://hias.gd")
 const Panduan := preload("res://panduan.gd")
 const BASE_FONT := preload("res://font/fredoka.ttf")
-const UPDATED := "Jumat, 18/12/2026 18:35 WIB"  # diisi otomatis oleh rilis.py
+const UPDATED := "Jumat, 18/12/2026 19:53 WIB"  # diisi otomatis oleh rilis.py
 const INK := Color("f8fafc")
 const DIM := Color("a5b4cf")
 const GOLD := Color("ffd166")
@@ -1825,13 +1825,16 @@ func _menu_card(view: Vector2) -> void:
 	root.add_child(board)
 	var v := _box(board, true, 8)
 	var row := _box(v, false, 10)
-	Screens.face(self, row, profile.char, profile.weapon, 80.0)
-	var words := _box(row, true, 4)
+	Screens.face(self, row, profile.char, profile.weapon, 76.0).size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var words := _box(row, true, 3)
 	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	menu_refs.name = _label(words, "", 26, false, INK)
+	words.alignment = BoxContainer.ALIGNMENT_CENTER
+	menu_refs.name = _label(words, "", 24, false, INK)
 	menu_refs.name.autowrap_mode = TextServer.AUTOWRAP_OFF
 	menu_refs.name.clip_text = true
-	menu_refs.stage = _label(words, "", 17, false, GOLD)
+	menu_refs.stage = _label(words, "", 16, false, GOLD)
+	menu_refs.stage.autowrap_mode = TextServer.AUTOWRAP_OFF
+	menu_refs.stage.clip_text = true
 	menu_refs.xp = _progress(words, Color("a78bfa"), 10)
 	menu_refs.xp.max_value = 1.0
 	menu_refs.xp.step = 0.0
@@ -1927,7 +1930,8 @@ func _sync_menu() -> void:
 		tint.content_margin_top = 1
 		tint.content_margin_bottom = 1
 		badge.add_theme_stylebox_override("panel", tint)
-		var text := _label(badge, chip[0], 15, false, chip[1])
+		badge.size_flags_horizontal = Control.SIZE_EXPAND_FILL  # dua lencana sama lebar, penuh selebar kartu
+		var text := _label(badge, chip[0], 15, true, chip[1])
 		text.autowrap_mode = TextServer.AUTOWRAP_OFF
 		chips.add_child(badge)
 	var counts := Meta.notices(profile, Screens.today(), int(Time.get_unix_time_from_system()))

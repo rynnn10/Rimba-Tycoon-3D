@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 18/12/2026 18:33 WIB
+# Update terakhir: Jumat, 18/12/2026 19:50 WIB
 # Profil pemain di luar babak: koin, barang, upgrade, karakter, misi, rekor. Murni data.
 class_name Meta
 extends RefCounted
@@ -86,8 +86,10 @@ static func reset_skills(p: Dictionary) -> bool:
 # Kemajuan satu ekspedisi (dibuat bila belum ada): zona terakhir, titik simpan, tamat, zona yang pernah dikunjungi, status tiap zona.
 static func expedition(p: Dictionary, id: int) -> Dictionary:
 	var key := str(id)
-	if not p.exp.has(key):
-		p.exp[key] = {"zone": 0, "ckpt": 0, "done": false, "seen": [0], "zones": {}}
+	if not p.exp.get(key) is Dictionary:
+		p.exp[key] = {}
+	# simpanan setengah rusak: kunci yang hilang diisi, bukan membuat game macet
+	p.exp[key].merge({"zone": 0, "ckpt": 0, "done": false, "seen": [0], "zones": {}})
 	return p.exp[key]
 
 

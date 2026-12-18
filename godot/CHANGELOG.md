@@ -1,5 +1,9 @@
 # Riwayat versi
 
+## 5.0.1 (2026-12-18)
+- Kartu profil berantakan => Rapi, lencana sama lebar
+- Simpanan Ekspedisi setengah rusak => Dilengkapi otomatis
+
 ## 5.0.0 (2026-12-18)
 - Tidak ada dungeon => Gua Rahasia 5 ruang acak
 - Tantangan itu-itu saja => Lorong berduri, ruang sandi, harta, bos

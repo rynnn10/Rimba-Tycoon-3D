@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 18/12/2026 18:33 WIB
+# Update terakhir: Jumat, 18/12/2026 19:50 WIB
 # godot --headless --path . --script tests.gd
 extends SceneTree
 
@@ -933,6 +933,9 @@ func _init() -> void:
 	var pendaki: Dictionary = Mt.fresh()
 	check(not Mt.gua_open(pendaki), "gua: terkunci sebelum Ekspedisi tamat")
 	check(Mt.gua_clear(pendaki, 2, 90) == 600 and Mt.gua_clear(pendaki, 2, 120) == 600 and pendaki.gua.best2 == 90 and pendaki.gua.cleared == 2 and pendaki.taring == 4, "gua: hadiah dan waktu tercepat")
+
+	var half_save: Dictionary = Mt.load_from({"exp": {"0": {"done": true}}})
+	check(Mt.expedition(half_save, 0).done and Mt.expedition(half_save, 0).zone == 0 and Mt.expedition(half_save, 0).zones is Dictionary, "simpanan ekspedisi setengah rusak dilengkapi")
 
 	print("GAGAL: ", fail)
 	quit(1 if fail else 0)
