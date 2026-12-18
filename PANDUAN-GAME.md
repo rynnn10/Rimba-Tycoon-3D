@@ -1,4 +1,4 @@
-# Rimba Tycoon: Panduan Lengkap (v5.0.1)
+# Rimba Tycoon: Panduan Lengkap (v5.1.0)
 
 Dokumen ini menjelaskan cara bermain, fitur, dan cara kerja sistem. Tujuannya sebagai bahan diskusi dengan kolaborator dan AI.
 Terakhir diubah: Jumat, 18/12/2026 WIB. © 2026 Riyan.
@@ -466,6 +466,23 @@ Nyawa dan JURUS dibawa antar ruang. Hasil yang dipungut masuk gudang tiap pindah
 4. Cek tombol di tepi layar: tidak tertutup poni atau bilah navigasi.
 5. Mabar dua HP di Wi-Fi yang sama: musuh harus sama; coba host menjeda.
 
+## 4.13 Grafis, FPS, dan simpanan (v5.1.0)
+
+Buka tombol **Suara** di menu utama.
+
+| Grafis | Bayangan | Pendar | Resolusi 3D | Daun dan cuaca |
+|---|---|---|---|---|
+| Otomatis | ya | ya | 100% | ya, turun ke Hemat bila FPS rendah 5 detik |
+| Hemat | tidak | tidak | 70% | tidak |
+| Normal | ya | tidak | 85% | ya |
+| Tinggi | ya, lebih jauh | ya | 100% | ya, tidak pernah turun sendiri |
+
+- **Batasi 30 FPS** membuat HP lebih adem. Bawaannya 60.
+- Yang dulu menyalakan "Grafis hemat" (sendiri atau otomatis) sekarang terpilih **Hemat**. Pilih Otomatis untuk mencoba grafis penuh lagi.
+- **Poni/lubang kamera**: di HP, tombol digeser ke tengah sejauh bagian yang terpotong. Belum diuji di HP asli.
+- **Lanjutkan**: permainan yang terputus sekarang tetap bisa dilanjutkan sesudah update game. Menyimpan saat aplikasi ditinggal ke latar belakang sudah ada sejak sebelumnya.
+- Mematikan "Efek cuaca" tetap berlaku di semua mode grafis.
+
 ## 5. Sosial
 
 - **Profil**: nama, semboyan, provinsi, kota, kode teman 6 huruf, statistik, serta koin, kayu, batu bara, emas, dan kristal yang dimiliki. Provinsi dan kota bisa diisi otomatis dari lokasi HP (izin lokasi Android; koordinat tidak disimpan atau dikirim) dengan animasi radar selama mencari, atau lewat **Pilih dari daftar** (38 provinsi, 514 kabupaten/kota).
@@ -581,7 +598,7 @@ Sudah selesai: simpanan aman, level dan skill, bos bertahap, Bengkel, Gua Rahasi
 | Versi | Isi |
 |---|---|
 | 5.0.1 | Kartu profil rapi dan audit memori (selesai) |
-| 5.1.0 | Grafis Otomatis/Hemat/Normal/Tinggi, FPS 30/60, simpan saat ke latar belakang, aman dari poni |
+| 5.1.0 | Grafis Otomatis/Hemat/Normal/Tinggi, FPS 30/60, simpanan tahan update, aman dari poni (selesai) |
 | 5.2.0 | Pindah host dan sambung ulang di Wi-Fi |
 | 5.3.0 | Kebun dan pekerja di Markas, siang-malam bergulir |
 | 5.4.0 | Desa yang bisa dijelajahi |
