@@ -1,4 +1,4 @@
-# Rimba Tycoon: Panduan Lengkap (v4.7.0)
+# Rimba Tycoon: Panduan Lengkap (v4.8.0)
 
 Dokumen ini menjelaskan cara bermain, fitur, dan cara kerja sistem. Tujuannya sebagai bahan diskusi dengan kolaborator dan AI.
 Terakhir diubah: Jumat, 18/12/2026 WIB. © 2026 Riyan.
@@ -418,6 +418,21 @@ Berlaku untuk semua bos (kecuali tutorial). Saat nyawa bos turun di bawah separu
 - **Taring bos**: tiap bos yang kalah memberi 2 taring (1 bila mati tanpa sempat mengamuk). Disimpan di gudang untuk Bengkel. Di co-op semua pemain mendapatkannya.
 - **Mabar**: status mengamuk dan jurus lanjutan sama di semua HP.
 
+## 4.10 Pembaruan v4.8.0: Bengkel kerajinan
+
+Bangunan baru di **Markas Rimba** (maksimal level 3; biaya level 1: 80 kayu, 20 bara, 300 koin, dikali level berikutnya). Tekan **Buat**, lihat pratinjau dan bahan, lalu konfirmasi.
+
+| Resep | Level | Bahan | Hasil |
+|---|---|---|---|
+| Ramuan Obat | 1 | 30 kayu, 5 bara | stok: pulih 2 nyawa |
+| Ramuan Perisai | 1 | 20 kayu, 4 emas | stok: kebal 8 detik |
+| Batu Asah | 1 | 25 bara, 6 emas, 1 taring | upgrade Serangan berikutnya 30% lebih murah |
+| Bom Racikan | 2 | 20 bara, 1 kristal | stok: bom area |
+| Minyak Kapak Emas | 2 | 8 emas, 2 kristal | stok: kapak emas 8 detik |
+| Jimat Taring | 3 | 6 taring, 15 emas, 4 kristal | sekali buat; serangan ke bos +15%, pasang di Altar |
+
+Stok ramuan dipakai di **Toko** saat Cari Sumber Daya: tombol bekal menampilkan "Stok" dan dipakai gratis sebelum memakai koin.
+
 ## 5. Sosial
 
 - **Profil**: nama, semboyan, provinsi, kota, kode teman 6 huruf, statistik, serta koin, kayu, batu bara, emas, dan kristal yang dimiliki. Provinsi dan kota bisa diisi otomatis dari lokasi HP (izin lokasi Android; koordinat tidak disimpan atau dikirim) dengan animasi radar selama mencari, atau lewat **Pilih dari daftar** (38 provinsi, 514 kabupaten/kota).
@@ -534,7 +549,7 @@ Hasil audit (18/12/2026): sudah ada upgrade toko, karakter, senjata, perk, misi,
 | 4.5.1 | Simpanan aman dengan cadangan (selesai) |
 | 4.6.0 | Level akun (EXP) dan pohon skill: Tebang, Tarung, Jelajah (selesai) |
 | 4.7.0 | Bos bertahap: fase amarah, pola jurus tambahan, bilah nyawa bos, bahan taring (selesai) |
-| 4.8.0 | Bengkel kerajinan di Markas |
+| 4.8.0 | Bengkel kerajinan di Markas (selesai) |
 | 5.0.0 | Gua Rahasia: 5 ruang acak, jebakan, teka-teki, peti, bos, 3 tingkat kesulitan |
 
 Sesudahnya: uji di HP asli lalu atur ulang angka, pindah host saat host keluar, mabar online, musik bos dan kostum.
