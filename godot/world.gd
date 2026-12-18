@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 18/12/2026 11:17 WIB
+# Update terakhir: Jumat, 18/12/2026 17:49 WIB
 # Tampilan 3D: arena per tema, pemain, musuh, sumber daya, efek. Keadaan dibaca dari Game.s.
 extends Node3D
 
@@ -322,17 +322,19 @@ func set_theme(id: int, arena := Vector2(Game.ARENA, Game.ARENA)) -> void:
 	sun.light_color = Color("a5b4fc") if night else Color("ffe6c0")
 	sun.light_energy = 0.75 if night else 0.85
 
-	var noise := FastNoiseLite.new()
-	noise.frequency = 0.02
-	var ramp := Gradient.new()
-	ramp.set_color(0, Color(look.ground[0]))
-	ramp.set_color(1, Color(look.ground[2]))
-	ramp.add_point(0.55, Color(look.ground[1]))
-	var texture := NoiseTexture2D.new()
-	texture.noise = noise
-	texture.color_ramp = ramp
-	texture.seamless = true
-	ground.albedo_texture = texture
+	if ground.get_meta("theme", -1) != id:  # tekstur tanah hanya dibuat ulang bila tema berganti
+		ground.set_meta("theme", id)
+		var noise := FastNoiseLite.new()
+		noise.frequency = 0.02
+		var ramp := Gradient.new()
+		ramp.set_color(0, Color(look.ground[0]))
+		ramp.set_color(1, Color(look.ground[2]))
+		ramp.add_point(0.55, Color(look.ground[1]))
+		var texture := NoiseTexture2D.new()
+		texture.noise = noise
+		texture.color_ramp = ramp
+		texture.seamless = true
+		ground.albedo_texture = texture
 
 	if scenery and id == theme_id and arena == half:
 		return
@@ -418,11 +420,14 @@ static func _flakes(tex: Texture2D, color: Color, size: Vector2, amount: int, li
 
 
 func _weather(id: int) -> void:
-	if weather:
-		weather.queue_free()
 	var type := id % WEATHER.size()
+	if weather:
+		if weather.get_meta("type") == type:  # tema sama: biarkan, membuat ulang butiran membuat tersendat
+			return
+		weather.queue_free()
 	var look: Dictionary = WEATHER[type]
 	weather = Node3D.new()
+	weather.set_meta("type", type)
 	weather.visible = not lite
 	add_child(weather)
 	# dua lapis kabut hanyut: rendah dan tebal, tinggi dan tipis

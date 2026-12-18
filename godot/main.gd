@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 18/12/2026 11:17 WIB
+# Update terakhir: Jumat, 18/12/2026 17:49 WIB
 # Menu, HUD, kontrol sentuh, popup. Aturan di game.gd, tampilan 3D di world.gd.
 extends Node
 
@@ -11,7 +11,7 @@ const Lapor := preload("res://lapor.gd")
 const Hias := preload("res://hias.gd")
 const Panduan := preload("res://panduan.gd")
 const BASE_FONT := preload("res://font/fredoka.ttf")
-const UPDATED := "Jumat, 18/12/2026 11:20 WIB"  # diisi otomatis oleh rilis.py
+const UPDATED := "Jumat, 18/12/2026 17:50 WIB"  # diisi otomatis oleh rilis.py
 const INK := Color("f8fafc")
 const DIM := Color("a5b4cf")
 const GOLD := Color("ffd166")
@@ -81,6 +81,8 @@ var found_hosts := {}  # ip -> nama host, semua room yang ketemu selama mencari
 var searching := false  # layar Mabar sedang menampilkan animasi cari room
 var puzzle_btn: Button  # buka lagi info teka-teki
 var bubble_btn: CanvasLayer  # balon foto bug
+const SIGN_AT := Vector2(-2.9, -1.6)  # letak papan petunjuk (sama dengan World._make_sign)
+var crop_cancel := Callable()  # terisi selama layar pilih area foto bug terbuka
 var info_seen := {}  # jenis teka-teki yang infonya sudah terbuka otomatis (per sesi)
 var watching := false  # sedang menonton lomba mabar (bukan bermain)
 var follow := ""  # id pemain yang diikuti penonton
@@ -327,7 +329,9 @@ func _back() -> void:
 	var now := Time.get_ticks_msec()
 	var twice := now - last_back < 2000
 	last_back = now
-	if Update.is_open():
+	if crop_cancel.is_valid():  # layar pilih area foto bug: kembali = Batal
+		crop_cancel.call()
+	elif Update.is_open():
 		Update.close()
 	elif overlay and overlay.has_meta("keluar"):  # kembali = "Tidak"
 		_stay()
@@ -839,15 +843,16 @@ func _struggle() -> void:
 
 # Mendekati papan petunjuk atau benda teka-teki: info teka-teki terbuka sendiri (sekali per jenis per sesi).
 func _puzzle_near() -> void:
-	if is_instance_valid(puzzle_btn):
-		puzzle_btn.visible = game.s.has("puzzle") and not game.s.puzzle.solved and mode != "ajar"
-	if not game.s.has("puzzle") or game.s.puzzle.solved or mode == "ajar":
+	var active: bool = game.s.has("puzzle") and not game.s.puzzle.solved and mode != "ajar"
+	if is_instance_valid(puzzle_btn):  # tombol INFO hanya di dekat papan petunjuk
+		puzzle_btn.visible = active and world.pos2().distance_to(SIGN_AT) < 2.6
+	if not active:
 		return
 	var type: String = game.s.puzzle.type
 	if info_seen.has(type) or overlay or game.s.elapsed < 2.0:
 		return
 	var at := world.pos2()
-	var near := at.distance_to(Vector2(-2.9, -1.6)) < 2.2  # papan petunjuk
+	var near := at.distance_to(SIGN_AT) < 2.2  # papan petunjuk
 	for o in game.s.puzzle.objects:
 		near = near or at.distance_to(o.pos) < 2.6
 	if near:
@@ -2811,6 +2816,7 @@ func _crop_shot(shot: Image) -> void:
 	bar.position = Vector2(view.x / 2 - 330, view.y - 76)
 	bar.custom_minimum_size = Vector2(660, 60)
 	var finish := func(picked: Image):
+		crop_cancel = Callable()
 		get_tree().paused = was_paused
 		layer.queue_free()
 		if playing:
@@ -2821,6 +2827,7 @@ func _crop_shot(shot: Image) -> void:
 		if report.name == "":
 			report.name = Sfx.opt.name
 		show_complaint()
+	crop_cancel = finish.bind(null)
 	_button(bar, "Pakai kotak", func():
 		var scale_ := Vector2(shot.get_size()) / view
 		var box := Rect2i(Rect2(area.position * scale_, area.size * scale_))

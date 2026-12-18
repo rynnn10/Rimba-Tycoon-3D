@@ -1,4 +1,4 @@
-# Update terakhir: Rabu, 16/12/2026 23:00 WIB
+# Update terakhir: Jumat, 18/12/2026 17:49 WIB
 # Kenapa aplikasi tertutup sendiri, tanpa kabel USB: Android 11+ mencatat sebab tiap aplikasi berhenti,
 # ditambah "jejak" terakhir (sedang di layar apa, memori berapa) dan baris ERROR dari log game.
 extends RefCounted
@@ -26,8 +26,9 @@ static func read(seen: int) -> Dictionary:
 	var list = manager.getHistoricalProcessExitReasons(activity.getPackageName(), 0, 5)
 	if JavaClassWrapper.get_exception() or not list:
 		return {}
-	for i in list.size():
-		var info = list.get(i)
+	var each = list.iterator()  # list.get(i) tertabrak Object.get() milik Godot: hasilnya selalu null
+	while each.hasNext():
+		var info = each.next()
 		var when := int(info.getTimestamp())
 		var reason := int(info.getReason())
 		if when <= seen or not REASONS.has(reason):

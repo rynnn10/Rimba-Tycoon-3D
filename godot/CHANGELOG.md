@@ -1,5 +1,11 @@
 # Riwayat versi
 
+## 4.4.1 (2026-12-18)
+- Tombol INFO selalu tampil => Hanya di dekat papan
+- Laporan tertutup sendiri tidak terisi => Dibaca dengan benar
+- Ganti menu dan zona tersendat => Tanah dan cuaca tidak dibuat ulang
+- Tombol kembali di layar foto bug => Batal
+
 ## 4.4.0 (2026-12-18)
 - Pakai lokasiku galat provider null => Nama penyedia dan hasil alamat dibaca benar
 - Info FPS di atas semua => Selapis teks versi
