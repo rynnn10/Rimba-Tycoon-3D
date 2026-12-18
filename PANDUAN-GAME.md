@@ -1,4 +1,4 @@
-# Rimba Tycoon: Panduan Lengkap (v4.6.0)
+# Rimba Tycoon: Panduan Lengkap (v4.7.0)
 
 Dokumen ini menjelaskan cara bermain, fitur, dan cara kerja sistem. Tujuannya sebagai bahan diskusi dengan kolaborator dan AI.
 Terakhir diubah: Jumat, 18/12/2026 WIB. © 2026 Riyan.
@@ -402,6 +402,22 @@ Latihan dan tutorial tidak memberi EXP. Naik ke level berikutnya butuh 100 x lev
 
 Skill juga berlaku di mabar, sama seperti upgrade toko.
 
+## 4.9 Pembaruan v4.7.0: bos bertahap
+
+Berlaku untuk semua bos (kecuali tutorial). Saat nyawa bos turun di bawah separuh, **bos mengamuk**: layar merah, badan membesar 10%, tapak merah. Nyawa dan kerusakannya tidak ditambah; yang berubah polanya.
+
+| Hal | Biasa | Mengamuk |
+|---|---|---|
+| Jeda antar jurus | 8 detik | 5 detik |
+| Ancang-ancang | penuh | 25% lebih singkat |
+| Terjang | sekali | bolak-balik dua kali |
+| Meteor | 3 sampai 5 titik | ditambah cincin 4 titik |
+| Gelombang | 1 cincin | 2 cincin (lompat dua kali) |
+
+- **Bilah nyawa bos** di atas layar: nama, angka, dan warna merah saat mengamuk.
+- **Taring bos**: tiap bos yang kalah memberi 2 taring (1 bila mati tanpa sempat mengamuk). Disimpan di gudang untuk Bengkel. Di co-op semua pemain mendapatkannya.
+- **Mabar**: status mengamuk dan jurus lanjutan sama di semua HP.
+
 ## 5. Sosial
 
 - **Profil**: nama, semboyan, provinsi, kota, kode teman 6 huruf, statistik, serta koin, kayu, batu bara, emas, dan kristal yang dimiliki. Provinsi dan kota bisa diisi otomatis dari lokasi HP (izin lokasi Android; koordinat tidak disimpan atau dikirim) dengan animasi radar selama mencari, atau lewat **Pilih dari daftar** (38 provinsi, 514 kabupaten/kota).
@@ -517,7 +533,7 @@ Hasil audit (18/12/2026): sudah ada upgrade toko, karakter, senjata, perk, misi,
 |---|---|
 | 4.5.1 | Simpanan aman dengan cadangan (selesai) |
 | 4.6.0 | Level akun (EXP) dan pohon skill: Tebang, Tarung, Jelajah (selesai) |
-| 4.7.0 | Bos bertahap: fase amarah, pola jurus tambahan, bilah nyawa bos, bahan taring |
+| 4.7.0 | Bos bertahap: fase amarah, pola jurus tambahan, bilah nyawa bos, bahan taring (selesai) |
 | 4.8.0 | Bengkel kerajinan di Markas |
 | 5.0.0 | Gua Rahasia: 5 ruang acak, jebakan, teka-teki, peti, bos, 3 tingkat kesulitan |
 
