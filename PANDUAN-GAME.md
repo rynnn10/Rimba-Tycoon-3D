@@ -1,7 +1,7 @@
-# Rimba Tycoon: Panduan Lengkap (v5.10.0)
+# Rimba Tycoon: Panduan Lengkap (v5.11.0)
 
 Dokumen ini menjelaskan cara bermain, fitur, dan cara kerja sistem. Tujuannya sebagai bahan diskusi dengan kolaborator dan AI.
-Terakhir diubah: Sabtu, 19/12/2026 06:30 WIB. © 2026 Riyan.
+Terakhir diubah: Sabtu, 19/12/2026 07:15 WIB. © 2026 Riyan.
 
 ## 1. Ringkasan
 
@@ -41,9 +41,12 @@ Main, kumpulkan koin dan hasil hutan, beli upgrade, karakter, atau senjata, bang
 
 | Tombol | Angka | Di dalamnya |
 |---|---|---|
-| MARKAS | 1 bila Pos Penebang sudah mengumpulkan minimal 1 jam koin | Tombol Kumpulkan |
-| BEKAL | Jumlah upgrade yang koinnya cukup | Kartu Toko |
-| PRESTASI | Jumlah hadiah misi (harian dan panjang) yang belum diambil | Kartu Misi |
+| MARKAS | +1 bila Pos Penebang sudah mengumpulkan minimal 1 jam koin, +1 bila Kebun siap panen | Tombol Kumpulkan dan Panen |
+| BEKAL | Upgrade yang koinnya cukup ditambah poin skill yang belum dipakai | Kartu Toko dan Pohon Skill |
+| SOSIAL | Permintaan pertemanan yang menunggu | Kartu Teman |
+| PRESTASI | Hadiah misi harian, panjang, dan mingguan yang belum diambil, +1 bila hadiah Login belum diambil | Kartu Misi dan Login 7 Hari |
+
+Angka di atas 9 ditulis "9+".
 
 ### Popup bertumpuk
 Popup yang dibuka dari tombol di dalam popup lain menumpuk di atasnya, dan menutupnya (tombol x atau tombol kembali HP) **kembali ke popup asal**, bukan ke permainan kosong. Contoh: layar hasil babak, Toko, tutup, kembali ke layar hasil (dulu permainan macet tanpa tombol). Popup yang hanya digambar ulang (judulnya beda angka saja, seperti "Toko Desa · 50 koin" sesudah beli) tidak menumpuk. Tombol yang menutup semuanya (Lanjut, Menu, Mulai) tetap menutup seluruh tumpukan. Bila sebuah jenis popup dibuka lagi padahal sudah ada di bawah, tumpukan dipotong sampai situ supaya tidak menumpuk tanpa henti.
@@ -57,7 +60,7 @@ Setiap bagian bisa dipindah, diperbesar atau diperkecil (50% sampai 150%), dan d
 - Tombol Suara dan Bagikan tidak lagi ada di Pengaturan, karena sudah ada di halaman utama.
 - Di Pengaturan, tombol disusun dua kolom. Bila jumlahnya ganjil, tombol terakhir melebar selebar dua kolom. Popup menu (Bekal, Sosial, Prestasi) digambar ulang saat kita kembali ke sana, jadi angka lencananya selalu terbaru sesudah belanja atau menjawab permintaan (dulu harus ditutup dan dibuka lagi). Semua pesan kecil kini membal masuk, dan hasil penting (permintaan terkirim, teman diterima, pemain masuk room) memakai kartu perayaan dengan percikan warna.
 
-Angka gudang, nama, dan lencana disegarkan sendiri sesudah belanja atau mengambil hadiah. SOSIAL tidak punya lencana karena belum ada permintaan pertemanan atau pesan.
+Angka gudang, nama, dan lencana disegarkan sendiri sesudah belanja atau mengambil hadiah.
 
 Ikon gudang (di menu dan di layar permainan) dan ikon empat tombol utama memakai gambar 3D berwarna.
 
@@ -701,13 +704,19 @@ Ini hasil bot sederhana, **bukan** bukti game terlalu sulit atau sudah seimbang.
 - **Lainnya**: satu bilah nyawa bos (dengan fase dan MENGAMUK), pesan di bawah saat melawan bos dan di Desa, kilat saat kena pukul, warga Desa berbalon ikon, layar pembuka beralas rumput.
 - **Ikon** baru dari Fluent Emoji (MIT), sama dengan ikon lama.
 
+## 4.27 Versi 5.11.0
+
+- **Ringkasan kekuatan** (Bekal): SERANG, laju tebang, kritis, nyawa, lari, isi JURUS, dan muatan tas, masing-masing dengan asal angkanya (senjata, upgrade, karakter, skill, jimat). Dihitung dengan rumus yang sama seperti di permainan. Tantangan, berkah Gua, dan hadiah NPC Ekspedisi tidak dihitung.
+- **Pin mode favorit**: tombol bintang di kartu "Mau main apa?". Mode berbintang pindah ke kelompok **Favorit** paling atas. Ketuk lagi untuk melepas. Tersimpan di profil.
+- **Rekor di kartu mode**: keterangan kartu diganti catatan terbaikmu (bintang dan skor Babak, bos kalah, peta teka-teki, Ekspedisi dan Gua tamat, skor Bertahan, waktu atau persen World Boss). Bila belum ada catatan, keterangan lama tetap dipakai.
+
 ## 5. Sosial
 
 - **Profil**: nama, semboyan, provinsi, kota, kode teman 6 huruf, statistik, serta koin, kayu, batu bara, emas, dan kristal yang dimiliki. Provinsi dan kota bisa diisi otomatis dari lokasi HP (izin lokasi Android; koordinat tidak disimpan atau dikirim) dengan animasi radar selama mencari, atau lewat **Pilih dari daftar** (38 provinsi, 514 kabupaten/kota).
 - **Cadangan progres**: otomatis ikut terkirim saat profil tersimpan ke server. Pulihkan di HP lain dengan kode pemulihan 16 karakter (rahasia). Dua HP dengan kode yang sama saling menimpa.
 - **Papan rekor**: Saya, Teman, atau Semua pemain; urut skor terbaik, peta bos, atau musuh kalah (lewat server).
 - **Teman (v4.1.0, dengan konfirmasi)**: ketik kode teman di popup Teman lalu **Kirim permintaan** (atau "+ Teman" di lobi Mabar). Permintaan masuk ke kotak masuk temanmu di server, dan baru jadi teman kalau dia menekan **Terima** (ada **Tolak**). Yang menerima langsung tampil di daftarnya, dan yang meminta mendapat perayaan "X menerima pertemananmu!" saat kotak masuk dicek (tiap 60 detik di menu, dan tiap popup Teman dibuka). Permintaan yang menunggu muncul sebagai lencana merah di SOSIAL dan Teman. Syarat: kedua pemain sudah mengisi nama di Profil, karena baru itu profil didaftarkan ke server (inilah sebab "kode tidak ketemu" di simulasi PC: jendela simulasi dulu tanpa nama, sekarang otomatis bernama "Penebang 1", "Penebang 2"). Setiap membuka popup Teman, nama, karakter (foto 3D bulat), dan semboyan tiap teman diambil lagi dari server, jadi selalu sama dengan profil mereka. Yang sudah ada di daftar teman tidak perlu konfirmasi apa pun (tombol "Minta konfirmasi" dihapus di v5.6.0). Tombol "+ Teman" di hasil Mabar juga mengirim permintaan, bukan menambah sepihak. Server: aksi baru `request`, `inbox`, `answer`, `lookup` di `gas/Code.gs`.
-- **Mabar**: maksimal 4 orang di Wi-Fi atau hotspot yang sama. **Cari room di Wi-Fi ini** (v4.1.0) menampilkan radar beranimasi (gelombang, sapuan, titik hijau tiap room) dan tombol "Gabung ke room X" untuk tiap room yang ketemu. **Info masuk dan keluar**: tiap pemain masuk, keluar, atau kembali muncul sebagai perayaan atau pesan di semua HP. Pemain yang keluar bisa masuk lagi selama host dan minimal satu pemain masih di room. Bila host keluar, room ditutup (belum ada pindah host). **Penonton**: masuk saat lomba sedang berjalan menampilkan pilihan "Jadi penonton" atau "Ikut ronde berikutnya". Penonton memakai dunia yang sama (benih sama) tanpa musuh dan tanpa batas waktu, kamera mengikuti satu pemain (tombol Pemain berikutnya untuk ganti), ikon mata biru di daftar room dan di bar bawah, tidak dihitung di peringkat, dan otomatis kembali ke lobi saat lomba selesai. **Musuh sama** (v4.5.0): host memegang musuh dan bos, lihat bagian 4.6. Semua main peta yang sama (benih acak sama). Pohon dan batu tetap milik masing-masing pemain.
+- **Mabar**: maksimal 4 orang di Wi-Fi atau hotspot yang sama. **Cari room di Wi-Fi ini** (v4.1.0) menampilkan radar beranimasi (gelombang, sapuan, titik hijau tiap room) dan tombol "Gabung ke room X" untuk tiap room yang ketemu. **Info masuk dan keluar**: tiap pemain masuk, keluar, atau kembali muncul sebagai perayaan atau pesan di semua HP. Pemain yang keluar bisa masuk lagi selama host dan minimal satu pemain masih di room. Sejak v5.2.0, bila host Wi-Fi keluar, host pindah ke pemain lain (lihat 4.14); pada mabar online room tetap ditutup. **Penonton**: masuk saat lomba sedang berjalan menampilkan pilihan "Jadi penonton" atau "Ikut ronde berikutnya". Penonton memakai dunia yang sama (benih sama) tanpa musuh dan tanpa batas waktu, kamera mengikuti satu pemain (tombol Pemain berikutnya untuk ganti), ikon mata biru di daftar room dan di bar bawah, tidak dihitung di peringkat, dan otomatis kembali ke lobi saat lomba selesai. **Musuh sama** (v4.5.0): host memegang musuh dan bos, lihat bagian 4.6. Semua main peta yang sama (benih acak sama). Pohon dan batu tetap milik masing-masing pemain.
 - **Undang teman**: membuka lembar Bagikan Android (WhatsApp, Telegram, medsos lain) berisi tautan unduh dan kode teman. Sejak v3.14.2 lembar itu dibuka lewat Intent Android biasa (bukan pustaka ShareCompat). Sejak v3.14.3 tombol Undang teman di menu Sosial benar-benar membukanya (sebelumnya salah memanggil `m.Update`, padahal Update adalah autoload, sehingga diam-diam gagal); sudah diuji di HP. Sejak v4.1.0 tombol ini ada di popup Teman (dipindah dari menu Sosial); di lobi Mabar tetap ada tombol Undang yang ikut membawa kode room. Bila gagal, teks disalin ke papan klip, WhatsApp web dibuka, dan muncul pesan galatnya. Tombol Bagikan APK mengirim berkasnya, dan bila berkas gagal dikirim, yang dibagikan tautan unduhnya. Aduan bergambar mencoba WhatsApp, WhatsApp Business, lalu semua aplikasi. Tautan itu langsung mengunduh APK terbaru. Tautan tidak bisa membuka game yang sudah terpasang.
 
 ## 6. Cara kerja sistem
@@ -766,12 +775,14 @@ Game meminta izin, lalu memakai titik terakhir yang diketahui HP bila umurnya di
 Android 11 ke atas mencatat sebab aplikasi berhenti (memori habis, galat mesin, macet, dan lain-lain). Saat game dibuka lagi, catatan itu dibaca bersama layar terakhir, pemakaian memori, model HP, dan baris galat dari log. Bila pemain sudah mengisi nama, laporan dikirim ke lembar **Laporan**. Laporan juga ikut pada pengaduan WhatsApp. Android 10 ke bawah tidak mendukung.
 
 ### Server profil
-Game memanggil Apps Script dengan enam perintah:
+Game memanggil Apps Script dengan sepuluh perintah:
 - `crash`: laporan aplikasi tertutup sendiri (lembar Laporan).
 - `backup` / `restore`: simpan dan ambil cadangan progres (lembar Cadangan). Lembar Riwayat mencatat tiap perubahan profil.
 - `top`: papan peringkat; yang dikembalikan hanya nama, provinsi, dan angka.
 - `save`: kirim profil. Hanya setelah pemain mengisi nama. Pemilik dibuktikan dengan kunci rahasia di HP.
 - `find`: cari kode teman; yang dikembalikan hanya nama dan semboyan.
+- `request` / `inbox` / `answer`: kirim permintaan pertemanan, ambil kotak masuk, terima atau tolak.
+- `lookup`: ambil profil terbaru teman.
 
 Data tersalin ke Google Sheet "Profil Pemain Rimba Tycoon". Alamat server disimpan di `godot/server_gas.txt` (tidak ikut git, tetapi tertanam di APK).
 Batas: siapa pun yang membongkar APK bisa mengirim data palsu; angka di Sheet jangan dipakai untuk hadiah atau peringkat resmi.
@@ -823,7 +834,10 @@ Sudah selesai: simpanan aman, level dan skill, bos bertahap, Bengkel, Gua Rahasi
 | 5.5.0 | World Boss mingguan (selesai) |
 | 5.6.0 | Mabar online, info tiap mode, pengaturan di jeda, video fitur, laporan keseimbangan (selesai) |
 | 5.7.0 | World Boss: titik lemah, statistik, rekor waktu, musik (selesai) |
-| menyusul | Tantangan mingguan, tujuan level 30, kosmetik, dekorasi |
+| 5.8.0 | Misi mingguan, gelar dan kosmetik, hiasan Markas, pilihan mode (selesai) |
+| 5.9.0 | Room hangus otomatis, efek suara baru, siap/kick/chat di lobi, Login 7 hari, preset, berkah Gua (selesai) |
+| 5.10.0 | Tampilan Login, profil teman, senjata musuh, Markas, Desa (selesai) |
+| 5.11.0 | Ringkasan kekuatan, pin mode favorit, rekor di kartu mode (selesai) |
 
 Belum dijadwalkan: penyeimbangan karakter dan senjata (perlu data dari main sungguhan), matchmaking, server pemegang aturan.
 
