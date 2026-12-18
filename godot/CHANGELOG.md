@@ -1,5 +1,10 @@
 # Riwayat versi
 
+## 5.11.0 (2026-12-19)
+- Kekuatan tidak terlihat => Ringkasan di Bekal
+- Mode sulit dicari => Pin favorit
+- Kartu mode tanpa catatan => Rekor terbaik
+
 ## 5.10.0 (2026-12-19)
 - Login 7 hari teks polos => Kartu hadiah beranimasi
 - Profil teman terasa macet => Animasi muat dan Coba lagi

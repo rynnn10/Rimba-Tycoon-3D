@@ -43,39 +43,20 @@ func _ready() -> void:
 
 
 func _adegan() -> void:
-	await _say("Rimba Tycoon 5.10.0", 2.0)
+	await _say("Rimba Tycoon 5.11.0", 2.0)
 	m.profile.xp = 999999
 	m.known_level = 30
-	m.profile.merge({"coins": 500, "wood": 20, "coal": 40, "camp": {"pos": 3, "dapur": 2}, "pos_at": 1000, "cos": ["emas", "salju", "penjelajah"]}, true)
+	m.profile.merge({"up": {"axe": 2, "bag": 1}, "hunt": 3, "board": [{"score": 4200, "label": "Babak 3", "date": ""}]}, true)
 	m.show_menu()
-	Layar.login(m)
-	await _say("Login 7 hari jadi kartu hadiah", 3.0)
-	m.overlay.find_children("*", "Button", true, false).back().pressed.emit()
-	await _say("Klaim dengan percikan emas", 3.0)
+	Layar.stats(m)
+	await _say("Bekal: lihat kekuatanmu dan asal angkanya", 5.0)
 	m.close_popup()
-	Layar.camp(m)
-	await _say("Markas: ikon biaya, hijau cukup, jingga kurang", 4.0)
-	m.close_popup()
-	Layar.cos_try = {"frame": "emas", "aura": "salju", "title": "penjelajah"}
-	Layar.cosmetics(m)
-	await _say("Gelar: coba dulu di pratinjau", 3.5)
-	m.close_popup()
-	Layar.missions(m)
-	await _say("Tiap misi punya tombol Main", 3.5)
-	m.close_popup()
-	m.start(0, "desa")
-	await _say("Desa: balon ikon, warga tidak berdesakan", 4.0)
-	m.start(1, "babak")
-	var at := 0
-	for kind in ["kroco", "pencuri", "pendekar", "penyihir"]:
-		m.game.spawn_foe(kind, m.world.pos2() + Vector2(-4.5 + at * 3.0, -3.0))
-		at += 1
-	await _say("Senjata musuh kini beda bentuk dan warna", 4.5)
-	m.mabar.host(false, m.Social.me(m))
-	m.show_menu()
-	m.Social.lobby(m)
-	await _say("Lobi 4 kursi dan tombol Salin IP", 3.5)
-	m.mabar.leave()
+	Layar.play_menu(m)
+	await _say("Kartu mode menampilkan rekormu", 4.0)
+	Meta.toggle_pin(m.profile, "gua")
+	Meta.toggle_pin(m.profile, "bertahan")
+	Layar.play_menu(m)
+	await _say("Ketuk bintang: mode favorit di paling atas", 5.0)
 	m.close_popup()
 
 

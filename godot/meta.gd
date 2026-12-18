@@ -1,4 +1,4 @@
-# Update terakhir: Sabtu, 19/12/2026 05:01 WIB
+# Update terakhir: Sabtu, 19/12/2026 06:34 WIB
 # Profil pemain di luar babak: koin, barang, upgrade, karakter, misi, rekor. Murni data.
 class_name Meta
 extends RefCounted
@@ -9,7 +9,7 @@ static func fresh() -> Dictionary:
 		"stats": {}, "claimed": {}, "daily": "", "board": [], "adv": {"solved": [], "at": 0, "seen": [0]}, "exp": {},
 		"friends": [], "motto": "", "city": "", "province": "", "code": "", "key": "", "hunt": 0,
 		"camp": {}, "meal": "", "charms": [], "slots": [], "pos_at": 0, "task": {}, "pet": "", "mined": {}, "seen": {}, "tutor": false, "garden": {}, "raya": {}, "title": "",
-		"weekly": {}, "cos": [], "wear": {}, "decor": [], "presets": {}, "login": {}}
+		"weekly": {}, "cos": [], "wear": {}, "decor": [], "presets": {}, "login": {}, "pins": []}
 
 
 # Lengkapi simpanan lama dengan kunci yang belum ada.
@@ -35,6 +35,7 @@ static func load_from(saved: Dictionary) -> Dictionary:
 	p.wear = p.wear if p.wear is Dictionary else {}
 	p.presets = p.presets if p.presets is Dictionary else {}
 	p.login = p.login if p.login is Dictionary else {}
+	p.pins = p.pins.filter(func(x): return x is String) if p.pins is Array else []
 	p.decor = p.decor.filter(func(x): return Data.DECOR.has(x)) if p.decor is Array else []
 	p.garden = p.garden.duplicate() if p.garden is Dictionary and Data.CROPS.has(p.garden.get("crop")) else {}
 	p.skills = p.skills.duplicate() if p.skills is Dictionary else {}
@@ -840,6 +841,47 @@ static func unpack(text: String) -> Dictionary:
 # Skor terbaik yang pernah tercatat.
 static func best(p: Dictionary) -> int:
 	return int(p.board[0].score) if not p.board.is_empty() else 0
+
+
+static func toggle_pin(p: Dictionary, id: String) -> void:
+	if id in p.pins:
+		p.pins.erase(id)
+	else:
+		p.pins.append(id)
+
+
+# Catatan terbaik untuk kartu mode. "" = belum ada (kartu memakai keterangan biasa).
+static func mode_best(p: Dictionary, id: String, stars: Dictionary) -> String:
+	match id:
+		"babak":
+			var total := 0
+			for k in stars:
+				total += int(stars[k])
+			return "★ %d  ·  skor terbaik %d" % [total, best(p)] if total > 0 else ""
+		"buru":
+			return "Bos kalah: %d/%d peta" % [p.hunt, Data.HUNTS.size()] if p.hunt > 0 else ""
+		"jelajah":
+			var wood := int(p.stats.get("wood", 0))
+			return "Sudah membawa pulang %d kayu" % wood if wood > 0 else ""
+		"teka":
+			return "Selesai %d/%d peta" % [p.adv.solved.size(), Data.MAPS.size()] if not p.adv.solved.is_empty() else ""
+		"ekspedisi":
+			var done: int = p.exp.values().filter(func(e): return e.get("done", false)).size()
+			return "Tamat %d/%d perjalanan" % [done, Data.EXPEDITIONS.size()] if done > 0 else ""
+		"gua":
+			var cleared := int(p.gua.get("cleared", 0))
+			return "Tamat %d kali" % cleared if cleared > 0 else ""
+		"bertahan":
+			for row in p.board:  # sudah urut skor tertinggi
+				if str(row.label).begins_with("Bertahan"):
+					return "Terbaik: skor %d" % int(row.score)
+		"raya":
+			var fast := float(p.raya.get("fast", 0.0))
+			var part := float(p.raya.get("best", 0.0))
+			if fast > 0.0:
+				return "Tercepat %d dtk" % int(fast)
+			return "Terbaik %d%% nyawa bos" % roundi(part * 100) if part > 0.0 else ""
+	return ""
 
 
 # Angka lencana merah: hal yang bisa dilakukan sekarang di balik tiap tombol.

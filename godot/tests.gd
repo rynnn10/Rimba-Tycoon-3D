@@ -1,4 +1,4 @@
-# Update terakhir: Sabtu, 19/12/2026 05:12 WIB
+# Update terakhir: Sabtu, 19/12/2026 06:34 WIB
 # godot --headless --path . --script tests.gd
 extends SceneTree
 
@@ -1273,6 +1273,21 @@ func _init() -> void:
 
 	var tulis_versi := RegEx.create_from_string('"v?5\\.[0-9]+\\.[0-9]+')
 	check(["main.gd", "screens.gd", "social.gd"].all(func(f): return tulis_versi.search(FileAccess.get_file_as_string("res://" + f)) == null), "versi hanya dari satu sumber")
+
+	var kuat := Meta.fresh()
+	var dasar := Game.build_stats(kuat)
+	kuat.up = {"axe": 2, "hearts": 1, "bag": 1}
+	var naik := Game.build_stats(kuat)
+	check(dasar.size() == 7 and int(naik[0][1]) > int(dasar[0][1]) and int(naik[3][1]) == int(dasar[3][1]) + 1 and int(naik[6][1]) == int(dasar[6][1]) + Data.BAG_UP, "ringkasan kekuatan ikut upgrade")
+	check(kuat.up.axe == 2 and kuat.meal == "", "ringkasan tidak mengubah profil")
+	Meta.toggle_pin(kuat, "gua")
+	check(Meta.load_from(kuat).pins == ["gua"], "pin mode tersimpan")
+	Meta.toggle_pin(kuat, "gua")
+	check(kuat.pins.is_empty() and Meta.load_from({"pins": 5}).pins == [], "pin dilepas dan simpanan rusak aman")
+	check(Meta.mode_best(kuat, "buru", {}) == "", "belum ada rekor")
+	kuat.hunt = 2
+	kuat.board = [{"score": 90, "label": "Babak 1", "date": ""}, {"score": 40, "label": "Bertahan 30 dtk", "date": ""}]
+	check(Meta.mode_best(kuat, "buru", {}).begins_with("Bos kalah: 2/") and Meta.mode_best(kuat, "bertahan", {}) == "Terbaik: skor 40" and Meta.mode_best(kuat, "babak", {"1": 3}) == "★ 3  ·  skor terbaik 90", "rekor tiap mode")
 
 	print("GAGAL: ", fail)
 	quit(1 if fail else 0)

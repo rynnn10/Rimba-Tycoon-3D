@@ -1,4 +1,4 @@
-# Update terakhir: Sabtu, 19/12/2026 05:11 WIB
+# Update terakhir: Sabtu, 19/12/2026 06:34 WIB
 # Menu, HUD, kontrol sentuh, popup. Aturan di game.gd, tampilan 3D di world.gd.
 extends Node
 
@@ -11,7 +11,7 @@ const Lapor := preload("res://lapor.gd")
 const Hias := preload("res://hias.gd")
 const Panduan := preload("res://panduan.gd")
 const BASE_FONT := preload("res://font/fredoka.ttf")
-const UPDATED := "Sabtu, 19/12/2026 05:25 WIB"  # diisi otomatis oleh rilis.py
+const UPDATED := "Sabtu, 19/12/2026 06:39 WIB"  # diisi otomatis oleh rilis.py
 const INK := Color("f8fafc")
 const DIM := Color("a5b4cf")
 const GOLD := Color("ffd166")
@@ -2215,6 +2215,7 @@ func _menu_gear() -> void:
 		["Karakter", "%d tokoh, sebagian punya jurus sendiri" % Data.CHARS.size(), "user", "blue", Screens.characters.bind(self)],
 		["Senjata & jurus", "Sesuai karakter yang dipakai", "swords", "red", Screens.weapons.bind(self)],
 		["Preset", "Simpan 3 susunan karakter, senjata, peliharaan, jimat", "check", "soft", Screens.presets.bind(self)],
+		["Ringkasan kekuatan", "SERANG, nyawa, tas, dan asal angkanya", "swords", "gold", Screens.stats.bind(self)],
 		["Pohon Skill", "Level %d, poin tersisa %d" % [Meta.level_of(profile), Meta.points(profile)], "book-open", "violet", Screens.skills.bind(self), Meta.points(profile)]], _menu_gear)
 
 

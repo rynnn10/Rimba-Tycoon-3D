@@ -1,4 +1,4 @@
-# Update terakhir: Sabtu, 19/12/2026 05:11 WIB
+# Update terakhir: Sabtu, 19/12/2026 06:34 WIB
 # Popup di luar babak: toko, misi, karakter, rekor. `m` = main.gd (pembantu tombol/label ada di sana).
 extends RefCounted
 
@@ -1083,7 +1083,13 @@ static func play_menu(m) -> void:
 		["raya", "World Boss", "Bos minggu ini", "red", raya.bind(m)],
 		["desa", "Desa Rimba", "Jalan-jalan, temui warga", "gold", m.start.bind(0, "desa")]]
 	var shown := 0
+	var pins: Array = m.profile.pins
+	var groups := [["★ Favorit", pins]]
 	for group in Data.MODE_GROUPS:
+		groups.append([group[0], group[1].filter(func(id): return not id in pins)])
+	for group in groups:
+		if group[1].is_empty():
+			continue
 		m._label(list, group[0], 22, false, m.GOLD)
 		var g := GridContainer.new()
 		g.columns = 3
@@ -1096,6 +1102,23 @@ static func play_menu(m) -> void:
 				if card[0] == id:
 					_mode_card(m, g, card, shown)
 					shown += 1
+
+
+# Ringkasan kekuatan susunan yang sedang dipakai (hanya tampilan).
+static func stats(m) -> void:
+	var p: Dictionary = m.profile
+	var v: VBoxContainer = m.popup("Kekuatanmu  ·  %s" % Data.CHARS[p.char].name, 820)
+	var list: VBoxContainer = m._scroll(v, 440)
+	for row in Game.build_stats(p):
+		var line: HBoxContainer = m._box(m._card(list, Color(0.09, 0.1, 0.26)), false, 12)
+		var title: Label = m._label(line, row[0], 20)
+		title.custom_minimum_size.x = 150
+		var value: Label = m._label(line, row[1], 24, false, m.GOLD)
+		value.custom_minimum_size.x = 120
+		var from: Label = m._label(line, row[2], 16)
+		from.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		from.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	m._label(list, "Tantangan, berkah Gua, dan hadiah NPC Ekspedisi belum dihitung.", 15)
 
 
 # Gua Rahasia: pilih tingkat kesulitan. Terbuka sesudah Ekspedisi pertama tamat.
@@ -1445,7 +1468,8 @@ static func _mode_card(m, parent: Node, card: Array, index: int) -> void:
 	m._label(words, card[1], 24)
 	var waiting: bool = card.size() > 5 and not m.saved(card[5]).is_empty()
 	var lock := Meta.mode_lock(m.profile, card[0])
-	var note: Label = m._label(words, "Terkunci: " + lock if lock != "" else ("▶ Bisa dilanjutkan" if waiting else card[2]), 16, true, m.GOLD if waiting or lock != "" else m.INK)
+	var best := Meta.mode_best(m.profile, card[0], Sfx.opt.stars)
+	var note: Label = m._label(words, "Terkunci: " + lock if lock != "" else ("▶ Bisa dilanjutkan" if waiting else (best if best != "" else card[2])), 16, true, m.GOLD if waiting or lock != "" else m.INK)
 	note.autowrap_mode = TextServer.AUTOWRAP_OFF
 	note.clip_text = true
 	var need: int = Data.SUGGEST.get(card[0], 0)
@@ -1468,6 +1492,16 @@ static func _mode_card(m, parent: Node, card: Array, index: int) -> void:
 	info.offset_right = -10
 	info.offset_top = 10
 	info.offset_bottom = 54
+	var pinned: bool = card[0] in m.profile.pins
+	var pin: Button = m._button(b, "★" if pinned else "☆", func():
+		Meta.toggle_pin(m.profile, card[0])
+		m.save_profile()
+		play_menu(m), "", "gold" if pinned else "soft")
+	pin.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	pin.offset_left = -112
+	pin.offset_right = -64
+	pin.offset_top = 10
+	pin.offset_bottom = 54
 
 
 # Menu utama dikelompokkan: tiap kelompok punya popup sendiri.

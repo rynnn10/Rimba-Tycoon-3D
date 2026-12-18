@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 18/12/2026 23:58 WIB
+# Update terakhir: Sabtu, 19/12/2026 06:34 WIB
 # Aturan "Rimba Rush": seluruh keadaan satu Dictionary `s`, semua perubahan lewat apply(). Tanpa node.
 class_name Game
 extends RefCounted
@@ -203,6 +203,29 @@ func apply_gear(p: Dictionary) -> void:
 	s.regen = 34.0 - 4.0 * dapur if s.meal == "sup" else 0.0  # detik per 1 nyawa
 	if s.meal == "kopi":
 		s.rage_mult *= 1.25 + 0.05 * (dapur - 2)
+
+
+# Ringkasan kekuatan susunan sekarang: [nama, angka, sumber]. Angkanya dari apply_gear, jadi sama dengan di permainan.
+static func build_stats(profile: Dictionary) -> Array:
+	var g := Game.new()
+	g.setup(1, 1, profile, "babak")
+	var p := Meta.load_from(profile)
+	var s: Dictionary = g.s
+	var hero: Dictionary = Data.CHARS[p.char]
+	var gear := Meta.gear(p)
+	var src := func(parts: Array) -> String:
+		var used := parts.filter(func(x): return x[0]).map(func(x): return x[1])
+		return "dasar" if used.is_empty() else ", ".join(used)
+	var lv := func(k): return Meta.level(p, k)
+	var sk := func(k): return int(s.sk[k])
+	return [
+		["SERANG", str(Data.num(s.damage)), src.call([[true, str(gear.name)], [lv.call("axe") > 0, "Kapak Lv%d" % lv.call("axe")], [sk.call("kuat") > 0, "Lengan Kuat %d" % sk.call("kuat")]])],
+		["Laju tebang", "%.2f dtk" % s.wait, src.call([[true, str(gear.name)], ["tebang" in p.slots, "Jimat Tebang"]])],
+		["Kritis", "%d%%" % roundi(s.crit * 100), src.call([["kritis" in p.slots, "Jimat Kritis"], [sk.call("kritis") > 0, "Mata Elang %d" % sk.call("kritis")]])],
+		["Nyawa", str(s.max_hearts), src.call([[true, "dasar %d" % HEARTS], [lv.call("hearts") > 0, "upgrade +%d" % lv.call("hearts")], [int(hero.get("hearts", 0)) != 0, "%s %+d" % [hero.name, int(hero.get("hearts", 0))]]])],
+		["Lari", "%d%%" % roundi(s.speed * 100), src.call([[lv.call("boots") > 0, "Sepatu Lv%d" % lv.call("boots")], [float(hero.get("speed", 1.0)) != 1.0, str(hero.name)], [sk.call("lari") > 0, "Langkah Ringan %d" % sk.call("lari")]])],
+		["Isi JURUS", "%d%%" % roundi(s.rage_mult * 100), src.call([[lv.call("jurus") > 0, "upgrade Lv%d" % lv.call("jurus")], [float(hero.get("rage", 1.0)) != 1.0, str(hero.name)], [sk.call("semangat") > 0, "Semangat %d" % sk.call("semangat")], [s.meal == "kopi", "Kopi"]])],
+		["Muatan tas", str(s.bag_max), src.call([[true, "dasar %d" % Data.BAG], [lv.call("bag") > 0, "tas +%d" % (Data.BAG_UP * lv.call("bag"))], [s.perk == "tambang", "%s +15" % hero.name], [sk.call("tas") > 0, "Tas Lebar +%d" % (5 * sk.call("tas"))]])]]
 
 
 # Belanja di toko keliling (koinnya diurus layar).

@@ -1,4 +1,4 @@
-# Update terakhir: Sabtu, 19/12/2026 05:12 WIB
+# Update terakhir: Sabtu, 19/12/2026 06:34 WIB
 # Cek tampilan: godot --path . alat/foto.tscn -- <folder-hasil>
 extends Node
 
@@ -512,6 +512,16 @@ func _v510() -> void:
 	await get_tree().create_timer(1.0).timeout
 	await _shot("y09_banding_senjata")
 	layer.queue_free()
+	layar.stats(m)
+	await get_tree().create_timer(0.8).timeout
+	await _shot("z01_kekuatan")
+	m.close_popup()
+	Meta.toggle_pin(m.profile, "gua")
+	layar.play_menu(m)
+	await get_tree().create_timer(0.8).timeout
+	await _shot("z02_pin_mode")
+	Meta.toggle_pin(m.profile, "gua")
+	m.close_popup()
 
 
 func _shot(name: String) -> void:
