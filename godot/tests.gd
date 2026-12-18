@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 18/12/2026 20:18 WIB
+# Update terakhir: Jumat, 18/12/2026 20:26 WIB
 # godot --headless --path . --script tests.gd
 extends SceneTree
 
@@ -921,9 +921,9 @@ func _init() -> void:
 	var lorong = gua_uji.jebakan
 	var petak: Vector2 = lorong.s.gua.traps[0].pos
 	var nyawa_duri: int = lorong.s.hearts
-	lorong._traps(1.3, petak, true)
+	lorong._traps(lorong.s.gua.traps, 1.3, petak, true)
 	check(lorong.s.hearts == nyawa_duri, "gua: lompat lolos dari duri")
-	lorong._traps(load("res://data.gd").TRAP_PERIOD, petak, false)
+	lorong._traps(lorong.s.gua.traps, load("res://data.gd").TRAP_PERIOD, petak, false)
 	check(lorong.s.hearts == nyawa_duri - 1, "gua: duri melukai yang berdiri")
 	check(not gua_uji.teka.s.portals[0].open and gua_uji.harta.s.portals[0].open, "gua: teka-teki mengunci, harta tidak")
 	var sarang = gua_uji.bos
@@ -973,6 +973,25 @@ func _init() -> void:
 	for i in 200:
 		dusun.apply({"t": "tick", "dt": 0.5, "at": Vector2.ZERO, "air": false})
 	check(dusun.s.enemies.is_empty() and dusun.s.trees.is_empty() and not dusun.s.over and dusun.s.half == Vector2(12, 12), "desa aman: tanpa musuh, tanpa waktu habis")
+
+	var titan = G.new()
+	titan.setup(0, 5, {"now": 604800 * 2 + 5}, "raya")
+	var bos_raya: Dictionary = titan.s.enemies[0]
+	check(titan.s.theme == 2 and bos_raya.max == 220.0 and titan.s.raya.phase == 1, "bos raya minggu ini, fase 1")
+	bos_raya.hp = 60.0
+	bos_raya.wake = 99.0
+	titan.apply({"t": "tick", "dt": 0.1, "at": Vector2(0, 8), "air": false})
+	check(titan.s.raya.phase == 3 and titan.s.raya.traps.size() == 12 and titan.s.enemies.size() == 4, "fase 3: duri dan anak buah")
+	titan.s.enemies.clear()
+	titan.apply({"t": "tick", "dt": 0.1, "at": Vector2(0, 8), "air": false})
+	check(titan.s.over and titan.s.raya.won and titan.s.raya.part == 1.0, "bos raya tumbang")
+	var penantang: Dictionary = Mt.load_from({})
+	var upah_raya: Dictionary = Mt.raya_reward(penantang, 0.5, "h1", 2)
+	check(upah_raya.taring == 3 and upah_raya.kristal == 2 and penantang.coins == 150 and penantang.title == "", "hadiah setengah")
+	upah_raya = Mt.raya_reward(penantang, 1.0, "h1", 2)
+	check(upah_raya.taring == 0 and upah_raya.coins == 75 and penantang.title != "", "hari yang sama: seperempat koin saja, gelar tetap didapat")
+	Mt.raya_reward(penantang, 0.05, "h2", 2)
+	check(penantang.raya.day == "h1", "percobaan gagal total tidak menghabiskan jatah")
 
 	print("GAGAL: ", fail)
 	quit(1 if fail else 0)

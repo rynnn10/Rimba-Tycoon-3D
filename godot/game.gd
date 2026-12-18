@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 18/12/2026 20:18 WIB
+# Update terakhir: Jumat, 18/12/2026 20:26 WIB
 # Aturan "Rimba Rush": seluruh keadaan satu Dictionary `s`, semua perubahan lewat apply(). Tanpa node.
 class_name Game
 extends RefCounted
@@ -107,6 +107,21 @@ func setup(level: int, seed_value := 0, profile := {}, mode := "babak") -> void:
 		if not mine.is_empty() and int(profile.get("now", 0)) - int(mine.at) < Data.MINED_WAIT:
 			ores = mine.ores
 			s.chests = int(mine.chests)
+	elif mode == "raya":
+		s.theme = Data.raya_theme(int(profile.get("now", 0)))
+		s.level = 5
+		s.half = Vector2(14, 14)
+		s.time = Data.RAYA_TIME
+		s.wave_wait = INF
+		s.log_wait = INF
+		s.item_wait = INF
+		s.chest_wait = INF
+		trees = 0
+		ores = []
+		var giant := spawn_foe("bos", Vector2(0, -7))
+		giant.hp = Data.RAYA_HP
+		giant.max = giant.hp
+		s.raya = {"phase": 1, "part": 0.0, "traps": [], "won": false}
 	elif mode == "desa":  # tempat aman: hanya warga
 		s.level = 1
 		s.theme = 0
@@ -338,9 +353,9 @@ func _room_waves(at: Vector2) -> Array:
 
 
 # Lantai duri: tiap petak berkedip merah sesaat sebelum menusuk. Lompat atau menyingkir.
-func _traps(dt: float, at: Vector2, air: bool) -> Array:
+func _traps(list: Array, dt: float, at: Vector2, air: bool) -> Array:
 	var struck: Array = []
-	for trap in s.gua.traps:
+	for trap in list:
 		trap.t -= dt
 		if trap.t <= 0.0:
 			trap.t += Data.TRAP_PERIOD
@@ -1246,6 +1261,32 @@ func _act(foe: Dictionary, dt: float, aim: Vector2, at: Vector2, air: bool) -> A
 	return out
 
 
+# World Boss: di bawah 2/3 nyawa lantai berduri menyala; di bawah 1/3 duri bertambah dan anak buah datang.
+func _raya(dt: float, at: Vector2, air: bool) -> Array:
+	var out := []
+	var boss: Dictionary = {}
+	for foe in s.enemies:
+		if foe.kind == "bos":
+			boss = foe
+	var left: float = 0.0 if boss.is_empty() else boss.hp / boss.max
+	s.raya.part = 1.0 - left
+	s.raya.won = boss.is_empty()
+	var phase := 1 + int(left < 2.0 / 3.0) + int(left < 1.0 / 3.0)
+	while not boss.is_empty() and s.raya.phase < phase:
+		s.raya.phase += 1
+		var ring: int = s.raya.phase
+		for i in 6:
+			s.raya.traps.append({"pos": Vector2.from_angle(TAU * i / 6.0 + ring) * (3.5 * ring - 2.0), "t": 1.5 + i * 0.3})
+		if s.raya.phase == 3:
+			var kinds: Array = Data.THEMES[s.theme].foes
+			for i in 3:
+				var minion := spawn_foe(kinds[spawn_rng.randi() % kinds.size()], fit(boss.pos + Vector2.from_angle(TAU * i / 3.0) * 3.0, 0.5))
+				out.append({"e": "spawn", "id": minion.id})
+		out.append({"e": "phase", "n": s.raya.phase})
+	out.append_array(_traps(s.raya.traps, dt, at, air))
+	return out
+
+
 func _start_cast(foe: Dictionary, at: Vector2) -> Array:
 	var type: String = "duri" if foe.kind == "akar" else Data.BOSS_CAST[foe.theme]
 	var angry: bool = foe.get("rage", false)
@@ -1572,7 +1613,7 @@ func _tick(dt: float, at: Vector2, air: bool) -> Array:
 		s.puzzle.show = maf(s.puzzle.show - dt)
 	if s.has("portals"):
 		if s.mode == "gua":
-			out.append_array(_traps(dt, at, air))
+			out.append_array(_traps(s.gua.traps, dt, at, air))
 			_refresh_room()
 		if s.mode == "ekspedisi":
 			_refresh_gates()
@@ -1592,7 +1633,10 @@ func _tick(dt: float, at: Vector2, air: bool) -> Array:
 		s.time = maf(s.time - dt)
 	if s.mode == "buru" and s.hunt.boss and not s.enemies.any(func(f): return f.kind == "bos"):
 		s.hunt.won = true
-	var won: bool = (s.mode == "buru" and s.hunt.won and s.hearts > 0) or (s.cleared and s.hearts > 0)
+	if s.mode == "raya":
+		s.time = maf(s.time - dt)
+		out.append_array(_raya(dt, at, air))
+	var won: bool = (s.mode == "buru" and s.hunt.won and s.hearts > 0) or (s.cleared and s.hearts > 0) or (s.mode == "raya" and s.raya.won and s.hearts > 0)
 	if s.coop > 1 and s.hearts <= 0 and not won:
 		s.hearts = 0
 		s.down = Data.DOWN_TIME

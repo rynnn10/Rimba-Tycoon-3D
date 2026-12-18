@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 18/12/2026 20:18 WIB
+# Update terakhir: Jumat, 18/12/2026 20:26 WIB
 # Tampilan 3D: arena per tema, pemain, musuh, sumber daya, efek. Keadaan dibaca dari Game.s.
 extends Node3D
 
@@ -1297,6 +1297,15 @@ func sync(s: Dictionary) -> void:
 			var trap: Dictionary = s.gua.traps[i]
 			if trap.t <= Data.TRAP_WARN:
 				marks.append({"id": -1 - i, "cast": {"type": "duri", "spots": [trap.pos], "from": trap.pos}})
+	if s.has("raya"):
+		marks = marks.duplicate()
+		for i in s.raya.traps.size():
+			var spike: Dictionary = s.raya.traps[i]
+			if spike.t <= Data.TRAP_WARN:
+				marks.append({"id": -1 - i, "cast": {"type": "duri", "spots": [spike.pos], "from": spike.pos}})
+		for foe in s.enemies:  # bos raksasa
+			if foe.kind == "bos" and foes.has(foe.id):
+				foes[foe.id].scale = Vector3.ONE * 1.15
 	_sync_casts(marks)
 	var camp: Dictionary = s.get("camp", {})
 	_match(camps, [] if camp.is_empty() else [camp], _make_camp)

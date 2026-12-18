@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 18/12/2026 20:13 WIB
+# Update terakhir: Jumat, 18/12/2026 20:26 WIB
 # Profil pemain di luar babak: koin, barang, upgrade, karakter, misi, rekor. Murni data.
 class_name Meta
 extends RefCounted
@@ -8,7 +8,7 @@ static func fresh() -> Dictionary:
 	return {"ver": 1, "gua": {}, "kit": {}, "asah": 0, "taring": 0, "xp": 0, "skills": {}, "coins": 0, "wood": 0, "coal": 0, "gold": 0, "kristal": 0, "up": {}, "owned": [0], "char": 0, "arms": [0], "weapon": 0,
 		"stats": {}, "claimed": {}, "daily": "", "board": [], "adv": {"solved": [], "at": 0, "seen": [0]}, "exp": {},
 		"friends": [], "motto": "", "city": "", "province": "", "code": "", "key": "", "hunt": 0,
-		"camp": {}, "meal": "", "charms": [], "slots": [], "pos_at": 0, "task": {}, "pet": "", "mined": {}, "seen": {}, "tutor": false, "garden": {}}
+		"camp": {}, "meal": "", "charms": [], "slots": [], "pos_at": 0, "task": {}, "pet": "", "mined": {}, "seen": {}, "tutor": false, "garden": {}, "raya": {}, "title": ""}
 
 
 # Lengkapi simpanan lama dengan kunci yang belum ada.
@@ -27,6 +27,8 @@ static func load_from(saved: Dictionary) -> Dictionary:
 	p.asah = int(p.asah)
 	p.kit = p.kit.duplicate() if p.kit is Dictionary else {}
 	p.gua = p.gua.duplicate() if p.gua is Dictionary else {}
+	p.raya = p.raya.duplicate() if p.raya is Dictionary else {}
+	p.title = str(p.title)
 	p.garden = p.garden.duplicate() if p.garden is Dictionary and Data.CROPS.has(p.garden.get("crop")) else {}
 	p.skills = p.skills.duplicate() if p.skills is Dictionary else {}
 	if saved.has("xp"):
@@ -305,6 +307,23 @@ static func collect(p: Dictionary, now: int) -> int:
 			p[k] += goods[k]
 		p.coins += got
 		p.pos_at = now
+	return got
+
+
+# Hadiah World Boss sesuai porsi nyawa yang dikurangi. Penuh sekali sehari; sesudahnya hanya seperempat koin.
+static func raya_reward(p: Dictionary, part: float, today: String, theme: int) -> Dictionary:
+	part = clampf(part, 0.0, 1.0)
+	var full: bool = p.raya.get("day", "") != today
+	var got := {"coins": int(Data.RAYA_REWARD.coins * part * (1.0 if full else 0.25)), "taring": 0, "kristal": 0, "full": full}
+	if full and part >= 0.1:  # percobaan yang gagal total tidak menghabiskan jatah hari ini
+		got.taring = int(Data.RAYA_REWARD.taring * part)
+		got.kristal = int(Data.RAYA_REWARD.kristal * part)
+		p.raya.day = today
+	for k in ["coins", "taring", "kristal"]:
+		p[k] += got[k]
+	p.raya.best = maxf(float(p.raya.get("best", 0.0)), part)
+	if part >= 1.0:
+		p.title = "Penakluk %s" % Data.THEMES[theme].name
 	return got
 
 

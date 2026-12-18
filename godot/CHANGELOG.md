@@ -1,5 +1,9 @@
 # Riwayat versi
 
+## 5.5.0 (2026-12-18)
+- Tidak ada World Boss => Bos raksasa mingguan, tiga fase
+- Tidak ada gelar => Gelar Penakluk di kartu profil
+
 ## 5.4.0 (2026-12-18)
 - Tidak ada desa => Desa Rimba yang bisa dijelajahi
 - Toko dan misi hanya dari menu => Juga lewat warga desa

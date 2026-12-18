@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 18/12/2026 20:18 WIB
+# Update terakhir: Jumat, 18/12/2026 20:26 WIB
 # Menu, HUD, kontrol sentuh, popup. Aturan di game.gd, tampilan 3D di world.gd.
 extends Node
 
@@ -11,7 +11,7 @@ const Lapor := preload("res://lapor.gd")
 const Hias := preload("res://hias.gd")
 const Panduan := preload("res://panduan.gd")
 const BASE_FONT := preload("res://font/fredoka.ttf")
-const UPDATED := "Jumat, 18/12/2026 20:23 WIB"  # diisi otomatis oleh rilis.py
+const UPDATED := "Jumat, 18/12/2026 20:30 WIB"  # diisi otomatis oleh rilis.py
 const INK := Color("f8fafc")
 const DIM := Color("a5b4cf")
 const GOLD := Color("ffd166")
@@ -476,6 +476,8 @@ func start(level: int, how := "babak", carry := {}, seed_value := 0) -> void:
 		_toast("%s  ·  habisi anak buah, lalu bosnya" % Data.HUNTS[level].name)
 	elif how == "jelajah":
 		_toast("Bebas mencari. Tombol TOKO untuk belanja")
+	elif how == "raya":
+		_toast("Raja %s  ·  3 menit, kurangi nyawanya sebanyak mungkin" % Data.THEMES[game.s.theme].name)
 	elif how == "desa":
 		_toast("Desa Rimba  ·  dekati warga untuk bicara")
 	elif how == "latih":
@@ -689,7 +691,7 @@ func level_arg() -> int:
 
 
 func keep() -> void:
-	if not game or not playing or racing or game.s.over or mode in ["latih", "ajar", "gua", "desa"]:  # gua tidak bisa dilanjutkan
+	if not game or not playing or racing or game.s.over or mode in ["latih", "ajar", "gua", "desa", "raya"]:  # gua dan World Boss tidak bisa dilanjutkan
 		return
 	var f := FileAccess.open(save_path(mode), FileAccess.WRITE)
 	if f:
@@ -1266,6 +1268,10 @@ func _react(events: Array) -> void:
 			"sabotage":
 				Sfx.play("lose", 0.8, 1.3)
 				_toast({"musuh": "Lawan mengirim musuh!", "kabut": "Kabut dari lawan!", "beku": "Kakimu beku! Ketuk SERANG atau LOMPAT"}[ev.kind])
+			"phase":
+				Sfx.play("lose", 1.0, 0.7)
+				_toast("Fase %d: %s" % [ev.n, "lantai berduri menyala!" if ev.n == 2 else "anak buah datang!"])
+				_flash(Color(0.8, 0.1, 0.2, 0.4))
 			"wave":
 				_toast("Gelombang %d dari %d" % [ev.n, Data.HUNT_WAVES])
 			"boss":
@@ -1399,6 +1405,9 @@ func _results(stars: int, fainted: bool) -> void:
 	if mode == "buru":
 		_hunt_results(stars)
 		return
+	if mode == "raya":
+		_raya_results()
+		return
 	if mode == "jelajah":
 		var got := "Dibawa pulang: %d koin, %d kayu, %d batu bara, %d emas, %d kristal" % [game.s.bag.coins, game.s.bag.wood, game.s.bag.coal, game.s.bag.gold, game.s.bag.kristal]
 		var area: int = game.s.theme
@@ -1495,6 +1504,23 @@ func _hunt_results(stars: int) -> void:
 		_button(row, "Map berikutnya", start.bind(i + 1, "buru"), "play", "main")
 	elif won:
 		_label(v, "Semua bos sudah kalah. Peta baru menyusul!", 20, true, DIM)
+
+
+func _raya_results() -> void:
+	var theme: int = game.s.theme
+	Meta.bank(profile, game.s, 0, Screens.today())
+	var got := Meta.raya_reward(profile, game.s.raya.part, Screens.today(), theme)
+	save_profile()
+	var won: bool = game.s.raya.won
+	Sfx.play("win" if won else "lose")
+	var v := popup("Raja %s tumbang!" % Data.THEMES[theme].name if won else "Waktu habis" if game.s.hearts > 0 else "Kamu pingsan", 820, false)
+	_label(v, "%d%% nyawa bos" % int(game.s.raya.part * 100), 52, true, GOLD)
+	_label(v, "Hadiah: %d koin, %d taring, %d kristal%s" % [got.coins, got.taring, got.kristal, "" if got.full else "  (jatah penuh hari ini sudah diambil)"], 22, true, INK)
+	if won:
+		_label(v, "Gelar baru: %s" % profile.title, 24, true, Color("c084fc"))
+	var row := _box(v, false)
+	_button(row, "Menu", show_menu, "arrow-left")
+	_button(row, "Coba lagi", start.bind(0, "raya"), "refresh-cw", "main")
 
 
 func show_pause() -> void:
@@ -1873,6 +1899,10 @@ func _menu_card(view: Vector2) -> void:
 	menu_refs.stage = _label(words, "", 16, false, GOLD)
 	menu_refs.stage.autowrap_mode = TextServer.AUTOWRAP_OFF
 	menu_refs.stage.clip_text = true
+	if profile.title != "":  # gelar dari World Boss
+		var rank := _label(words, profile.title, 14, false, Color("c084fc"))
+		rank.autowrap_mode = TextServer.AUTOWRAP_OFF
+		rank.clip_text = true
 	menu_refs.xp = _progress(words, Color("a78bfa"), 10)
 	menu_refs.xp.max_value = 1.0
 	menu_refs.xp.step = 0.0
@@ -2262,7 +2292,7 @@ func _refresh_hud() -> void:
 	var endless := mode == "bertahan"
 	var roaming := mode == "tualang"
 	var expo := mode == "ekspedisi"
-	var clock: float = s.time if mode in ["babak", "latih"] else s.elapsed
+	var clock: float = s.time if mode in ["babak", "latih", "raya"] else s.elapsed
 	hud_time.text = str(ceili(clock))
 	hud_time.add_theme_color_override("font_color", Color("ff6b6b") if s.time < 10 else INK)
 	hud_score.text = str(s.score)
@@ -2324,6 +2354,9 @@ func _refresh_hud() -> void:
 		title = "Tutorial"
 		hud_goal.text = "Langkah %d/4" % (s.step + 1)
 		hud_time.text = "-"
+	if mode == "raya":
+		title = "Raja %s" % Data.THEMES[s.theme].name
+		hud_goal.text = "Fase %d/3" % s.raya.phase
 	if mode == "desa":
 		title = "Desa Rimba"
 		hud_goal.text = "Temui warga"

@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 18/12/2026 20:18 WIB
+# Update terakhir: Jumat, 18/12/2026 20:26 WIB
 # Semua angka dan daftar game. Ubah keseimbangan permainan di sini.
 class_name Data
 extends RefCounted
@@ -131,6 +131,17 @@ const EXP_BUFF := 1.2  # serangan x1.2 dari hadiah NPC, sampai ekspedisi tamat
 const CAMP_HEAL := 2  # nyawa dipulihkan api unggun
 const PORTAL_AT := {Vector2i(0, -1): Vector2(0, -19), Vector2i(0, 1): Vector2(0, 19), Vector2i(1, 0): Vector2(19, 0), Vector2i(-1, 0): Vector2(-19, 0)}
 const MAP_REWARD := 120
+
+
+# World Boss: satu bos raksasa, berganti tiap minggu (mengikuti tema).
+const RAYA_HP := 220.0
+const RAYA_TIME := 180.0
+const RAYA_LEVEL := 10
+const RAYA_REWARD := {"coins": 300, "taring": 6, "kristal": 4}
+
+
+static func raya_theme(now: int) -> int:
+	return (now / 604800) % THEMES.size()
 
 
 # Desa Rimba: warga yang bisa didatangi. "screen" = layar lama yang dibuka.

@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 18/12/2026 20:21 WIB
+# Update terakhir: Jumat, 18/12/2026 20:26 WIB
 # Popup di luar babak: toko, misi, karakter, rekor. `m` = main.gd (pembantu tombol/label ada di sana).
 extends RefCounted
 
@@ -883,6 +883,7 @@ static func play_menu(m) -> void:
 		["gua", "Gua Rahasia", "Ruang acak + bos" if Meta.gua_open(m.profile) else "Terkunci", "violet", gua.bind(m)],
 		["bertahan", "Bertahan", "Tanpa batas waktu", "violet", m.enter.bind("bertahan", m.start.bind(1, "bertahan")), "bertahan"],
 		["mabar", "Mabar", "Lomba bareng teman", "red", m.Social.lobby.bind(m)],
+		["raya", "World Boss", "Bos minggu ini" if Meta.level_of(m.profile) >= Data.RAYA_LEVEL else "Level %d" % Data.RAYA_LEVEL, "red", raya.bind(m)],
 		["desa", "Desa Rimba", "Jalan-jalan, temui warga", "gold", m.start.bind(0, "desa")]]
 	for i in cards.size():
 		_mode_card(m, g, cards[i], i)
@@ -964,6 +965,21 @@ static func _folk_open(m, screen: String) -> void:
 		"shop": shop(m)
 		"camp": camp(m)
 		"missions": missions(m)
+
+
+# World Boss: bos minggu ini.
+static func raya(m) -> void:
+	var p: Dictionary = m.profile
+	var theme := Data.raya_theme(int(Time.get_unix_time_from_system()))
+	var open := Meta.level_of(p) >= Data.RAYA_LEVEL
+	var v: VBoxContainer = m.popup("World Boss  ·  Raja %s" % Data.THEMES[theme].name, 820)
+	m._label(v, "Satu bos raksasa, batas %d menit, tiga fase. Berganti tiap minggu." % int(Data.RAYA_TIME / 60), 19)
+	m._label(v, "Hadiah sesuai nyawa bos yang kamu kurangi, sampai %d koin, %d taring, %d kristal. Penuh sekali sehari%s." % [Data.RAYA_REWARD.coins, Data.RAYA_REWARD.taring, Data.RAYA_REWARD.kristal,
+		"" if p.raya.get("day", "") != today() else " (jatah hari ini sudah diambil)"], 18, true, m.GOLD)
+	m._label(v, "Terbaik: %d%% nyawa bos" % int(float(p.raya.get("best", 0.0)) * 100), 18, true, m.DIM)
+	var go: Button = m._button(v, "Tantang" if open else "Terbuka di level %d (kamu level %d)" % [Data.RAYA_LEVEL, Meta.level_of(p)], m.start.bind(0, "raya"), "swords" if open else "lock", "red")
+	go.disabled = not open
+	go.custom_minimum_size.y = 72
 
 
 static func _mode_card(m, parent: Node, card: Array, index: int) -> void:
