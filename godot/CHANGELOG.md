@@ -1,5 +1,10 @@
 # Riwayat versi
 
+## 4.8.0 (2026-12-18)
+- Tidak ada kerajinan => Bengkel di Markas
+- Bekal hanya dibeli koin => Bisa dibuat dan disimpan
+- Taring bos => Jadi batu asah dan Jimat Taring
+
 ## 4.7.0 (2026-12-18)
 - Bos satu pola => Mengamuk di separuh nyawa
 - Jurus sekali => Terjang bolak-balik, cincin meteor, gelombang ganda

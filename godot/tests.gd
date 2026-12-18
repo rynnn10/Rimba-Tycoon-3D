@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 18/12/2026 18:22 WIB
+# Update terakhir: Jumat, 18/12/2026 18:27 WIB
 # godot --headless --path . --script tests.gd
 extends SceneTree
 
@@ -875,6 +875,31 @@ func _init() -> void:
 	gelanggang.s.bag.coins = 0
 	Mt.bank(kantong_taring, gelanggang.s, 0, "2026-12-18")
 	check(kantong_taring.taring == 2 and gelanggang.s.taring == 0, "bos: taring masuk gudang sekali")
+
+	# Bengkel
+	var pandai: Dictionary = Mt.fresh()
+	pandai.wood = 30
+	pandai.coal = 5
+	check(not Mt.craft(pandai, "obat") and pandai.wood == 30, "bengkel: butuh bangunan dulu")
+	pandai.camp = {"bengkel": 1}
+	check(Mt.craft(pandai, "obat") and pandai.kit.obat == 1 and pandai.wood == 0 and pandai.coal == 0, "bengkel: bayar dan dapat satu")
+	check(not Mt.craft(pandai, "obat") and pandai.kit.obat == 1, "bengkel: bahan habis tidak bisa lagi")
+	var harga_awal: int = Mt.price(pandai, "axe")
+	pandai.asah = 1
+	pandai.coins = 1000
+	check(Mt.price(pandai, "axe") == int(harga_awal * 0.7) and Mt.upgrade(pandai, "axe") and pandai.asah == 0 and pandai.coins == 1000 - int(harga_awal * 0.7), "bengkel: batu asah memotong harga sekali")
+	pandai.camp = {"bengkel": 3, "altar": 1}
+	check(not Mt.toggle_charm(pandai, "taring"), "bengkel: Jimat Taring tidak bisa dari altar")
+	pandai.taring = 12
+	pandai.gold = 40
+	pandai.kristal = 10
+	check(Mt.craft(pandai, "taring") and not Mt.craft(pandai, "taring") and pandai.taring == 6 and Mt.toggle_charm(pandai, "taring"), "bengkel: jimat dibuat sekali lalu dipasang")
+	var pandai_hero = G.new()
+	pandai_hero.setup(3, 0, pandai, "babak")
+	var raksasa: Dictionary = pandai_hero.spawn_foe("bos", Vector2.ZERO)
+	var nyawa_awal: float = raksasa.hp
+	pandai_hero._hurt_foe(raksasa, 2.0, Vector2.ONE)
+	check(is_equal_approx(nyawa_awal - raksasa.hp, 2.3), "bengkel: jimat menambah 15% ke bos")
 
 	print("GAGAL: ", fail)
 	quit(1 if fail else 0)

@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 18/12/2026 18:22 WIB
+# Update terakhir: Jumat, 18/12/2026 18:27 WIB
 # Tampilan 3D: arena per tema, pemain, musuh, sumber daya, efek. Keadaan dibaca dari Game.s.
 extends Node3D
 
@@ -810,7 +810,7 @@ func airborne() -> bool:
 # Markas Rimba 3D: pos penebang, dapur, kandang, dan altar tumbuh sesuai level bangunan (0 = belum ada, tampil sebagai tapak kosong).
 static func make_markas(levels: Dictionary) -> Node3D:
 	var root := Node3D.new()
-	var spots := {"pos": Vector3(-3.2, 0, 0), "dapur": Vector3(-1.1, 0, -0.4), "kandang": Vector3(1.2, 0, -0.4), "altar": Vector3(3.3, 0, 0)}
+	var spots := {"pos": Vector3(-3.2, 0, 0), "dapur": Vector3(-1.1, 0, -0.4), "kandang": Vector3(1.2, 0, -0.4), "altar": Vector3(3.3, 0, 0), "bengkel": Vector3(0.05, 0, -2.1)}
 	for key in spots:
 		var level: int = levels.get(key, 0)
 		var piece := Node3D.new()
@@ -830,6 +830,21 @@ static func make_markas(levels: Dictionary) -> Node3D:
 			continue
 		var grow := 0.75 + 0.07 * level  # makin tinggi level, makin besar
 		match key:
+			"bengkel":
+				var forge := _mesh(BoxMesh.new(), Color("57534e"))  # tungku
+				forge.scale = Vector3(0.6, 0.7, 0.6) * grow
+				forge.position = Vector3(-0.35, 0.45 * grow, -0.1)
+				piece.add_child(forge)
+				var ember := _ball(0.16, Color("f97316"), 3.0)
+				ember.position = Vector3(-0.35, 0.4 * grow, 0.3 * grow)
+				piece.add_child(ember)
+				var stump := _cyl(0.18, 0.2, 0.3, Color("92400e"))
+				stump.position = Vector3(0.4, 0.27, 0.1)
+				piece.add_child(stump)
+				var anvil := _mesh(BoxMesh.new(), Color("1f2937"))  # paron
+				anvil.scale = Vector3(0.55, 0.16, 0.24) * grow
+				anvil.position = Vector3(0.4, 0.52, 0.1)
+				piece.add_child(anvil)
 			"pos":
 				var hut := _mesh(BoxMesh.new(), Color("a16207"))
 				hut.scale = Vector3(1.3, 0.9, 1.1) * grow

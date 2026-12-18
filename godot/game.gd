@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 18/12/2026 18:22 WIB
+# Update terakhir: Jumat, 18/12/2026 18:27 WIB
 # Aturan "Rimba Rush": seluruh keadaan satu Dictionary `s`, semua perubahan lewat apply(). Tanpa node.
 class_name Game
 extends RefCounted
@@ -169,6 +169,7 @@ func apply_gear(p: Dictionary) -> void:
 	s.crit += 0.02 * s.sk.kritis
 	s.rage_mult *= 1.0 + 0.06 * s.sk.semangat
 	s.bag_max += 5 * s.sk.tas
+	s.boss_mult = 1.15 if "taring" in p.slots else 1.0
 	s.regen = 34.0 - 4.0 * dapur if s.meal == "sup" else 0.0  # detik per 1 nyawa
 	if s.meal == "kopi":
 		s.rage_mult *= 1.25 + 0.05 * (dapur - 2)
@@ -668,6 +669,8 @@ func _heavy(foe: Dictionary) -> bool:
 
 
 func _hurt_foe(foe: Dictionary, damage: float, from: Vector2, quiet := false) -> Dictionary:
+	if foe.kind == "bos" and hitter == "":  # Jimat Taring milik saya (pukulan tamu sudah dikali di HP-nya)
+		damage *= float(s.get("boss_mult", 1.0))
 	if s.puppet:  # tamu: kirim pukulan ke host; kematian menunggu kabar host
 		outbox.append({"k": "hit", "id": foe.id, "dmg": damage, "at": from})
 		foe.hp = maxf(foe.hp - damage, 0.01)

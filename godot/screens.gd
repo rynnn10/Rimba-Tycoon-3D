@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 18/12/2026 18:14 WIB
+# Update terakhir: Jumat, 18/12/2026 18:27 WIB
 # Popup di luar babak: toko, misi, karakter, rekor. `m` = main.gd (pembantu tombol/label ada di sana).
 extends RefCounted
 
@@ -19,14 +19,18 @@ static func shop(m) -> void:
 		for key in Data.SUPPLIES:
 			var item: Array = Data.SUPPLIES[key]
 			var label: String = "%s 8 detik" % Meta.gold_name(p).capitalize() if key == "kapak" else item[0]
-			var buy: Button = m._button(kit, "%s\n%d koin" % [label, item[1]], func():
-				if p.coins < item[1]:
+			var made := int(p.kit.get(key, 0))  # buatan Bengkel dipakai dulu, gratis
+			var buy: Button = m._button(kit, "%s\n%s" % [label, "Stok %d" % made if made > 0 else "%d koin" % item[1]], func():
+				if int(p.kit.get(key, 0)) > 0:
+					p.kit[key] = int(p.kit[key]) - 1
+				elif p.coins >= item[1]:
+					p.coins -= item[1]
+				else:
 					return
-				p.coins -= item[1]
 				m.save_profile()
 				m._react(m.game.use_supply(key))
 				shop(m), "", "blue")
-			buy.disabled = p.coins < item[1]
+			buy.disabled = made == 0 and p.coins < item[1]
 	m._label(list, "Jual hasil hutan", 22, false, m.GOLD)
 	var sell: BoxContainer = m._box(list, false)
 	var bonus: float = Data.CHARS[p.char].get("sell", 1.0)
@@ -351,7 +355,7 @@ const BOARDS := [["best", "Skor terbaik"], ["hunt", "Peta bos"], ["kills", "Musu
 
 # Markas Rimba: bangun fasilitas dari hasil hutan.
 static func _cost_text(cost: Dictionary) -> String:
-	var names := {"coins": "koin", "wood": "kayu", "coal": "bara", "gold": "emas", "kristal": "kristal"}
+	var names := {"taring": "taring", "coins": "koin", "wood": "kayu", "coal": "bara", "gold": "emas", "kristal": "kristal"}
 	return ", ".join(cost.keys().map(func(k): return "%d %s" % [cost[k], names[k]]))
 
 
@@ -366,8 +370,8 @@ static func camp(m) -> void:
 	var p: Dictionary = m.profile
 	var now := int(Time.get_unix_time_from_system())
 	var v: VBoxContainer = m.popup("Markas Rimba  ·  %d koin" % p.coins, 1000)
-	m._label(v, "Gudang: %d kayu  ·  %d bara  ·  %d emas  ·  %d kristal" % [p.wood, p.coal, p.gold, p.kristal], 18, true, m.DIM)
-	var diorama: Node3D = m.World.make_markas({"pos": Meta.camp_level(p, "pos"), "dapur": Meta.camp_level(p, "dapur"), "kandang": Meta.camp_level(p, "kandang"), "altar": Meta.camp_level(p, "altar")})
+	m._label(v, "Gudang: %d kayu  ·  %d bara  ·  %d emas  ·  %d kristal  ·  %d taring" % [p.wood, p.coal, p.gold, p.kristal, p.taring], 18, true, m.DIM)
+	var diorama: Node3D = m.World.make_markas(Meta.markas_levels(p))
 	var view: SubViewport = stage(m, v, Vector2(900, 230))  # pratinjau markas: tumbuh sesuai level bangunan
 	var holder := Node3D.new()
 	view.add_child(holder)
@@ -426,18 +430,47 @@ static func camp(m) -> void:
 						Sfx.play("power")
 					m.save_profile()
 					camp(m), p.meal == "" and level >= meal.need and Meta.can_pay(p, meal.cost), "gold")
+		elif key == "bengkel":
+			for id in Data.RECIPES:
+				var r: Dictionary = Data.RECIPES[id]
+				var line: BoxContainer = m._box(card, false)
+				var owned: bool = id == "taring" and "taring" in p.charms
+				var have := "" if id == "taring" else "  (punya %d)" % (p.asah if id == "asah" else int(p.kit.get(id, 0)))
+				var need: String = "" if level >= r.need else "  (butuh Lv %d)" % r.need
+				m._label(line, "%s: %s%s%s\n%s" % [r.name, r.info, have, need, "Sudah dibuat" if owned else _cost_text(r.cost)], 17, false, m.GOLD)
+				_side_button(m, line, "Dibuat" if owned else "Buat", forge.bind(m, id), Meta.can_craft(p, id), "gold")
 		else:
 			m._label(card, "Slot jimat: %d" % Meta.slot_count(p), 17, false, m.DIM)
 			for id in Data.CHARMS:
 				var charm: Dictionary = Data.CHARMS[id]
 				var line: BoxContainer = m._box(card, false)
 				var owned: bool = id in p.charms
-				m._label(line, "%s: %s\n%s" % [charm.name, charm.info, "Sudah dibuat" if owned else "Racik: " + _cost_text(charm.cost)], 17, false, m.GOLD)
+				var forged: bool = charm.get("forge", false)
+				m._label(line, "%s: %s\n%s" % [charm.name, charm.info, "Sudah dibuat" if owned else ("Dibuat di Bengkel" if forged else "Racik: " + _cost_text(charm.cost))], 17, false, m.GOLD)
 				_side_button(m, line, "Lepas" if id in p.slots else ("Pasang" if owned else "Racik"), func():
 					if Meta.toggle_charm(p, id):
 						Sfx.play("power")
 					m.save_profile()
-					camp(m), owned or Meta.can_pay(p, charm.cost), "blue" if id in p.slots else "gold")
+					camp(m), owned or (not forged and Meta.can_pay(p, charm.cost)), "blue" if id in p.slots else "gold")
+
+
+# Konfirmasi sebelum membuat: pratinjau 3D, bahan, lalu Buat.
+static func forge(m, id: String) -> void:
+	var p: Dictionary = m.profile
+	var r: Dictionary = Data.RECIPES[id]
+	var v: VBoxContainer = m.popup("Buat %s?" % r.name, 620)
+	var shape: Node3D = m.Panduan.good(m, r.show) if r.show in ["coal", "kristal"] else m.World.Barang.make(r.show)
+	m.Panduan.thing(m, v, shape, Vector2(220, 150))
+	m._label(v, r.info, 19)
+	m._label(v, "Bahan: " + _cost_text(r.cost), 19, true, m.GOLD)
+	var make: Button = m._button(v, "Buat", func():
+		if Meta.craft(p, id):
+			Sfx.play("power")
+			Hias.celebrate(m, "%s jadi!" % r.name, Color("fbbf24"))
+			m.save_profile()
+		camp(m), "hammer", "gold")
+	make.disabled = not Meta.can_craft(p, id)
+	m._button(v, "Batal", camp.bind(m), "arrow-left")
 
 
 # Pilih Tantangan sebelum Babak / Perburuan (paling banyak 2), lalu mulai.

@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 18/12/2026 18:22 WIB
+# Update terakhir: Jumat, 18/12/2026 18:27 WIB
 # Menu, HUD, kontrol sentuh, popup. Aturan di game.gd, tampilan 3D di world.gd.
 extends Node
 
@@ -11,7 +11,7 @@ const Lapor := preload("res://lapor.gd")
 const Hias := preload("res://hias.gd")
 const Panduan := preload("res://panduan.gd")
 const BASE_FONT := preload("res://font/fredoka.ttf")
-const UPDATED := "Jumat, 18/12/2026 18:24 WIB"  # diisi otomatis oleh rilis.py
+const UPDATED := "Jumat, 18/12/2026 18:29 WIB"  # diisi otomatis oleh rilis.py
 const INK := Color("f8fafc")
 const DIM := Color("a5b4cf")
 const GOLD := Color("ffd166")
@@ -1520,7 +1520,7 @@ func show_menu() -> void:
 	for spot in [Vector2(4, 1), Vector2(6, -3), Vector2(2.5, -5)]:
 		demo.spawn_foe(kinds[int(spot.x) % kinds.size()], spot).wake = 0.0
 	world.sync(demo.s)
-	world.show_markas({"pos": Meta.camp_level(profile, "pos"), "dapur": Meta.camp_level(profile, "dapur"), "kandang": Meta.camp_level(profile, "kandang"), "altar": Meta.camp_level(profile, "altar")})
+	world.show_markas(Meta.markas_levels(profile))
 	_screen()
 	var view := root.get_viewport_rect().size
 	menu_refs = {}

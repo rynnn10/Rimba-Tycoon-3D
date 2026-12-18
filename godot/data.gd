@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 18/12/2026 18:14 WIB
+# Update terakhir: Jumat, 18/12/2026 18:27 WIB
 # Semua angka dan daftar game. Ubah keseimbangan permainan di sini.
 class_name Data
 extends RefCounted
@@ -179,6 +179,16 @@ const BOSS_CAST := ["terjang", "meteor", "meteor", "terjang", "gelombang", "gelo
 
 # ---------- Markas Rimba ----------
 # Pohon skill: id = [cabang, nama, keterangan per level]. Tiap skill maksimal SKILL_MAX level, 1 poin per level.
+# Resep Bengkel: need = level bangunan, show = bentuk pratinjau 3D.
+const RECIPES := {
+	"obat": {"name": "Ramuan Obat", "info": "pulih 2 nyawa (stok untuk Cari Sumber Daya)", "need": 1, "show": "hati", "cost": {"wood": 30, "coal": 5}},
+	"perisai": {"name": "Ramuan Perisai", "info": "kebal 8 detik (stok untuk Cari Sumber Daya)", "need": 1, "show": "perisai", "cost": {"wood": 20, "gold": 4}},
+	"asah": {"name": "Batu Asah", "info": "Upgrade Serangan berikutnya 30% lebih murah", "need": 1, "show": "coal", "cost": {"coal": 25, "gold": 6, "taring": 1}},
+	"bom": {"name": "Bom Racikan", "info": "bom area (stok untuk Cari Sumber Daya)", "need": 2, "show": "bom", "cost": {"coal": 20, "kristal": 1}},
+	"kapak": {"name": "Minyak Kapak Emas", "info": "kapak emas 8 detik (stok untuk Cari Sumber Daya)", "need": 2, "show": "tenaga", "cost": {"gold": 8, "kristal": 2}},
+	"taring": {"name": "Jimat Taring", "info": "Jimat permanen: serangan ke bos +15% (pasang di Altar)", "need": 3, "show": "kristal", "cost": {"taring": 6, "gold": 15, "kristal": 4}},
+}
+
 const BRANCHES := {"tebang": ["Tebang", "4ade80"], "tarung": ["Tarung", "f87171"], "jelajah": ["Jelajah", "38bdf8"]}
 const SKILLS := {
 	"kapak": ["tebang", "Kapak Tajam", "+6% kerusakan ke pohon"],
@@ -200,6 +210,7 @@ const CAMP := {
 	"pos": {"name": "Pos Penebang", "info": "Menghasilkan koin walau game ditutup (maksimal 8 jam).", "max": 10, "cost": {"wood": 30, "coal": 8, "coins": 120}},
 	"dapur": {"name": "Dapur Rimba", "info": "Masak bekal untuk permainan berikutnya.", "max": 5, "cost": {"wood": 60, "coal": 12, "coins": 200}},
 	"kandang": {"name": "Kandang Rimba", "info": "Rumah pet pendamping. Tiap level membuka satu pet.", "max": 3, "cost": {"wood": 50, "coal": 10, "coins": 250}},
+	"bengkel": {"name": "Bengkel", "info": "Membuat ramuan, batu asah, dan Jimat Taring. Tiap level membuka resep.", "max": 3, "cost": {"wood": 80, "coal": 20, "coins": 300}},
 	"altar": {"name": "Altar Relik", "info": "Membuka jimat permanen. Level 3 memberi 2 slot.", "max": 5, "cost": {"gold": 10, "kristal": 3, "coins": 300}},
 }
 const POS_RATE := 12  # koin per jam per level
@@ -211,6 +222,7 @@ const MEALS := {
 const CHARMS := {
 	"magnet": {"name": "Jimat Magnet", "info": "Koin di dekatmu selalu tertarik", "cost": {"gold": 15, "kristal": 2}},
 	"kritis": {"name": "Jimat Kritis", "info": "Kadang serangan 2 kali lipat", "cost": {"gold": 25, "kristal": 6}},
+	"taring": {"name": "Jimat Taring", "info": "Serangan ke bos +15%", "forge": true, "cost": {"taring": 6, "gold": 15, "kristal": 4}},  # dibuat di Bengkel
 	"tebang": {"name": "Jimat Tebang Cepat", "info": "Ayunan lebih cepat", "cost": {"gold": 20, "kristal": 4}},
 }
 # Misi harian: [id, judul, target, hadiah]. Tiap hari dipilih 3.

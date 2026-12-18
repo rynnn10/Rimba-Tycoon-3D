@@ -1,11 +1,11 @@
-# Update terakhir: Jumat, 18/12/2026 18:22 WIB
+# Update terakhir: Jumat, 18/12/2026 18:27 WIB
 # Profil pemain di luar babak: koin, barang, upgrade, karakter, misi, rekor. Murni data.
 class_name Meta
 extends RefCounted
 
 
 static func fresh() -> Dictionary:
-	return {"ver": 1, "taring": 0, "xp": 0, "skills": {}, "coins": 0, "wood": 0, "coal": 0, "gold": 0, "kristal": 0, "up": {}, "owned": [0], "char": 0, "arms": [0], "weapon": 0,
+	return {"ver": 1, "kit": {}, "asah": 0, "taring": 0, "xp": 0, "skills": {}, "coins": 0, "wood": 0, "coal": 0, "gold": 0, "kristal": 0, "up": {}, "owned": [0], "char": 0, "arms": [0], "weapon": 0,
 		"stats": {}, "claimed": {}, "daily": "", "board": [], "adv": {"solved": [], "at": 0, "seen": [0]}, "exp": {},
 		"friends": [], "motto": "", "city": "", "province": "", "code": "", "key": "", "hunt": 0,
 		"camp": {}, "meal": "", "charms": [], "slots": [], "pos_at": 0, "task": {}, "pet": "", "mined": {}, "seen": {}, "tutor": false}
@@ -24,6 +24,8 @@ static func load_from(saved: Dictionary) -> Dictionary:
 	p.hunt = int(p.hunt)
 	p.pos_at = int(p.pos_at)
 	p.taring = int(p.taring)
+	p.asah = int(p.asah)
+	p.kit = p.kit.duplicate() if p.kit is Dictionary else {}
 	p.skills = p.skills.duplicate() if p.skills is Dictionary else {}
 	if saved.has("xp"):
 		p.xp = int(p.xp)
@@ -141,13 +143,16 @@ static func pick_weapon(p: Dictionary, i: int) -> bool:
 
 
 static func price(p: Dictionary, key: String) -> int:
-	return Data.UPGRADES[key].base * (level(p, key) + 1)
+	var full: int = Data.UPGRADES[key].base * (level(p, key) + 1)
+	return int(full * 0.7) if key == "axe" and int(p.get("asah", 0)) > 0 else full
 
 
 static func upgrade(p: Dictionary, key: String) -> bool:
 	if level(p, key) >= Data.UPGRADES[key].max or p.coins < price(p, key):
 		return false
 	p.coins -= price(p, key)
+	if key == "axe" and int(p.get("asah", 0)) > 0:
+		p.asah -= 1  # batu asah terpakai
 	p.up[key] = level(p, key) + 1
 	return true
 
@@ -304,7 +309,7 @@ static func toggle_charm(p: Dictionary, id: String) -> bool:
 	if slot_count(p) == 0:
 		return false
 	if not id in p.charms:
-		if not pay(p, Data.CHARMS[id].cost):
+		if Data.CHARMS[id].get("forge", false) or not pay(p, Data.CHARMS[id].cost):
 			return false
 		p.charms.append(id)
 	if id in p.slots:
@@ -314,6 +319,35 @@ static func toggle_charm(p: Dictionary, id: String) -> bool:
 	while p.slots.size() > slot_count(p):
 		p.slots.pop_front()
 	return true
+
+
+# ---------- Bengkel ----------
+
+static func can_craft(p: Dictionary, id: String) -> bool:
+	var r: Dictionary = Data.RECIPES[id]
+	return camp_level(p, "bengkel") >= r.need and can_pay(p, r.cost) and not (id == "taring" and "taring" in p.charms)
+
+
+# Bayar dan tambah dalam satu langkah, jadi tidak bisa dobel atau gratis.
+static func craft(p: Dictionary, id: String) -> bool:
+	if not can_craft(p, id):
+		return false
+	pay(p, Data.RECIPES[id].cost)
+	match id:
+		"asah":
+			p.asah = int(p.asah) + 1
+		"taring":
+			p.charms.append("taring")
+		_:
+			p.kit[id] = int(p.kit.get(id, 0)) + 1
+	return true
+
+
+static func markas_levels(p: Dictionary) -> Dictionary:
+	var out := {}
+	for key in Data.CAMP:
+		out[key] = camp_level(p, key)
+	return out
 
 
 # ---------- misi harian ----------
