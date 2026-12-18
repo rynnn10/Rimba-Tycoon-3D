@@ -1,4 +1,4 @@
-# Rimba Tycoon: Panduan Lengkap (v4.8.0)
+# Rimba Tycoon: Panduan Lengkap (v5.0.0)
 
 Dokumen ini menjelaskan cara bermain, fitur, dan cara kerja sistem. Tujuannya sebagai bahan diskusi dengan kolaborator dan AI.
 Terakhir diubah: Jumat, 18/12/2026 WIB. © 2026 Riyan.
@@ -433,6 +433,26 @@ Bangunan baru di **Markas Rimba** (maksimal level 3; biaya level 1: 80 kayu, 20 
 
 Stok ramuan dipakai di **Toko** saat Cari Sumber Daya: tombol bekal menampilkan "Stok" dan dipakai gratis sebelum memakai koin.
 
+## 4.11 Pembaruan v5.0.0: Gua Rahasia
+
+Mode baru di menu MAIN. Terbuka sesudah **Ekspedisi pertama tamat**. Lima ruang berurutan: empat ruang pertama diacak tiap perjalanan, ruang kelima selalu bos. Jalan ke gerbang hijau di utara untuk lanjut.
+
+| Ruang | Isi | Syarat gerbang |
+|---|---|---|
+| Ruang Penjaga | dua gelombang musuh | semua musuh kalah |
+| Lorong Berduri | petak berkedip merah 1 detik lalu menusuk (tiap 3 detik); lompat atau menyingkir | bebas |
+| Ruang Sandi | teka-teki urutan kristal, tuas, atau angka | teka-teki selesai |
+| Ruang Harta | 3 peti, kristal, dan emas | bebas |
+| Sarang Penunggu | satu bos acak dengan fase amarah | bos kalah = tamat |
+
+| Tingkat | Nyawa dan jumlah musuh | Koin | Hadiah tamat |
+|---|---|---|---|
+| Mudah | x1 | x1 | 300 koin, 2 kristal |
+| Normal | x1,4 | x1,5 | 450 koin, 4 kristal, 1 taring |
+| Sulit | x1,8 | x2 | 600 koin, 6 kristal, 2 taring |
+
+Nyawa dan JURUS dibawa antar ruang. Hasil yang dipungut masuk gudang tiap pindah ruang. Pingsan berarti mengulang dari ruang pertama. Perjalanan gua **tidak bisa dilanjutkan** setelah keluar ke menu. Waktu tercepat tiap tingkat dicatat.
+
 ## 5. Sosial
 
 - **Profil**: nama, semboyan, provinsi, kota, kode teman 6 huruf, statistik, serta koin, kayu, batu bara, emas, dan kristal yang dimiliki. Provinsi dan kota bisa diisi otomatis dari lokasi HP (izin lokasi Android; koordinat tidak disimpan atau dikirim) dengan animasi radar selama mencari, atau lewat **Pilih dari daftar** (38 provinsi, 514 kabupaten/kota).
@@ -530,6 +550,7 @@ python rilis.py patch "sebelum => sesudah"       # bangun dan terbitkan
 ## 7. Keterbatasan saat ini
 
 - Belum diuji menyeluruh di berbagai HP (sentuh, kelancaran, rotasi).
+- Level, skill, fase bos, Bengkel, dan Gua Rahasia (v4.6.0 sampai v5.0.0) baru diuji di PC; angkanya belum diseimbangkan oleh pemain.
 - Perbaikan memori belum dibuktikan di HP asli. Di PC memori tetap datar dengan 30 musuh.
 - Mabar dan musuh bersama diuji dengan dua salinan game di satu PC, belum di dua HP sungguhan.
 - Host keluar tetap menutup room (belum ada pindah host).
@@ -550,7 +571,7 @@ Hasil audit (18/12/2026): sudah ada upgrade toko, karakter, senjata, perk, misi,
 | 4.6.0 | Level akun (EXP) dan pohon skill: Tebang, Tarung, Jelajah (selesai) |
 | 4.7.0 | Bos bertahap: fase amarah, pola jurus tambahan, bilah nyawa bos, bahan taring (selesai) |
 | 4.8.0 | Bengkel kerajinan di Markas (selesai) |
-| 5.0.0 | Gua Rahasia: 5 ruang acak, jebakan, teka-teki, peti, bos, 3 tingkat kesulitan |
+| 5.0.0 | Gua Rahasia: 5 ruang acak, jebakan, teka-teki, peti, bos, 3 tingkat kesulitan (selesai) |
 
 Sesudahnya: uji di HP asli lalu atur ulang angka, pindah host saat host keluar, mabar online, musik bos dan kostum.
 
