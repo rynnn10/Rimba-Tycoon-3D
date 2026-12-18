@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 18/12/2026 21:38 WIB
+# Update terakhir: Jumat, 18/12/2026 22:41 WIB
 # Aturan "Rimba Rush": seluruh keadaan satu Dictionary `s`, semua perubahan lewat apply(). Tanpa node.
 class_name Game
 extends RefCounted
@@ -806,8 +806,10 @@ func _heavy(foe: Dictionary) -> bool:
 func _hurt_foe(foe: Dictionary, damage: float, from: Vector2, quiet := false) -> Dictionary:
 	if foe.kind == "bos" and hitter == "":  # Jimat Taring milik saya (pukulan tamu sudah dikali di HP-nya)
 		damage *= float(s.get("boss_mult", 1.0))
+	var weak := false
 	if s.mode == "raya" and foe.kind == "bos":
 		if float(foe.get("open", 0.0)) > 0.0:  # titik lemah terbuka
+			weak = true
 			damage *= Data.RAYA_WEAK
 			s.raya.weak += 1
 		s.raya.dmg += clampf(damage, 0.0, foe.hp)
@@ -829,7 +831,7 @@ func _hurt_foe(foe: Dictionary, damage: float, from: Vector2, quiet := false) ->
 			foe.windup = 0.0
 			if not _heavy(foe):  # bos dan golem tidak terdorong
 				foe.pos = fit((foe.pos + (foe.pos - from).normalized() * 1.2), 0.0)
-		return {"e": "foe_hit", "id": foe.id, "pos": foe.pos, "dmg": damage}
+		return {"e": "foe_hit", "id": foe.id, "pos": foe.pos, "dmg": damage, "weak": weak}
 	s.enemies.erase(foe)
 	if s.sync:
 		var by: String = hitter if not quiet else str(foe.get("by", ""))
@@ -1284,6 +1286,7 @@ func _raya(dt: float, at: Vector2, air: bool) -> Array:
 			boss.open = Data.RAYA_OPEN
 			out.append({"e": "weak", "id": boss.id})
 		s.raya.casting = not boss.cast.is_empty()
+		boss.special = maxf(float(boss.special), float(boss.open))  # tidak ada jurus baru selama terbuka
 	var phase := 1 + int(left < 2.0 / 3.0) + int(left < 1.0 / 3.0)
 	while not boss.is_empty() and s.raya.phase < phase:
 		s.raya.phase += 1

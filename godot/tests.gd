@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 18/12/2026 22:34 WIB
+# Update terakhir: Jumat, 18/12/2026 22:43 WIB
 # godot --headless --path . --script tests.gd
 extends SceneTree
 
@@ -1024,6 +1024,48 @@ func _init() -> void:
 
 	var MetaTeman = load("res://meta.gd")
 	check(MetaTeman.friend_lines({"name": "A"}).is_empty() and MetaTeman.friend_lines({"level": 3, "stage": 4, "title": "Penakluk Salju"})[0] == "Level 3  ·  Penakluk Salju", "baris profil teman")
+
+	var MetaKabar = load("res://meta.gd")
+	check(MetaKabar.level_news(3, 4, true) == "" and MetaKabar.level_news(3, 4, false).begins_with("Naik ke level 4"), "kabar level ditahan selama layar hasil")
+	check(MetaKabar.level_news(3, 6, false) == "Naik ke level 6! +3 poin skill" and MetaKabar.level_news(6, 6, false) == "", "beberapa level tidak hilang dan tidak dobel")
+	check(MetaKabar.raya_percent(0.0) == [0, 100] and MetaKabar.raya_percent(0.7) == [70, 30] and MetaKabar.raya_percent(0.999) == [99, 1] and MetaKabar.raya_percent(1.0) == [100, 0], "persen kerusakan dan sisa")
+	check(load("res://data.gd").raya_name(4) == "Raja " + load("res://data.gd").THEMES[4].name, "satu nama World Boss")
+	var raja_uji = load("res://game.gd").new()
+	raja_uji.setup(0, 5, {"now": 604800 * 2 + 5}, "raya")
+	var badan_uji := {}
+	var buka_saat_jurus_uji := false
+	var total_luka_uji := 0.0
+	var minta_uji := false
+	for n_uji in 3000:
+		for kejadian_uji in raja_uji.apply({"t": "tick", "dt": 0.05, "at": Vector2(12, 12)}):
+			minta_uji = minta_uji or kejadian_uji.e == "weak"
+		raja_uji.s.hearts = raja_uji.s.max_hearts
+		for musuh_uji in raja_uji.s.enemies:
+			if musuh_uji.kind == "bos":
+				badan_uji = musuh_uji
+		if not badan_uji.is_empty():
+			if not badan_uji.cast.is_empty() and float(badan_uji.get("open", 0.0)) > 0.0:
+				buka_saat_jurus_uji = true
+			if n_uji % 20 == 0 and badan_uji.hp > 40.0:
+				var dulu_uji: float = badan_uji.hp
+				raja_uji._hurt_foe(badan_uji, 1.0, Vector2.ZERO)
+				total_luka_uji += dulu_uji - badan_uji.hp
+	check(minta_uji and not buka_saat_jurus_uji, "titik lemah tidak pernah bersamaan dengan jurus")
+	check(total_luka_uji > 0.0 and is_equal_approx(raja_uji.s.raya.dmg, total_luka_uji) and badan_uji.hp >= 0.0, "statistik kerusakan sama dengan nyawa yang hilang")
+
+	var Jaringan = load("res://net.gd")
+	check(Jaringan.room_problem(7301) == "" and Jaringan.room_problem(null).begins_with("Room tidak") and Jaringan.room_problem(7302).begins_with("Versi") and Jaringan.room_problem(2).begins_with("Itu bukan"), "pesan room online")
+	var sambung = Jaringan.new()
+	var pesan_gagal := []
+	sambung.failed.connect(func(t): pesan_gagal.append(t))
+	sambung.online_join("12")
+	check(sambung.backend == "" and pesan_gagal.size() == 1, "kode room salah tidak membuka sambungan")
+	sambung._begin()
+	sambung._process(25.0)
+	check(sambung.backend == "" and sambung.writer == null and sambung.reader == null and pesan_gagal[-1].begins_with("Koneksi timeout"), "timeout membersihkan sambungan")
+	sambung._process(1.0)
+	check(pesan_gagal.size() == 2 and sambung.code == "", "sesudah keluar tidak ada kabar lagi")
+	sambung.free()
 
 	print("GAGAL: ", fail)
 	quit(1 if fail else 0)

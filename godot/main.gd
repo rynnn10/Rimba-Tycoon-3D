@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 18/12/2026 22:34 WIB
+# Update terakhir: Jumat, 18/12/2026 22:43 WIB
 # Menu, HUD, kontrol sentuh, popup. Aturan di game.gd, tampilan 3D di world.gd.
 extends Node
 
@@ -11,7 +11,7 @@ const Lapor := preload("res://lapor.gd")
 const Hias := preload("res://hias.gd")
 const Panduan := preload("res://panduan.gd")
 const BASE_FONT := preload("res://font/fredoka.ttf")
-const UPDATED := "Jumat, 18/12/2026 21:42 WIB"  # diisi otomatis oleh rilis.py
+const UPDATED := "Jumat, 18/12/2026 22:51 WIB"  # diisi otomatis oleh rilis.py
 const INK := Color("f8fafc")
 const DIM := Color("a5b4cf")
 const GOLD := Color("ffd166")
@@ -99,6 +99,7 @@ var requests: Array = []  # permintaan berteman yang menunggu jawabanku
 var inbox_wait := 20.0
 var exp_id := 0  # ekspedisi yang sedang dijalani
 var fps_label: Label
+var weak_bar: ProgressBar
 var ping := -1  # jeda jaringan (ms), -1 = offline
 var probe: StreamPeerTCP
 var probe_at := -10000
@@ -447,6 +448,7 @@ func start(level: int, how := "babak", carry := {}, seed_value := 0) -> void:
 		save_profile()
 	menu_spin = false
 	Sfx.boss_music(how == "raya")
+	world.raid = how == "raya"
 	world.set_hero(look.char, look.weapon)
 	world.set_theme(game.s.theme, game.s.half)
 	world.reset()
@@ -480,7 +482,7 @@ func start(level: int, how := "babak", carry := {}, seed_value := 0) -> void:
 	elif how == "jelajah":
 		_toast("Bebas mencari. Tombol TOKO untuk belanja")
 	elif how == "raya":
-		_toast("Raja %s  ·  3 menit, kurangi nyawanya sebanyak mungkin" % Data.THEMES[game.s.theme].name)
+		_toast("%s  ·  3 menit, kurangi nyawanya sebanyak mungkin" % Data.raya_name(game.s.theme))
 	elif how == "desa":
 		_toast("Desa Rimba  ·  dekati warga untuk bicara")
 	elif how == "latih":
@@ -755,12 +757,18 @@ func resume(how: String) -> void:
 	_toast("Permainan dilanjutkan")
 
 
-func save_profile() -> void:
+func _announce_level() -> void:
 	var lv := Meta.level_of(profile)
-	if known_level > 0 and lv > known_level:
+	var news := Meta.level_news(known_level, lv, game != null)  # selama di arena: tunggu sampai di menu
+	if news != "":
 		Sfx.play("win", 1.0, 1.3)
-		Hias.celebrate(self, "Naik ke level %d! +1 poin skill" % lv, Color("a78bfa"))
-	known_level = lv
+		Hias.celebrate(self, news, Color("a78bfa"))
+	if news != "" or known_level == 0:
+		known_level = lv
+
+
+func save_profile() -> void:
+	_announce_level()
 	Sfx.set_opt("profile", profile.duplicate(true))
 	_sync_menu.call_deferred()
 
@@ -1084,7 +1092,13 @@ func _react(events: Array) -> void:
 			if ev.e == "hurt":
 				world.damage_text(world.pos2(), "-%d ♥" % ev.dmg, Color("ef4444"))
 			else:
-				world.damage_text(ev.pos, "-%d" % Data.num(ev.dmg), Color.WHITE)
+				if ev.get("weak", false):  # titik lemah: angka emas besar, percikan, hentakan singkat
+					world.popup_text(ev.pos, "-%d  2x!" % Data.num(ev.dmg), Color("ffd66b"), 3.4, 72)
+					world.burst(ev.pos, Color("ffd66b"), 20)
+					Sfx.play("combo", 0.9, 1.8)
+					_hit_stop(0.04)
+				else:
+					world.damage_text(ev.pos, "-%d" % Data.num(ev.dmg), Color.WHITE)
 		match ev.e:
 			"use":
 				Sfx.play("tap", 1.0, 0.8 + ev.id * 0.12)
@@ -1252,7 +1266,10 @@ func _react(events: Array) -> void:
 			"regen":
 				world.popup_text(world.pos2(), "+1 ♥", Color("fb7185"))
 			"cast":
-				Sfx.play("tap", 1.0, 0.45)
+				if mode == "raya":  # aba-aba jurus Raja
+					Sfx.play("power", 0.9, 0.5)
+				else:
+					Sfx.play("tap", 1.0, 0.45)
 				_toast({"terjang": "Bos mau menerjang!", "meteor": "Hujan meteor!", "gelombang": "Gelombang! Tekan LOMPAT", "duri": "Hentakan Bumi! HINDAR atau LOMPAT"}[ev.type])
 			"steal":
 				world.popup_text(ev.pos, "TAS DICURI! -%d" % ev.amount, Color("fbbf24"))
@@ -1272,8 +1289,8 @@ func _react(events: Array) -> void:
 				Sfx.play("lose", 0.8, 1.3)
 				_toast({"musuh": "Lawan mengirim musuh!", "kabut": "Kabut dari lawan!", "beku": "Kakimu beku! Ketuk SERANG atau LOMPAT"}[ev.kind])
 			"weak":
-				Sfx.play("combo", 1.0, 0.8)
-				world.popup_text(world.pos2() + Vector2(0, -2), "TITIK LEMAH!", Color("ffd66b"), 2.4, 60)
+				Sfx.play("power", 1.0, 1.8)
+				_toast("TITIK LEMAH! Pukul sekarang")  # menggantikan pita jurus yang sudah lewat
 			"phase":
 				Sfx.play("lose", 1.0, 0.7)
 				_toast("Fase %d: %s" % [ev.n, "lantai berduri menyala!" if ev.n == 2 else "anak buah datang!"])
@@ -1515,13 +1532,15 @@ func _hunt_results(stars: int) -> void:
 
 func _raya_results() -> void:
 	var theme: int = game.s.theme
+	Sfx.fade_boss()
 	Meta.bank(profile, game.s, 0, Screens.today())
 	var got := Meta.raya_reward(profile, game.s.raya.part, Screens.today(), theme, game.s.elapsed)
 	save_profile()
 	var won: bool = game.s.raya.won
 	Sfx.play("win" if won else "lose")
-	var v := popup("Raja %s tumbang!" % Data.THEMES[theme].name if won else "Waktu habis" if game.s.hearts > 0 else "Kamu pingsan", 820, false)
-	_label(v, "%d%% nyawa bos" % int(game.s.raya.part * 100), 52, true, GOLD)
+	var v := popup("%s tumbang!" % Data.raya_name(theme) if won else "Waktu habis" if game.s.hearts > 0 else "Kamu pingsan", 820, false)
+	var percent := Meta.raya_percent(game.s.raya.part)
+	_label(v, "%d%% kerusakan (sisa %d%%)" % percent, 46, true, GOLD)
 	_label(v, "Hadiah: %d koin, %d taring, %d kristal%s" % [got.coins, got.taring, got.kristal, "" if got.full else "  (jatah penuh hari ini sudah diambil)"], 22, true, INK)
 	_label(v, "Kerusakan %d  ·  titik lemah %d  ·  Hindar Sempurna %d  ·  waktu %d dtk" % [int(game.s.raya.dmg * 10), game.s.raya.weak, game.s.raya.dodge, int(game.s.elapsed)], 20, true, INK)
 	if got.record:
@@ -1632,6 +1651,7 @@ func show_menu() -> void:
 	get_tree().call_group("pesan", "queue_free")  # pesan dari permainan tidak menimpa menu
 	menu_spin = true
 	game = null
+	_announce_level.call_deferred()
 	world.set_hero(profile.char, profile.weapon)
 	var level: int = Sfx.opt.unlocked
 	world.set_theme(Data.theme_of(level))
@@ -1994,7 +2014,8 @@ func _menu_play(view: Vector2) -> void:
 	word.add_theme_color_override("font_outline_color", Color("14532d"))
 	word.add_theme_constant_override("outline_size", 14)
 	var tag := _art(root, Vector2(view.x - 290, view.y - 50), Vector2(228, 30), Hias.ribbon.bind(false))
-	_text(tag, Vector2.ZERO, Vector2(228, 30), 15, Color("fde68a")).text = "MULAI PETUALANGAN"
+	_art(tag, Vector2(14, 3), Vector2(200, 24), func(c: Control): c.draw_style_box(_flat(Color(0.03, 0.05, 0.12, 0.85), 8), Rect2(Vector2.ZERO, c.size)))
+	_text(tag, Vector2.ZERO, Vector2(228, 30), 15, Color.WHITE).text = "MULAI PETUALANGAN"
 
 
 # Segarkan angka, nama, dan lencana menu (sesudah belanja, ambil hadiah, atau seiring waktu).
@@ -2174,6 +2195,12 @@ func _hud() -> void:
 	boss_bar.step = 0.0
 	boss_bar.visible = false
 	boss_title = _text(boss_bar, Vector2.ZERO, boss_bar.size, 16, Color("fff7ed"))
+	weak_bar = _progress(boss_bar, Color("ffd66b"), 6)  # hitung mundur titik lemah
+	weak_bar.position = Vector2(0, 23)
+	weak_bar.size = Vector2(boss_bar.size.x, 6)
+	weak_bar.max_value = Data.RAYA_OPEN
+	weak_bar.step = 0.0
+	weak_bar.visible = false
 	hud_power = _text(root, Vector2(left_x, 104), Vector2(wide, 24), 14, Color("7dd3fc"))
 
 	# kanan atas: TOKO dan jeda
@@ -2362,7 +2389,12 @@ func _refresh_hud() -> void:
 		boss_bar.max_value = boss.max
 		boss_bar.value = boss.hp
 		boss_bar.add_theme_stylebox_override("fill", _bar_style(Color("dc2626") if angry else Color("d97706")))
-		var who: String = Data.HUNTS[s.hunt.map].boss if mode == "buru" else "Bos %s" % Data.THEMES[boss.theme].name
+		var who: String = Data.HUNTS[s.hunt.map].boss if mode == "buru" else Data.raya_name(boss.theme) if mode == "raya" else "Bos %s" % Data.THEMES[boss.theme].name
+		boss_bar.position.y = 108.0 if mode == "raya" else 140.0  # World Boss: dipadatkan supaya wajah Raja tidak tertutup
+		hud_power.visible = mode != "raya"
+		var open: float = boss.get("open", 0.0)
+		weak_bar.visible = open > 0.0
+		weak_bar.value = open
 		boss_title.text = "%s%s  %d/%d" % [who, "  ·  MENGAMUK" if angry else "", Data.num(boss.hp), Data.num(boss.max)]
 	if mode == "buru":
 		title = Data.HUNTS[s.hunt.map].name
@@ -2384,7 +2416,7 @@ func _refresh_hud() -> void:
 		hud_goal.text = "Langkah %d/4" % (s.step + 1)
 		hud_time.text = "-"
 	if mode == "raya":
-		title = "Raja %s" % Data.THEMES[s.theme].name
+		title = Data.raya_name(s.theme)
 		hud_goal.text = "Fase %d/3" % s.raya.phase
 	if mode == "desa":
 		title = "Desa Rimba"
@@ -2800,6 +2832,12 @@ func _scroll(parent: Node, height: float) -> VBoxContainer:
 	s.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	s.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	s.scroll_deadzone = 18
+	var thumb := _flat(Color(GOLD, 0.85), 4)  # penanda "masih ada di bawah": muncul sendiri hanya bila bisa digulir
+	thumb.content_margin_left = 4
+	thumb.content_margin_right = 4
+	for state in ["grabber", "grabber_highlight", "grabber_pressed"]:
+		s.get_v_scroll_bar().add_theme_stylebox_override(state, thumb)
+	s.get_v_scroll_bar().add_theme_stylebox_override("scroll", _flat(Color(0, 0, 0, 0.35), 4))
 	parent.add_child(s)
 	return _box(s) as VBoxContainer
 

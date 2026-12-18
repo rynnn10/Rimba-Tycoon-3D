@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 18/12/2026 21:38 WIB
+# Update terakhir: Jumat, 18/12/2026 22:41 WIB
 # Profil pemain di luar babak: koin, barang, upgrade, karakter, misi, rekor. Murni data.
 class_name Meta
 extends RefCounted
@@ -51,6 +51,20 @@ static func level_of(p: Dictionary) -> int:
 	while lv < Data.LEVEL_MAX and int(p.get("xp", 0)) >= xp_for(lv):
 		lv += 1
 	return lv
+
+
+# Kabar naik level. Ditahan selama masih di arena / layar hasil (busy) supaya tidak menutupi hadiah.
+# known baru dimajukan pemanggil kalau teks keluar, jadi beberapa level sekaligus tidak hilang dan tidak dobel.
+static func level_news(known: int, now: int, busy: bool) -> String:
+	if busy or known <= 0 or now <= known:
+		return ""
+	return "Naik ke level %d! +%d poin skill" % [now, now - known]
+
+
+# [persen kerusakan, persen sisa] untuk layar hasil; jumlahnya selalu 100.
+static func raya_percent(part: float) -> Array:
+	var done := clampi(int(floorf(part * 100.0 + 0.0001)), 0, 100)
+	return [done, 100 - done]
 
 
 static func gain_xp(p: Dictionary, n: int) -> void:

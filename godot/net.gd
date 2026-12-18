@@ -19,7 +19,8 @@ const PORT := 7777
 const BEACON_PORT := 7778
 const TAG := "RIMBA"
 const MAX_PLAYERS := 4
-const ROOM_VER := 7301  # penanda room Rimba: database-nya dipakai juga oleh game lain
+const ROOM_VER := 7301  # penanda room Rimba (bukan versi game): database-nya dipakai juga oleh game lain
+const JOIN_WAIT := 20.0  # detik menunggu server sebelum menyerah
 
 var backend := ""  # "", lan, online
 var host_label := "Pemain"
@@ -37,6 +38,7 @@ var writer: Fire  # kirim aksi / state
 var reader: Fire  # aliran perubahan dari server
 var pending_state := ""  # hanya state terbaru yang perlu dikirim
 var done_acts := {}  # aksi yang sudah diproses host
+var waited := 0.0  # lama membuat / masuk room
 var seq := 0
 
 
@@ -93,12 +95,13 @@ func stop() -> void:
 		# pamit; node terpisah supaya tidak terpotong reset. Host menghapus room: tamu tahu host keluar.
 		var h := HTTPRequest.new()
 		add_child(h)
+		h.timeout = 10.0  # tanpa ini node pamit menggantung bila internet mati
 		h.request_completed.connect(func(_a, _b, _c, _d): h.queue_free())
 		if hosting:
 			h.request(Fire.url("rooms/" + code), [], HTTPClient.METHOD_DELETE)
 		else:
 			h.request(Fire.url("rooms/%s/acts/bye-%s-%d" % [code, id, Time.get_ticks_msec()]), [], HTTPClient.METHOD_PUT, JSON.stringify({"p": id, "m": '{"t":"bye"}'}))
-	if multiplayer.multiplayer_peer is ENetMultiplayerPeer:
+	if is_inside_tree() and multiplayer.multiplayer_peer is ENetMultiplayerPeer:
 		multiplayer.multiplayer_peer.close()
 		multiplayer.multiplayer_peer = null
 	if udp:
@@ -164,7 +167,7 @@ func join_lan(ip: String) -> void:
 	stop()
 	var peer := ENetMultiplayerPeer.new()
 	if not ip.is_valid_ip_address() or peer.create_client(ip, PORT) != OK:
-		failed.emit("IP tidak valid.")
+		failed.emit("IP host tidak valid (contoh: 192.168.1.5).")
 		return
 	multiplayer.multiplayer_peer = peer
 	backend = "lan"
@@ -225,24 +228,35 @@ func _try_create() -> void:
 
 func online_join(room: String) -> void:
 	if not room.is_valid_int() or room.length() != 6:
-		failed.emit("Kode room harus 6 angka.")
+		failed.emit("Kode room online harus 6 angka.")
 		return
 	_begin()
 	status.emit("Masuk room...")
 	writer.request(HTTPClient.METHOD_GET, "rooms/%s/ver" % room, "", func(http_code: int, ver):
 		if not _ok(http_code):
 			return
-		if ver == null or int(ver) != ROOM_VER:
-			_fail("Room Rimba tidak ditemukan atau sudah berakhir")
+		var bad := room_problem(ver)
+		if bad != "":
+			_fail(bad)
 			return
 		code = room
 		reader.listen("rooms/%s" % room, _on_room)
 		connected.emit())
 
 
+# Kenapa room tidak bisa dimasuki ("" = boleh). 73xx = format room Rimba yang lain.
+static func room_problem(ver) -> String:
+	if ver == null:
+		return "Room tidak ditemukan atau sudah berakhir"
+	if int(ver) == ROOM_VER:
+		return ""
+	return "Versi game host berbeda: perbarui game di kedua HP" if int(ver) / 100 == ROOM_VER / 100 else "Itu bukan room Rimba Tycoon"
+
+
 func _begin() -> void:
 	stop()
 	backend = "online"
+	waited = 0.0
 	writer = Fire.new()
 	reader = Fire.new()
 
@@ -250,7 +264,7 @@ func _begin() -> void:
 func _ok(http_code: int) -> bool:
 	if http_code == 200:
 		return true
-	_fail("Server online menolak (kode %d)." % http_code)
+	_fail("Server online (Firebase) menolak, kode %d." % http_code)
 	return false
 
 
@@ -348,6 +362,10 @@ func _process(delta: float) -> void:
 				host_name = packet.get_slice("|", 1)
 		if host_ip != "":  # dikirim sesudah loop: penerimanya menutup udp (dulu aplikasi mental)
 			found.emit(host_ip, host_name)
+	if backend == "online" and code == "":  # offline / server lambat: jangan menunggu selamanya
+		waited += delta
+		if waited > JOIN_WAIT:
+			_fail("Koneksi timeout: periksa internet lalu coba lagi")
 	if backend == "online":
 		if hosting and code != "" and writer.queue.is_empty() and (pending_state != "" or done_acts.values().count(false) > 6):
 			_publish_online()

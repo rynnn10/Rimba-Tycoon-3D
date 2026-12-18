@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 18/12/2026 21:38 WIB
+# Update terakhir: Jumat, 18/12/2026 22:43 WIB
 # Popup di luar babak: toko, misi, karakter, rekor. `m` = main.gd (pembantu tombol/label ada di sana).
 extends RefCounted
 
@@ -412,7 +412,11 @@ static func camp(m) -> void:
 			var waiting := Meta.pos_pending(p, now)
 			var line: BoxContainer = m._box(card, false)
 			var goods := Meta.pos_goods(p, now)
-			m._label(line, "Pekerja: %d koin per jam  ·  terkumpul %d koin, %d kayu, %d bara" % [Data.POS_RATE * level, waiting, goods.wood, goods.coal], 18, false, m.GOLD)
+			var hours := clampf((now - int(p.pos_at)) / 3600.0, 0.0, Data.POS_HOURS)
+			m._label(line, "Pekerja: %d koin per jam, +%d kayu, +%s bara/jam/lv\n%s  ·  terkumpul %d koin, %d kayu, %d bara" % [Data.POS_RATE * level,
+				int(Data.WORKER.wood), str(Data.WORKER.coal).replace(".", ","),
+				"PENUH (%d/%d jam)" % [Data.POS_HOURS, Data.POS_HOURS] if hours >= Data.POS_HOURS else "Terisi %d/%d jam" % [int(hours), Data.POS_HOURS],
+				waiting, goods.wood, goods.coal], 18, false, m.GOLD)
 			_side_button(m, line, "Kumpulkan", func():
 				if Meta.collect(p, int(Time.get_unix_time_from_system())) > 0:
 					Sfx.play("win")
@@ -972,7 +976,7 @@ static func raya(m) -> void:
 	var p: Dictionary = m.profile
 	var theme := Data.raya_theme(int(Time.get_unix_time_from_system()))
 	var open := Meta.level_of(p) >= Data.RAYA_LEVEL
-	var v: VBoxContainer = m.popup("World Boss  ·  Raja %s" % Data.THEMES[theme].name, 820)
+	var v: VBoxContainer = m.popup("World Boss  ·  " + Data.raya_name(theme), 820)
 	m._label(v, "Satu bos raksasa, batas %d menit, tiga fase. Berganti tiap minggu." % int(Data.RAYA_TIME / 60), 19)
 	m._label(v, "Hadiah sesuai nyawa bos yang kamu kurangi, sampai %d koin, %d taring, %d kristal. Penuh sekali sehari%s." % [Data.RAYA_REWARD.coins, Data.RAYA_REWARD.taring, Data.RAYA_REWARD.kristal,
 		"" if p.raya.get("day", "") != today() else " (jatah hari ini sudah diambil)"], 18, true, m.GOLD)

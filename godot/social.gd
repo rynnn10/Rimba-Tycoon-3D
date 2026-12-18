@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 18/12/2026 22:34 WIB
+# Update terakhir: Jumat, 18/12/2026 22:43 WIB
 # Profil, teman, dan lobi mabar. `m` = main.gd.
 extends RefCounted
 
@@ -374,7 +374,14 @@ static func invite(m) -> void:
 static func friends(m, refresh := true) -> void:
 	var p: Dictionary = m.profile
 	var v: VBoxContainer = m.popup("Teman  ·  %d" % p.friends.size(), 960)
-	m._label(v, "Kode temanmu: " + p.code, 22, true, m.GOLD)
+	var mine: BoxContainer = m._box(v, false)
+	var code_label: Label = m._label(mine, "Kode temanmu: " + p.code, 22, true, m.GOLD)
+	code_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var copy: Button = m._button(mine, "Salin", func():
+		DisplayServer.clipboard_set(p.code)
+		m._toast("Kode %s disalin" % p.code), "", "blue")
+	copy.size_flags_horizontal = Control.SIZE_SHRINK_END
+	copy.custom_minimum_size.x = 160
 	m._button(v, "Undang teman (WhatsApp, medsos)", invite.bind(m), "share-2", "blue")
 	if URL != "":
 		var find: BoxContainer = m._box(v, false)
@@ -386,10 +393,9 @@ static func friends(m, refresh := true) -> void:
 		var go: Button = m._button(find, "Kirim permintaan", func(): add_by_code(m, input.text), "send", "gold")
 		go.size_flags_horizontal = Control.SIZE_SHRINK_END
 		go.custom_minimum_size.x = 260
-	var list: VBoxContainer = m._scroll(v, 320)
+	m._label(v, "Permintaan masuk (%d)" % m.requests.size(), 20, true, Color("f472b6") if not m.requests.is_empty() else m.DIM)
+	var list: VBoxContainer = m._scroll(v, 300)
 	var faces := 0
-	if not m.requests.is_empty():
-		m._label(list, "Permintaan berteman (%d)" % m.requests.size(), 21, true, Color("f472b6"))
 	for r in m.requests:
 		var row: BoxContainer = m._box(m._card(list, Color("4c1d95")), false)
 		faces += 1
@@ -520,6 +526,7 @@ static func lobby(m) -> void:
 			m._button(make, "Buat room online", func():
 				mabar.host(true, me(m))
 				lobby(m), "", "blue")
+			m._label(v, "Online: host keluar berarti room tutup, musuh tiap pemain tidak sama (hanya Wi-Fi yang sama).\nLawan Bos online: hadiah menang seperempat dan tidak membuka peta baru.", 16, true, m.DIM)
 		var join: BoxContainer = m._box(v, false)
 		var target := LineEdit.new()
 		target.placeholder_text = "IP host, atau tekan Cari room" if Fire.HOST == "" else "Kode room 6 angka, atau IP host (Wi-Fi)"

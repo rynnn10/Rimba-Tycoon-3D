@@ -1,5 +1,13 @@
 # Riwayat versi
 
+## 5.7.1 (2026-12-18)
+- Kotak atur meleset di HP berponi => Kotak sentuh pas
+- Tidak ada profil teman => Tombol Lihat profil
+- Kabar level menutupi hasil => Muncul di menu
+- Bos terpotong layar => Kamera lebih tinggi
+- Titik lemah samar => Hitung mundur dan angka emas 2x
+- Gambar mode penuh bar nyawa => Gambar bersih
+
 ## 5.7.0 (2026-12-18)
 - Bos tanpa celah => Titik lemah 2x sesudah jurus
 - Hasil hanya persentase => Ringkasan kerusakan dan waktu

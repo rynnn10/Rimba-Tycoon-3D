@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 18/12/2026 21:38 WIB
+# Update terakhir: Jumat, 18/12/2026 22:41 WIB
 # Semua angka dan daftar game. Ubah keseimbangan permainan di sini.
 class_name Data
 extends RefCounted
@@ -139,6 +139,11 @@ const RAYA_TIME := 180.0
 const RAYA_LEVEL := 10
 const RAYA_OPEN := 2.5  # detik titik lemah terbuka sesudah bos mengeluarkan jurus
 const RAYA_WEAK := 2.0  # pengali kerusakan saat terbuka
+
+
+# Satu-satunya sumber nama World Boss (HUD, bilah nyawa, hasil, popup).
+static func raya_name(theme: int) -> String:
+	return "Raja %s" % THEMES[theme].name
 const RAYA_REWARD := {"coins": 300, "taring": 6, "kristal": 4}
 
 

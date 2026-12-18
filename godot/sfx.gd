@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 18/12/2026 21:38 WIB
+# Update terakhir: Jumat, 18/12/2026 22:41 WIB
 # Suara, musik, dan pengaturan + rekor yang disimpan (pola sfx.gd Nusapoli).
 extends Node
 
@@ -120,8 +120,25 @@ func vibrate(ms: int) -> void:
 		Input.vibrate_handheld(ms)
 
 
+var fade: Tween
+
+
+# Akhir pertarungan: musik bos meredup dulu, baru musik hutan.
+func fade_boss() -> void:
+	if not music.playing:
+		boss_music(false)
+		return
+	fade = create_tween()
+	fade.tween_property(music, "volume_db", -40.0, 0.5)
+	fade.tween_callback(boss_music.bind(false))
+
+
 # Musik World Boss; di luar itu musik hutan biasa.
 func boss_music(on: bool) -> void:
+	if fade:
+		fade.kill()
+		fade = null
+		apply_music()
 	var path := "res://assets/music/%s.ogg" % ("boss" if on else "forest_stage")
 	if music.stream.resource_path == path:
 		return

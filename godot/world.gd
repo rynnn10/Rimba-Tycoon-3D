@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 18/12/2026 21:38 WIB
+# Update terakhir: Jumat, 18/12/2026 22:43 WIB
 # Tampilan 3D: arena per tema, pemain, musuh, sumber daya, efek. Keadaan dibaca dari Game.s.
 extends Node3D
 
@@ -80,6 +80,7 @@ var swings: Array = []
 var bars := {}  # id -> papan darah pohon/batu
 var player_bar: Node3D
 var zoom := 1.0  # menu: cubit untuk memperbesar
+var raid := false  # sedang World Boss
 var pan := Vector2.ZERO  # menu: geser peta
 var yaw := 0.0  # diputar dengan menggeser layar
 var height := 0.0
@@ -835,7 +836,7 @@ static func make_markas(levels: Dictionary) -> Node3D:
 		var piece := Node3D.new()
 		piece.position = spots[key]
 		root.add_child(piece)
-		var pad := _cyl(0.95, 1.05, 0.12, Color("a8a29e") if level > 0 else Color("78716c"))
+		var pad := _cyl(0.95, 1.05, 0.12, Color("8a6f4d") if level > 0 else Color("6b5a41"))  # tanah rimba, bukan batu abu-abu
 		pad.position.y = 0.06
 		piece.add_child(pad)
 		if level == 0:
@@ -1210,11 +1211,12 @@ func _follow(weight: float, delta := 0.0) -> void:
 	var back := Vector3(sin(yaw), 0, cos(yaw))
 	var flat := Vector3(player.position.x, 0, player.position.z)
 	flat += Vector3(pan.x, 0, pan.y)
-	var want := flat + (back * 9.0 + Vector3(0, 6.2, 0)) * zoom
+	# World Boss: lebih mundur dan lebih tinggi supaya seluruh tubuh Raja masuk layar
+	var want := flat + (back * (13.5 if raid else 9.0) + Vector3(0, 11.0 if raid else 6.2, 0)) * zoom
 	camera.position = camera.position.lerp(want, minf(weight, 1.0))
 	if weather:
 		weather.position = flat
-	camera.look_at(flat + Vector3(0, 1.3, 0) - back * 2.0)
+	camera.look_at(flat + Vector3(0, 2.4 if raid else 1.3, 0) - back * (3.0 if raid else 2.0))
 	shake = maxf(shake - delta * 1.6, 0.0)
 	camera.h_offset = randf_range(-shake, shake) * 0.5
 	camera.v_offset = randf_range(-shake, shake) * 0.5

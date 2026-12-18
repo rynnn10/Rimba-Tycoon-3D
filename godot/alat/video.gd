@@ -43,12 +43,21 @@ func _ready() -> void:
 
 
 func _adegan() -> void:
-	await _say("Rimba Tycoon 5.7.0: World Boss yang lebih seru", 3.0)
-	m.profile.xp = 999999
-	m.profile.raya = {"best": 0.62, "fast": 141.0}
-	Layar.raya(m)
-	await _say("Rekor tercepat sekarang dicatat di sini")
+	await _say("Rimba Tycoon 5.7.1: perbaikan tampilan dan World Boss", 2.5)
+	Layar.play_menu(m)
+	await _say("Gambar mode lebih jelas, dan ada penanda bila daftar masih bisa digulir", 3.5)
 	m.close_popup()
+	m.show_menu_editor()
+	await _say("Atur halaman utama: kotak sentuh sekarang pas juga di HP berponi", 3.5)
+	m.menu_edit = false
+	m.show_menu()
+	load("res://social.gd").URL = "http://127.0.0.1:9/x"  # tombol Lihat tampil, tidak ada data terkirim
+	load("res://social.gd").friends(m, false)
+	await _say("Teman: ada tombol Salin kode dan Lihat profil", 3.5)
+	load("res://social.gd").URL = ""
+	m.close_popup()
+	m.profile.xp = 999999
+	m.known_level = 30
 	m.start(0, "raya")
 	var bos := {}
 	while bos.is_empty():
@@ -57,23 +66,21 @@ func _adegan() -> void:
 		for musuh in m.game.s.enemies:
 			if musuh.kind == "bos":
 				bos = musuh
-	m.world.player.position = Vector3(bos.pos.x, 0, bos.pos.y + 3.0)
-	await _say("Musik khusus World Boss diputar selama pertarungan", 4.0)
-	await _say("Sesudah bos mengeluarkan jurus, lingkar emas menyala...", 2.0)
-	for i in 50:
-		bos.open = 2.0
+	m.world.player.position = Vector3(bos.pos.x, 0, bos.pos.y + 4.5)
+	await _say("World Boss: kamera lebih tinggi, seluruh tubuh Raja kelihatan", 3.5)
+	caption.text = "Titik lemah: ada hitung mundur, angka emas 2x"
+	bos.cast = {}
+	bos.special = 99.0
+	for i in 24:
+		bos.open = maxf(float(bos.get("open", 0.0)), 0.4) if i > 0 else 2.5
 		m.game.s.safe = 99.0
-		if i % 6 == 0:
-			m._react(m.game.apply({"t": "attack", "at": m.world.pos2()}))
-		if i == 10:
-			caption.text = "...itu titik lemahnya: pukulan jadi 2 kali"
-			m.world.popup_text(m.world.pos2(), "TITIK LEMAH!", Color("ffd66b"), 2.4, 60)
+		if i % 5 == 1:
+			m._react(m.game.apply({"t": "attack", "at": Vector2(bos.pos.x, bos.pos.y + 2.0)}))
 		await wait(0.1)
-	m.game.s.raya.dodge = 3
 	bos.hp = bos.max * 0.3
 	await wait(0.3)
 	m.game.s.time = 0.05
-	await _say("Di akhir ada ringkasan: kerusakan, titik lemah, Hindar Sempurna, dan waktu", 5.0)
+	await _say("Hasil: persen kerusakan dan sisa nyawa bos", 4.0)
 	m.close_popup()
 
 
