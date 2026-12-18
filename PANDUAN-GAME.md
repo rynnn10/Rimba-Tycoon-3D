@@ -1,4 +1,4 @@
-# Rimba Tycoon: Panduan Lengkap (v4.2.0)
+# Rimba Tycoon: Panduan Lengkap (v4.3.0)
 
 Dokumen ini menjelaskan cara bermain, fitur, dan cara kerja sistem. Tujuannya sebagai bahan diskusi dengan kolaborator dan AI.
 Terakhir diubah: Jumat, 18/12/2026 WIB. © 2026 Riyan.
@@ -320,6 +320,18 @@ Di Babak Tebang kedua musuh belum keluar, karena daftar musuh babak hanya memaka
 - **Teka-teki.** Lampu baru: kristal berputar di atas tapak batu, tuas bergagang yang turun naik, batu angka berbingkai rune. Tiap benda punya cincin di tanah, tiang cahaya, dan kerlip saat menyala. Papan petunjuk kayu berdiri di tiap teka-teki dengan judul dan cara singkat. Mendekati papan atau benda membuka popup **Info teka-teki** (gambar 3D, 4 langkah, tips) sekali per jenis tiap sesi. Dari menu Jeda ada tombol "Info teka-teki" untuk membukanya lagi. Teksnya ada di `Puzzle.INFO`. Berlaku di Teka-teki Rimba dan Ekspedisi.
 - **Markas Rimba.** Di latar menu utama kini berdiri diorama markas 3D: pos penebang, dapur berasap, kandang, dan altar. Bangunan membesar sesuai level, lahan belum dibangun tampil sebagai tapak dengan bendera. Popup Markas memuat pratinjau yang sama di bagian atas.
 - **Kartu profil menu.** Di bawah nama ada lencana jumlah teman dan rekor.
+
+## 4.3 Pembaruan v4.3.0: jurus andalan, cuaca, foto bug
+
+- **Makhluk lebih nyata.** Golem Batu kini tersusun dari bongkah batu bersisi kasar dengan inti kristal dan jari batu. Golem Akar berkulit kayu bertekstur, dibelit sulur dan daun. Kaktus Hidup punya rusuk, rumpun duri, dan bunga. Kelelawar punya sayap selaput bertulang jari, telinga runcing, moncong, dan taring.
+- **Jurus andalan** tampil saat musuh bersiap memukul dan di pratinjau Koleksi musuh: Golem Batu dan Golem Akar menghentak dua tangan dari atas, Kaktus mengembang lalu berputar, Boneka Salju melempar, Kera mengayun pentungan, Kelelawar menukik, Lebah menusuk dengan sengat. Musuh berkerangka di pratinjau memperagakan serangan khasnya berulang.
+- **Cuaca per tema** (menu utama dan saat main): Hutan berkabut tipis, Kuburan kabut pekat, Bajak Laut hujan, Pasar kabut ungu, Salju hujan salju, Gurun pasir beterbangan, Gua kabut biru. "Grafis hemat" mematikan cuaca.
+- **Menu utama:** geser satu jari sekarang memutar pandangan (bukan menggeser peta). Cubit tetap untuk zoom.
+- **Teka-teki:** tombol **INFO** di bawah peta kecil membuka penjelasan teka-teki kapan saja.
+- **Peta kecil besar** ditutup dengan ketukan di mana saja.
+- **Info FPS/RAM** disembunyikan selama popup terbuka.
+- **Foto bug:** Pengaduan, "Balon foto bug". Balon FOTO BUG mengambang (bisa digeser); buka layar bermasalah, ketuk, lalu seret kotak pada bagian yang rusak ("Pakai kotak") atau "Seluruh layar".
+- **Pakai lokasiku:** pesan gagal sekarang menampilkan isi galat Android, bukan nama objek Java.
 
 ## 5. Sosial
 
