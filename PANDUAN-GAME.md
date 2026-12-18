@@ -1,4 +1,4 @@
-# Rimba Tycoon: Panduan Lengkap (v5.2.0)
+# Rimba Tycoon: Panduan Lengkap (v5.3.0)
 
 Dokumen ini menjelaskan cara bermain, fitur, dan cara kerja sistem. Tujuannya sebagai bahan diskusi dengan kolaborator dan AI.
 Terakhir diubah: Jumat, 18/12/2026 WIB. © 2026 Riyan.
@@ -492,6 +492,22 @@ Buka tombol **Suara** di menu utama.
 - Semua HP harus memakai v5.2.0 atau lebih baru. Mabar online tidak ikut pindah host.
 - Sudah diuji dengan tiga salinan game di satu laptop. Belum diuji di HP asli lewat Wi-Fi.
 
+## 4.15 Kebun, pekerja, dan siang-malam (v5.3.0)
+
+**Kebun Rimba** (Markas, maksimal level 3; biaya 40 kayu dan 150 koin dikali level berikutnya). Satu tanaman sekali.
+
+| Bibit | Level | Biaya | Waktu | Panen |
+|---|---|---|---|---|
+| Bibit Pohon | 1 | 40 koin | 2 jam | 30 kayu |
+| Pohon Arang | 2 | 60 koin, 10 kayu | 4 jam | 14 bara |
+| Tanaman Obat | 3 | 120 koin | 6 jam | 1 Ramuan Obat |
+
+Tombol Markas diberi angka bila tanaman siap dipanen.
+
+**Pekerja**: tampak bekerja di Pos, Dapur, dan Bengkel. Pekerja Pos sekarang juga membawa **2 kayu dan setengah bara per jam per level**, diambil bersama koin lewat "Kumpulkan", maksimal 8 jam. Pos level 10 yang penuh: 160 kayu dan 40 bara.
+
+**Siang-malam** (tombol Suara): Ikut jam HP (malam pukul 18 sampai 6), Bergulir (satu putaran 4 menit), atau Selalu siang. Langit berubah pelan juga saat sedang bermain.
+
 ## 5. Sosial
 
 - **Profil**: nama, semboyan, provinsi, kota, kode teman 6 huruf, statistik, serta koin, kayu, batu bara, emas, dan kristal yang dimiliki. Provinsi dan kota bisa diisi otomatis dari lokasi HP (izin lokasi Android; koordinat tidak disimpan atau dikirim) dengan animasi radar selama mencari, atau lewat **Pilih dari daftar** (38 provinsi, 514 kabupaten/kota).
@@ -609,7 +625,7 @@ Sudah selesai: simpanan aman, level dan skill, bos bertahap, Bengkel, Gua Rahasi
 | 5.0.1 | Kartu profil rapi dan audit memori (selesai) |
 | 5.1.0 | Grafis Otomatis/Hemat/Normal/Tinggi, FPS 30/60, simpanan tahan update, aman dari poni (selesai) |
 | 5.2.0 | Pindah host dan sambung ulang di Wi-Fi (selesai) |
-| 5.3.0 | Kebun dan pekerja di Markas, siang-malam bergulir |
+| 5.3.0 | Kebun dan pekerja di Markas, siang-malam bergulir (selesai) |
 | 5.4.0 | Desa yang bisa dijelajahi |
 | 5.5.0 | World Boss mingguan |
 | menyusul | Mabar online, begitu alamat Firebase tersedia |
