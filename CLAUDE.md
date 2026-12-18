@@ -21,7 +21,7 @@ Godot is at `~/Godot472/bin/Godot_v4.7.2-stable_win64_console.exe`.
 
 - `game.gd` — pure rules: one Dictionary `s`, all changes through `apply()`. Add a check in `tests.gd` for rule changes.
 - `data.gd` — all tables (foes, themes, items, characters, shop, missions). `meta.gd` — pure profile logic (coins, shop, missions, board), saved in `Sfx.opt.profile`. `screens.gd` — shop/mission/character/record popups.
-- `puzzle.gd` — adventure puzzles (pure, used by `game.gd` mode "tualang"; maps in `data.gd` `MAPS`). Other modes: `latih` (try a character), `ajar` (tutorial), and co-op boss = `buru` with `s.coop` players (boss HP is max minus every seat's reported `dmg`).
+- `puzzle.gd` — adventure puzzles (pure, used by `game.gd` mode "tualang"; maps in `data.gd` `MAPS`). Other modes: `latih` (try a character), `ajar` (tutorial), `desa` (safe village), `raya` (weekly world boss), and co-op boss = `buru` with `s.coop` players (boss HP is max minus every seat's reported `dmg`).
 - Bump `Game.SAVE_FMT` whenever the shape of `game.s` changes (old "Lanjutkan" saves are then dropped).
 - Keep 3D MSAA off on mobile (`msaa_3d.mobile=0`): Godot 4.7.2 leaks native memory on Android with it (godot#126228).
 - `mabar.gd` (race on a shared seed, host keeps the seat list), `net.gd` + `fire.gd` (LAN ENet / Firebase, copied from Nusapoli), `social.gd` (profile, friends, lobby). `server.txt` holds the database host: gitignored, never commit.

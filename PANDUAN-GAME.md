@@ -1,4 +1,4 @@
-# Rimba Tycoon: Panduan Lengkap (v5.4.0)
+# Rimba Tycoon: Panduan Lengkap (v5.5.0)
 
 Dokumen ini menjelaskan cara bermain, fitur, dan cara kerja sistem. Tujuannya sebagai bahan diskusi dengan kolaborator dan AI.
 Terakhir diubah: Jumat, 18/12/2026 WIB. © 2026 Riyan.
@@ -522,6 +522,17 @@ Jalan mendekati warga untuk bicara. Untuk bicara lagi, menjauh dulu lalu dekati.
 
 Keluar lewat tombol jeda, lalu ke menu utama.
 
+## 4.17 World Boss (v5.5.0)
+
+Buka **MAIN**, kartu **World Boss**. Terbuka di **level 10**.
+
+- Satu bos raksasa sendirian, **batas 3 menit**, nyawa 2200 (tampilan). Bos berganti **tiap minggu** mengikuti tema.
+- **Fase 1**: jurus bos biasa. **Fase 2** (sisa dua pertiga): lantai berduri menyala berkala. **Fase 3** (sisa sepertiga): duri bertambah dan 3 anak buah datang. Di bawah separuh bos juga mengamuk seperti bos lain.
+- Hadiah sesuai nyawa bos yang dikurangi: sampai **300 koin, 6 taring, 4 kristal**. Hadiah penuh **sekali sehari**; sesudahnya hanya seperempat koin. Percobaan di bawah 10% tidak menghabiskan jatah.
+- Menumbangkannya memberi gelar **Penakluk (nama tema)** di kartu profil.
+- Tidak bisa disimpan untuk dilanjutkan.
+- Angka kesulitan belum diuji dengan permainan sungguhan.
+
 ## 5. Sosial
 
 - **Profil**: nama, semboyan, provinsi, kota, kode teman 6 huruf, statistik, serta koin, kayu, batu bara, emas, dan kristal yang dimiliki. Provinsi dan kota bisa diisi otomatis dari lokasi HP (izin lokasi Android; koordinat tidak disimpan atau dikirim) dengan animasi radar selama mencari, atau lewat **Pilih dari daftar** (38 provinsi, 514 kabupaten/kota).
@@ -641,10 +652,26 @@ Sudah selesai: simpanan aman, level dan skill, bos bertahap, Bengkel, Gua Rahasi
 | 5.2.0 | Pindah host dan sambung ulang di Wi-Fi (selesai) |
 | 5.3.0 | Kebun dan pekerja di Markas, siang-malam bergulir (selesai) |
 | 5.4.0 | Desa yang bisa dijelajahi (selesai) |
-| 5.5.0 | World Boss mingguan |
+| 5.5.0 | World Boss mingguan (selesai) |
 | menyusul | Mabar online, begitu alamat Firebase tersedia |
 
 Belum dijadwalkan: penyeimbangan karakter dan senjata (perlu data dari main sungguhan), tantangan mingguan, dekorasi, kostum, musik bos, server pemegang aturan.
+
+### Menyiapkan mabar online (dikerjakan pemilik game, sekali saja)
+
+Kode mabar online sudah ada. Yang belum ada hanya alamat server.
+
+1. Buka `console.firebase.google.com`, masuk dengan akun Google, **Add project** (paket Spark, gratis, tanpa kartu). Google Analytics boleh dimatikan.
+2. Menu **Build, Realtime Database, Create Database**. Pilih lokasi Singapura, mulai dalam **locked mode**.
+3. Tab **Rules**, ganti isinya lalu **Publish**:
+
+```json
+{"rules": {".read": false, ".write": false, "rooms": {"$room": {".read": true, ".write": true}}}}
+```
+
+4. Salin alamat di tab Data, bentuknya `namaproyek-default-rtdb.asia-southeast1.firebasedatabase.app`, tanpa `https://`, lalu kirimkan ke pembuat game.
+
+Yang perlu diketahui: alamat ikut di dalam APK, jadi orang yang membongkarnya bisa menulis ke `rooms/`. Tidak ada hadiah atau progres yang dipercayakan ke server ini. Musuh bersama tetap hanya di Wi-Fi.
 
 ## 9. Pertanyaan untuk didiskusikan
 
