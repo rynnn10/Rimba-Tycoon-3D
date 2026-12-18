@@ -1,4 +1,4 @@
-# Rimba Tycoon: Panduan Lengkap (v4.5.0)
+# Rimba Tycoon: Panduan Lengkap (v4.5.1)
 
 Dokumen ini menjelaskan cara bermain, fitur, dan cara kerja sistem. Tujuannya sebagai bahan diskusi dengan kolaborator dan AI.
 Terakhir diubah: Jumat, 18/12/2026 WIB. © 2026 Riyan.
@@ -365,6 +365,11 @@ Berlaku di **Lomba Tebang** dan **Lawan Bos Bersama** lewat Wi-Fi atau hotspot.
 - **Host diam lebih dari 3 detik** (aplikasi host di latar belakang): tiap HP kembali menjalankan musuhnya sendiri sampai ronde selesai.
 - **Versi beda**: kalau host masih versi lama, tamu memakai cara lama. Sebaiknya semua HP diperbarui.
 
+## 4.7 Perbaikan v4.5.1: simpanan aman
+
+- Sebelum menyimpan, simpanan lama yang utuh disalin ke `config.bak`. Simpanan baru ditulis ke file sementara lalu diganti nama.
+- Bila simpanan utama rusak, game memakai cadangannya dan memberi tahu di menu.
+
 ## 5. Sosial
 
 - **Profil**: nama, semboyan, provinsi, kota, kode teman 6 huruf, statistik, serta koin, kayu, batu bara, emas, dan kristal yang dimiliki. Provinsi dan kota bisa diisi otomatis dari lokasi HP (izin lokasi Android; koordinat tidak disimpan atau dikirim) dengan animasi radar selama mencari, atau lewat **Pilih dari daftar** (38 provinsi, 514 kabupaten/kota).
@@ -472,16 +477,19 @@ python rilis.py patch "sebelum => sesudah"       # bangun dan terbitkan
 - Pencarian lokasi dan laporan tertutup sendiri diperbaiki (v4.4.0 dan v4.4.1) tetapi belum dibuktikan di HP asli.
 - Progres tersimpan di HP; cadangan server hanya untuk pemain yang sudah mengisi nama.
 
-## 8. Rencana pengembangan (usulan)
+## 8. Rencana pengembangan menuju v5.0
 
-Sudah ada sejak v3.12.0: tutorial, pasif karakter, tantangan, pet, co-op bos, koleksi musuh, musik genting.
+Hasil audit (18/12/2026): sudah ada upgrade toko, karakter, senjata, perk, misi, Markas (koin offline 8 jam, dapur, kandang, altar jimat), aba-aba jurus bos, cuaca yang bisa dimatikan, Ekspedisi, dan musuh mabar dari host. Belum ada level akun, pohon skill, fase bos, kerajinan, dan dungeon. Satu fitur satu rilis:
 
-| Urutan | Isi | Catatan |
-|---|---|---|
-| 1 | Uji di HP asli lalu atur ulang angka | Memori, co-op, harga, tingkat kesulitan |
-| 2 | Pindah host saat host keluar | Tamu mengambil alih musuh dan daftar kursi |
-| 3 | Mabar online | `fire.gd` sudah ada, perlu `server.txt` |
-| 4 | Musik khusus bos, kostum, cerita singkat | Perlu aset baru |
+| Versi | Isi |
+|---|---|
+| 4.5.1 | Simpanan aman dengan cadangan (selesai) |
+| 4.6.0 | Level akun (EXP) dan pohon skill: Tebang, Tarung, Jelajah |
+| 4.7.0 | Bos bertahap: fase amarah, pola jurus tambahan, bilah nyawa bos, bahan taring |
+| 4.8.0 | Bengkel kerajinan di Markas |
+| 5.0.0 | Gua Rahasia: 5 ruang acak, jebakan, teka-teki, peti, bos, 3 tingkat kesulitan |
+
+Sesudahnya: uji di HP asli lalu atur ulang angka, pindah host saat host keluar, mabar online, musik bos dan kostum.
 
 ## 9. Pertanyaan untuk didiskusikan
 
