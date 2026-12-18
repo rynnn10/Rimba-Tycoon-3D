@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 18/12/2026 11:17 WIB
+# Update terakhir: Jumat, 18/12/2026 18:09 WIB
 # Suara, musik, dan pengaturan + rekor yang disimpan (pola sfx.gd Nusapoli).
 extends Node
 
@@ -13,12 +13,36 @@ var music: AudioStreamPlayer
 var next := 0
 
 
+var restored := false  # simpanan utama rusak, yang dipakai cadangannya
+
+
+# Baca simpanan. Bila file utama rusak atau kosong, pakai cadangannya.
+static func read_cfg(path: String) -> Array:  # [ConfigFile, dari cadangan]
+	var cfg := ConfigFile.new()
+	if cfg.load(path) == OK and cfg.has_section("opt"):
+		return [cfg, false]
+	var spare := ConfigFile.new()
+	if spare.load(path + ".bak") == OK and spare.has_section("opt"):
+		return [spare, true]
+	return [ConfigFile.new(), false]
+
+
+# Tulis aman: yang lama (bila utuh) jadi cadangan, yang baru ditulis ke .tmp lalu diganti nama.
+static func write_cfg(path: String, cfg: ConfigFile) -> void:
+	var old := ConfigFile.new()
+	if old.load(path) == OK and old.has_section("opt"):
+		DirAccess.copy_absolute(path, path + ".bak")
+	if cfg.save(path + ".tmp") == OK:
+		DirAccess.rename_absolute(path + ".tmp", path)
+
+
 func _ready() -> void:
 	for arg in OS.get_cmdline_user_args():  # simulator di PC: "-- hp=2" jadi pemain tersendiri
 		if arg.begins_with("hp="):
 			CONFIG = "user://config_hp%d.cfg" % int(arg.trim_prefix("hp="))
-	var cfg := ConfigFile.new()
-	cfg.load(CONFIG)
+	var read := read_cfg(CONFIG)
+	var cfg: ConfigFile = read[0]
+	restored = read[1]
 	for k in opt:
 		opt[k] = cfg.get_value("opt", k, opt[k])
 	for arg in OS.get_cmdline_user_args():  # simulator: beri nama supaya terdaftar di server dan bisa dicari sebagai teman
@@ -39,10 +63,9 @@ func _ready() -> void:
 
 func set_opt(key: String, value) -> void:
 	opt[key] = value
-	var cfg := ConfigFile.new()
-	cfg.load(CONFIG)
+	var cfg: ConfigFile = read_cfg(CONFIG)[0]
 	cfg.set_value("opt", key, value)
-	cfg.save(CONFIG)
+	write_cfg(CONFIG, cfg)
 	if key in ["music", "music_vol", "mute"]:
 		apply_music()
 

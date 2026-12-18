@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 18/12/2026 17:55 WIB
+# Update terakhir: Jumat, 18/12/2026 18:09 WIB
 # godot --headless --path . --script tests.gd
 extends SceneTree
 
@@ -785,6 +785,28 @@ func _init() -> void:
 	var solo = G.new()
 	solo.setup(3, 0, {}, "babak")
 	check(solo._aim_at({"pos": Vector2.ZERO}, Vector2(2, 2)) == Vector2(2, 2) and not solo.s.sync, "solo tidak berubah")
+
+	# simpanan aman: file rusak memakai cadangan
+	var Sfx_ = load("res://sfx.gd")
+	var path := "user://uji_simpan.cfg"
+	for extra in ["", ".bak", ".tmp"]:
+		DirAccess.remove_absolute(path + extra)
+	var kotak := ConfigFile.new()
+	kotak.set_value("opt", "profile", {"coins": 7})
+	Sfx_.write_cfg(path, kotak)
+	kotak.set_value("opt", "profile", {"coins": 9})
+	Sfx_.write_cfg(path, kotak)
+	check(Sfx_.read_cfg(path)[0].get_value("opt", "profile").coins == 9 and not Sfx_.read_cfg(path)[1], "simpan: baca file utama")
+	var broken := FileAccess.open(path, FileAccess.WRITE)
+	broken.store_string("[opt]\nprofile={\"coins\": ")
+	broken.close()
+	var got_cfg: Array = Sfx_.read_cfg(path)
+	check(got_cfg[1] and got_cfg[0].get_value("opt", "profile").coins == 7, "simpan: file rusak memakai cadangan")
+	Sfx_.write_cfg(path, got_cfg[0])
+	check(Sfx_.read_cfg(path + "")[0].get_value("opt", "profile").coins == 7, "simpan: file rusak tidak menimpa cadangan")
+	for extra in ["", ".bak", ".tmp"]:
+		DirAccess.remove_absolute(path + extra)
+	check(load("res://meta.gd").load_from({"coins": 5}).ver == 1, "simpan lama tanpa versi tetap terbaca")
 
 	print("GAGAL: ", fail)
 	quit(1 if fail else 0)

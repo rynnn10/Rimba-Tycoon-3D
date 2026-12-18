@@ -1,5 +1,9 @@
 # Riwayat versi
 
+## 4.5.1 (2026-12-18)
+- Simpanan rusak membuat progres hilang => Ada cadangan otomatis
+- Menyimpan menimpa langsung => Ditulis aman lalu diganti
+
 ## 4.5.0 (2026-12-18)
 - Musuh di tiap HP berbeda => Sama, dipegang host
 - Posisi bos co-op tidak sama => Posisi dan nyawa bos sama

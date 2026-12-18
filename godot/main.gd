@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 18/12/2026 17:55 WIB
+# Update terakhir: Jumat, 18/12/2026 18:10 WIB
 # Menu, HUD, kontrol sentuh, popup. Aturan di game.gd, tampilan 3D di world.gd.
 extends Node
 
@@ -11,7 +11,7 @@ const Lapor := preload("res://lapor.gd")
 const Hias := preload("res://hias.gd")
 const Panduan := preload("res://panduan.gd")
 const BASE_FONT := preload("res://font/fredoka.ttf")
-const UPDATED := "Jumat, 18/12/2026 17:59 WIB"  # diisi otomatis oleh rilis.py
+const UPDATED := "Jumat, 18/12/2026 18:10 WIB"  # diisi otomatis oleh rilis.py
 const INK := Color("f8fafc")
 const DIM := Color("a5b4cf")
 const GOLD := Color("ffd166")
@@ -159,6 +159,8 @@ func _ready() -> void:
 	_graphics()
 	Update.message.connect(_toast)
 	show_menu()
+	if Sfx.restored:
+		_toast("Simpanan utama rusak: dipulihkan dari cadangan")
 	Update.check()
 	if OS.get_cmdline_user_args().is_empty():  # alat foto/uji tidak perlu intro
 		if not profile.tutor and profile.stats.is_empty():  # pemain baru: langsung tutorial
