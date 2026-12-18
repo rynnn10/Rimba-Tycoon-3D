@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 18/12/2026 20:04 WIB
+# Update terakhir: Jumat, 18/12/2026 20:18 WIB
 # Aturan "Rimba Rush": seluruh keadaan satu Dictionary `s`, semua perubahan lewat apply(). Tanpa node.
 class_name Game
 extends RefCounted
@@ -107,6 +107,17 @@ func setup(level: int, seed_value := 0, profile := {}, mode := "babak") -> void:
 		if not mine.is_empty() and int(profile.get("now", 0)) - int(mine.at) < Data.MINED_WAIT:
 			ores = mine.ores
 			s.chests = int(mine.chests)
+	elif mode == "desa":  # tempat aman: hanya warga
+		s.level = 1
+		s.theme = 0
+		s.half = Vector2(12, 12)
+		s.time = INF
+		s.wave_wait = INF
+		s.log_wait = INF
+		s.item_wait = INF
+		s.chest_wait = INF
+		trees = 0
+		ores = []
 	elif mode == "latih":  # coba karakter: satu pohon dan satu boneka
 		s.level = 1
 		s.time = 30.0
@@ -1456,6 +1467,9 @@ func _events(dt: float, at: Vector2) -> Array:
 
 func _tick(dt: float, at: Vector2, air: bool) -> Array:
 	var out := []
+	if s.mode == "desa":  # tidak ada yang berjalan di desa
+		s.elapsed += dt
+		return out
 	if s.down > 0.0 and s.hunt.boss and not s.enemies.any(func(f): return f.kind == "bos"):
 		s.down = 0.0  # teman menumbangkan bos: ikut menang
 		s.hearts = 1

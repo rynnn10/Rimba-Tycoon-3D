@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 18/12/2026 20:14 WIB
+# Update terakhir: Jumat, 18/12/2026 20:21 WIB
 # Popup di luar babak: toko, misi, karakter, rekor. `m` = main.gd (pembantu tombol/label ada di sana).
 extends RefCounted
 
@@ -882,7 +882,8 @@ static func play_menu(m) -> void:
 		["ekspedisi", "Ekspedisi", "%d perjalanan RPG" % Data.EXPEDITIONS.size(), "gold", m.enter.bind("ekspedisi", expeditions.bind(m)), "ekspedisi"],
 		["gua", "Gua Rahasia", "Ruang acak + bos" if Meta.gua_open(m.profile) else "Terkunci", "violet", gua.bind(m)],
 		["bertahan", "Bertahan", "Tanpa batas waktu", "violet", m.enter.bind("bertahan", m.start.bind(1, "bertahan")), "bertahan"],
-		["mabar", "Mabar", "Lomba bareng teman", "red", m.Social.lobby.bind(m)]]
+		["mabar", "Mabar", "Lomba bareng teman", "red", m.Social.lobby.bind(m)],
+		["desa", "Desa Rimba", "Jalan-jalan, temui warga", "gold", m.start.bind(0, "desa")]]
 	for i in cards.size():
 		_mode_card(m, g, cards[i], i)
 
@@ -945,6 +946,24 @@ static func npc(m) -> void:
 			m._react(m.game.apply({"t": "talk"})), "check", "main")
 		go.disabled = npc.state == 1 and not ready
 	m._button(v, "Nanti", m.close_popup, "x")
+
+
+# Warga desa: satu kalimat, lalu membuka layar yang sudah ada.
+static func folk(m, who: Dictionary) -> void:
+	m.touches.clear()
+	m.stick = Vector2.ZERO
+	var v: VBoxContainer = m.popup(who.name, 700)
+	m._label(v, who.say, 22)
+	m._button(v, who.open, _folk_open.bind(m, who.screen), "check", "main")
+	m._button(v, "Nanti", m.close_popup, "x")
+
+
+static func _folk_open(m, screen: String) -> void:
+	m.close_popup()
+	match screen:
+		"shop": shop(m)
+		"camp": camp(m)
+		"missions": missions(m)
 
 
 static func _mode_card(m, parent: Node, card: Array, index: int) -> void:

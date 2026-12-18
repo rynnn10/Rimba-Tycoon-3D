@@ -1,5 +1,9 @@
 # Riwayat versi
 
+## 5.4.0 (2026-12-18)
+- Tidak ada desa => Desa Rimba yang bisa dijelajahi
+- Toko dan misi hanya dari menu => Juga lewat warga desa
+
 ## 5.3.0 (2026-12-18)
 - Markas sepi => Pekerja terlihat bekerja
 - Tidak ada kebun => Kebun Rimba: tanam dan panen

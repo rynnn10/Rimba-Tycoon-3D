@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 18/12/2026 20:13 WIB
+# Update terakhir: Jumat, 18/12/2026 20:18 WIB
 # Menu, HUD, kontrol sentuh, popup. Aturan di game.gd, tampilan 3D di world.gd.
 extends Node
 
@@ -11,7 +11,7 @@ const Lapor := preload("res://lapor.gd")
 const Hias := preload("res://hias.gd")
 const Panduan := preload("res://panduan.gd")
 const BASE_FONT := preload("res://font/fredoka.ttf")
-const UPDATED := "Jumat, 18/12/2026 20:15 WIB"  # diisi otomatis oleh rilis.py
+const UPDATED := "Jumat, 18/12/2026 20:23 WIB"  # diisi otomatis oleh rilis.py
 const INK := Color("f8fafc")
 const DIM := Color("a5b4cf")
 const GOLD := Color("ffd166")
@@ -406,7 +406,7 @@ func start(level: int, how := "babak", carry := {}, seed_value := 0) -> void:
 		look.meal = carry.meal
 	elif carry.has("resume"):
 		look.meal = ""  # bekal ikut dari simpanan, bekal baru jangan terbuang
-	elif profile.meal != "" and how != "ajar" and not ("polos" in mods and how in ["babak", "buru"]):
+	elif profile.meal != "" and not how in ["ajar", "desa"] and not ("polos" in mods and how in ["babak", "buru"]):
 		profile.meal = ""
 		save_profile()
 	look.watch = bool(carry.get("watch", false))
@@ -455,6 +455,9 @@ func start(level: int, how := "babak", carry := {}, seed_value := 0) -> void:
 	elif how in ["ekspedisi", "gua"]:
 		var at := game.entry(-1)
 		world.player.position = Vector3(at.x, 0, at.y)
+	if how == "desa":
+		world.show_desa()
+		folk_near = ""
 	world.sync(game.s)
 	touches.clear()
 	stick = Vector2.ZERO
@@ -473,6 +476,8 @@ func start(level: int, how := "babak", carry := {}, seed_value := 0) -> void:
 		_toast("%s  ·  habisi anak buah, lalu bosnya" % Data.HUNTS[level].name)
 	elif how == "jelajah":
 		_toast("Bebas mencari. Tombol TOKO untuk belanja")
+	elif how == "desa":
+		_toast("Desa Rimba  ·  dekati warga untuk bicara")
 	elif how == "latih":
 		_toast("Latihan 30 detik: coba serang, jurus, dan hindar")
 	elif how == "ajar":
@@ -684,7 +689,7 @@ func level_arg() -> int:
 
 
 func keep() -> void:
-	if not game or not playing or racing or game.s.over or mode in ["latih", "ajar", "gua"]:  # gua tidak bisa dilanjutkan
+	if not game or not playing or racing or game.s.over or mode in ["latih", "ajar", "gua", "desa"]:  # gua tidak bisa dilanjutkan
 		return
 	var f := FileAccess.open(save_path(mode), FileAccess.WRITE)
 	if f:
@@ -807,6 +812,8 @@ func _process(delta: float) -> void:
 			pending = {}
 	_react(game.apply({"t": "tick", "dt": delta, "at": world.pos2(), "air": world.airborne()}))
 	_puzzle_near()
+	if mode == "desa":
+		_folk_near()
 	if racing:
 		mabar.report(world.pos2(), world.player.rotation.y, game.s.score, game.s.hearts, game.s.over, game.s.dealt)
 		if mabar.coop:
@@ -935,6 +942,20 @@ func _sim(from: String, msg: Dictionary) -> void:
 	var events: Array = game.net_apply(msg, from, mabar.net.id, world.pos2(), world.airborne())
 	if playing:
 		_react(events)
+
+
+# Desa: mendekati warga membuka obrolannya, sekali sampai menjauh lagi.
+var folk_near := ""
+
+
+func _folk_near() -> void:
+	for who in Data.DESA:
+		var away: float = world.pos2().distance_to(who.pos)
+		if away < 2.2 and folk_near != who.id and not overlay:
+			folk_near = who.id
+			Screens.folk(self, who)
+		elif away > 3.2 and folk_near == who.id:
+			folk_near = ""
 
 
 # Mendekati papan petunjuk atau benda teka-teki: info teka-teki terbuka sendiri (sekali per jenis per sesi).
@@ -1486,7 +1507,7 @@ func show_pause() -> void:
 		items.append(["Lewati tutorial", "Langsung ke menu utama", "arrow-left", "gold", _tutor_done.bind(true)])
 	elif mode == "latih":
 		items.append(["Selesai latihan", "Kembali ke pilihan karakter", "arrow-left", "gold", _end_trial])
-	elif not racing:
+	elif not racing and mode != "desa":
 		items.append(["Ulangi", "Mulai dari awal", "refresh-cw", "gold", start.bind(level_arg(), mode)])
 	if mode == "tualang":
 		items.append(["Peta dunia", "Pindah ke peta lain", "flag", "blue", func():
@@ -2303,6 +2324,11 @@ func _refresh_hud() -> void:
 		title = "Tutorial"
 		hud_goal.text = "Langkah %d/4" % (s.step + 1)
 		hud_time.text = "-"
+	if mode == "desa":
+		title = "Desa Rimba"
+		hud_goal.text = "Temui warga"
+		hud_time.text = "-"
+		stock = [["coins", str(profile.coins)], ["wood", str(profile.wood)], ["coal", str(profile.coal)], ["gold", str(profile.gold)]]
 	var blink := int(Time.get_ticks_msec() / 300) % 2 == 0
 	if is_instance_valid(shop_arrow):
 		shop_arrow.visible = blink and mode == "jelajah" and game.bag_room() <= 0

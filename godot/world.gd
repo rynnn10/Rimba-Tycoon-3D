@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 18/12/2026 20:13 WIB
+# Update terakhir: Jumat, 18/12/2026 20:18 WIB
 # Tampilan 3D: arena per tema, pemain, musuh, sumber daya, efek. Keadaan dibaca dari Game.s.
 extends Node3D
 
@@ -983,7 +983,52 @@ func show_markas(levels: Dictionary) -> void:
 	add_child(node)
 
 
+# Desa Rimba: rumah dan warganya.
+func show_desa() -> void:
+	var root := Node3D.new()
+	root.name = "desa"
+	add_child(root)
+	var roofs := [Color("b91c1c"), Color("374151"), Color("15803d")]
+	for i in Data.DESA.size():
+		var who: Dictionary = Data.DESA[i]
+		var at := Vector3(who.pos.x, 0, who.pos.y)
+		var wall := _mesh(BoxMesh.new(), Color("d6a76c"))
+		wall.scale = Vector3(2.6, 1.7, 1.6)
+		wall.position = at + Vector3(0, 0.85, -1.9)
+		root.add_child(wall)
+		var roof := CylinderMesh.new()
+		roof.top_radius = 0.0
+		roof.bottom_radius = 2.2
+		roof.height = 1.2
+		roof.radial_segments = 4
+		var cap := _mesh(roof, roofs[i % roofs.size()])
+		cap.position = at + Vector3(0, 2.3, -1.9)
+		cap.rotation.y = PI / 4
+		root.add_child(cap)
+		var man := build_hero(who.char, Data.CHARS[who.char].get("start", 0))
+		man.position = at
+		root.add_child(man)
+		var players := man.find_children("*", "AnimationPlayer", true, false)
+		if players.size():
+			var a: AnimationPlayer = players[0]
+			var idle: String = RIGS[Data.CHARS[who.char].rig].idle
+			a.animation_finished.connect(func(_done): a.play(idle))
+			a.play(idle)
+		var sign := Label3D.new()
+		sign.text = who.name
+		sign.font_size = 64
+		sign.outline_size = 16
+		sign.pixel_size = 0.006
+		sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		sign.position = at + Vector3(0, 3.3, -0.6)
+		root.add_child(sign)
+
+
 func hide_markas() -> void:
+	if has_node("desa"):
+		var village := get_node("desa")
+		remove_child(village)
+		village.queue_free()
 	if has_node("markas"):
 		var old := get_node("markas")
 		remove_child(old)

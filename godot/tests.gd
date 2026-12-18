@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 18/12/2026 20:11 WIB
+# Update terakhir: Jumat, 18/12/2026 20:18 WIB
 # godot --headless --path . --script tests.gd
 extends SceneTree
 
@@ -967,6 +967,12 @@ func _init() -> void:
 	check(kebun.wood == 30 + 160 and kebun.coal == 40, "pekerja dibatasi 8 jam: 160 kayu, 40 bara di Pos level 10")
 	check(Mt.load_from({"garden": {"crop": "hilang"}}).garden.is_empty(), "tanaman tak dikenal diabaikan")
 	check(Suara.night_amount(2, 23, 0.0) == 0.0 and Suara.night_amount(0, 23, 0.0) == 1.0 and Suara.night_amount(1, 12, 0.0) == 0.0 and Suara.night_amount(1, 12, 120.0) == 1.0, "tiga pilihan siang-malam")
+
+	var dusun = G.new()
+	dusun.setup(0, 5, {}, "desa")
+	for i in 200:
+		dusun.apply({"t": "tick", "dt": 0.5, "at": Vector2.ZERO, "air": false})
+	check(dusun.s.enemies.is_empty() and dusun.s.trees.is_empty() and not dusun.s.over and dusun.s.half == Vector2(12, 12), "desa aman: tanpa musuh, tanpa waktu habis")
 
 	print("GAGAL: ", fail)
 	quit(1 if fail else 0)

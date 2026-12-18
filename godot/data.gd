@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 18/12/2026 20:11 WIB
+# Update terakhir: Jumat, 18/12/2026 20:18 WIB
 # Semua angka dan daftar game. Ubah keseimbangan permainan di sini.
 class_name Data
 extends RefCounted
@@ -131,6 +131,14 @@ const EXP_BUFF := 1.2  # serangan x1.2 dari hadiah NPC, sampai ekspedisi tamat
 const CAMP_HEAL := 2  # nyawa dipulihkan api unggun
 const PORTAL_AT := {Vector2i(0, -1): Vector2(0, -19), Vector2i(0, 1): Vector2(0, 19), Vector2i(1, 0): Vector2(19, 0), Vector2i(-1, 0): Vector2(-19, 0)}
 const MAP_REWARD := 120
+
+
+# Desa Rimba: warga yang bisa didatangi. "screen" = layar lama yang dibuka.
+const DESA := [
+	{"id": "toko", "name": "Pedagang", "pos": Vector2(-5, -2), "char": 2, "screen": "shop", "open": "Buka toko", "say": "Kayu, bara, emas: semua saya beli. Mau lihat-lihat?"},
+	{"id": "tempa", "name": "Pandai Besi", "pos": Vector2(5, -2), "char": 3, "screen": "camp", "open": "Ke Bengkel di Markas", "say": "Bawa bahannya, biar saya tempa. Tungkuku ada di Markasmu."},
+	{"id": "misi", "name": "Tetua Desa", "pos": Vector2(0, -6), "char": 1, "screen": "missions", "open": "Lihat papan misi", "say": "Hutan selalu butuh pertolongan. Ada tugas untukmu hari ini."},
+]
 
 
 # Peta tetangga: id -> arah dari peta `map`.
