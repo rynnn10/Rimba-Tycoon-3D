@@ -1,7 +1,7 @@
-# Rimba Tycoon: Panduan Lengkap (v5.8.0)
+# Rimba Tycoon: Panduan Lengkap (v5.8.1)
 
 Dokumen ini menjelaskan cara bermain, fitur, dan cara kerja sistem. Tujuannya sebagai bahan diskusi dengan kolaborator dan AI.
-Terakhir diubah: Sabtu, 19/12/2026 02:10 WIB. © 2026 Riyan.
+Terakhir diubah: Sabtu, 19/12/2026 03:00 WIB. © 2026 Riyan.
 
 ## 1. Ringkasan
 
@@ -651,6 +651,13 @@ Simpanan v5.7 dibuka apa adanya; kolom baru (misi mingguan, kosmetik, hiasan) mu
 | Gua Rahasia Mudah | 0/8 | 5/8 | |
 
 Ini hasil bot sederhana, **bukan** bukti game terlalu sulit atau sudah seimbang. Aturan dan harga tidak diubah. Perlu dicoba manusia dulu, terutama Babak 5, Perburuan peta 4, dan zona pertama Ekspedisi.
+
+## 4.24 Perbaikan v5.8.1
+
+- **Data uji**: nyawa dan lama main diambil dari keadaan terakhir (pingsan tercatat 0, waktu jeda tidak dihitung). Data sebelum v5.8.1 jangan dipakai untuk kolom nyawa dan durasi.
+- **Arti kolom**: `mode` = nama dalam (`babak`, `buru`, `jelajah`, `tualang`, `ekspedisi`, `gua`, `bertahan`, `raya` = World Boss, `latih`, `ajar` = tutorial, `desa`). `level` = nomor babak/peta/tingkat yang dipilih, bukan level akun (World Boss selalu 0). `attack_power` = angka dalam; yang tampil di layar 10 kalinya (4,03 = SERANG 40, nyawa World Boss 2200 = 220 dalam). Ekspedisi dan Gua mencatat satu baris per zona/ruang.
+- **Lencana menu** dibatasi "9+". **Suara** yang sama berjarak minimal 0,05 detik supaya tidak pecah.
+- **Pos Penebang** menulis hasil total sesuai level. **Misi**: tombol klaim seragam "Ambil", hadiah ditulis di bawah judul.
 
 ## 5. Sosial
 
