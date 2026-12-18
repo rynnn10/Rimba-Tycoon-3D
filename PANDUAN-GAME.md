@@ -465,6 +465,11 @@ Nyawa dan JURUS dibawa antar ruang. Hasil yang dipungut masuk gudang tiap pindah
 3. Saat bermain, tekan Home, buka aplikasi lain, lalu kembali. Permainan harus masih ada.
 4. Cek tombol di tepi layar: tidak tertutup poni atau bilah navigasi.
 5. Mabar dua HP di Wi-Fi yang sama: musuh harus sama; coba host menjeda.
+6. Mabar online dua HP (satu pakai data seluler): buat room, gabung dengan kode, mainkan Lomba Tebang dan Lawan Bos.
+7. Teman: kirim permintaan dari HP A, terima di HP B. Tidak boleh ada tombol konfirmasi sesudahnya.
+8. Ketuk tombol i di kartu mode: hanya penjelasan yang terbuka, permainan tidak mulai.
+9. Di Markas dan Toko, gulir ke bawah lalu tekan tombol: daftar tidak melompat.
+10. World Boss: pukul saat lingkar emas menyala, cek musik dan ringkasan hasil.
 
 ## 4.13 Grafis, FPS, dan simpanan (v5.1.0)
 
