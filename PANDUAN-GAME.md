@@ -1,7 +1,7 @@
-# Rimba Tycoon: Panduan Lengkap (v5.7.1)
+# Rimba Tycoon: Panduan Lengkap (v5.7.2)
 
 Dokumen ini menjelaskan cara bermain, fitur, dan cara kerja sistem. Tujuannya sebagai bahan diskusi dengan kolaborator dan AI.
-Terakhir diubah: Jumat, 18/12/2026 23:30 WIB. © 2026 Riyan.
+Terakhir diubah: Sabtu, 19/12/2026 00:40 WIB. © 2026 Riyan.
 
 ## 1. Ringkasan
 
@@ -582,6 +582,15 @@ Dari `alat/simulasi.gd`: bot sederhana, 6 permainan per baris, tiga tipe pemain.
 - **Tampilan**: gambar kartu mode tanpa bar nyawa, penanda gulir di daftar panjang, tulisan MULAI PETUALANGAN lebih jelas, alas Markas berwarna tanah, kartu Pos Penebang menulis hasil per jam dan isi kapasitas (8 jam).
 - **Mabar online**: catatan beda dengan Wi-Fi, pesan jelas untuk kode salah, room tidak ada, versi beda, dan timeout 20 detik.
 - **Video**: satu file `VIDEO-FITUR.mp4` di folder utama proyek, ditimpa tiap update.
+
+## 4.22 Ukur beban dan mabar (v5.7.2)
+
+- **Preset Normal**: musuh tidak lagi membuat bayangan matahari (hero dan pohon tetap). Preset Tinggi tetap penuh, Hemat tanpa bayangan.
+- **Mabar**: tamu yang tidak dijawab host selama 20 detik (room penuh atau host mati) keluar sendiri dengan pesan.
+- **Tombol JURUS**: cincin isian tidak lagi salah gambar sesudah tata tombol dibuat ulang.
+- Ukuran di laptop (bukan HP), 20 musuh di preset Normal: draw call 2549 menjadi 1442, waktu frame 50 ms menjadi 33 sampai 41 ms. Alat ukur: `godot --disable-vsync --path . alat/ukur.tscn`.
+- Batasan online: aturan database masih terbuka bagi yang tahu alamat dan kode 6 angka; skor teman tidak bisa dibuktikan karena tidak ada server pemegang aturan. Tamu di lobi tidak langsung tahu bila host mati tanpa pamit sesudah dia masuk.
+- Daftar uji di HP asli: `CHECKLIST-UJI-HP.md`.
 
 ## 5. Sosial
 
