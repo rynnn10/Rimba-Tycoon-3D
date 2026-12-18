@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 18/12/2026 10:06 WIB
+# Update terakhir: Jumat, 18/12/2026 11:17 WIB
 # Menu, HUD, kontrol sentuh, popup. Aturan di game.gd, tampilan 3D di world.gd.
 extends Node
 
@@ -11,7 +11,7 @@ const Lapor := preload("res://lapor.gd")
 const Hias := preload("res://hias.gd")
 const Panduan := preload("res://panduan.gd")
 const BASE_FONT := preload("res://font/fredoka.ttf")
-const UPDATED := "Jumat, 18/12/2026 10:08 WIB"  # diisi otomatis oleh rilis.py
+const UPDATED := "Jumat, 18/12/2026 11:20 WIB"  # diisi otomatis oleh rilis.py
 const INK := Color("f8fafc")
 const DIM := Color("a5b4cf")
 const GOLD := Color("ffd166")
@@ -244,7 +244,7 @@ static func memory_mb() -> int:
 
 func _fps_overlay() -> void:
 	var layer := CanvasLayer.new()
-	layer.layer = 15
+	layer.layer = 0  # di bawah HUD (lapisan 1) dan popup
 	add_child(layer)
 	fps_label = _label(layer, "", 16, false, Color.WHITE)
 	fps_label.add_theme_constant_override("outline_size", 6)
@@ -257,7 +257,7 @@ func _fps_overlay() -> void:
 	timer.wait_time = 0.5
 	timer.autostart = true
 	timer.timeout.connect(func():
-		fps_label.visible = (Sfx.opt.meter or Sfx.opt.fps) and (playing or menu_edit or _menu_cfg("info")[3]) and (overlay == null or menu_edit)
+		fps_label.visible = (Sfx.opt.meter or Sfx.opt.fps) and (playing or menu_edit or _menu_cfg("info")[3])
 		if fps_label.visible:
 			var text := "FPS %d  ·  %s" % [Engine.get_frames_per_second(), "%d ms" % ping if ping >= 0 else "offline"]
 			if Sfx.opt.fps:
@@ -304,9 +304,9 @@ func _graphics() -> void:
 	var lite: bool = Sfx.opt.lite
 	world.sun.shadow_enabled = not lite
 	world.leaves.emitting = not lite
-	world.lite = lite
+	world.lite = lite or not Sfx.opt.weather
 	if world.weather:
-		world.weather.visible = not lite
+		world.weather.visible = not world.lite
 	world.environment.glow_enabled = not lite
 	get_viewport().scaling_3d_scale = 0.7 if lite else 1.0
 
@@ -847,7 +847,7 @@ func _puzzle_near() -> void:
 	if info_seen.has(type) or overlay or game.s.elapsed < 2.0:
 		return
 	var at := world.pos2()
-	var near := at.distance_to(Vector2(0, -2.4)) < 3.2  # papan petunjuk
+	var near := at.distance_to(Vector2(-2.9, -1.6)) < 2.2  # papan petunjuk
 	for o in game.s.puzzle.objects:
 		near = near or at.distance_to(o.pos) < 2.6
 	if near:
@@ -1990,8 +1990,8 @@ func _hud() -> void:
 	puzzle_btn = _button(root, "INFO", func():
 		if game and game.s.has("puzzle"):
 			Screens.puzzle_info(self, game.s.puzzle.type), "info", "blue")
-	puzzle_btn.position = Vector2(view.x - 166, radar_y + 162)
-	puzzle_btn.size = Vector2(150, 50)
+	puzzle_btn.position = Vector2(view.x - 232, 22)  # di kiri tombol jeda, tidak menimpa peta dan tombol aksi
+	puzzle_btn.size = Vector2(140, 54)
 	puzzle_btn.visible = false
 	chop_btn = medal("chop", root)
 	skill_btn = medal("skill", root)
@@ -2674,7 +2674,7 @@ func show_settings() -> void:
 func show_sound() -> void:
 	var v := popup("Suara & tampilan", 700)
 	for part in [["mute", "Senyapkan semua"], ["music", "Musik latar"], ["sfx", "Efek suara"], ["vibe", "Getar"],
-			["lite", "Grafis hemat (kalau patah-patah)"], ["assist", "Bantu kamera saat menyerang"], ["meter", "Tampilkan FPS dan jaringan (ms)"], ["fps", "Tampilkan juga pemakaian RAM"]]:
+			["lite", "Grafis hemat (kalau patah-patah)"], ["weather", "Efek cuaca (kabut, hujan, salju, pasir)"], ["assist", "Bantu kamera saat menyerang"], ["meter", "Tampilkan FPS dan jaringan (ms)"], ["fps", "Tampilkan juga pemakaian RAM"]]:
 		var c := CheckButton.new()
 		c.text = part[1]
 		c.button_pressed = Sfx.opt[part[0]]

@@ -1,4 +1,4 @@
-# Update terakhir: Kamis, 17/12/2026 02:53 WIB
+# Update terakhir: Jumat, 18/12/2026 11:17 WIB
 # Popup "Cara main": penjelasan bergambar 3D untuk karakter, senjata, sumber daya, musuh, dan item.
 extends RefCounted
 
@@ -114,7 +114,7 @@ static func section(m, list: Node, title: String, lines: Array) -> void:
 
 
 # Benda 3D berputar di jendela kecil.
-static func thing(m, parent: Node, node: Node3D, size: Vector2) -> void:
+static func thing(m, parent: Node, node: Node3D, size: Vector2, spin := true) -> void:
 	var view: SubViewport = Screens.stage(m, parent, size)
 	view.add_child(node)
 	var box := Barang.bounds(node)
@@ -125,6 +125,9 @@ static func thing(m, parent: Node, node: Node3D, size: Vector2) -> void:
 	holder.scale = Vector3.ONE * fit
 	node.position -= box.get_center()
 	holder.position.y = 1.0
+	if not spin:  # menghadap depan agak serong: serangan terlihat jelas
+		holder.rotation.y = 0.45
+		return
 	var turn := holder.create_tween().set_loops()
 	turn.tween_property(holder, "rotation:y", TAU, 5.0).from(0.0)
 
@@ -135,6 +138,8 @@ static func foe_model(m, kind: String, theme := 0) -> Node3D:
 		return m.world._make_critter(look[2], 1.0)
 	var shape: Node3D = m.World.model(look[0])
 	m.World.tint(shape, look[0])
+	if look[2] == "skel":
+		m.World.arm_foe(shape, kind)
 	return shape
 
 

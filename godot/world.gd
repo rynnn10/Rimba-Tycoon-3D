@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 18/12/2026 10:06 WIB
+# Update terakhir: Jumat, 18/12/2026 11:17 WIB
 # Tampilan 3D: arena per tema, pemain, musuh, sumber daya, efek. Keadaan dibaca dari Game.s.
 extends Node3D
 
@@ -350,82 +350,150 @@ func set_theme(id: int, arena := Vector2(Game.ARENA, Game.ARENA)) -> void:
 const WEATHER := [
 	{"fog": 0.012, "mist": Color(0.86, 0.95, 0.9, 0.34)},
 	{"fog": 0.022, "mist": Color(0.7, 0.75, 0.95, 0.45)},
-	{"fog": 0.012, "mist": Color(0.85, 0.92, 1.0, 0.23), "fall": Color(0.7, 0.85, 1.0, 0.55), "size": Vector3(0.025, 0.55, 0.025), "speed": 13.0, "amount": 160, "wind": 0.15},
+	{"fog": 0.012, "mist": Color(0.85, 0.92, 1.0, 0.23)},
 	{"fog": 0.018, "mist": Color(0.85, 0.78, 0.95, 0.4)},
-	{"fog": 0.014, "mist": Color(0.95, 0.97, 1.0, 0.34), "fall": Color(1, 1, 1, 0.9), "size": Vector3(0.09, 0.09, 0.09), "speed": 1.6, "amount": 180, "wind": 0.3},
-	{"fog": 0.014, "mist": Color(0.95, 0.82, 0.55, 0.31), "fall": Color(0.95, 0.8, 0.5, 0.7), "size": Vector3(0.22, 0.035, 0.035), "speed": 7.0, "amount": 120, "wind": 12.0},
+	{"fog": 0.014, "mist": Color(0.95, 0.97, 1.0, 0.34)},
+	{"fog": 0.014, "mist": Color(0.95, 0.82, 0.55, 0.31)},
 	{"fog": 0.024, "mist": Color(0.55, 0.7, 0.9, 0.4)},
 ]
+
+
+static var _soft: Texture2D
+static var _cloud: Texture2D
+
+
+# Titik lembut (salju, kunang-kunang) dan gumpalan kabut berserat: tepinya memudar, dibuat sekali.
+static func _sprite(cloudy: bool) -> Texture2D:
+	if (_cloud if cloudy else _soft) != null:
+		return _cloud if cloudy else _soft
+	var noise := FastNoiseLite.new()
+	noise.frequency = 0.045
+	noise.fractal_octaves = 4
+	var image := Image.create(96, 96, false, Image.FORMAT_RGBA8)
+	for x in 96:
+		for y in 96:
+			var fade := clampf(1.0 - Vector2(x - 48, y - 48).length() / 48.0, 0.0, 1.0)
+			var a := fade * clampf(0.55 + noise.get_noise_2d(x, y) * 1.4, 0.0, 1.0) * 1.3 if cloudy else smoothstep(0.0, 0.7, fade)
+			image.set_pixel(x, y, Color(1, 1, 1, minf(a, 1.0)))
+	var made := ImageTexture.create_from_image(image)
+	if cloudy:
+		_cloud = made
+	else:
+		_soft = made
+	return made
+
+
+# Satu sistem butiran: papan bertekstur yang selalu menghadap kamera, muncul dan hilang perlahan.
+static func _flakes(tex: Texture2D, color: Color, size: Vector2, amount: int, life: float, box: Vector3, glow := false) -> CPUParticles3D:
+	var mat := StandardMaterial3D.new()
+	mat.albedo_texture = tex
+	mat.albedo_color = color
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	mat.billboard_keep_scale = true
+	mat.vertex_color_use_as_albedo = true
+	if glow:
+		mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	var quad := QuadMesh.new()
+	quad.size = size
+	quad.material = mat
+	var p := CPUParticles3D.new()
+	p.mesh = quad
+	p.amount = amount
+	p.lifetime = life
+	p.preprocess = life
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	p.emission_box_extents = box
+	p.gravity = Vector3.ZERO
+	p.scale_amount_min = 0.6
+	p.scale_amount_max = 1.35
+	var fade := Gradient.new()
+	fade.set_color(0, Color(1, 1, 1, 0))
+	fade.set_color(1, Color(1, 1, 1, 0))
+	fade.add_point(0.2, Color.WHITE)
+	fade.add_point(0.8, Color.WHITE)
+	p.color_ramp = fade
+	return p
 
 
 func _weather(id: int) -> void:
 	if weather:
 		weather.queue_free()
-	var look: Dictionary = WEATHER[id % WEATHER.size()]
+	var type := id % WEATHER.size()
+	var look: Dictionary = WEATHER[type]
 	weather = Node3D.new()
 	weather.visible = not lite
 	add_child(weather)
-	# gumpalan kabut tipis yang hanyut di atas tanah
-	var soft := GradientTexture2D.new()
-	var ramp := Gradient.new()
-	ramp.set_color(0, Color.WHITE)
-	ramp.set_color(1, Color(1, 1, 1, 0))
-	soft.gradient = ramp
-	soft.fill = GradientTexture2D.FILL_RADIAL
-	soft.fill_from = Vector2(0.5, 0.5)
-	soft.fill_to = Vector2(1.0, 0.5)
-	var puff := StandardMaterial3D.new()
-	puff.albedo_texture = soft
-	puff.albedo_color = look.mist
-	puff.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	puff.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	puff.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	puff.billboard_keep_scale = true
-	var quad := QuadMesh.new()
-	quad.size = Vector2(10.0, 4.0)
-	quad.material = puff
-	var mist := CPUParticles3D.new()
-	mist.mesh = quad
-	mist.amount = 34
-	mist.lifetime = 12.0
-	mist.preprocess = 12.0
-	mist.position.y = 1.4
-	mist.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
-	mist.emission_box_extents = Vector3(18, 0.4, 18)
-	mist.direction = Vector3(1, 0, 0.3)
-	mist.spread = 10.0
-	mist.gravity = Vector3.ZERO
-	mist.initial_velocity_min = 0.3
-	mist.initial_velocity_max = 0.9
-	var fade := Gradient.new()  # muncul dan hilang perlahan
-	fade.set_color(0, Color(1, 1, 1, 0))
-	fade.set_color(1, Color(1, 1, 1, 0))
-	fade.add_point(0.25, Color.WHITE)
-	fade.add_point(0.75, Color.WHITE)
-	mist.color_ramp = fade
-	puff.vertex_color_use_as_albedo = true
-	weather.add_child(mist)
-	if not look.has("fall"):
-		return
-	var grain := BoxMesh.new()
-	grain.size = look.size
-	var mat := _paint(look.fall, 0.5)
-	grain.material = mat
-	var fall := CPUParticles3D.new()
-	fall.mesh = grain
-	fall.amount = look.amount
-	var sideways: bool = look.wind > 5.0
-	fall.lifetime = 2.5 if look.speed > 5.0 else 6.0
-	fall.preprocess = fall.lifetime
-	fall.position.y = 2.0 if sideways else 8.0
-	fall.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
-	fall.emission_box_extents = Vector3(16, 2.0 if sideways else 0.5, 16)
-	fall.direction = Vector3(look.wind, -0.4 if sideways else -look.speed, 0).normalized()
-	fall.spread = 4.0
-	fall.gravity = Vector3.ZERO
-	fall.initial_velocity_min = look.speed * 0.8
-	fall.initial_velocity_max = look.speed * 1.2
-	weather.add_child(fall)
+	# dua lapis kabut hanyut: rendah dan tebal, tinggi dan tipis
+	for layer in [[1.0, 1.0, Vector2(9.0, 3.6), 22], [2.6, 0.55, Vector2(14.0, 5.0), 12]]:
+		var mist := _flakes(_sprite(true), Color(look.mist, look.mist.a * layer[1]), layer[2], layer[3], 14.0, Vector3(18, 0.3, 18))
+		mist.position.y = layer[0]
+		mist.direction = Vector3(1, 0, 0.3)
+		mist.spread = 12.0
+		mist.initial_velocity_min = 0.3
+		mist.initial_velocity_max = 0.9
+		weather.add_child(mist)
+	if type in [0, 1, 6]:  # hutan: kunang-kunang; kuburan dan gua: butiran arwah
+		var motes := _flakes(_sprite(false), Color(["fef08a", "c4b5fd", "7dd3fc"][[0, 1, 6].find(type)]), Vector2(0.22, 0.22), 34, 5.0, Vector3(12, 1.2, 12), true)
+		motes.position.y = 1.5
+		motes.spread = 180.0
+		motes.initial_velocity_min = 0.15
+		motes.initial_velocity_max = 0.55
+		weather.add_child(motes)
+	match type:
+		2:  # hujan miring, percikan di tanah, dan kilat
+			var rain := _flakes(_sprite(false), Color(0.75, 0.85, 1.0, 0.75), Vector2(0.05, 0.9), 320, 0.75, Vector3(16, 0.5, 16))
+			rain.position.y = 9.0
+			rain.direction = Vector3(0.18, -1, 0)
+			rain.spread = 2.0
+			rain.initial_velocity_min = 13.0
+			rain.initial_velocity_max = 17.0
+			weather.add_child(rain)
+			var splash := _flakes(_sprite(false), Color(0.85, 0.92, 1.0, 0.7), Vector2(0.24, 0.07), 90, 0.25, Vector3(12, 0.02, 12))
+			splash.position.y = 0.08
+			splash.direction = Vector3.UP
+			splash.spread = 60.0
+			splash.initial_velocity_min = 0.3
+			splash.initial_velocity_max = 0.8
+			weather.add_child(splash)
+			var bolt := Timer.new()
+			bolt.wait_time = 7.0
+			bolt.autostart = true
+			bolt.timeout.connect(func():
+				if not weather.visible:
+					return
+				var base := sun.light_energy
+				var flash := bolt.create_tween()
+				for step in [base + 2.2, base, base + 1.4, base]:
+					flash.tween_property(sun, "light_energy", step, 0.07))
+			weather.add_child(bolt)
+		4:  # salju: serpih bulat lembut yang berayun, dua ukuran
+			for layer in [[0.11, 260, 1.3], [0.24, 60, 1.9]]:
+				var snow := _flakes(_sprite(false), Color.WHITE, Vector2(layer[0], layer[0]), layer[1], 6.0, Vector3(15, 1.0, 15))
+				snow.position.y = 6.5
+				snow.direction = Vector3(0.3, -1, 0.1)
+				snow.spread = 25.0
+				snow.initial_velocity_min = layer[2] * 0.7
+				snow.initial_velocity_max = layer[2] * 1.2
+				snow.tangential_accel_min = -0.7
+				snow.tangential_accel_max = 0.7
+				weather.add_child(snow)
+		5:  # badai pasir: garis butiran cepat dan gumpalan debu
+			var sand := _flakes(_sprite(false), Color(0.93, 0.76, 0.46, 0.85), Vector2(0.45, 0.05), 220, 2.2, Vector3(2, 1.6, 16))
+			sand.position = Vector3(-14, 1.6, 0)
+			sand.direction = Vector3(1, -0.03, 0)
+			sand.spread = 4.0
+			sand.initial_velocity_min = 10.0
+			sand.initial_velocity_max = 16.0
+			weather.add_child(sand)
+			var dust_ := _flakes(_sprite(true), Color(0.9, 0.73, 0.45, 0.35), Vector2(4.0, 2.2), 18, 4.0, Vector3(2, 0.6, 16))
+			dust_.position = Vector3(-14, 1.2, 0)
+			dust_.direction = Vector3(1, 0, 0)
+			dust_.spread = 6.0
+			dust_.initial_velocity_min = 5.0
+			dust_.initial_velocity_max = 8.0
+			weather.add_child(dust_)
 
 
 # Titik di keliling arena (t 0..1), `margin` meter di luar tepi.
@@ -1580,7 +1648,7 @@ static func _crit_group(kind: String, p: Vector3) -> String:
 		"golem":
 			if p.y > 1.45:
 				return "head"
-			if absf(p.x) > 0.62 and p.y > 0.55:
+			if absf(p.x) > 0.62 and p.y > 0.3:
 				return "arm" + side
 			if p.y < 0.55 and absf(p.x) > 0.15:
 				return "leg" + side
@@ -1718,6 +1786,14 @@ func animate_critter(root: Node3D, t: float, moving: bool, phase := 0.0) -> void
 		eyes[i].scale = Vector3(base_eye.x, base_eye.y * (0.1 if shut else 1.0), base_eye.z)
 
 
+const FOE_WEAPONS := {"kroco": "Skeleton_Blade", "pencuri": "dagger", "pendekar": "Skeleton_Axe", "penyihir": "staff", "bos": "axe_2handed"}
+
+
+static func arm_foe(shape: Node3D, kind: String) -> void:
+	if FOE_WEAPONS.has(kind):
+		_on_bone(shape, "handslot.r", load("res://assets/weapons/%s.gltf" % FOE_WEAPONS[kind]).instantiate(), Vector3.ZERO)
+
+
 # Jurus andalan tiap makhluk, k = 0..1: ancang-ancang lalu hantaman. Dipakai saat musuh mau memukul dan di pratinjau koleksi.
 func attack_critter(root: Node3D, k: float) -> void:
 	if not root.has_meta("crit"):
@@ -1740,7 +1816,7 @@ func attack_critter(root: Node3D, k: float) -> void:
 		"cactus":  # mengembang lalu berputar menyemburkan duri
 			var puff := 1.0 + 0.18 * wind + 0.08 * hit
 			body_.scale = c.base_scale * Vector3(puff, 1.0 - 0.1 * wind, puff)
-			body_.rotation.y = hit * TAU
+			body_.rotation.y = sin(k * 60.0) * 0.12 * hit
 		"snow":  # melempar bola salju
 			if parts.has("arm_r"):
 				parts["arm_r"].rotation.x = -2.6 * wind + 0.9 * hit
@@ -1774,6 +1850,8 @@ func _make_foe(f: Dictionary) -> Node3D:
 		root = Node3D.new()
 		var shape := model(look[0], look[1])
 		tint(shape, look[0])
+		if look[2] == "skel":
+			arm_foe(shape, f.kind)
 		root.add_child(shape)
 		var a := _animator(shape)
 		root.set_meta("anim", a)
@@ -2387,7 +2465,7 @@ func _make_prop(o: Dictionary, type: String) -> Node3D:
 func _make_sign(type: String) -> Node3D:
 	var info: Dictionary = Puzzle.INFO[type]
 	var root := Node3D.new()
-	root.position = Vector3(0, 0, -2.4)
+	root.position = Vector3(-2.9, 0, -1.6)  # di samping, supaya tidak tertimpa batang nyawa pemain
 	var post := _cyl(0.08, 0.1, 1.7, Color("78350f"))
 	post.position.y = 0.85
 	root.add_child(post)

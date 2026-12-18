@@ -1,5 +1,15 @@
 # Riwayat versi
 
+## 4.4.0 (2026-12-18)
+- Pakai lokasiku galat provider null => Nama penyedia dan hasil alamat dibaca benar
+- Info FPS di atas semua => Selapis teks versi
+- Daftar koleksi musuh bergeser sendiri => Kisi tanpa gulir
+- Serangan pratinjau membelakangi => Menghadap depan dengan efek jurus
+- Kerangka tanpa senjata => Pedang, belati, kapak, tongkat
+- Jari golem ikut kaki => Ikut lengan
+- Cuaca sederhana => Lebih nyata dan bisa dimatikan
+- Tombol INFO menumpuk => Di kiri tombol Jeda
+
 ## 4.3.0 (2026-12-18)
 - Info FPS menutupi popup => Disembunyikan saat popup
 - Screenshot bug hanya sebelum form => Balon FOTO BUG dan pilih area

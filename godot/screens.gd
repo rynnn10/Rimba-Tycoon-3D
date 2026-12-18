@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 18/12/2026 10:06 WIB
+# Update terakhir: Jumat, 18/12/2026 11:17 WIB
 # Popup di luar babak: toko, misi, karakter, rekor. `m` = main.gd (pembantu tombol/label ada di sana).
 extends RefCounted
 
@@ -437,15 +437,16 @@ static func bestiary(m) -> void:
 	var found: int = all.filter(func(x): return p.seen.has(x[0])).size()
 	var v: VBoxContainer = m.popup("Koleksi musuh  ·  %d/%d" % [found, all.size()], 1000)
 	var row: BoxContainer = m._box(v, false, 14)
-	var left: VBoxContainer = m._scroll(row, 440)
-	left.get_parent().custom_minimum_size.x = 340
-	left.get_parent().size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	# kisi tanpa gulir: semua musuh terlihat sekaligus, jadi daftar tidak mungkin bergeser sendiri
+	var left := GridContainer.new()
+	left.columns = 3
+	left.add_theme_constant_override("h_separation", 6)
+	left.add_theme_constant_override("v_separation", 6)
+	row.add_child(left)
 	var right: VBoxContainer = m._box(row, true)
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var list_scroll: ScrollContainer = left.get_parent()
 	var picks := []
 	var show := func(pick: int) -> void:
-		var keep := list_scroll.scroll_vertical  # daftar tidak boleh bergeser sendiri saat tombol diketuk
 		for old in right.get_children():
 			old.queue_free()
 		for i in picks.size():
@@ -453,9 +454,8 @@ static func bestiary(m) -> void:
 		var entry: Array = all[pick]
 		var known: bool = p.seen.has(entry[0])
 		var shape: Node3D = m.Panduan.foe_model(m, entry[2], entry[3])
-		m.Panduan.thing(m, right, shape, Vector2(420, 300))
+		m.Panduan.thing(m, right, shape, Vector2(400, 300), false)
 		_animate_preview(m, right, shape, entry)
-		list_scroll.set_deferred("scroll_vertical", keep)
 		if not known:  # belum pernah dikalahkan: hanya bayangan
 			var shade: StandardMaterial3D = m.World._paint(Color(0.02, 0.03, 0.08))
 			for part in shape.find_children("*", "MeshInstance3D", true, false):
@@ -465,8 +465,9 @@ static func bestiary(m) -> void:
 		m._label(right, "Dikalahkan %d kali" % p.seen[entry[0]] if known else "Belum pernah dikalahkan", 19, true, m.DIM)
 	for i in all.size():
 		var pick_button: Button = m._button(left, all[i][1] if p.seen.has(all[i][0]) else "???", show.bind(i))
-		pick_button.add_theme_font_size_override("font_size", 19)
-		pick_button.focus_mode = Control.FOCUS_NONE  # fokus tombol membuat daftar menggulir sendiri
+		pick_button.add_theme_font_size_override("font_size", 16)
+		pick_button.custom_minimum_size = Vector2(180, 50)
+		pick_button.clip_text = true
 		picks.append(pick_button)
 	show.call(0)
 
@@ -500,6 +501,63 @@ static func puzzle_info(m, type: String) -> void:
 	m._button(v, "Mengerti", m.close_popup, "check", "main")
 
 
+# Efek jurus di pratinjau: gelombang tanah, duri, lemparan, bola sihir, hisapan, pengikut.
+static func _attack_fx(m, view: Node, kind: String) -> void:
+	var front := Vector3(sin(0.45), 0, cos(0.45))
+	var spawn := func(mesh: Mesh, color: Color, from: Vector3, to: Vector3, grow := 1.0, time := 0.6):
+		var node := MeshInstance3D.new()
+		node.mesh = mesh
+		node.material_override = m.World._paint(color, 2.0)
+		node.position = from
+		view.add_child(node)
+		var tw := node.create_tween().set_parallel()
+		tw.tween_property(node, "position", to, time)
+		tw.tween_property(node, "scale", Vector3.ONE * grow, time)
+		tw.chain().tween_callback(node.queue_free)
+	var ball := SphereMesh.new()
+	ball.radius = 0.14
+	ball.height = 0.28
+	var ring := TorusMesh.new()
+	ring.inner_radius = 0.42
+	ring.outer_radius = 0.5
+	var needle := SphereMesh.new()
+	needle.radius = 0.04
+	needle.height = 0.3
+	var from := Vector3(0, 1.1, 0) + front * 0.6
+	var away := from + front * 2.2
+	match kind:
+		"golem", "akar", "root":  # hentakan: dua gelombang di tanah
+			for i in 2:
+				spawn.call(ring, Color("d6d3d1") if kind == "golem" else Color("84cc16"), Vector3(0, 0.1 + i * 0.05, 0), Vector3(0, 0.1, 0), 4.0 - i, 0.7 + i * 0.2)
+		"kaktus", "cactus":
+			for i in 14:
+				var out := Vector3(cos(i * TAU / 14.0), sin(i * 1.7) * 0.4, sin(i * TAU / 14.0))
+				spawn.call(needle, Color("fef3c7"), Vector3(0, 1.0, 0) + out * 0.5, Vector3(0, 1.0, 0) + out * 2.4)
+		"salju", "snow":
+			spawn.call(ball, Color("f8fafc"), from, away, 2.0)
+		"kera", "ape":
+			spawn.call(ball, Color("92400e"), from + Vector3(0, 0.4, 0), away, 1.6)
+		"lebah", "bee":
+			spawn.call(needle, Color("facc15"), from, away + Vector3(0, -0.4, 0), 1.8, 0.35)
+		"penyihir", "volley":
+			for i in (5 if kind == "volley" else 1):
+				var side := Vector3(front.z, 0, -front.x) * (i - (2 if kind == "volley" else 0)) * 0.6
+				spawn.call(ball, Color("c084fc"), from, away + side, 1.7, 0.7)
+		"kelelawar", "bat":
+			for i in 3:
+				spawn.call(ring, Color("f43f5e"), from, away, 0.6 + i * 0.6, 0.45 + i * 0.18)
+		"hantu", "vampir", "drain":  # hisapan: bola mengalir ke badan
+			for i in 9:
+				var out := Vector3(cos(i * TAU / 9.0) * 2.0, 0.3 + (i % 3) * 0.7, sin(i * TAU / 9.0))
+				spawn.call(ball, Color("e879f9"), out, Vector3(0, 1.1, 0), 0.2, 0.8)
+		"summon", "zombie":  # pengikut/racun bangkit dari tanah
+			for i in 8:
+				var out := Vector3(cos(i * TAU / 8.0), 0, sin(i * TAU / 8.0)) * 1.5
+				spawn.call(ball, Color("a3e635"), out, out + Vector3(0, 1.3, 0), 2.4, 0.9)
+		_:  # tebasan senjata: busur putih
+			spawn.call(ring, Color("f8fafc"), from, from + front * 0.5, 2.0, 0.3)
+
+
 # Pratinjau hidup: makhluk rakitan berjalan lalu diam bergantian (napas, kedip, ayunan); model berkerangka memutar animasinya.
 static func _animate_preview(m, holder: Node, shape: Node3D, entry: Array) -> void:
 	if shape.has_meta("crit"):
@@ -514,6 +572,7 @@ static func _animate_preview(m, holder: Node, shape: Node3D, entry: Array) -> vo
 				if k > 0.66 and not fx.hit and is_instance_valid(shape.get_parent()):
 					var colors := {"golem": "a8a29e", "root": "65a30d", "cactus": "fef3c7", "snow": "ffffff", "ape": "fbbf24", "bat": "f43f5e", "bee": "facc15"}
 					m.World.burst_on(shape.get_parent().get_parent(), Vector2.ZERO, Color(colors.get(shape.get_meta("crit").kind, "ffffff")), 22, 0.6)
+					_attack_fx(m, shape.get_parent().get_parent(), shape.get_meta("crit").kind)
 				fx.hit = k > 0.66
 			else:
 				fx.hit = false, 0.0, 12.0, 12.0)
@@ -538,6 +597,9 @@ static func _animate_preview(m, holder: Node, shape: Node3D, entry: Array) -> vo
 		if anim.has_animation(label):
 			anim.get_animation(label).loop_mode = Animation.LOOP_LINEAR if label in [names.idle, names.run] else Animation.LOOP_NONE
 			anim.play(label, 0.15)
+			if label == special:  # efek jurus keluar di tengah ayunan
+				var fx: String = m.Data.THEMES[entry[3]].boss if entry[2] == "bos" else entry[2]
+				anim.create_tween().tween_callback(_attack_fx.bind(m, anim.get_parent().get_parent().get_parent(), fx)).set_delay(0.45)
 	var tw := anim.create_tween().set_loops()
 	tw.tween_callback(play)
 	tw.tween_interval(2.2)

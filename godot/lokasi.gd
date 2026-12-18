@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 18/12/2026 10:06 WIB
+# Update terakhir: Jumat, 18/12/2026 11:17 WIB
 # Provinsi dan kota dari lokasi HP: LocationManager + Geocoder bawaan Android (tanpa plugin).
 # Koordinat tidak disimpan dan tidak dikirim ke mana pun; yang dipakai hanya nama provinsi dan kota.
 # Sengaja tanpa callback dari Android: HP diminta mencari, lalu game mengintip hasilnya tiap detik.
@@ -8,6 +8,8 @@ signal done(province: String, city: String, note: String)  # note terisi bila ga
 
 const FINE := "android.permission.ACCESS_FINE_LOCATION"
 const COARSE := "android.permission.ACCESS_COARSE_LOCATION"
+# Nama penyedia ditulis langsung: list.get(i) Java tertabrak Object.get() milik Godot dan menghasilkan null.
+const PROVIDERS := ["fused", "network", "gps", "passive"]
 const WAIT := 20.0  # detik mencari sebelum menyerah
 const FRESH := 3600.0  # titik yang umurnya di bawah ini langsung dipakai
 const FLAG_MUTABLE := 0x02000000  # wajib di Android 12+ untuk PendingIntent lokasi
@@ -93,19 +95,17 @@ func _start() -> void:
 	pending = JavaClassWrapper.wrap("android.app.PendingIntent").getBroadcast(activity, 0, intent, FLAG_MUTABLE)
 	_err()
 	if pending:
-		var providers = manager.getProviders(true)
-		for i in providers.size():
-			manager.requestSingleUpdate(str(providers.get(i)), pending)
-			_err()  # penyedia yang ditolak dilewati
+		for name_ in PROVIDERS.slice(0, 3):  # "passive" tidak bisa diminta mencari
+			manager.requestSingleUpdate(name_, pending)
+			_err()  # penyedia yang tidak ada atau ditolak dilewati
 	step = "gps"
 
 
 # Titik terbaru yang diketahui HP dari semua penyedia.
 func _last():
 	var best = null
-	var providers = manager.getProviders(true)
-	for i in providers.size():
-		var found = manager.getLastKnownLocation(str(providers.get(i)))
+	for name_ in PROVIDERS:
+		var found = manager.getLastKnownLocation(name_)
 		_err()
 		if found and (not best or found.getTime() > best.getTime()):
 			best = found
@@ -120,7 +120,7 @@ func _name_place(point) -> void:
 	if _err() or not list or list.size() == 0:
 		_finish("", "", "Titik didapat, tapi nama daerah gagal dicari (%s). Coba lagi atau pilih dari daftar." % (last_error if last_error != "" else "tanpa data"))
 		return
-	var address = list.get(0)
+	var address = list.iterator().next()  # bukan list.get(0): tertabrak Object.get()
 	var city = address.getSubAdminArea()
 	if not city:
 		city = address.getLocality()
