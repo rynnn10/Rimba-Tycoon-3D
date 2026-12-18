@@ -1,4 +1,4 @@
-# Rimba Tycoon: Panduan Lengkap (v4.3.0)
+# Rimba Tycoon: Panduan Lengkap (v4.4.0)
 
 Dokumen ini menjelaskan cara bermain, fitur, dan cara kerja sistem. Tujuannya sebagai bahan diskusi dengan kolaborator dan AI.
 Terakhir diubah: Jumat, 18/12/2026 WIB. © 2026 Riyan.
@@ -332,6 +332,18 @@ Di Babak Tebang kedua musuh belum keluar, karena daftar musuh babak hanya memaka
 - **Info FPS/RAM** disembunyikan selama popup terbuka.
 - **Foto bug:** Pengaduan, "Balon foto bug". Balon FOTO BUG mengambang (bisa digeser); buka layar bermasalah, ketuk, lalu seret kotak pada bagian yang rusak ("Pakai kotak") atau "Seluruh layar".
 - **Pakai lokasiku:** pesan gagal sekarang menampilkan isi galat Android, bukan nama objek Java.
+
+## 4.4 Pembaruan v4.4.0: lokasi, koleksi musuh, cuaca
+
+- **Pakai lokasiku** diperbaiki. Galat `provider "<null>" does not exist` muncul karena `list.get(i)` milik Java tertabrak `Object.get()` Godot. Sekarang nama penyedia (`fused`, `network`, `gps`, `passive`) ditulis langsung dan hasil Geocoder diambil lewat `iterator().next()`.
+- **Info FPS/RAM** sekarang selapis dengan teks versi: berada di bawah semua tombol dan popup.
+- **Koleksi musuh** berupa kisi 3 kolom tanpa gulir, jadi daftar tidak bisa bergeser sendiri. Pratinjau menghadap depan (tidak berputar), memperagakan jurus beserta efeknya (gelombang tanah, duri, lemparan, bola sihir, hisapan, pengikut).
+- **Senjata musuh kerangka** (juga saat main): Kerangka pedang, Pencuri belati, Pendekar kapak, Penyihir tongkat, Bos Hutan kapak besar.
+- **Golem Batu:** jari batu kini ikut lengan, bukan ikut kaki.
+- **Kaktus** bergetar saat menyerang, tidak lagi berputar membelakangi.
+- **Cuaca lebih nyata:** dua lapis kabut berserat, hujan miring dengan percikan dan kilat, salju bulat lembut dua ukuran, badai pasir dengan debu, kunang-kunang di Hutan dan butiran arwah di Kuburan dan Gua.
+- **Saklar cuaca:** Suara & tampilan, "Efek cuaca". Grafis hemat juga mematikannya.
+- **Teka-teki:** tombol INFO pindah ke kiri tombol Jeda, papan petunjuk pindah ke samping supaya tidak tertimpa batang nyawa.
 
 ## 5. Sosial
 
