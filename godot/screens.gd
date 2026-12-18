@@ -1,4 +1,4 @@
-# Update terakhir: Sabtu, 19/12/2026 00:09 WIB
+# Update terakhir: Sabtu, 19/12/2026 05:11 WIB
 # Popup di luar babak: toko, misi, karakter, rekor. `m` = main.gd (pembantu tombol/label ada di sana).
 extends RefCounted
 
@@ -114,9 +114,6 @@ static func missions(m) -> void:
 	var head: BoxContainer = m._box(v, false)
 	var left: Label = m._label(head, Meta.reset_text(int(Time.get_unix_time_from_system()) + int(Time.get_time_zone_from_system().bias) * 60), 17, true, m.DIM)
 	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_side_button(m, head, "Main", func():
-		m.close_popup()
-		play_menu(m), not m.playing)
 	var list: VBoxContainer = m._scroll(v, 440)
 	m._label(list, "Misi harian (ganti tiap hari)", 22, false, m.GOLD)
 	for task in Meta.tasks(p, today()):
@@ -124,7 +121,7 @@ static func missions(m) -> void:
 		var words: VBoxContainer = m._box(line, true, 4)
 		var have := mini(int(p.task.got.get(task[0], 0)), task[2])
 		m._label(words, "%s %d×  ·  %d/%d" % [task[1], task[2], have, task[2]], 20, false)
-		m._label(words, "Hadiah: %d koin" % task[3], 16, false, m.DIM)
+		words.add_child(Hias.costs({"coins": task[3]}))
 		var gauge: ProgressBar = m._progress(words, Color("38bdf8"), 14)
 		gauge.max_value = task[2]
 		gauge.value = have
@@ -133,6 +130,7 @@ static func missions(m) -> void:
 				Sfx.play("win")
 			m.save_profile()
 			missions(m), "", "gold")
+		_go_button(m, line, task[0])
 		take.disabled = task[0] in p.task.done or have < task[2]
 		take.size_flags_horizontal = Control.SIZE_SHRINK_END
 		take.custom_minimum_size.x = 170
@@ -142,7 +140,7 @@ static func missions(m) -> void:
 		var words: VBoxContainer = m._box(line, true, 4)
 		var have := mini(int(p.weekly.got.get(quest[0], 0)), quest[2])
 		m._label(words, "%s %d×  ·  %d/%d" % [quest[1], quest[2], have, quest[2]], 20, false)
-		m._label(words, "Hadiah: " + _cost_text(quest[3]), 16, false, m.DIM)
+		words.add_child(Hias.costs(quest[3]))
 		var gauge: ProgressBar = m._progress(words, Color("c084fc"), 14)
 		gauge.max_value = quest[2]
 		gauge.value = have
@@ -151,6 +149,7 @@ static func missions(m) -> void:
 				Sfx.play("win")
 			m.save_profile()
 			missions(m), "", "gold")
+		_go_button(m, line, quest[0])
 		take.disabled = not Meta.weekly_ready(p, quest)
 		take.size_flags_horizontal = Control.SIZE_SHRINK_END
 		take.custom_minimum_size.x = 170
@@ -163,7 +162,7 @@ static func missions(m) -> void:
 		var info: VBoxContainer = m._box(row, true, 4)
 		m._label(info, "%s  ·  %d/%d" % [mission[1], mini(int(p.stats.get(mission[2], 0)), goal), goal], 20, false)
 		if not done:
-			m._label(info, "Hadiah: %d koin" % mission[4][tier], 16, false, m.DIM)
+			info.add_child(Hias.costs({"coins": mission[4][tier]}))
 		var bar: ProgressBar = m._progress(info, m.GOLD, 14)
 		bar.max_value = goal
 		bar.value = p.stats.get(mission[2], 0)
@@ -172,9 +171,32 @@ static func missions(m) -> void:
 				Sfx.play("win")
 			m.save_profile()
 			missions(m), "", "gold")
+		if not done:
+			_go_button(m, row, mission[2])
 		claim.disabled = not Meta.can_claim(p, mission)
 		claim.size_flags_horizontal = Control.SIZE_SHRINK_END
 		claim.custom_minimum_size.x = 170
+	var spacer := Control.new()  # baris terakhir tidak terpotong tepi bawah
+	spacer.custom_minimum_size.y = 40
+	list.add_child(spacer)
+
+
+# Pintasan ke mode yang cocok untuk misi itu.
+static func _go_button(m, row: Node, key: String) -> void:
+	if m.playing:
+		return
+	var mode := Meta.mission_mode(key)
+	var open := {"buru": hunts, "jelajah": areas, "ekspedisi": expeditions}
+	var go: Button = m._button(row, "Main", func():
+		m.close_popup()
+		if mode == "markas":
+			camp(m)
+		elif open.has(mode):
+			m.enter(mode, open[mode].bind(m))
+		else:
+			m.enter("babak", m.show_levels), "play", "blue")
+	go.size_flags_horizontal = Control.SIZE_SHRINK_END
+	go.custom_minimum_size.x = 120
 
 
 # Tokoh bergerak di dalam jendela kecil: diam, lalu memperagakan serangan.
@@ -235,9 +257,19 @@ static func preview(m, parent: Node, char_i: int, weapon_i: int, size: Vector2, 
 	floor_mesh.top_radius = 1.25
 	floor_mesh.bottom_radius = 1.4
 	floor_mesh.height = 0.2
-	var stage: MeshInstance3D = m.World._mesh(floor_mesh, Color("7c8cff"), 0.25)
+	var stage: MeshInstance3D = m.World._mesh(floor_mesh, Color("3f8f4a") if cheer else Color("7c8cff"), 0.0 if cheer else 0.25)
 	stage.position.y = -0.1
 	view.add_child(stage)
+	if cheer:  # layar pembuka: alas rumput dan batu, dengan bayangan di bawah kaki
+		for i in 9:
+			var turn := TAU * i / 9.0
+			var stone: MeshInstance3D = m.World._ball(0.13 if i % 2 else 0.18, Color("9ca3af") if i % 2 else Color("2f7d3a"))
+			stone.position = Vector3(cos(turn) * 1.22, 0.0, sin(turn) * 1.22)
+			stone.scale.y = 0.6
+			view.add_child(stone)
+		var shade: MeshInstance3D = m.World._cyl(0.55, 0.55, 0.01, Color(0, 0, 0, 0.35))
+		shade.position.y = 0.01
+		view.add_child(shade)
 	var hero: Node3D = m.World.build_hero(char_i, weapon_i)
 	view.add_child(hero)
 	var anim: AnimationPlayer = hero.find_children("*", "AnimationPlayer", true, false)[0]
@@ -390,6 +422,7 @@ static func _side_button(m, row: Node, text: String, action: Callable, on: bool,
 	var b: Button = m._button(row, text, action, "", kind)
 	b.disabled = not on
 	b.size_flags_horizontal = Control.SIZE_SHRINK_END
+	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	b.custom_minimum_size.x = 190
 
 
@@ -402,7 +435,11 @@ static func cosmetics(m) -> void:
 	var p: Dictionary = m.profile
 	Meta.unlock_cosmetics(p)
 	var v: VBoxContainer = m.popup("Gelar & Kosmetik", 900)
-	var frame := Meta.worn(p, "frame")
+	var look := {}  # yang dipakai, ditimpa oleh yang sedang dicoba
+	for kind in ["title", "frame", "aura"]:
+		var id: String = cos_try.get(kind, p.wear.get(kind, ""))
+		look[kind] = Data.COSMETICS.get(id, {})
+	var frame: Dictionary = look.frame
 	var preview := PanelContainer.new()
 	var box := StyleBoxFlat.new()
 	box.bg_color = m.CARD
@@ -412,33 +449,59 @@ static func cosmetics(m) -> void:
 	box.border_color = frame.color if not frame.is_empty() else m.DIM
 	preview.add_theme_stylebox_override("panel", box)
 	v.add_child(preview)
-	var aura := Meta.worn(p, "aura")
-	m._label(preview, "%s  ·  %s\nAura: %s" % [Sfx.opt.name if Sfx.opt.name != "" else "Penebang", Meta.title_of(p),
-		aura.get("name", "tidak ada")], 20, true, aura.get("color", m.INK))
+	var aura: Dictionary = look.aura
+	var scene: BoxContainer = m._box(preview, false, 14)
+	var view := stage(m, scene, Vector2(190, 150))
+	var hero: Node3D = m.World.build_hero(int(p.char), 0)
+	view.add_child(hero)
+	var idle: String = m.World.RIGS[Data.CHARS[int(p.char)].rig].idle
+	var anim: AnimationPlayer = hero.find_children("*", "AnimationPlayer", true, false)[0]
+	anim.get_animation(idle).loop_mode = Animation.LOOP_LINEAR
+	anim.play(idle)
+	if not aura.is_empty():
+		var ring := TorusMesh.new()
+		ring.inner_radius = 0.62
+		ring.outer_radius = 0.8
+		var glow: MeshInstance3D = m.World._mesh(ring, Color(aura.color, 0.85), 0.8)
+		glow.scale.y = 0.2
+		glow.position.y = 0.06
+		view.add_child(glow)
+	var tell: VBoxContainer = m._box(scene, true, 4)
+	tell.alignment = BoxContainer.ALIGNMENT_CENTER
+	m._label(tell, Sfx.opt.name if Sfx.opt.name != "" else "Penebang", 24, false)
+	m._label(tell, look.title.get("name", p.title) if not look.title.is_empty() or p.title != "" else "tanpa gelar", 19, false, Color("f5d0fe"))
+	m._label(tell, "Bingkai: %s\nAura: %s" % [frame.get("name", "tidak ada"), aura.get("name", "tidak ada")], 16, false, aura.get("color", m.DIM))
 	var kinds := ["", "title", "frame", "aura"]
 	_tabs(m, v, ["Semua", "Gelar", "Bingkai", "Aura"], kinds.find(cos_tab), func(i):
 		cos_tab = kinds[i]
 		cosmetics(m))
-	var list: VBoxContainer = m._scroll(v, 330)
+	var list: VBoxContainer = m._scroll(v, 280)
 	m._label(list, "Hanya tampilan: tidak menambah kekuatan.", 17, true, m.DIM)
 	for id in Data.COSMETICS.keys().filter(func(k): return cos_tab == "" or Data.COSMETICS[k].kind == cos_tab):
 		var item: Dictionary = Data.COSMETICS[id]
 		var line: BoxContainer = m._box(m._card(list, m.CARD), false)
 		var owned: bool = id in p.cos
 		var on: bool = p.wear.get(item.kind, "") == id
-		var words: Label = m._label(line, "%s  ·  %s\n%s" % [{"title": "Gelar", "aura": "Aura", "frame": "Bingkai"}[item.kind], item.name,
-			("Dipakai" if on else "Sudah dimiliki") if owned else "Terkunci: " + Data.NEEDS[item.need]], 20, false, item.get("color", m.INK) if owned else m.DIM)
+		line.add_child(Hias.icon({"title": "gulungan", "aura": "altar", "frame": "mahkota"}[item.kind], 40))
+		var words: Label = m._label(line, "%s\n%s" % [item.name, ("Dipakai" if on else "Sudah dimiliki") if owned else "Terkunci: " + Data.NEEDS[item.need]], 19, false,
+			item.get("color", m.INK) if owned else Color("dbe1ff"))
 		words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_side_button(m, line, "Lihat", func():
+			cos_try[item.kind] = id
+			cosmetics(m), true, "soft")
 		_side_button(m, line, "Lepas" if on else "Pakai", func():
 			if Meta.wear(p, id):
+				cos_try.erase(item.kind)
 				Sfx.play("power")
 			m.save_profile()
 			m.world.set_aura(Meta.worn(p, "aura"))
 			cosmetics(m), owned, "blue" if on else "gold")
 
 
+const CAMP_ICON := {"pos": "kapak", "dapur": "masak", "kandang": "jejak", "bengkel": "bengkel", "kebun": "bibit", "altar": "altar"}
 static var camp_tab := 0
 static var cos_tab := ""
+static var cos_try := {}  # kosmetik yang sedang dicoba di pratinjau
 
 
 static func _tabs(m, v: Node, names: Array, active: int, pick: Callable) -> void:
@@ -451,7 +514,9 @@ static func camp(m) -> void:
 	var p: Dictionary = m.profile
 	var now := int(Time.get_unix_time_from_system())
 	var v: VBoxContainer = m.popup("Markas Rimba  ·  %d koin" % p.coins, 1000)
-	m._label(v, "Gudang: %d kayu  ·  %d bara  ·  %d emas  ·  %d kristal  ·  %d taring" % [p.wood, p.coal, p.gold, p.kristal, p.taring], 18, true, m.DIM)
+	var store := Hias.chips(["coins", "wood", "coal", "gold", "kristal", "taring"].map(func(k): return [k, str(p[k])]))
+	store.alignment = FlowContainer.ALIGNMENT_CENTER
+	v.add_child(store)
 	var diorama: Node3D = m.World.make_markas(Meta.markas_levels(p), p.decor)
 	var view: SubViewport = stage(m, v, Vector2(900, 230))  # pratinjau markas: tumbuh sesuai level bangunan
 	var holder := Node3D.new()
@@ -473,7 +538,17 @@ static func camp(m) -> void:
 		var card: VBoxContainer = m._card(list, m.CARD)
 		var row: BoxContainer = m._box(card, false)
 		var maxed: bool = level >= info.max
-		m._label(row, "%s  (Lv %d/%d)\n%s\n%s" % [info.name, level, info.max, info.info, "Sudah penuh" if maxed else "Biaya: " + _cost_text(Meta.camp_cost(p, key))], 18, false)
+		row.add_child(Hias.icon(CAMP_ICON[key], 56))
+		var about: VBoxContainer = m._box(row, true, 3)
+		m._label(about, "%s  (Lv %d/%d)" % [info.name, level, info.max], 19, false)
+		var rank: ProgressBar = m._progress(about, m.GOLD if maxed else Color("4ade80"), 10)
+		rank.max_value = info.max
+		rank.value = level
+		m._label(about, info.info, 16, false, m.DIM)
+		if maxed:
+			m._label(about, "Sudah penuh", 16, false, m.GOLD)
+		else:
+			about.add_child(Hias.costs(Meta.camp_cost(p, key), p))
 		_side_button(m, row, "Penuh" if maxed else ("Bangun" if level == 0 else "Naikkan"), func():
 			if Meta.build(p, key, int(Time.get_unix_time_from_system())):
 				Sfx.play("power")
@@ -497,10 +572,16 @@ static func camp(m) -> void:
 			var line: BoxContainer = m._box(card, false)
 			var goods := Meta.pos_goods(p, now)
 			var hours := clampf((now - int(p.pos_at)) / 3600.0, 0.0, Data.POS_HOURS)
-			m._label(line, "Hasil saat ini (Lv %d): %d koin, %d kayu, %s bara per jam, maks %d jam\n%s  ·  terkumpul %d koin, %d kayu, %d bara" % [level,
-				Data.POS_RATE * level, int(Data.WORKER.wood * level), str(Data.WORKER.coal * level).trim_suffix(".0").replace(".", ","), Data.POS_HOURS,
-				"PENUH (%d/%d jam)" % [Data.POS_HOURS, Data.POS_HOURS] if hours >= Data.POS_HOURS else "Terisi %d/%d jam" % [int(hours), Data.POS_HOURS],
-				waiting, goods.wood, goods.coal], 18, false, m.GOLD)
+			var full := hours >= Data.POS_HOURS
+			var yields: VBoxContainer = m._box(line, true, 4)
+			m._label(yields, "Hasil saat ini (Lv %d), per jam:" % level, 17, false, m.GOLD)
+			yields.add_child(Hias.costs({"coins": Data.POS_RATE * level, "wood": int(Data.WORKER.wood * level), "coal": str(Data.WORKER.coal * level).trim_suffix(".0").replace(".", ",")}))
+			m._label(yields, "PENUH (%d/%d jam)" % [Data.POS_HOURS, Data.POS_HOURS] if full else "Terisi %d/%d jam" % [int(hours), Data.POS_HOURS], 17, false, m.GOLD if full else m.INK)
+			var store_bar: ProgressBar = m._progress(yields, m.GOLD if full else Color("38bdf8"), 12)
+			store_bar.max_value = Data.POS_HOURS
+			store_bar.value = hours
+			m._label(yields, "Terkumpul:", 16, false, m.DIM)
+			yields.add_child(Hias.costs({"coins": waiting, "wood": goods.wood, "coal": goods.coal}))
 			_side_button(m, line, "Kumpulkan", func():
 				if Meta.collect(p, int(Time.get_unix_time_from_system())) > 0:
 					Sfx.play("win")
@@ -526,8 +607,11 @@ static func camp(m) -> void:
 					var crop: Dictionary = Data.CROPS[id]
 					var line: BoxContainer = m._box(card, false)
 					var need: String = "" if level >= crop.need else "  (butuh Lv %d)" % crop.need
-					var gain: String = "1 Ramuan Obat" if id == "obat" else _cost_text(crop.gain)
-					m._label(line, "%s: %s dalam %d jam%s\n%s" % [crop.name, gain, crop.hours, need, _cost_text(crop.cost)], 17, false, m.GOLD)
+					var words: VBoxContainer = m._box(line, true, 3)
+					m._label(words, "%s: panen dalam %d jam%s" % [crop.name, crop.hours, need], 17, false, m.GOLD)
+					var trade: BoxContainer = m._box(words, false, 6)
+					trade.add_child(Hias.costs(crop.cost, p))
+					trade.add_child(Hias.costs({"obat": 1} if id == "obat" else crop.gain))
 					_side_button(m, line, "Tanam", func():
 						if Meta.plant(p, id, int(Time.get_unix_time_from_system())):
 							Sfx.play("power")
@@ -538,7 +622,9 @@ static func camp(m) -> void:
 				var meal: Dictionary = Data.MEALS[id]
 				var line: BoxContainer = m._box(card, false)
 				var need: String = "" if level >= meal.need else "  (butuh Lv %d)" % meal.need
-				m._label(line, "%s: %s%s\n%s" % [meal.name, meal.info, need, _cost_text(meal.cost)], 17, false, m.GOLD)
+				var words: VBoxContainer = m._box(line, true, 3)
+				m._label(words, "%s: %s%s" % [meal.name, meal.info, need], 17, false, m.GOLD)
+				words.add_child(Hias.costs(meal.cost, p))
 				_side_button(m, line, "Siap dipakai" if p.meal == id else "Masak", func():
 					if Meta.cook(p, id):
 						Sfx.play("power")
@@ -551,7 +637,10 @@ static func camp(m) -> void:
 				var owned: bool = id == "taring" and "taring" in p.charms
 				var have := "" if id == "taring" else "  (punya %d)" % (p.asah if id == "asah" else int(p.kit.get(id, 0)))
 				var need: String = "" if level >= r.need else "  (butuh Lv %d)" % r.need
-				m._label(line, "%s: %s%s%s\n%s" % [r.name, r.info, have, need, "Sudah dibuat" if owned else _cost_text(r.cost)], 17, false, m.GOLD)
+				var words: VBoxContainer = m._box(line, true, 3)
+				m._label(words, "%s: %s%s%s%s" % [r.name, r.info, have, need, "  ·  Sudah dibuat" if owned else ""], 17, false, m.GOLD)
+				if not owned:
+					words.add_child(Hias.costs(r.cost, p))
 				_side_button(m, line, "Dibuat" if owned else "Buat", forge.bind(m, id), Meta.can_craft(p, id), "gold")
 		else:
 			m._label(card, "Slot jimat: %d" % Meta.slot_count(p), 17, false, m.DIM)
@@ -560,7 +649,10 @@ static func camp(m) -> void:
 				var line: BoxContainer = m._box(card, false)
 				var owned: bool = id in p.charms
 				var forged: bool = charm.get("forge", false)
-				m._label(line, "%s: %s\n%s" % [charm.name, charm.info, "Sudah dibuat" if owned else ("Dibuat di Bengkel" if forged else "Racik: " + _cost_text(charm.cost))], 17, false, m.GOLD)
+				var words: VBoxContainer = m._box(line, true, 3)
+				m._label(words, "%s: %s%s" % [charm.name, charm.info, "  ·  Sudah dibuat" if owned else ("  ·  Dibuat di Bengkel" if forged else "")], 17, false, m.GOLD)
+				if not owned and not forged:
+					words.add_child(Hias.costs(charm.cost, p))
 				_side_button(m, line, "Lepas" if id in p.slots else ("Pasang" if owned else "Racik"), func():
 					if Meta.toggle_charm(p, id):
 						Sfx.play("power")
@@ -578,7 +670,11 @@ static func camp(m) -> void:
 		var item: Dictionary = Data.DECOR[id]
 		var line: BoxContainer = m._box(deco, false)
 		var owned: bool = id in p.decor
-		m._label(line, "%s: %s\n%s" % [item.name, item.info, "Sudah berdiri" if owned else _cost_text(item.cost)], 17, false, m.GOLD)
+		line.add_child(Hias.icon("api" if id == "obor" else "mahkota", 48))
+		var words: VBoxContainer = m._box(line, true, 3)
+		m._label(words, "%s: %s%s" % [item.name, item.info, "  ·  Sudah berdiri" if owned else ""], 17, false, m.GOLD)
+		if not owned:
+			words.add_child(Hias.costs(item.cost, p))
 		_side_button(m, line, "Terpasang" if owned else "Bangun", func():
 			if Meta.buy_decor(p, id):
 				Sfx.play("win")
@@ -592,7 +688,9 @@ static func forge(m, id: String) -> void:
 	var shape: Node3D = m.Panduan.good(m, r.show) if r.show in ["coal", "kristal"] else m.World.Barang.make(r.show)
 	m.Panduan.thing(m, v, shape, Vector2(220, 150))
 	m._label(v, r.info, 19)
-	m._label(v, "Bahan: " + _cost_text(r.cost), 19, true, m.GOLD)
+	var need_chips := Hias.costs(r.cost, p)
+	need_chips.alignment = FlowContainer.ALIGNMENT_CENTER
+	v.add_child(need_chips)
 	var make: Button = m._button(v, "Buat", func():
 		if Meta.craft(p, id):
 			Sfx.play("power")
@@ -1084,24 +1182,137 @@ static func day() -> int:
 	return int((Time.get_unix_time_from_system() + Time.get_time_zone_from_system().bias * 60) / 86400.0)
 
 
+const LOGIN_ICON := {"coins": "coins", "wood": "wood", "coal": "coal", "kristal": "kristal", "taring": "taring", "obat": "obat"}
+
+
 static func login(m) -> void:
 	var p: Dictionary = m.profile
 	var state := Meta.login_state(p, day())
-	var v: VBoxContainer = m.popup("Login 7 Hari", 760)
+	var done := Meta.login_progress(p, day())
+	var v: VBoxContainer = m.popup("Login 7 Hari", 820)
+	var head: BoxContainer = m._box(v, false)
+	var count: Label = m._label(head, "%d/7 hari" % done, 20, false, m.GOLD)
+	count.autowrap_mode = TextServer.AUTOWRAP_OFF
+	var bar: ProgressBar = m._progress(head, m.GOLD, 16)
+	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	bar.max_value = 7
+	bar.value = done
+	var clock: Label = m._label(head, _until_midnight(), 17, false, m.DIM)
+	clock.autowrap_mode = TextServer.AUTOWRAP_OFF
+	var tick := Timer.new()
+	tick.autostart = true
+	clock.add_child(tick)
+	tick.timeout.connect(func(): clock.text = _until_midnight())
+	var grid := GridContainer.new()
+	grid.columns = 3
+	grid.add_theme_constant_override("h_separation", 10)
+	grid.add_theme_constant_override("v_separation", 10)
+	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.add_child(grid)
+	var cards := []
 	for i in Data.LOGIN.size():
-		var mark := "sudah diambil" if i < state.at else ("HARI INI" if i == state.at and state.ready else "")
-		m._label(v, "Hari %d  ·  %s  %s" % [i + 1, Meta.login_text(Data.LOGIN[i]), mark], 20, true, m.GOLD if i == state.at and state.ready else (m.DIM if i < state.at else m.INK))
-	_side_button(m, v, "Ambil" if state.ready else "Besok lagi", func():
-		var got := Meta.claim_login(p, day())
-		if got != "":
-			Sfx.play("peti")
-			m.save_profile()
-			m._toast("Dapat " + got)
-		login(m), state.ready, "gold")
+		cards.append(_day_card(m, grid if i < 6 else v, i, "done" if i < done else ("today" if i == done and state.ready else "later")))
+	_side_button(m, v, "Ambil" if state.ready else "Besok lagi", func(): _claim_login(m, cards[state.at], v), state.ready, "gold")
+	var button: Button = v.get_child(v.get_child_count() - 1)
+	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	button.custom_minimum_size.y = 62
+	for i in cards.size():  # masuk bergiliran
+		var card: Control = cards[i]
+		card.modulate.a = 0.0
+		var pop := card.create_tween()
+		pop.tween_interval(i * 0.04)
+		pop.tween_property(card, "modulate:a", 1.0, 0.12)
+		pop.parallel().tween_property(card, "scale", Vector2.ONE, 0.3).from(Vector2.ONE * 0.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+static func _until_midnight() -> String:
+	var local := int(Time.get_unix_time_from_system()) + int(Time.get_time_zone_from_system().bias) * 60
+	var left := 86400 - local % 86400
+	return "Reset %02d:%02d:%02d" % [left / 3600, left % 3600 / 60, left % 60]
+
+
+static func _day_card(m, parent: Node, i: int, status: String) -> Control:
+	var reward: Dictionary = Data.LOGIN[i]
+	var grand := i == 6
+	var card := PanelContainer.new()
+	var style := StyleBoxFlat.new()
+	style.set_corner_radius_all(16)
+	style.set_content_margin_all(8)
+	style.bg_color = {"done": Color("1f2350"), "today": Color("7c4a12"), "later": Color("2a2f6b")}[status]
+	if grand and status != "done":
+		style.bg_color = Color("6b3fa0") if status == "later" else Color("8a5a10")
+	style.set_border_width_all(4 if status == "today" or grand else 2)
+	style.border_color = Hias.GOLD if status == "today" or grand else Color("4b53a8")
+	if status == "today":
+		style.shadow_color = Color(1.0, 0.82, 0.3, 0.55)
+		style.shadow_size = 12
+	card.add_theme_stylebox_override("panel", style)
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	card.custom_minimum_size.y = 96 if grand else 108
+	parent.add_child(card)
+	var box := VBoxContainer.new()
+	box.alignment = BoxContainer.ALIGNMENT_CENTER
+	box.add_theme_constant_override("separation", 2)
+	card.add_child(box)
+	var title := "HARI INI" if status == "today" else ("Selesai" if status == "done" else "Hari %d" % (i + 1))
+	if grand:
+		title = "HADIAH UTAMA  ·  " + title
+	var top := HBoxContainer.new()
+	top.alignment = BoxContainer.ALIGNMENT_CENTER
+	box.add_child(top)
+	if status != "today":
+		top.add_child(Hias.icon("centang" if status == "done" else "gembok", 22))
+	var words: Label = m._label(top, title, 17, true, Color("bbf7d0") if status == "done" else (Color("fde047") if status == "today" or grand else m.INK))
+	words.autowrap_mode = TextServer.AUTOWRAP_OFF
+	var goods := HBoxContainer.new()
+	goods.alignment = BoxContainer.ALIGNMENT_CENTER
+	goods.add_theme_constant_override("separation", 16)
+	box.add_child(goods)
+	for key in reward:
+		var one := HBoxContainer.new()
+		one.add_theme_constant_override("separation", 6)
+		goods.add_child(one)
+		one.add_child(Hias.icon(LOGIN_ICON[key], 52 if grand else 46))
+		var amount: Label = m._label(one, "x%d" % reward[key], 26, false, m.INK)
+		amount.autowrap_mode = TextServer.AUTOWRAP_OFF
+	if status == "done":
+		box.modulate = Color(0.65, 0.65, 0.7)
+	if status == "today" or (grand and status != "done"):
+		card.add_child(Hias.Shine.new())
+	card.resized.connect(func(): card.pivot_offset = card.size / 2)
+	if status == "today":  # denyut halus
+		var pulse := card.create_tween().set_loops()
+		pulse.tween_interval(0.5)
+		pulse.tween_property(card, "scale", Vector2.ONE * 1.04, 0.45).set_trans(Tween.TRANS_SINE)
+		pulse.tween_property(card, "scale", Vector2.ONE, 0.45).set_trans(Tween.TRANS_SINE)
+		card.set_meta("pulse", pulse)
+	return card
+
+
+# Klaim langsung dicatat (tidak bisa dobel); layar digambar ulang sesudah animasinya.
+static func _claim_login(m, card: Control, v: VBoxContainer) -> void:
+	var p: Dictionary = m.profile
+	var got := Meta.claim_login(p, day())
+	if got == "":
+		return
+	m.save_profile()
+	var button: Button = v.get_child(v.get_child_count() - 1)
+	button.disabled = true
+	if card.has_meta("pulse"):
+		card.get_meta("pulse").kill()
+	Sfx.play("fanfare_bos")
+	Sfx.play("koin")
+	var bounce := card.create_tween()
+	bounce.tween_property(card, "scale", Vector2(1.15, 0.85), 0.08)
+	bounce.tween_property(card, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	Hias.celebrate(m, "Dapat " + got, Hias.GOLD)
+	bounce.tween_interval(1.4)
+	bounce.tween_callback(func(): login(m))
 
 
 static func claim_all(m) -> void:
-	var n := Meta.claim_all(m.profile, today(), week(), day())
+	var n := Meta.claim_all(m.profile, today(), week(), day(), int(Time.get_unix_time_from_system()))
 	Sfx.play("peti")
 	m.save_profile()
 	m.show_menu()
@@ -1118,19 +1329,45 @@ static func presets(m) -> void:
 		if not kept.is_empty():
 			var hero: Dictionary = Data.CHARS[int(kept.char)]
 			text = "%s  ·  %s  ·  %d jimat" % [hero.name, hero.power.jurus_name if hero.has("power") else Data.WEAPONS[int(kept.weapon)].name, kept.slots.size()]
-		var words: Label = m._label(line, "Preset %d\n%s" % [i + 1, text], 20, false)
-		words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		_side_button(m, line, "Simpan sekarang", func():
-			Meta.save_preset(p, i)
-			Sfx.play("siap")
-			m.save_profile()
-			presets(m), true, "blue")
+		if not kept.is_empty():
+			face(m, line, int(kept.char), 0, 72.0)
+		var about: VBoxContainer = m._box(line, true, 3)
+		about.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var tag: String = kept.get("tag", "")
+		m._label(about, "Preset %d%s" % [i + 1, "  ·  " + tag if tag != "" else ""], 20, false, m.GOLD if tag != "" else m.INK)
+		m._label(about, text, 16, false, m.DIM)
+		if not kept.is_empty():
+			var gear: Array = [["pedang", Data.CHARS[int(kept.char)].power.jurus_name if Data.CHARS[int(kept.char)].has("power") else Data.WEAPONS[int(kept.weapon)].name]]
+			if str(kept.pet) != "":
+				gear.append(["jejak", Data.PETS[kept.pet].name])
+			for charm in kept.slots:
+				gear.append(["altar", Data.CHARMS[charm].name])
+			about.add_child(Hias.chips(gear))
+			_side_button(m, line, "Label", func():
+				Meta.next_tag(p, i)
+				m.save_profile()
+				presets(m), true, "soft")
+		_side_button(m, line, "Simpan", func():
+			if kept.is_empty():
+				_store_preset(m, i)
+				return
+			var sure: VBoxContainer = m.popup("Timpa Preset %d?" % (i + 1), 620)
+			m._label(sure, "Isi lama diganti dengan perlengkapan yang dipakai sekarang.", 20)
+			m._button(sure, "Ya, timpa", _store_preset.bind(m, i), "check", "gold")
+			m._button(sure, "Batal", presets.bind(m), "arrow-left"), true, "blue")
 		_side_button(m, line, "Pakai", func():
 			if Meta.apply_preset(p, i):
 				Sfx.play("power")
 				m.save_profile()
 				m.show_menu()
 				m._toast("Preset %d dipakai" % (i + 1)), not kept.is_empty(), "gold")
+
+
+static func _store_preset(m, i: int) -> void:
+	Meta.save_preset(m.profile, i)
+	Sfx.play("siap")
+	m.save_profile()
+	presets(m)
 
 
 static func gua_buff(m, next: Dictionary, diff: int) -> void:

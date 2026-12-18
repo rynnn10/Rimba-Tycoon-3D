@@ -1,4 +1,4 @@
-# Update terakhir: Sabtu, 19/12/2026 00:13 WIB
+# Update terakhir: Sabtu, 19/12/2026 05:12 WIB
 # Cek tampilan: godot --path . alat/foto.tscn -- <folder-hasil>
 extends Node
 
@@ -441,6 +441,77 @@ func _verify() -> void:
 	layar.gua_buff(m, {"buffs": [], "hearts": 3}, 0)
 	await get_tree().create_timer(0.8).timeout
 	await _shot("x08_berkah_gua")
+	await _v510()
+
+
+# v5.10.0: klaim login, profil teman, Markas berikon, pratinjau gelar, preset, koleksi, banding senjata.
+func _v510() -> void:
+	var Social = load("res://social.gd")
+	var layar = load("res://screens.gd")
+	var barang = load("res://barang.gd")
+	m.show_menu()
+	m.profile.login = {}
+	layar.login(m)
+	await get_tree().create_timer(1.0).timeout
+	await _shot("y01_login")
+	var button: Button = m.overlay.find_children("*", "Button", true, false).back()
+	button.pressed.emit()
+	await get_tree().create_timer(0.45).timeout
+	await _shot("y02_klaim")
+	await get_tree().create_timer(1.6).timeout
+	m.close_popup()
+	var teman := {"name": "Sari", "code": "XYZ999", "char": 3, "motto": "Tebang terus", "last": "hari ini"}
+	Social.URL = "http://10.255.255.1/x"  # tidak pernah menjawab: keadaan memuat
+	Social.view_friend(m, teman)
+	await get_tree().create_timer(1.0).timeout
+	await _shot("y03_profil_memuat")
+	teman.seen = {"lines": ["Level 18", "Babak terbuka 12", "Jawa Barat"], "at": int(Time.get_unix_time_from_system())}
+	m.close_popup()
+	Social.view_friend(m, teman)
+	await get_tree().create_timer(1.0).timeout
+	await _shot("y04_profil_isi")
+	m.close_popup()
+	Social.URL = ""
+	for tab in 2:
+		layar.camp_tab = tab
+		layar.camp(m)
+		await get_tree().create_timer(0.8).timeout
+		await _shot("y05_markas_%d" % tab)
+		m.close_popup()
+	layar.camp_tab = 0
+	layar.cos_try = {"frame": "emas", "aura": "salju", "title": "penjelajah"}
+	layar.cosmetics(m)
+	await get_tree().create_timer(0.8).timeout
+	await _shot("y06_pratinjau_gelar")
+	m.close_popup()
+	Meta.save_preset(m.profile, 0)
+	layar.presets(m)
+	await get_tree().create_timer(0.8).timeout
+	await _shot("y07_preset")
+	m.close_popup()
+	for kind in barang.FOE_ARMS:
+		m.profile.seen[kind] = 1
+	layar.bestiary(m)
+	await get_tree().create_timer(0.8).timeout
+	await _shot("y08_koleksi_senjata")
+	m.close_popup()
+	var layer := CanvasLayer.new()
+	layer.layer = 30
+	add_child(layer)
+	var view: SubViewport = layar.stage(m, layer, Vector2(1280, 720))
+	view.find_children("*", "Camera3D", false, false)[0].look_at_from_position(Vector3(0, 0.9, 5.6), Vector3(0, 0.9, 0))
+	var row := 0
+	for pair in [["sword_1handed", "kroco"], ["dagger", "pencuri"], ["axe_1handed", "pendekar"], ["staff", "penyihir"], ["axe_2handed", "bos"]]:
+		var good: Node3D = load("res://assets/weapons/%s.gltf" % pair[0]).instantiate()
+		good.position = Vector3(-2.6 + row * 1.3, 1.7, 0)
+		view.add_child(good)
+		var bad: Node3D = barang.foe_weapon(pair[1])
+		bad.position = Vector3(-2.6 + row * 1.3, -0.4, 0)
+		view.add_child(bad)
+		row += 1
+	await get_tree().create_timer(1.0).timeout
+	await _shot("y09_banding_senjata")
+	layer.queue_free()
 
 
 func _shot(name: String) -> void:

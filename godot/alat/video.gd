@@ -43,39 +43,38 @@ func _ready() -> void:
 
 
 func _adegan() -> void:
-	await _say("Rimba Tycoon 5.9.0", 2.0)
+	await _say("Rimba Tycoon 5.10.0", 2.0)
 	m.profile.xp = 999999
 	m.known_level = 30
-	m.profile.cos = ["emas", "salju", "penjelajah"]
+	m.profile.merge({"coins": 500, "wood": 20, "coal": 40, "camp": {"pos": 3, "dapur": 2}, "pos_at": 1000, "cos": ["emas", "salju", "penjelajah"]}, true)
 	m.show_menu()
-	await _say("Siap Diambil: semua hadiah sekali ketuk", 3.0)
 	Layar.login(m)
-	await _say("Login 7 hari", 3.0)
-	m.close_popup()
-	Layar.presets(m)
-	await _say("Preset: 3 susunan perlengkapan", 3.0)
-	m.close_popup()
-	Layar.play_menu(m)
-	await _say("Saran kekuatan di kartu mode", 3.0)
+	await _say("Login 7 hari jadi kartu hadiah", 3.0)
+	m.overlay.find_children("*", "Button", true, false).back().pressed.emit()
+	await _say("Klaim dengan percikan emas", 3.0)
 	m.close_popup()
 	Layar.camp(m)
-	await _say("Markas: tab Bangunan dan Hiasan", 3.0)
+	await _say("Markas: ikon biaya, hijau cukup, jingga kurang", 4.0)
 	m.close_popup()
+	Layar.cos_try = {"frame": "emas", "aura": "salju", "title": "penjelajah"}
 	Layar.cosmetics(m)
-	await _say("Gelar: saringan dan pratinjau", 3.0)
+	await _say("Gelar: coba dulu di pratinjau", 3.5)
 	m.close_popup()
 	Layar.missions(m)
-	await _say("Papan Misi: hitung mundur dan tombol Main", 3.0)
+	await _say("Tiap misi punya tombol Main", 3.5)
 	m.close_popup()
 	m.start(0, "desa")
-	await _say("Desa: boneka latihan dan papan World Boss", 4.0)
-	m.start(2, "buru")
-	m.game.spawn_foe("bos", Vector2(0, -3))
-	await _say("Bos lebih beragam, suara pertempuran baru", 4.0)
+	await _say("Desa: balon ikon, warga tidak berdesakan", 4.0)
+	m.start(1, "babak")
+	var at := 0
+	for kind in ["kroco", "pencuri", "pendekar", "penyihir"]:
+		m.game.spawn_foe(kind, m.world.pos2() + Vector2(-4.5 + at * 3.0, -3.0))
+		at += 1
+	await _say("Senjata musuh kini beda bentuk dan warna", 4.5)
 	m.mabar.host(false, m.Social.me(m))
 	m.show_menu()
 	m.Social.lobby(m)
-	await _say("Room kosong hangus sendiri. Ada Siap, Kick, dan Chat", 4.5)
+	await _say("Lobi 4 kursi dan tombol Salin IP", 3.5)
 	m.mabar.leave()
 	m.close_popup()
 

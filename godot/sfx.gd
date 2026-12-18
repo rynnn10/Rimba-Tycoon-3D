@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 18/12/2026 23:54 WIB
+# Update terakhir: Sabtu, 19/12/2026 05:03 WIB
 # Suara, musik, dan pengaturan + rekor yang disimpan (pola sfx.gd Nusapoli).
 extends Node
 
@@ -68,7 +68,7 @@ const RECIPES := {
 	"fanfare_bos": [["k", 523, 523, 0.14, 0.25, 0.0], ["k", 659, 659, 0.14, 0.25, 0.13], ["k", 784, 784, 0.14, 0.25, 0.26], ["k", 1046, 1046, 0.55, 0.3, 0.40]],
 	"fanfare_raya": [["k", 392, 392, 0.2, 0.25, 0.0], ["k", 523, 523, 0.2, 0.25, 0.18], ["k", 659, 659, 0.2, 0.25, 0.36], ["k", 784, 784, 0.2, 0.25, 0.54], ["k", 1046, 1046, 0.8, 0.3, 0.72], ["s", 131, 131, 1.2, 0.5, 0.0]],
 }
-const DUCK := ["mengamuk", "fase", "mati_bos", "terluka", "jurus_penuh", "fanfare_bos", "fanfare_raya", "awas"]
+const DUCK := ["cast_terjang", "cast_meteor", "cast_gelombang", "cast_duri", "mengamuk", "fase", "mati_bos", "terluka", "jurus_penuh", "fanfare_bos", "fanfare_raya", "awas"]
 const STEADY := ["win", "lose", "fanfare_bos", "fanfare_raya", "jurus_penuh", "peti", "chat", "siap", "buka"]  # nada tidak diacak
 const MATERIAL := {"kroco": "tulang", "zombie": "daging", "hantu": "hantu", "lebah": "serangga", "kelelawar": "serangga",
 	"golem": "batu", "akar": "kayu", "kaktus": "kayu", "salju": "salju", "bos": "bos"}

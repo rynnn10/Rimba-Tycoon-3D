@@ -1,6 +1,94 @@
-# Update terakhir: Kamis, 17/12/2026 13:23 WIB
+# Update terakhir: Sabtu, 19/12/2026 05:03 WIB
 # Bentuk 3D tiap item: siluetnya beda, bukan cuma warnanya. Model CC0 KayKit, sisanya dirakit.
 extends RefCounted
+
+
+# ---------- senjata musuh ----------
+# Dirakit sendiri: gelap, bergerigi, berkarat. Pegangan di titik nol, bilah ke arah +Y.
+const FOE_ARMS := {"kroco": "pedang_gerigi", "pencuri": "belati_kait", "pendekar": "kapak_tanduk", "penyihir": "tongkat_retak", "bos": "kapak_duri"}
+const IRON := Color("3f3f46")  # besi gelap kusam
+const RUST := Color("7c4a24")  # baja berkarat
+const BONE := Color("cfc4a4")  # tulang kotor
+const BLOOD := Color("7f1d1d")  # aksen merah tua
+const HEX := Color("7e22ce")  # ungu gelap
+
+
+static func foe_weapon(kind: String) -> Node3D:
+	var root := Node3D.new()
+	var trim := []  # bahan yang menyala saat musuh memberi aba-aba
+	var put := func(mesh: PrimitiveMesh, color: Color, at: Vector3, turn := Vector3.ZERO, glow := 0.0):
+		var mat := _mat(color, glow, 0.35 if color in [IRON, RUST] else 0.0)
+		mat.roughness = 0.75
+		mesh.material = mat
+		var node := MeshInstance3D.new()
+		node.mesh = mesh
+		node.position = at
+		node.rotation_degrees = turn
+		root.add_child(node)
+		if color in [BLOOD, HEX]:
+			mat.emission_enabled = true
+			mat.emission = color
+			mat.emission_energy_multiplier = 0.35
+			trim.append(mat)
+	var box := func(w: float, h: float, d: float) -> PrimitiveMesh:
+		var m := BoxMesh.new()
+		m.size = Vector3(w, h, d)
+		return m
+	var spike := func(r: float, h: float) -> PrimitiveMesh:
+		var m := CylinderMesh.new()
+		m.top_radius = 0.0
+		m.bottom_radius = r
+		m.height = h
+		m.radial_segments = 4
+		return m
+	var rod := func(r: float, h: float) -> PrimitiveMesh:
+		var m := CylinderMesh.new()
+		m.top_radius = r
+		m.bottom_radius = r * 1.15
+		m.height = h
+		m.radial_segments = 6
+		return m
+	match str(FOE_ARMS.get(kind, "")):
+		"pedang_gerigi":
+			put.call(rod.call(0.05, 0.34), BONE, Vector3(0, -0.02, 0))
+			put.call(box.call(0.36, 0.08, 0.1), BONE, Vector3(0, 0.18, 0))
+			put.call(box.call(0.15, 0.82, 0.04), IRON, Vector3(0, 0.62, 0))
+			for i in 4:  # gerigi satu sisi
+				put.call(spike.call(0.07, 0.17), IRON, Vector3(0.13, 0.34 + i * 0.19, 0), Vector3(0, 0, -62))
+			put.call(spike.call(0.1, 0.28), BLOOD, Vector3(0, 1.17, 0))
+		"belati_kait":
+			put.call(rod.call(0.045, 0.24), BONE, Vector3(0, -0.02, 0))
+			put.call(box.call(0.2, 0.05, 0.08), RUST, Vector3(0, 0.12, 0))
+			put.call(box.call(0.13, 0.3, 0.04), RUST, Vector3(0, 0.29, 0))
+			put.call(box.call(0.11, 0.24, 0.035), RUST, Vector3(0.07, 0.5, 0), Vector3(0, 0, -34))
+			put.call(spike.call(0.075, 0.22), BLOOD, Vector3(0.2, 0.63, 0), Vector3(0, 0, -68))
+			put.call(spike.call(0.05, 0.14), RUST, Vector3(-0.1, 0.34, 0), Vector3(0, 0, 118))
+		"kapak_tanduk":
+			put.call(rod.call(0.055, 1.15), Color("3f2a1a"), Vector3(0, 0.4, 0))
+			put.call(box.call(0.56, 0.3, 0.08), RUST, Vector3(0.1, 0.86, 0))
+			put.call(box.call(0.07, 0.46, 0.06), IRON, Vector3(0.4, 0.86, 0))
+			for side in [-1.0, 1.0]:
+				put.call(spike.call(0.09, 0.34), BONE, Vector3(0.36, 0.86 + side * 0.3, 0), Vector3(0, 0, 0 if side > 0 else 180))
+			put.call(spike.call(0.1, 0.34), BLOOD, Vector3(-0.3, 0.86, 0), Vector3(0, 0, 90))
+			put.call(spike.call(0.07, 0.24), IRON, Vector3(0, 1.12, 0))
+		"tongkat_retak":
+			put.call(rod.call(0.05, 0.62), Color("2e1f14"), Vector3(0, 0.1, 0))
+			put.call(rod.call(0.045, 0.5), Color("2e1f14"), Vector3(0.07, 0.62, 0), Vector3(0, 0, -17))
+			put.call(rod.call(0.035, 0.36), Color("2e1f14"), Vector3(0.05, 0.98, 0), Vector3(0, 0, 24))
+			for piece in [[Vector3(-0.07, 1.27, 0), 0.11, 0.34, -14.0], [Vector3(0.11, 1.22, 0.04), 0.075, 0.24, 30.0]]:  # kristal terbelah
+				put.call(spike.call(piece[1], piece[2]), HEX, piece[0], Vector3(0, 0, piece[3]))
+				put.call(spike.call(piece[1], piece[2] * 0.6), HEX, piece[0] - Vector3(0, piece[2] * 0.75, 0), Vector3(0, 0, piece[3] + 180.0))
+			put.call(spike.call(0.04, 0.16), BLOOD, Vector3(-0.14, 0.95, 0), Vector3(0, 0, 70))
+		"kapak_duri":
+			put.call(rod.call(0.07, 1.4), Color("27201c"), Vector3(0, 0.5, 0))
+			for side in [-1.0, 1.0]:
+				put.call(box.call(0.42, 0.46, 0.09), IRON, Vector3(side * 0.27, 1.08, 0))
+				put.call(box.call(0.07, 0.6, 0.07), BLOOD, Vector3(side * 0.5, 1.08, 0))
+				for k in [-1.0, 0.0, 1.0]:
+					put.call(spike.call(0.08, 0.26), IRON, Vector3(side * 0.64, 1.08 + k * 0.23, 0), Vector3(0, 0, -90.0 * side))
+			put.call(spike.call(0.1, 0.4), BLOOD, Vector3(0, 1.5, 0))
+	root.set_meta("trim", trim)
+	return root
 
 
 static func _mat(color: Color, glow := 0.25, metal := 0.0) -> StandardMaterial3D:

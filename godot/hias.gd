@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 18/12/2026 05:04 WIB
+# Update terakhir: Sabtu, 19/12/2026 05:02 WIB
 # Gambar 2D buatan sendiri: hiasan tombol, animasi menunggu, dan peta kecil.
 extends RefCounted
 
@@ -111,6 +111,101 @@ static func art(name: String) -> Texture2D:
 	if not _art.has(name):
 		_art[name] = load("res://assets/ui/%s.png" % name)
 	return _art[name]
+
+
+static func icon(key: String, size := 28.0) -> TextureRect:
+	var pic := TextureRect.new()
+	pic.texture = art(key)
+	pic.custom_minimum_size = Vector2(size, size)
+	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return pic
+
+
+# Pil kecil [ikon] teks.
+static func chip(key: String, text: String, color := Color("f8fafc"), size := 16) -> PanelContainer:
+	var pill := PanelContainer.new()
+	pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var back := StyleBoxFlat.new()
+	back.bg_color = Color(0.05, 0.06, 0.18, 0.75)
+	back.set_corner_radius_all(14)
+	back.content_margin_left = 6
+	back.content_margin_right = 10
+	pill.add_theme_stylebox_override("panel", back)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 4)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pill.add_child(row)
+	row.add_child(icon(key, size + 10))
+	var words := Label.new()
+	words.text = text
+	words.add_theme_font_size_override("font_size", size)
+	words.add_theme_color_override("font_color", color)
+	row.add_child(words)
+	return pill
+
+
+static func chips(items: Array) -> HFlowContainer:  # [[ikon, teks, warna opsional]]
+	var flow := HFlowContainer.new()
+	flow.add_theme_constant_override("h_separation", 6)
+	flow.add_theme_constant_override("v_separation", 4)
+	flow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	flow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for item in items:
+		flow.add_child(chip(item[0], item[1], item[2] if item.size() > 2 else Color("f8fafc")))
+	return flow
+
+
+# Biaya atau hadiah berikon. Dengan profil: hijau bila cukup, jingga "kurang N" bila tidak.
+static func costs(cost: Dictionary, p := {}) -> HFlowContainer:
+	if p.is_empty():
+		return chips(cost.keys().map(func(k): return [k, str(cost[k])]))
+	return chips(Meta.cost_state(p, cost).map(func(c): return [c.key, str(c.need) if c.ok else "%d (kurang %d)" % [c.need, c.short], Color("bbf7d0") if c.ok else Color("fdba74")]))
+
+
+# Kilau miring yang melintas pelan di atas sebuah kartu.
+class Shine extends Control:
+	var t := 0.0
+
+	func _ready() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		clip_contents = true
+
+	func _process(delta: float) -> void:
+		t = fmod(t + delta, 2.4)
+		queue_redraw()
+
+	func _draw() -> void:
+		var x := -80.0 + (size.x + 160.0) * t / 1.4
+		draw_colored_polygon(PackedVector2Array([Vector2(x, 0), Vector2(x + 34, 0), Vector2(x - 6, size.y), Vector2(x - 40, size.y)]), Color(1, 1, 1, 0.16))
+
+
+# Kerangka abu-abu berkilau selagi data diambil.
+class Skeleton extends Control:
+	var t := 0.0
+
+	func _ready() -> void:
+		custom_minimum_size = Vector2(0, 150)
+		size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _process(delta: float) -> void:
+		t += delta
+		queue_redraw()
+
+	func _draw() -> void:
+		var tone := func(x: float) -> Color: return Color(1, 1, 1, 0.1 + 0.14 * maxf(0.0, 1.0 - absf(x - fposmod(t * 0.7, 1.4)) * 4.0))
+		draw_circle(Vector2(52, 52), 44.0, tone.call(0.05))
+		var box := StyleBoxFlat.new()
+		box.set_corner_radius_all(8)
+		for i in 3:  # nama, gelar, semboyan
+			box.bg_color = tone.call(0.3 + i * 0.05)
+			draw_style_box(box, Rect2(112, 14 + i * 30, size.x * [0.42, 0.28, 0.55][i], 20))
+		for i in 4:  # empat angka statistik
+			var w := (size.x - 30.0) / 4.0
+			box.bg_color = tone.call(i * 0.25)
+			draw_style_box(box, Rect2(i * (w + 10.0), 110, w, 34))
 
 
 # Papan nama bersayap emas (bar atas dan pesan).
@@ -319,6 +414,10 @@ class Busy extends Control:
 			var p := fposmod(t * 0.7 + i / 3.0, 1.0)
 			draw_arc(c, 8.0 + p * 46.0, 0, TAU, 40, Color(0.35, 0.85, 1.0, 1.0 - p), 3.0, true)
 		draw_line(c, c + Vector2.from_angle(t * 3.5) * 52.0, Color("4ade80"), 3.0, true)
+		if kind == "profil":  # kepala orang di tengah radar
+			draw_circle(c + Vector2(0, -8), 11.0, Color("fde68a"))
+			draw_circle(c + Vector2(0, 14), 17.0, Color("4ade80"))
+			return
 		var pin := c + Vector2(0, -8 - absf(sin(t * 3.0)) * 10.0)
 		draw_circle(pin, 11.0, Color("f43f5e"))
 		draw_colored_polygon(PackedVector2Array([pin + Vector2(-9, 6), pin + Vector2(9, 6), pin + Vector2(0, 22)]), Color("f43f5e"))

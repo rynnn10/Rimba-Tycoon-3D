@@ -1,4 +1,4 @@
-# Update terakhir: Sabtu, 19/12/2026 00:08 WIB
+# Update terakhir: Sabtu, 19/12/2026 05:12 WIB
 # godot --headless --path . --script tests.gd
 extends SceneTree
 
@@ -1240,6 +1240,39 @@ func _init() -> void:
 	check(Meta.serang(Meta.fresh()) == 10, "angka SERANG untuk saran")
 
 	check(Meta.reset_text(4 * 86400) == "Harian ganti 24 jam 0 menit lagi  ·  Mingguan 7 hari 0 jam lagi" and Meta.reset_text(4 * 86400 - 3600).begins_with("Harian ganti 1 jam 0 menit"), "hitung mundur misi (Senin)")
+
+	# v5.10.0
+	var q := Meta.fresh()
+	check(Meta.prestasi_badge(q, "2026-12-19", 200) == 1 and Meta.login_progress(q, 200) == 0, "lencana menghitung login")
+	Meta.claim_login(q, 200)
+	check(Meta.prestasi_badge(q, "2026-12-19", 200) == 0 and Meta.login_progress(q, 200) == 1 and Meta.claim_login(q, 200) == "" and q.coins == 50, "klaim tidak bisa dobel")
+	q.login = {"day": 200, "next": 7}
+	check(Meta.login_progress(q, 200) == 7 and Meta.login_progress(q, 201) == 0, "7/7 lalu putaran baru")
+	q.wood = 10
+	q.coins = 500
+	var biaya := Meta.cost_state(q, {"wood": 30, "coins": 120})
+	check(not biaya[0].ok and biaya[0].short == 20 and biaya[1].ok and biaya[1].short == 0, "biaya cukup dan kurang")
+	q.camp = {"pos": 2}
+	q.pos_at = 1000
+	var bagian := Meta.ready_parts(q, "2026-12-19", 10, 201, 1000 + 3600 * 3)
+	check(bagian.map(func(x): return x[1]) == ["Login", "Pos"] and Meta.ready_count(q, "2026-12-19", 10, 201, 1000 + 3600 * 3) == 2 and Meta.claim_all(q, "2026-12-19", 10, 201, 1000 + 3600 * 3) == 2, "siap diambil termasuk Pos")
+	check(Meta.mission_mode("sell_wood") == "jelajah" and Meta.mission_mode("boss") == "buru" and Meta.mission_mode("trip") == "ekspedisi" and Meta.mission_mode("fall") == "babak" and Meta.mission_mode("pos") == "markas", "pintasan misi")
+	Meta.save_preset(q, 0)
+	Meta.next_tag(q, 0)
+	Meta.save_preset(q, 0)
+	check(q.presets["0"].tag == "Tebang", "label preset bertahan saat ditimpa")
+	var senjata_pemain: Array = Data.WEAPONS.map(func(w): return str(w.model))
+	var Barang9 = load("res://barang.gd")
+	for jenis in ["kroco", "pencuri", "pendekar", "penyihir", "bos"]:
+		var rakit: Node3D = Barang9.foe_weapon(jenis)
+		check(Barang9.FOE_ARMS.has(jenis) and rakit.get_child_count() > 3 and rakit.get_meta("trim").size() > 0 and not senjata_pemain.has(Barang9.FOE_ARMS[jenis]), "senjata musuh khusus: " + jenis)
+		rakit.free()
+	check(Meta.still_wanted(5, 5) and not Meta.still_wanted(4, 5), "jawaban profil lama diabaikan")
+	check(Meta.seat_label("Penebang", "Penebang", true, "HOST") == "Penebang  (kamu)  ·  HOST" and Meta.seat_label("Riyan", "Ksatria", true, "") == "Riyan  (kamu)  ·  Ksatria", "nama karakter tidak dobel")
+	check(Meta.sort_ips(["172.27.0.1", "10.0.0.2", "192.168.1.5"]) == ["192.168.1.5", "10.0.0.2", "172.27.0.1"], "IP Wi-Fi lebih dulu")
+
+	var tulis_versi := RegEx.create_from_string('"v?5\\.[0-9]+\\.[0-9]+')
+	check(["main.gd", "screens.gd", "social.gd"].all(func(f): return tulis_versi.search(FileAccess.get_file_as_string("res://" + f)) == null), "versi hanya dari satu sumber")
 
 	print("GAGAL: ", fail)
 	quit(1 if fail else 0)

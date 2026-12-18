@@ -1,4 +1,4 @@
-# Update terakhir: Sabtu, 19/12/2026 00:03 WIB
+# Update terakhir: Sabtu, 19/12/2026 05:11 WIB
 # Semua angka dan daftar game. Ubah keseimbangan permainan di sini.
 class_name Data
 extends RefCounted
@@ -188,11 +188,11 @@ const GUA_BUFFS := {"serang": ["Serangan +25%", "swords"], "nyawa": ["Nyawa +2",
 	"cepat": ["Lari +15%", "play"], "koin": ["Koin jatuh 2x", "coins"]}
 
 const DESA := [
-	{"id": "toko", "name": "Pedagang", "pos": Vector2(-5, -2), "char": 2, "screen": "shop", "open": "Buka toko", "say": "Kayu, bara, emas: semua saya beli. Mau lihat-lihat?"},
-	{"id": "tempa", "name": "Pandai Besi", "pos": Vector2(5, -2), "char": 3, "screen": "camp", "open": "Ke Bengkel di Markas", "say": "Bawa bahannya, biar saya tempa. Tungkuku ada di Markasmu."},
-	{"id": "misi", "name": "Tetua Desa", "pos": Vector2(0, -6), "char": 1, "screen": "missions", "open": "Lihat papan misi", "say": "Hutan selalu butuh pertolongan. Ada tugas untukmu hari ini."},
-	{"id": "latih", "name": "Boneka Latihan", "pos": Vector2(-7, -8), "char": 7, "screen": "latih", "open": "Latihan 30 detik", "say": "Pukul boneka ini untuk mencoba serang, jurus, dan hindar."},
-	{"id": "papan", "name": "Papan World Boss", "pos": Vector2(7, -8), "char": 4, "screen": "raya", "open": "Lihat bos minggu ini", "say": "Pengintai menempel kabar bos minggu ini di sini."},
+	{"id": "toko", "name": "Pedagang", "pos": Vector2(-5.5, 0), "icon": "kantung", "char": 2, "screen": "shop", "open": "Buka toko", "say": "Kayu, bara, emas: semua saya beli. Mau lihat-lihat?"},
+	{"id": "tempa", "name": "Pandai Besi", "pos": Vector2(5.5, 0), "icon": "palu", "char": 3, "screen": "camp", "open": "Ke Bengkel di Markas", "say": "Bawa bahannya, biar saya tempa. Tungkuku ada di Markasmu."},
+	{"id": "misi", "name": "Tetua Desa", "pos": Vector2(0, -8), "icon": "gulungan", "char": 1, "screen": "missions", "open": "Lihat papan misi", "say": "Hutan selalu butuh pertolongan. Ada tugas untukmu hari ini."},
+	{"id": "latih", "name": "Boneka Latihan", "pos": Vector2(-4, -5), "icon": "pedang", "char": 7, "screen": "latih", "open": "Latihan 30 detik", "say": "Pukul boneka ini untuk mencoba serang, jurus, dan hindar."},
+	{"id": "papan", "name": "Papan World Boss", "pos": Vector2(4, -5), "icon": "mahkota", "char": 4, "screen": "raya", "open": "Lihat bos minggu ini", "say": "Pengintai menempel kabar bos minggu ini di sini."},
 ]
 
 

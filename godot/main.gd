@@ -1,4 +1,4 @@
-# Update terakhir: Sabtu, 19/12/2026 00:03 WIB
+# Update terakhir: Sabtu, 19/12/2026 05:11 WIB
 # Menu, HUD, kontrol sentuh, popup. Aturan di game.gd, tampilan 3D di world.gd.
 extends Node
 
@@ -11,7 +11,7 @@ const Lapor := preload("res://lapor.gd")
 const Hias := preload("res://hias.gd")
 const Panduan := preload("res://panduan.gd")
 const BASE_FONT := preload("res://font/fredoka.ttf")
-const UPDATED := "Sabtu, 19/12/2026 00:25 WIB"  # diisi otomatis oleh rilis.py
+const UPDATED := "Sabtu, 19/12/2026 05:25 WIB"  # diisi otomatis oleh rilis.py
 const INK := Color("f8fafc")
 const DIM := Color("a5b4cf")
 const GOLD := Color("ffd166")
@@ -1797,12 +1797,27 @@ func show_menu() -> void:
 	_in_group("judul", _menu_logo)
 	_in_group("papan", _menu_board.bind(view))
 	_in_group("main", _menu_play.bind(view))
-	var ready := Meta.ready_count(profile, Screens.today(), Screens.week(), Screens.day())
+	var parts := Meta.ready_parts(profile, Screens.today(), Screens.week(), Screens.day(), int(Time.get_unix_time_from_system()))
+	var ready := 0
+	for part in parts:
+		ready += part[2]
 	if ready >= 2 or Meta.login_state(profile, Screens.day()).ready:
-		var strip := _button(root, "Siap Diambil (%d)  ·  ketuk untuk ambil semua" % ready, Screens.claim_all.bind(self), "check", "gold")
-		strip.add_theme_font_size_override("font_size", 19)
-		strip.position = Vector2(view.x / 2.0 - 235, view.y - 100)
-		strip.size = Vector2(470, 52)
+		var strip := _button(root, "", Screens.claim_all.bind(self), "", "gold")
+		strip.position = Vector2(view.x / 2.0 - 260, view.y - 104)
+		strip.size = Vector2(520, 56)
+		var inside := HBoxContainer.new()
+		inside.alignment = BoxContainer.ALIGNMENT_CENTER
+		inside.add_theme_constant_override("separation", 8)
+		inside.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		inside.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		strip.add_child(inside)
+		var lead := _label(inside, "Ambil semua:", 19, false, INK)
+		lead.autowrap_mode = TextServer.AUTOWRAP_OFF
+		lead.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		for part in parts:
+			var pill := Hias.chip(part[0], part[1] if part[2] == 1 else "%s %d" % [part[1], part[2]])
+			pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			inside.add_child(pill)
 	_in_group("versi", func():
 		var date := UPDATED.get_slice(", ", 1).replace(" WIB", "")
 		var foot := _label(root, "v%s  ·  %s  ·  © 2026 Riyan" % [Update.version(), date], 14, true, INK)
@@ -2147,7 +2162,10 @@ func _menu_play(view: Vector2) -> void:
 	word.add_theme_constant_override("outline_size", 14)
 	var tag := _art(root, Vector2(view.x - 290, view.y - 50), Vector2(228, 30), Hias.ribbon.bind(false))
 	_art(tag, Vector2(14, 3), Vector2(200, 24), func(c: Control): c.draw_style_box(_flat(Color(0.03, 0.05, 0.12, 0.85), 8), Rect2(Vector2.ZERO, c.size)))
-	_text(tag, Vector2.ZERO, Vector2(228, 30), 15, Color.WHITE).text = "MULAI PETUALANGAN"
+	var start_text: Label = _text(tag, Vector2.ZERO, Vector2(228, 30), 16, Color("fde047"))
+	start_text.text = "MULAI PETUALANGAN"
+	start_text.add_theme_color_override("font_outline_color", Color("101a3a"))
+	start_text.add_theme_constant_override("outline_size", 7)
 
 
 # Segarkan angka, nama, dan lencana menu (sesudah belanja, ambil hadiah, atau seiring waktu).
@@ -2180,7 +2198,9 @@ func _sync_menu() -> void:
 		text.autowrap_mode = TextServer.AUTOWRAP_OFF
 		chips.add_child(badge)
 	Meta.weekly(profile, Screens.week())  # lencana tidak memakai misi minggu lalu
+	var login_due := Meta.prestasi_badge(profile, Screens.today(), Screens.day())
 	var counts := Meta.notices(profile, Screens.today(), int(Time.get_unix_time_from_system()))
+	counts.prestasi = login_due
 	counts.sosial = requests.size()
 	counts.bekal += Meta.points(profile)
 	for key in counts:
@@ -2546,7 +2566,7 @@ func _refresh_hud() -> void:
 		var open: float = boss.get("open", 0.0)
 		weak_bar.visible = open > 0.0
 		weak_bar.value = open
-		boss_title.text = "%s%s  %d/%d" % [who, "  ·  MENGAMUK" if angry else "", Data.num(boss.hp), Data.num(boss.max)]
+		boss_title.text = "%s%s%s  %d/%d" % [who, "  ·  Fase %d" % s.raya.phase if mode == "raya" else "", "  ·  MENGAMUK" if angry else "", Data.num(boss.hp), Data.num(boss.max)]
 	if mode == "buru":
 		title = Data.HUNTS[s.hunt.map].name
 		hud_goal.text = "Lawan bos" if not boss.is_empty() else "Gelombang %d/%d" % [s.hunt.wave, Data.HUNT_WAVES]
@@ -3066,7 +3086,12 @@ func _toast(text: String) -> void:
 	layer.add_to_group("pesan")
 	add_child(layer)
 	var holder := CenterContainer.new()
-	if playing and not overlay:  # di bawah panel atas, tidak menutupi pemain
+	if playing and not overlay and mode in ["buru", "raya", "desa"]:  # bawah tengah: wajah bos dan nama warga tetap terlihat
+		holder.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+		layer.add_to_group("pesan_atas")
+		holder.offset_top = -140
+		holder.offset_bottom = -90
+	elif playing and not overlay:  # di bawah panel atas, tidak menutupi pemain
 		holder.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 		layer.add_to_group("pesan_atas")
 		holder.offset_top = 165

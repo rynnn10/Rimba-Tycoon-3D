@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 18/12/2026 23:55 WIB
+# Update terakhir: Sabtu, 19/12/2026 05:11 WIB
 # Profil, teman, dan lobi mabar. `m` = main.gd.
 extends RefCounted
 
@@ -11,9 +11,9 @@ static var URL := FileAccess.get_file_as_string("res://server_gas.txt").strip_ed
 
 
 # Panggil server; `done` menerima Dictionary (berisi "error" bila gagal).
-static func ask(m, params: Dictionary, done: Callable) -> void:
+static func ask(m, params: Dictionary, done: Callable, wait := 25.0) -> void:
 	var http := HTTPRequest.new()
-	http.timeout = 25.0
+	http.timeout = wait
 	m.add_child(http)
 	http.request_completed.connect(func(result, status, _headers, body):
 		http.queue_free()
@@ -445,18 +445,61 @@ static func view_friend(m, f: Dictionary) -> void:
 	m._label(words, Data.CHARS[clampi(int(f.char), 0, Data.CHARS.size() - 1)].name, 18, false)
 	if f.motto != "":
 		m._label(words, "\"%s\"" % f.motto, 18, false, m.DIM)
-	var state: Label = m._label(v, "Mengambil data...", 18, true, m.DIM)
+	view_token += 1
+	var token := view_token
+	var kept: Dictionary = f.get("seen", {})  # hasil terakhir yang berhasil diambil
+	var wait := VBoxContainer.new()
+	wait.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.add_child(wait)
+	var spin := Hias.Busy.new()
+	spin.kind = "profil"
+	wait.add_child(spin)
+	var state: Label = m._label(wait, "Memperbarui data" if not kept.is_empty() else "Mengambil profil", 18, true, m.DIM)
+	var base := state.text
+	var dots := Timer.new()
+	dots.wait_time = 0.35
+	dots.autostart = true
+	state.add_child(dots)
+	var step := [0]
+	dots.timeout.connect(func():
+		step[0] = (step[0] + 1) % 4
+		state.text = base + ".".repeat(step[0]))
 	var box: VBoxContainer = m._box(v, true, 6)
+	if kept.is_empty():
+		box.add_child(Hias.Skeleton.new())
+	else:
+		_show_lines(m, box, kept.lines)
 	ask(m, {"action": "find", "code": f.code}, func(data):
-		if not is_instance_valid(box):
-			return
+		if not Meta.still_wanted(token, view_token) or not is_instance_valid(box):
+			return  # popup sudah ditutup atau pindah ke teman lain
+		dots.stop()
+		spin.queue_free()
 		if data.has("error"):
-			state.text = str(data.error)
+			state.text = "Gagal mengambil profil. Periksa koneksi internet." if str(data.error) == OFFLINE else str(data.error)
+			if not kept.is_empty():
+				state.text += "\nMenampilkan data %s." % Time.get_datetime_string_from_unix_time(int(kept.at) + int(Time.get_time_zone_from_system().bias) * 60, true).left(16)
+			else:
+				for old in box.get_children():
+					old.queue_free()
+			m._button(wait, "Coba lagi", func(): view_friend(m, f), "refresh-cw", "gold")
 			return
 		var lines: Array = Meta.friend_lines(data)
 		state.text = "" if not lines.is_empty() else "Temanmu belum memperbarui game, jadi angkanya belum ada"
-		for line in lines:
-			m._label(box, line, 20, true))
+		f.seen = {"lines": lines, "at": int(Time.get_unix_time_from_system())}
+		m.save_profile()
+		for old in box.get_children():
+			old.queue_free()
+		_show_lines(m, box, lines)
+		box.create_tween().tween_property(box, "modulate:a", 1.0, 0.35).from(0.0), 9.0)
+
+
+const OFFLINE := "Server tidak bisa dihubungi"
+static var view_token := 0  # hanya jawaban untuk layar terakhir yang dipakai
+
+
+static func _show_lines(m, box: Node, lines: Array) -> void:
+	for line in lines:
+		m._label(box, line, 20, true)
 
 
 static func _refresh_friends(m) -> void:
@@ -573,12 +616,23 @@ static func lobby(m) -> void:
 			lobby(m), "search")
 		return
 	var info := "Menghubungkan..."
+	var ips := []
 	if mabar.in_room():
 		if net.hosting:
-			info = "Kode room: %s" % net.code if net.backend == "online" else "Teman gabung dengan IP: %s" % ", ".join(net.local_ips())
+			info = "Kode room: %s" % net.code
+			if net.backend != "online":
+				ips = Meta.sort_ips(Array(net.local_ips()))
+				info = "Teman gabung dengan IP: %s" % (ips[0] if ips.size() else "-")
+				if ips.size() > 1:
+					info += "\nLainnya: %s" % ", ".join(ips.slice(1).map(func(x): return x + (" (virtual?)" if x.begins_with("172.") else "")))
 		else:
 			info = "Sudah masuk. Tunggu host menekan Mulai."
-	m._label(v, info, 26, true, m.GOLD)
+	m._label(v, info, 24, true, m.GOLD)
+	if net.hosting and mabar.in_room():
+		var share: String = ips[0] if ips.size() else net.code
+		m._button(v, "Salin IP" if ips.size() else "Salin kode", func():
+			DisplayServer.clipboard_set(share)
+			m._toast("%s disalin" % share), "", "blue")
 	for id in mabar.seats:
 		var seat: Dictionary = mabar.seats[id]
 		var row: BoxContainer = m._box(m._card(v, m.CARD), false)
@@ -590,8 +644,8 @@ static func lobby(m) -> void:
 			eye.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 			eye.modulate = Color("7dd3fc")
 			row.add_child(eye)
-		var state: String = "  ·  PENONTON" if seat.watch else ("  ·  HOST" if id == mabar.host_id else ("  ·  Siap" if seat.ready else "  ·  Belum siap"))
-		var words: Label = m._label(row, "%s%s  ·  %s%s\n%s" % [seat.name, "  (kamu)" if id == net.id else "", Data.CHARS[seat.char].name, state, seat.motto], 19, false)
+		var state: String = "PENONTON" if seat.watch else ("HOST" if id == mabar.host_id else ("Siap" if seat.ready else "Belum siap"))
+		var words: Label = m._label(row, "%s%s" % [Meta.seat_label(seat.name, Data.CHARS[seat.char].name, id == net.id, state), "\n" + seat.motto if seat.motto != "" else ""], 19, false)
 		words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		if id == net.id and not net.hosting and not seat.watch:
 			var toggle: Button = m._button(row, "Batal siap" if seat.ready else "Siap", func():
@@ -611,6 +665,9 @@ static func lobby(m) -> void:
 				add_by_code(m, seat.code), "", "violet")
 			add.size_flags_horizontal = Control.SIZE_SHRINK_END
 			add.custom_minimum_size.x = 170
+	for i in maxi(mabar.net.MAX_PLAYERS - mabar.seats.size(), 0):
+		var empty: Label = m._label(m._card(v, Color(0.09, 0.1, 0.26)), "Kursi %d  ·  Menunggu pemain..." % (mabar.seats.size() + i + 1), 17, true, m.DIM)
+		empty.custom_minimum_size.y = 26
 	if net.hosting and mabar.expiry >= 0.0:
 		var timer_row: BoxContainer = m._box(v, false)
 		var left: Label = m._label(timer_row, expiry_text(mabar.expiry), 20, true, Color("fda4af"))

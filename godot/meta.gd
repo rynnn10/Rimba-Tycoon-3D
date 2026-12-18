@@ -1,4 +1,4 @@
-# Update terakhir: Sabtu, 19/12/2026 00:08 WIB
+# Update terakhir: Sabtu, 19/12/2026 05:01 WIB
 # Profil pemain di luar babak: koin, barang, upgrade, karakter, misi, rekor. Murni data.
 class_name Meta
 extends RefCounted
@@ -623,8 +623,18 @@ static func badge_text(n: int) -> String:
 # Angka yang tidak tersedia dibiarkan kosong (null), tidak dikarang.
 # ---------- preset (karakter, senjata, peliharaan, jimat) ----------
 
+const PRESET_TAGS := ["", "Tebang", "Bos", "Jelajah", "Gua"]
+
+
+static func next_tag(p: Dictionary, i: int) -> void:
+	var kept: Dictionary = p.presets.get(str(i), {})
+	if not kept.is_empty():
+		kept.tag = PRESET_TAGS[(PRESET_TAGS.find(kept.get("tag", "")) + 1) % PRESET_TAGS.size()]
+
+
 static func save_preset(p: Dictionary, i: int) -> void:
-	p.presets[str(i)] = {"char": int(p.char), "weapon": int(p.weapon), "pet": str(p.pet), "slots": p.slots.duplicate()}
+	var tag: String = p.presets.get(str(i), {}).get("tag", "")
+	p.presets[str(i)] = {"tag": tag, "char": int(p.char), "weapon": int(p.weapon), "pet": str(p.pet), "slots": p.slots.duplicate()}
 
 
 # Hanya yang masih dimiliki yang dipakai.
@@ -671,13 +681,66 @@ static func claim_login(p: Dictionary, day: int) -> String:
 
 # ---------- "Siap Diambil" ----------
 
-static func ready_count(p: Dictionary, today: String, week: int, day: int) -> int:
+# Yang bisa diambil, per jenis: [ikon, nama, jumlah].
+static func ready_parts(p: Dictionary, today: String, week: int, day: int, now := 0) -> Array:
 	weekly(p, week)
+	var out := []
+	if login_state(p, day).ready:
+		out.append(["kantung", "Login", 1])
+	var misi: int = notices(p, today, 0).prestasi
+	if misi > 0:
+		out.append(["gulungan", "Misi", misi])
+	var pos := camp_level(p, "pos")
+	if pos > 0 and now > 0 and pos_pending(p, now) >= Data.POS_RATE * pos:
+		out.append(["coins", "Pos", 1])
+	if now > 0 and garden_left(p, now) == 0:
+		out.append(["bibit", "Kebun", 1])
+	return out
+
+
+static func ready_count(p: Dictionary, today: String, week: int, day: int, now := 0) -> int:
+	var n := 0
+	for part in ready_parts(p, today, week, day, now):
+		n += part[2]
+	return n
+
+
+static func prestasi_badge(p: Dictionary, today: String, day: int) -> int:
 	return notices(p, today, 0).prestasi + (1 if login_state(p, day).ready else 0)
 
 
-static func claim_all(p: Dictionary, today: String, week: int, day: int) -> int:
+# Berapa hari dari 7 yang sudah diambil pada putaran ini.
+static func login_progress(p: Dictionary, day: int) -> int:
+	var state := login_state(p, day)
+	return state.at if state.ready else int(p.login.get("next", 0))
+
+
+# Cukup atau kurang, per bahan.
+static func cost_state(p: Dictionary, cost: Dictionary) -> Array:
+	return cost.keys().map(func(k): return {"key": k, "need": int(cost[k]), "ok": int(p[k]) >= int(cost[k]), "short": maxi(int(cost[k]) - int(p[k]), 0)})
+
+
+# Mode yang paling cocok untuk mengerjakan sebuah misi (kunci misi atau statistiknya).
+static func mission_mode(key: String) -> String:
+	if key in ["boss", "bos", "bosses", "kill", "kills", "musuh"]:
+		return "buru"
+	if key in ["sell_wood", "ore", "gold", "emas", "coal", "bara"]:
+		return "jelajah"
+	if key in ["trip"]:
+		return "ekspedisi"
+	if key in ["pos", "markas"]:
+		return "markas"
+	return "babak"
+
+
+static func claim_all(p: Dictionary, today: String, week: int, day: int, now := 0) -> int:
 	var n := 1 if claim_login(p, day) != "" else 0
+	if now > 0:
+		var pos := camp_level(p, "pos")
+		if pos > 0 and pos_pending(p, now) >= Data.POS_RATE * pos and collect(p, now) > 0:
+			n += 1
+		if garden_left(p, now) == 0 and not harvest(p, now).is_empty():
+			n += 1
 	for t in weekly(p, week):
 		n += 1 if claim_weekly(p, t) else 0
 	for t in tasks(p, today):
@@ -838,3 +901,26 @@ static func friend_lines(d: Dictionary) -> Array:
 	if not extra.is_empty():
 		lines.append("  ·  ".join(extra))
 	return lines
+
+
+# Jawaban server hanya dipakai bila masih untuk layar yang sedang dibuka.
+static func still_wanted(token: int, current: int) -> bool:
+	return token == current
+
+
+# Nama karakter hanya ditulis bila berbeda dari nama pemain.
+static func seat_label(player: String, hero: String, mine: bool, state: String) -> String:
+	var parts := [player + ("  (kamu)" if mine else "")]
+	if hero != player:
+		parts.append(hero)
+	if state != "":
+		parts.append(state)
+	return "  ·  ".join(parts)
+
+
+# Alamat Wi-Fi rumah (192.168) lebih dulu; 172.x biasanya jaringan bayangan.
+static func sort_ips(list: Array) -> Array:
+	var rank := func(ip: String) -> int: return 0 if ip.begins_with("192.168.") else (1 if ip.begins_with("10.") else 2)
+	var out := list.duplicate()
+	out.sort_custom(func(a, b): return rank.call(a) < rank.call(b) or (rank.call(a) == rank.call(b) and a < b))
+	return out

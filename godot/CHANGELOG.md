@@ -1,5 +1,13 @@
 # Riwayat versi
 
+## 5.10.0 (2026-12-19)
+- Login 7 hari teks polos => Kartu hadiah beranimasi
+- Profil teman terasa macet => Animasi muat dan Coba lagi
+- Senjata musuh mirip pemain => Bentuk dan warna khusus
+- Markas angka polos => Ikon, bar, dan pulau rumput
+- Desa berdesakan => Balon ikon
+- Lobi polos => 4 kursi dan Salin IP
+
 ## 5.9.0 (2026-12-19)
 - Room kosong tetap ada => Hangus otomatis
 - Suara itu-itu saja => Puluhan efek baru

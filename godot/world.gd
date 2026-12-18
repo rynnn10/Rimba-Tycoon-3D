@@ -1,9 +1,10 @@
-# Update terakhir: Sabtu, 19/12/2026 00:08 WIB
+# Update terakhir: Sabtu, 19/12/2026 05:05 WIB
 # Tampilan 3D: arena per tema, pemain, musuh, sumber daya, efek. Keadaan dibaca dari Game.s.
 extends Node3D
 
 const Fx := preload("res://fx.gd")
 const Barang := preload("res://barang.gd")
+const Hias := preload("res://hias.gd")
 # Warna selubung musuh, supaya tidak mirip karakter pemain yang modelnya sama.
 const TINT := {"old/chars/char-zombie": Color(0.42, 0.23, 0.08, 0.78), "old/chars/char-ghost": Color(0.65, 0.08, 0.3, 0.72),
 	"old/chars/char-vampire": Color(0.08, 0.08, 0.1, 0.75), "old/chars/char-skeleton": Color(0.35, 0.07, 0.07, 0.72),
@@ -851,6 +852,19 @@ func airborne() -> bool:
 # Markas Rimba 3D: pos penebang, dapur, kandang, dan altar tumbuh sesuai level bangunan (0 = belum ada, tampil sebagai tapak kosong).
 static func make_markas(levels: Dictionary, decor := []) -> Node3D:
 	var root := Node3D.new()
+	for layer in [[1.0, 0.72, 0.6, "5b3a24", -0.34], [1.01, 1.03, 0.1, "3f8f4a", -0.02]]:  # pulau rimba: rumput di atas tanah
+		var land := _cyl(layer[0], layer[1], layer[2], Color(layer[3]))
+		land.mesh.radial_segments = 28
+		land.scale = Vector3(4.7, 1.0, 3.2)
+		land.position = Vector3(0, layer[4], -0.25)
+		root.add_child(land)
+	for i in 16:  # semak dan batu di tepi
+		var turn := TAU * i / 16.0 + 0.2
+		var stone := i % 3 == 0
+		var bush := _ball(0.16 if stone else 0.24, Color("9ca3af") if stone else Color("2f7d3a").lightened(0.12 * (i % 2)))
+		bush.scale = Vector3(1.0, 0.65 if stone else 0.85, 1.0)
+		bush.position = Vector3(cos(turn) * 4.35, 0.12, -0.25 + sin(turn) * 2.9)
+		root.add_child(bush)
 	if "obor" in decor:
 		for x in [-2.2, 2.3]:
 			var pole := _cyl(0.05, 0.07, 0.9, Color("92400e"))
@@ -940,7 +954,7 @@ static func make_markas(levels: Dictionary, decor := []) -> Node3D:
 				fire.position = Vector3(0, 0.3, 0.52 * grow)
 				piece.add_child(fire)
 				var smoke := CPUParticles3D.new()
-				smoke.amount = 8
+				smoke.amount = 5
 				smoke.lifetime = 2.0
 				smoke.position.y = 1.3 * grow
 				smoke.direction = Vector3.UP
@@ -1066,6 +1080,15 @@ func show_desa() -> void:
 		root.add_child(cap)
 		var man := build_hero(who.char, Data.CHARS[who.char].get("start", 0))
 		man.name = who.id
+		var float_ := Sprite3D.new()  # balon ikon mengambang
+		float_.texture = Hias.art(who.icon)
+		float_.pixel_size = 0.0065
+		float_.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		float_.position = at + Vector3(0, 4.15, -0.6)
+		root.add_child(float_)
+		var bob := float_.create_tween().set_loops()
+		bob.tween_property(float_, "position:y", 4.35, 0.8 + i * 0.07).set_trans(Tween.TRANS_SINE)
+		bob.tween_property(float_, "position:y", 4.15, 0.8 + i * 0.07).set_trans(Tween.TRANS_SINE)
 		man.position = at
 		root.add_child(man)
 		var players := man.find_children("*", "AnimationPlayer", true, false)
@@ -1080,7 +1103,7 @@ func show_desa() -> void:
 		sign.outline_size = 16
 		sign.pixel_size = 0.006
 		sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		sign.position = at + Vector3(0, 3.3, -0.6)
+		sign.position = at + Vector3(0, 3.45, -0.6)
 		root.add_child(sign)
 
 
@@ -1190,6 +1213,7 @@ func spin(color := Color("fbbf24"), radius := Game.SKILL_REACH, kind := "putar",
 
 func hurt() -> void:
 	_once(rig.hurt, 0.3)
+	flash(body, Color("ef4444"))
 	burst(pos2(), Color("ef4444"), 14)
 	shake = 0.45
 
@@ -1972,12 +1996,11 @@ func animate_critter(root: Node3D, t: float, moving: bool, phase := 0.0) -> void
 		eyes[i].scale = Vector3(base_eye.x, base_eye.y * (0.1 if shut else 1.0), base_eye.z)
 
 
-const FOE_WEAPONS := {"kroco": "Skeleton_Blade", "pencuri": "dagger", "pendekar": "Skeleton_Axe", "penyihir": "staff", "bos": "axe_2handed"}
-
-
 static func arm_foe(shape: Node3D, kind: String) -> void:
-	if FOE_WEAPONS.has(kind):
-		_on_bone(shape, "handslot.r", load("res://assets/weapons/%s.gltf" % FOE_WEAPONS[kind]).instantiate(), Vector3.ZERO)
+	if Barang.FOE_ARMS.has(kind):
+		var arm_ := Barang.foe_weapon(kind)
+		shape.set_meta("trim", arm_.get_meta("trim"))
+		_on_bone(shape, "handslot.r", arm_, Vector3.ZERO)
 
 
 # Jurus andalan tiap makhluk, k = 0..1: ancang-ancang lalu hantaman. Dipakai saat musuh mau memukul dan di pratinjau koleksi.
@@ -2081,6 +2104,7 @@ func _make_foe(f: Dictionary) -> Node3D:
 		tint(shape, look[0])
 		if look[2] == "skel":
 			arm_foe(shape, f.kind)
+			root.set_meta("trim", shape.get_meta("trim", []))
 		root.add_child(shape)
 		var a := _animator(shape)
 		root.set_meta("anim", a)
@@ -2148,7 +2172,11 @@ func _pose_foe(f: Dictionary) -> void:
 		halo.scale = Vector3.ONE * (1.0 + 0.12 * sin(Time.get_ticks_msec() / 90.0))
 	node.get_meta("warn").visible = state == "windup"
 	node.get_meta("zone").visible = state == "windup" and not Data.FOES[f.kind].get("ranged", false)
-	set_plate(node.get_meta("bar"), f.hp, f.max, "BOS  " if f.kind == "bos" else "")
+	set_plate(node.get_meta("bar"), f.hp, f.max)
+	if f.kind == "bos":  # nyawa bos sudah ada di bilah besar atas layar
+		node.get_meta("bar").visible = false
+	for mat in node.get_meta("trim", []):  # aksen senjata menyala merah saat aba-aba
+		mat.emission_energy_multiplier = 2.2 if state == "windup" else 0.35
 	if not node.has_meta("anim"):  # rakitan: dianimasikan sendiri (napas, langkah, ayunan, kedip)
 		animate_critter(node.get_child(0), Time.get_ticks_msec() / 1000.0, f.moving or state == "windup", f.id * 0.7)
 		if state == "windup":  # aba-aba pukulan: jurus andalan
@@ -2177,11 +2205,25 @@ func _pose_foe(f: Dictionary) -> void:
 	a.play(label, 0.12, speed)
 
 
+static func flash(node: Node3D, color: Color) -> void:
+	var glow := _paint(Color(color, 0.75), 1.5)
+	var parts := node.find_children("*", "MeshInstance3D", true, false)
+	for part in parts:
+		part.material_overlay = glow
+	var tw := node.create_tween()
+	tw.tween_interval(0.09)
+	tw.tween_callback(func():
+		for part in parts:
+			if is_instance_valid(part):
+				part.material_overlay = null)
+
+
 func foe_hit(id: int) -> void:
 	if not foes.has(id):
 		return
 	var shape: Node3D = foes[id].get_child(0)
 	var size := shape.scale
+	flash(shape, Color.WHITE)
 	burst(Vector2(foes[id].position.x, foes[id].position.z), Color("f8fafc"), 12)
 	var tw := shape.create_tween()
 	tw.tween_property(shape, "scale", size * Vector3(1.3, 0.75, 1.3), 0.06)
