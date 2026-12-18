@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 18/12/2026 18:14 WIB
+# Update terakhir: Jumat, 18/12/2026 18:22 WIB
 # godot --headless --path . --script tests.gd
 extends SceneTree
 
@@ -835,6 +835,46 @@ func _init() -> void:
 	jalan_.bag.gold = 0
 	Mt.bank(buku_, jalan_, 0, "2026-12-18")
 	check(buku_.xp == 99, "level: setor kedua tidak menghitung ulang")
+
+	# bos bertahap: fase amarah
+	var gelanggang = G.new()
+	gelanggang.setup(3, 5, {}, "babak")
+	gelanggang.s.theme = 4
+	var raja: Dictionary = gelanggang.spawn_foe("bos", Vector2(6, 0))
+	raja.wake = 0.0
+	raja.theme = 4
+	gelanggang._move_foes(0.1, Vector2.ZERO, false)
+	check(not raja.get("rage", false), "bos: belum mengamuk saat nyawa penuh")
+	raja.hp = raja.max * 0.4
+	var marah_: Array = gelanggang._move_foes(0.1, Vector2.ZERO, false)
+	var again_: Array = gelanggang._move_foes(0.1, Vector2.ZERO, false)
+	check(raja.rage and marah_.filter(func(e): return e.e == "rage").size() == 1 and again_.filter(func(e): return e.e == "rage").is_empty(), "bos: mengamuk tepat sekali")
+	raja.cast = {}
+	gelanggang._start_cast(raja, Vector2.ZERO)
+	check(raja.special == 5.0 and raja.cast.again == 1 and is_equal_approx(raja.cast.left, 0.9 * 0.75), "bos: jurus lebih sering, cepat, dua cincin")
+	var cincin_ := 0
+	for i in 200:
+		if raja.cast.is_empty():
+			break
+		gelanggang._casting(raja, 0.05, Vector2(30, 30), false)
+		if not raja.cast.is_empty() and raja.cast.again == 0:
+			cincin_ = 1
+	check(cincin_ == 1 and raja.cast.is_empty(), "bos: cincin kedua lalu selesai")
+	raja.theme = 0
+	gelanggang._start_cast(raja, Vector2.ZERO)
+	var tujuan2: Vector2 = raja.cast.again[0]
+	gelanggang._casting(raja, 1.0, Vector2(30, 30), false)
+	check(raja.cast.type == "terjang" and raja.cast.to == tujuan2, "bos: seruduk bolak-balik")
+	gelanggang._casting(raja, 1.0, Vector2(30, 30), false)
+	check(raja.cast.is_empty(), "bos: seruduk kedua selesai")
+	raja.theme = 1
+	gelanggang._start_cast(raja, Vector2.ZERO)
+	check(raja.cast.spots.size() >= 7, "bos: cincin meteor")
+	gelanggang._reward(raja, 1.0)
+	var kantong_taring: Dictionary = Mt.fresh()
+	gelanggang.s.bag.coins = 0
+	Mt.bank(kantong_taring, gelanggang.s, 0, "2026-12-18")
+	check(kantong_taring.taring == 2 and gelanggang.s.taring == 0, "bos: taring masuk gudang sekali")
 
 	print("GAGAL: ", fail)
 	quit(1 if fail else 0)

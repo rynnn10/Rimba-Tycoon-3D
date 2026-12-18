@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 18/12/2026 18:14 WIB
+# Update terakhir: Jumat, 18/12/2026 18:22 WIB
 # Aturan "Rimba Rush": seluruh keadaan satu Dictionary `s`, semua perubahan lewat apply(). Tanpa node.
 class_name Game
 extends RefCounted
@@ -21,6 +21,7 @@ const DASH_WAIT := 1.2  # jeda antar hindar (detik)
 const DASH_SAFE := 0.45  # kebal selama meluncur
 const PERFECT := 0.35  # hindar sempurna: sisa aba-aba maksimal (detik)
 const EVENT_EVERY := 90.0
+const RAGE_HASTE := 0.75  # bos mengamuk: ancang-ancang lebih singkat
 const CAST_TIME := {"terjang": 0.9, "meteor": 1.2, "gelombang": 0.9, "duri": 1.0}
 const WIDE_SKILLS := ["akar", "gempa", "jerat", "seismik"]  # jurus berjangkauan luas
 const THORN_R := 1.6  # lingkaran duri Golem Akar
@@ -691,8 +692,15 @@ func _hurt_foe(foe: Dictionary, damage: float, from: Vector2, quiet := false) ->
 		var by: String = hitter if not quiet else str(foe.get("by", ""))
 		outbox.append({"k": "kill", "id": foe.id, "by": by})
 		if by != "":
+			if foe.kind == "bos" and s.coop > 1:  # co-op: taring untuk semua
+				_fang(foe)
 			return {"e": "gone_foe", "id": foe.id, "pos": foe.pos}
 	return _reward(foe, damage)
+
+
+# Taring bos: bahan Bengkel. Bos yang sempat mengamuk memberi dua.
+func _fang(foe: Dictionary) -> void:
+	s.taring = int(s.get("taring", 0)) + (2 if foe.get("rage", false) else 1)
 
 
 # Hadiah menumbangkan musuh: skor, koin, jarahan, rage.
@@ -704,6 +712,7 @@ func _reward(foe: Dictionary, damage: float) -> Dictionary:
 		npc.got += 1
 	var boss: bool = foe.kind == "bos"
 	if boss:
+		_fang(foe)
 		s.bosses += 1
 		if s.mode == "ekspedisi":
 			s.cleared = true  # bos terakhir kalah: ekspedisi tamat
@@ -774,7 +783,7 @@ func host_foes(dt: float, at: Vector2) -> void:
 
 
 func foes_packet() -> Array:
-	return s.enemies.map(func(f): return [f.id, f.kind, f.pos, f.hp, f.max, f.windup, f.stun, f.wake, f.moving, f.theme])
+	return s.enemies.map(func(f): return [f.id, f.kind, f.pos, f.hp, f.max, f.windup, f.stun, f.wake, f.moving, f.theme, f.get("rage", false)])
 
 
 # Pesan dari HP lain. Isinya tidak dipercaya: jenis dikenal dan angkanya dibatasi.
@@ -813,6 +822,8 @@ func net_apply(msg: Dictionary, from: String, me: String, at: Vector2, air: bool
 				if foe.is_empty():
 					continue
 				s.enemies.erase(foe)
+				if str(ev.get("by")) != me and foe.kind == "bos" and s.coop > 1:
+					_fang(foe)
 				out.append(_reward(foe, float(foe.hp)) if str(ev.get("by")) == me else {"e": "gone_foe", "id": id, "pos": foe.pos})
 			"strike":
 				if not foe.is_empty():
@@ -828,10 +839,15 @@ func net_apply(msg: Dictionary, from: String, me: String, at: Vector2, air: bool
 					continue
 				var spots: Array = []
 				if cast.get("spots") is Array:
-					for p in cast.spots.slice(0, 6):
+					for p in cast.spots.slice(0, 12):
 						spots.append(_clean_spot(p, Vector2.ZERO))
-				foe.cast = {"type": cast.type, "left": CAST_TIME[cast.type], "from": _clean_spot(cast.get("from"), foe.pos), "radius": 0.0, "hit": false,
+				foe.cast = {"type": cast.type, "left": clampf(float(cast.get("left", CAST_TIME[cast.type])), 0.2, CAST_TIME[cast.type]), "from": _clean_spot(cast.get("from"), foe.pos), "radius": 0.0, "hit": false,
 					"to": _clean_spot(cast.get("to"), foe.pos), "spots": spots if not spots.is_empty() else [foe.pos]}
+				var again = cast.get("again")
+				if cast.type == "terjang" and again is Array and not again.is_empty():
+					foe.cast.again = [_clean_spot(again[0], foe.pos)]
+				elif cast.type == "gelombang" and again is int:
+					foe.cast.again = clampi(again, 0, 2)
 				out.append({"e": "cast", "id": id, "type": cast.type})
 	if s.puppet and msg.get("foes") is Array:
 		out.append_array(_take_foes(msg.foes))
@@ -871,6 +887,9 @@ func _take_foes(list: Array) -> Array:
 		foe.stun = float(row[6])
 		foe.wake = float(row[7])
 		foe.moving = bool(row[8])
+		if row.size() > 10 and bool(row[10]) and not foe.get("rage", false):
+			foe.rage = true
+			out.append({"e": "rage", "id": id})
 		now.append(foe)
 	s.enemies = now
 	return out
@@ -1007,6 +1026,11 @@ func _move_foes(dt: float, at: Vector2, air: bool) -> Array:
 				out.append(_hurt_foe(foe, 0.2, foe.pos, true))
 				if not foe in s.enemies:
 					continue
+		# fase kedua: nyawa bos di bawah separuh (sekali saja)
+		if foe.kind == "bos" and s.mode != "ajar" and not foe.get("rage", false) and foe.hp < foe.max * 0.5:
+			foe.rage = true
+			foe.special = minf(foe.special, 1.5)
+			out.append({"e": "rage", "id": foe.id})
 		if foe.wake > 0.0:
 			foe.wake -= dt
 			continue
@@ -1090,23 +1114,31 @@ func _act(foe: Dictionary, dt: float, aim: Vector2, at: Vector2, air: bool) -> A
 
 func _start_cast(foe: Dictionary, at: Vector2) -> Array:
 	var type: String = "duri" if foe.kind == "akar" else Data.BOSS_CAST[foe.theme]
-	foe.special = 8.0
-	foe.cast = {"type": type, "left": CAST_TIME[type], "from": foe.pos, "radius": 0.0, "hit": false}
+	var angry: bool = foe.get("rage", false)
+	foe.special = 5.0 if angry else 8.0
+	foe.cast = {"type": type, "left": CAST_TIME[type] * (RAGE_HASTE if angry else 1.0), "from": foe.pos, "radius": 0.0, "hit": false}
 	var out := [{"e": "cast", "id": foe.id, "type": type}]
 	if type == "duri":  # Hentakan Bumi: duri muncul tepat di bawah kaki pemain
 		foe.cast.spots = [at]
 	elif type == "terjang":
 		var dir: Vector2 = (at - foe.pos).normalized()
 		foe.cast.to = fit((foe.pos + dir * CHARGE), 0.5)
+		if angry:  # seruduk bolak-balik: tujuan kedua sudah ditentukan supaya sama di semua HP
+			foe.cast.again = [fit(foe.cast.to + (at - foe.cast.to).normalized() * CHARGE, 0.5)]
 	elif type == "meteor":
 		var spots := [at]
 		for i in 2 + boss_rng.randi() % 3:
 			spots.append(fit((at + Vector2.from_angle(boss_rng.randf() * TAU) * boss_rng.randf_range(2.0, 5.0)), 0.0))
+		if angry:  # cincin meteor mengelilingi: harus keluar lewat celahnya
+			for i in 4:
+				spots.append(fit(at + Vector2.from_angle(TAU * i / 4.0 + PI / 4.0) * 3.4, 0.0))
 		foe.cast.spots = spots
 		if s.enemies.size() < 8:
 			for i in 2:
 				var minion := spawn_foe("kroco", fit((foe.pos + Vector2.from_angle(boss_rng.randf() * TAU) * 2.0), 0.0))
 				out.append({"e": "spawn", "id": minion.id})
+	if angry and type == "gelombang":
+		foe.cast.again = 1
 	if s.sync:
 		outbox.append({"k": "cast", "id": foe.id, "cast": foe.cast.duplicate(true)})
 	return out
@@ -1147,13 +1179,21 @@ func _casting(foe: Dictionary, dt: float, at: Vector2, air: bool) -> Array:
 		cast.radius += WAVE_SPEED * dt
 		struck = not cast.hit and not air and absf(at.distance_to(cast.from) - cast.radius) < 0.6
 		if cast.radius > WAVE_MAX:
-			foe.cast = {}
+			if int(cast.get("again", 0)) > 0:  # cincin kedua
+				cast.again = int(cast.again) - 1
+				cast.radius = 0.0
+				cast.left = 0.5
+				cast.hit = false
+			else:
+				foe.cast = {}
 	else:
 		struck = _in_cast(cast, at) and not (air and cast.type in ["terjang", "duri"])
 		if cast.type == "terjang":
 			foe.pos = cast.to
 		out.append({"e": "impact", "type": cast.type, "spots": cast.get("spots", [foe.pos])})
 		foe.cast = {}
+		if cast.type == "terjang" and not cast.get("again", []).is_empty():
+			foe.cast = {"type": "terjang", "left": CAST_TIME.terjang * RAGE_HASTE, "from": cast.to, "to": cast.again[0], "radius": 0.0, "hit": false}
 	if struck:
 		cast.hit = true
 		var hit := _hurt_player(3 if "keras" in s.mods else 2)

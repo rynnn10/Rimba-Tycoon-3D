@@ -1,11 +1,11 @@
-# Update terakhir: Jumat, 18/12/2026 18:14 WIB
+# Update terakhir: Jumat, 18/12/2026 18:22 WIB
 # Profil pemain di luar babak: koin, barang, upgrade, karakter, misi, rekor. Murni data.
 class_name Meta
 extends RefCounted
 
 
 static func fresh() -> Dictionary:
-	return {"ver": 1, "xp": 0, "skills": {}, "coins": 0, "wood": 0, "coal": 0, "gold": 0, "kristal": 0, "up": {}, "owned": [0], "char": 0, "arms": [0], "weapon": 0,
+	return {"ver": 1, "taring": 0, "xp": 0, "skills": {}, "coins": 0, "wood": 0, "coal": 0, "gold": 0, "kristal": 0, "up": {}, "owned": [0], "char": 0, "arms": [0], "weapon": 0,
 		"stats": {}, "claimed": {}, "daily": "", "board": [], "adv": {"solved": [], "at": 0, "seen": [0]}, "exp": {},
 		"friends": [], "motto": "", "city": "", "province": "", "code": "", "key": "", "hunt": 0,
 		"camp": {}, "meal": "", "charms": [], "slots": [], "pos_at": 0, "task": {}, "pet": "", "mined": {}, "seen": {}, "tutor": false}
@@ -23,6 +23,7 @@ static func load_from(saved: Dictionary) -> Dictionary:
 	p.weapon = int(p.weapon)
 	p.hunt = int(p.hunt)
 	p.pos_at = int(p.pos_at)
+	p.taring = int(p.taring)
 	p.skills = p.skills.duplicate() if p.skills is Dictionary else {}
 	if saved.has("xp"):
 		p.xp = int(p.xp)
@@ -439,6 +440,8 @@ static func bank(p: Dictionary, s: Dictionary, stars: int, today: String) -> int
 		p[k] += int(s.bag.get(k, 0))
 		p.stats[k] = int(p.stats.get(k, 0)) + int(s.bag.get(k, 0))
 	p.coins += int(s.bag.coins) + bonus
+	p.taring = int(p.get("taring", 0)) + int(s.get("taring", 0))
+	s.taring = 0
 	p.stats["kills"] = int(p.stats.get("kills", 0)) + int(s.kills)
 	p.stats["bosses"] = int(p.stats.get("bosses", 0)) + int(s.bosses)
 	if not s.mode in ["latih", "ajar"]:

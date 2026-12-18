@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 18/12/2026 18:18 WIB
+# Update terakhir: Jumat, 18/12/2026 18:22 WIB
 # Menu, HUD, kontrol sentuh, popup. Aturan di game.gd, tampilan 3D di world.gd.
 extends Node
 
@@ -11,7 +11,7 @@ const Lapor := preload("res://lapor.gd")
 const Hias := preload("res://hias.gd")
 const Panduan := preload("res://panduan.gd")
 const BASE_FONT := preload("res://font/fredoka.ttf")
-const UPDATED := "Jumat, 18/12/2026 18:18 WIB"  # diisi otomatis oleh rilis.py
+const UPDATED := "Jumat, 18/12/2026 18:24 WIB"  # diisi otomatis oleh rilis.py
 const INK := Color("f8fafc")
 const DIM := Color("a5b4cf")
 const GOLD := Color("ffd166")
@@ -71,6 +71,8 @@ var trial := {}  # {"char", "weapon", "back"} saat mode latihan
 var sabotage_at := -10000
 var hp_bar: ProgressBar
 var goal_bar: ProgressBar
+var boss_bar: ProgressBar
+var boss_title: Label
 var radar: Control
 var profile := {}
 var mode := "babak"
@@ -1126,6 +1128,11 @@ func _react(events: Array) -> void:
 				world.strike(ev.pos, ev.to, ev.kind == "bos")
 			"windup":
 				Sfx.play("tap", 0.7, 0.6)
+			"rage":
+				Sfx.play("lose", 1.0, 0.45)
+				Sfx.vibrate(350)
+				_toast("BOS MENGAMUK!")
+				_flash(Color(0.8, 0.05, 0.02, 0.45))
 			"gone_foe":  # ditumbangkan pemain lain
 				world.kill(ev.id, ev.pos, 0, 0, false)
 			"foe_hit":
@@ -1146,7 +1153,7 @@ func _react(events: Array) -> void:
 					_send_sabotage()
 				_hit_stop(0.25 if ev.boss else 0.05)
 				if ev.boss:
-					_toast("BOS TUMBANG!")
+					_toast("BOS TUMBANG!  Dapat taring")
 			"hurt":
 				Sfx.play("hit", 1.0, 0.7)
 				Sfx.vibrate(250)
@@ -2030,6 +2037,12 @@ func _hud() -> void:
 	goal_bar.position = Vector2(left_x + 40, 94)
 	goal_bar.size = Vector2(wide - 80, 8)
 	goal_bar.visible = mode == "babak"
+	boss_bar = _progress(root, GOLD, 22)  # nyawa bos di atas layar
+	boss_bar.position = Vector2(left_x + 40, 140)
+	boss_bar.size = Vector2(wide - 80, 22)
+	boss_bar.step = 0.0
+	boss_bar.visible = false
+	boss_title = _text(boss_bar, Vector2.ZERO, boss_bar.size, 16, Color("fff7ed"))
 	hud_power = _text(root, Vector2(left_x, 104), Vector2(wide, 24), 14, Color("7dd3fc"))
 
 	# kanan atas: TOKO dan jeda
@@ -2195,13 +2208,21 @@ func _refresh_hud() -> void:
 		else:
 			hud_goal.text = "Cari gerbang hijau"
 	var stock := [["coins", str(s.bag.coins)], ["wood", str(s.bag.wood)], ["coal", str(s.bag.coal)], ["gold", str(s.bag.gold)]]
-	var boss_text := ""
+	var boss: Dictionary = {}
 	for foe in s.enemies:  # nyawa bos di HUD: label di atas kepalanya bisa tertutup panel
 		if foe.kind == "bos":
-			boss_text = "BOS %d/%d" % [Data.num(foe.hp), Data.num(foe.max)]
+			boss = foe
+	boss_bar.visible = not boss.is_empty()
+	if not boss.is_empty():
+		var angry: bool = boss.get("rage", false)
+		boss_bar.max_value = boss.max
+		boss_bar.value = boss.hp
+		boss_bar.add_theme_stylebox_override("fill", _bar_style(Color("dc2626") if angry else Color("d97706")))
+		var who: String = Data.HUNTS[s.hunt.map].boss if mode == "buru" else "Bos %s" % Data.THEMES[boss.theme].name
+		boss_title.text = "%s%s  %d/%d" % [who, "  ·  MENGAMUK" if angry else "", Data.num(boss.hp), Data.num(boss.max)]
 	if mode == "buru":
 		title = Data.HUNTS[s.hunt.map].name
-		hud_goal.text = boss_text if boss_text != "" else "Gelombang %d/%d" % [s.hunt.wave, Data.HUNT_WAVES]
+		hud_goal.text = "Lawan bos" if not boss.is_empty() else "Gelombang %d/%d" % [s.hunt.wave, Data.HUNT_WAVES]
 		stock.push_front(["kill", "Sisa %d" % s.enemies.size()])
 	elif mode == "jelajah":
 		title = Data.THEMES[s.theme].name
@@ -2212,8 +2233,8 @@ func _refresh_hud() -> void:
 	elif mode == "latih":
 		title = "Latihan"
 		hud_goal.text = "Coba bebas"
-	elif boss_text != "":
-		hud_goal.text = boss_text
+	elif not boss.is_empty():
+		hud_goal.text = "Lawan bos"
 	if mode == "ajar":
 		title = "Tutorial"
 		hud_goal.text = "Langkah %d/4" % (s.step + 1)

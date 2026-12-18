@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 18/12/2026 17:54 WIB
+# Update terakhir: Jumat, 18/12/2026 18:22 WIB
 # Tampilan 3D: arena per tema, pemain, musuh, sumber daya, efek. Keadaan dibaca dari Game.s.
 extends Node3D
 
@@ -1896,6 +1896,16 @@ func _pose_foe(f: Dictionary) -> void:
 	if f.wake <= 0.0:
 		node.rotation.y = lerp_angle(node.rotation.y, atan2(to.x, to.y), 0.2)
 	var state: String = "wake" if f.wake > 0.0 else ("stun" if f.stun > 0.0 else ("windup" if f.windup > 0.0 else ("run" if f.moving else "idle")))
+	if f.get("rage", false) and not node.has_meta("rage"):  # bos mengamuk: membesar dan bertapak merah
+		node.set_meta("rage", true)
+		node.scale *= 1.1
+		var glow := CylinderMesh.new()
+		glow.top_radius = 2.2
+		glow.bottom_radius = 2.2
+		glow.height = 0.04
+		var aura := _mesh(glow, Color(1.0, 0.1, 0.05, 0.4), 1.4)
+		aura.position.y = 0.04
+		node.add_child(aura)
 	node.get_meta("warn").visible = state == "windup"
 	node.get_meta("zone").visible = state == "windup" and not Data.FOES[f.kind].get("ranged", false)
 	set_plate(node.get_meta("bar"), f.hp, f.max, "BOS  " if f.kind == "bos" else "")
@@ -2165,8 +2175,12 @@ func _sync_casts(list: Array) -> void:
 		if cast.is_empty():
 			continue
 		keep[f.id] = true
+		if casts.has(f.id) and casts[f.id].get_meta("from") != cast.from:  # serudukan kedua: tanda baru
+			casts[f.id].queue_free()
+			casts.erase(f.id)
 		if not casts.has(f.id):
 			casts[f.id] = _make_cast(cast)
+			casts[f.id].set_meta("from", cast.from)
 			add_child(casts[f.id])
 		if cast.type == "gelombang":
 			var ring_node: Node3D = casts[f.id].get_node("cincin")

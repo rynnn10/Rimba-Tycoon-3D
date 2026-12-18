@@ -1,5 +1,11 @@
 # Riwayat versi
 
+## 4.7.0 (2026-12-18)
+- Bos satu pola => Mengamuk di separuh nyawa
+- Jurus sekali => Terjang bolak-balik, cincin meteor, gelombang ganda
+- Nyawa bos di teks kecil => Bilah besar di atas layar
+- Bos hanya beri koin => Juga taring
+
 ## 4.6.0 (2026-12-18)
 - Tidak ada level => Level akun dan EXP
 - Kemajuan hanya dari koin => Pohon skill 3 cabang
