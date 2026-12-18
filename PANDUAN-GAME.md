@@ -1,4 +1,4 @@
-# Rimba Tycoon: Panduan Lengkap (v4.5.1)
+# Rimba Tycoon: Panduan Lengkap (v4.6.0)
 
 Dokumen ini menjelaskan cara bermain, fitur, dan cara kerja sistem. Tujuannya sebagai bahan diskusi dengan kolaborator dan AI.
 Terakhir diubah: Jumat, 18/12/2026 WIB. © 2026 Riyan.
@@ -370,6 +370,38 @@ Berlaku di **Lomba Tebang** dan **Lawan Bos Bersama** lewat Wi-Fi atau hotspot.
 - Sebelum menyimpan, simpanan lama yang utuh disalin ke `config.bak`. Simpanan baru ditulis ke file sementara lalu diganti nama.
 - Bila simpanan utama rusak, game memakai cadangannya dan memberi tahu di menu.
 
+## 4.8 Pembaruan v4.6.0: level akun dan pohon skill
+
+**EXP** didapat di akhir ronde atau saat menyetor hasil perjalanan:
+
+| Sumber | EXP |
+|---|---|
+| Pohon tumbang | 2 |
+| Musuh kalah | 5 |
+| Bos kalah | tambahan 55 |
+| Batu bara, emas, kristal dibawa pulang | 2 per buah |
+| Bintang | 10 per bintang |
+| Misi harian diambil | 40 |
+| Misi panjang diambil | 60 |
+
+Latihan dan tutorial tidak memberi EXP. Naik ke level berikutnya butuh 100 x level sekarang (level 2: 100, level 3: total 300, level 4: total 600). Level tertinggi 30. Tiap naik level: **1 poin skill** dan **50 x level baru** koin. Pemain lama langsung mendapat EXP dari statistik yang sudah ada (tanpa hadiah koin untuk level lama).
+
+**Pohon Skill** (menu Bekal). Tiap skill maksimal 3 level, 1 poin per level. Reset semua skill: 300 koin.
+
+| Cabang | Skill | Efek per level |
+|---|---|---|
+| Tebang | Kapak Tajam | +6% kerusakan ke pohon |
+| Tebang | Rezeki Kayu | 8% peluang kayu dobel |
+| Tebang | Tebasan Tepat | 5% peluang tebang kritis |
+| Tarung | Lengan Kuat | +4% serangan |
+| Tarung | Mata Elang | +2% serangan kritis |
+| Tarung | Semangat | JURUS terisi 6% lebih cepat |
+| Jelajah | Langkah Ringan | +3% kecepatan lari |
+| Jelajah | Tas Lebar | +5 muatan di Cari Sumber Daya |
+| Jelajah | Mata Tambang | 5% peluang kristal dari tambang |
+
+Skill juga berlaku di mabar, sama seperti upgrade toko.
+
 ## 5. Sosial
 
 - **Profil**: nama, semboyan, provinsi, kota, kode teman 6 huruf, statistik, serta koin, kayu, batu bara, emas, dan kristal yang dimiliki. Provinsi dan kota bisa diisi otomatis dari lokasi HP (izin lokasi Android; koordinat tidak disimpan atau dikirim) dengan animasi radar selama mencari, atau lewat **Pilih dari daftar** (38 provinsi, 514 kabupaten/kota).
@@ -479,12 +511,12 @@ python rilis.py patch "sebelum => sesudah"       # bangun dan terbitkan
 
 ## 8. Rencana pengembangan menuju v5.0
 
-Hasil audit (18/12/2026): sudah ada upgrade toko, karakter, senjata, perk, misi, Markas (koin offline 8 jam, dapur, kandang, altar jimat), aba-aba jurus bos, cuaca yang bisa dimatikan, Ekspedisi, dan musuh mabar dari host. Belum ada level akun, pohon skill, fase bos, kerajinan, dan dungeon. Satu fitur satu rilis:
+Hasil audit (18/12/2026): sudah ada upgrade toko, karakter, senjata, perk, misi, Markas (koin offline 8 jam, dapur, kandang, altar jimat), aba-aba jurus bos, cuaca yang bisa dimatikan, Ekspedisi, dan musuh mabar dari host. Saat audit belum ada level akun, pohon skill, fase bos, kerajinan, dan dungeon. Satu fitur satu rilis:
 
 | Versi | Isi |
 |---|---|
 | 4.5.1 | Simpanan aman dengan cadangan (selesai) |
-| 4.6.0 | Level akun (EXP) dan pohon skill: Tebang, Tarung, Jelajah |
+| 4.6.0 | Level akun (EXP) dan pohon skill: Tebang, Tarung, Jelajah (selesai) |
 | 4.7.0 | Bos bertahap: fase amarah, pola jurus tambahan, bilah nyawa bos, bahan taring |
 | 4.8.0 | Bengkel kerajinan di Markas |
 | 5.0.0 | Gua Rahasia: 5 ruang acak, jebakan, teka-teki, peti, bos, 3 tingkat kesulitan |
