@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 18/12/2026 21:25 WIB
+# Update terakhir: Jumat, 18/12/2026 21:38 WIB
 # godot --headless --path . --script tests.gd
 extends SceneTree
 
@@ -996,6 +996,31 @@ func _init() -> void:
 	var teks_mode: Dictionary = load("res://data.gd").MODE_INFO
 	var kartu := ["babak", "buru", "jelajah", "teka", "ekspedisi", "gua", "bertahan", "mabar", "raya", "desa"]
 	check(kartu.all(func(k): return teks_mode.has(k) and teks_mode[k].size() >= 3 and ResourceLoader.exists("res://icons/mode/%s.jpg" % k)), "tiap kartu mode punya penjelasan")
+
+	var lemah = load("res://game.gd").new()
+	lemah.setup(0, 5, {"now": 604800 * 2 + 5}, "raya")
+	var bos_lemah := {}
+	for i in 100:
+		lemah.apply({"t": "tick", "dt": 0.1, "at": Vector2(12, 12)})
+		for musuh_lemah in lemah.s.enemies:
+			if musuh_lemah.kind == "bos":
+				bos_lemah = musuh_lemah
+		if not bos_lemah.is_empty():
+			break
+	lemah.s.raya.casting = true
+	bos_lemah.cast = {}
+	lemah._raya(0.1, Vector2(12, 12), false)
+	check(float(bos_lemah.get("open", 0.0)) > 2.0, "titik lemah terbuka sesudah jurus")
+	var nyawa_bos: float = bos_lemah.hp
+	lemah._hurt_foe(bos_lemah, 1.0, Vector2.ZERO)
+	check(is_equal_approx(nyawa_bos - bos_lemah.hp, 2.0) and lemah.s.raya.weak == 1 and is_equal_approx(lemah.s.raya.dmg, 2.0), "pukulan titik lemah dua kali")
+	lemah._raya(3.0, Vector2(12, 12), false)
+	nyawa_bos = bos_lemah.hp
+	lemah._hurt_foe(bos_lemah, 1.0, Vector2.ZERO)
+	check(is_equal_approx(nyawa_bos - bos_lemah.hp, 1.0), "titik lemah tertutup lagi")
+	var juara_lemah: Dictionary = load("res://meta.gd").load_from({})
+	var MetaLemah = load("res://meta.gd")
+	check(MetaLemah.raya_reward(juara_lemah, 1.0, "a", 0, 90.0).record and not MetaLemah.raya_reward(juara_lemah, 1.0, "b", 0, 120.0).record and MetaLemah.raya_reward(juara_lemah, 1.0, "c", 0, 60.0).record and is_equal_approx(juara_lemah.raya.fast, 60.0), "rekor tercepat World Boss")
 
 	print("GAGAL: ", fail)
 	quit(1 if fail else 0)

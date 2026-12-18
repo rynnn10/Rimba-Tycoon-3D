@@ -43,33 +43,37 @@ func _ready() -> void:
 
 
 func _adegan() -> void:
-	await _say("Rimba Tycoon: yang baru di versi 5.6.0", 3.0)
-	Layar.play_menu(m)
-	await _say("Tiap mode punya tombol i: tujuan, cara main, dan hadiahnya")
-	Layar.mode_info(m, "ekspedisi", "Ekspedisi")
-	await _say("Contoh: penjelasan Ekspedisi dalam bahasa sehari-hari", 4.5)
+	await _say("Rimba Tycoon 5.7.0: World Boss yang lebih seru", 3.0)
+	m.profile.xp = 999999
+	m.profile.raya = {"best": 0.62, "fast": 141.0}
+	Layar.raya(m)
+	await _say("Rekor tercepat sekarang dicatat di sini")
 	m.close_popup()
-	m.start(0, "jelajah")
-	await wait(2.0)
-	m.show_pause()
-	await _say("Di layar jeda sekarang ada Pengaturan")
-	m.show_settings()
-	await _say("Suara, grafis, dan letak tombol bisa diubah tanpa keluar permainan", 4.0)
-	m.close_popup()
-	m.playing = false
-	m.show_menu()
-	Layar.camp(m)
-	await _say("Pekerja Markas sekarang mengerjakan kayu, masakan, dan paron, bukan rumahnya", 5.0)
-	var list: ScrollContainer = m.overlay.find_children("*", "ScrollContainer", true, false)[0]
-	create_tween().tween_property(list, "scroll_vertical", 260, 1.2)
-	await _say("Daftar digulir ke bawah, lalu sebuah tombol ditekan...", 2.0)
-	Layar.camp(m)
-	await _say("...posisinya tetap, tidak melompat ke atas lagi", 3.5)
-	m.close_popup()
-	load("res://social.gd").friends(m, false)
-	await _say("Teman yang sudah berteman tidak perlu konfirmasi lagi", 3.5)
-	load("res://social.gd").lobby(m)
-	await _say("Mabar online: buat room, temanmu gabung dengan kode 6 angka", 5.0)
+	m.start(0, "raya")
+	var bos := {}
+	while bos.is_empty():
+		await wait(0.2)
+		m.game.s.safe = 99.0
+		for musuh in m.game.s.enemies:
+			if musuh.kind == "bos":
+				bos = musuh
+	m.world.player.position = Vector3(bos.pos.x, 0, bos.pos.y + 3.0)
+	await _say("Musik khusus World Boss diputar selama pertarungan", 4.0)
+	await _say("Sesudah bos mengeluarkan jurus, lingkar emas menyala...", 2.0)
+	for i in 50:
+		bos.open = 2.0
+		m.game.s.safe = 99.0
+		if i % 6 == 0:
+			m._react(m.game.apply({"t": "attack", "at": m.world.pos2()}))
+		if i == 10:
+			caption.text = "...itu titik lemahnya: pukulan jadi 2 kali"
+			m.world.popup_text(m.world.pos2(), "TITIK LEMAH!", Color("ffd66b"), 2.4, 60)
+		await wait(0.1)
+	m.game.s.raya.dodge = 3
+	bos.hp = bos.max * 0.3
+	await wait(0.3)
+	m.game.s.time = 0.05
+	await _say("Di akhir ada ringkasan: kerusakan, titik lemah, Hindar Sempurna, dan waktu", 5.0)
 	m.close_popup()
 
 

@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 18/12/2026 21:25 WIB
+# Update terakhir: Jumat, 18/12/2026 21:38 WIB
 # Tampilan 3D: arena per tema, pemain, musuh, sumber daya, efek. Keadaan dibaca dari Game.s.
 extends Node3D
 
@@ -2046,6 +2046,19 @@ func _pose_foe(f: Dictionary) -> void:
 		var aura := _mesh(glow, Color(1.0, 0.1, 0.05, 0.4), 1.4)
 		aura.position.y = 0.04
 		node.add_child(aura)
+	var open: bool = float(f.get("open", 0.0)) > 0.0
+	if open and not node.has_meta("lemah"):  # lingkar emas: titik lemah
+		var ring := TorusMesh.new()
+		ring.inner_radius = 1.5
+		ring.outer_radius = 1.9
+		var halo := _mesh(ring, Color(1.0, 0.84, 0.2, 0.85), 2.0)
+		halo.position.y = 0.2
+		node.add_child(halo)
+		node.set_meta("lemah", halo)
+	if node.has_meta("lemah"):
+		var halo: Node3D = node.get_meta("lemah")
+		halo.visible = open
+		halo.scale = Vector3.ONE * (1.0 + 0.12 * sin(Time.get_ticks_msec() / 90.0))
 	node.get_meta("warn").visible = state == "windup"
 	node.get_meta("zone").visible = state == "windup" and not Data.FOES[f.kind].get("ranged", false)
 	set_plate(node.get_meta("bar"), f.hp, f.max, "BOS  " if f.kind == "bos" else "")

@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 18/12/2026 21:25 WIB
+# Update terakhir: Jumat, 18/12/2026 21:38 WIB
 # Popup di luar babak: toko, misi, karakter, rekor. `m` = main.gd (pembantu tombol/label ada di sana).
 extends RefCounted
 
@@ -976,7 +976,8 @@ static func raya(m) -> void:
 	m._label(v, "Satu bos raksasa, batas %d menit, tiga fase. Berganti tiap minggu." % int(Data.RAYA_TIME / 60), 19)
 	m._label(v, "Hadiah sesuai nyawa bos yang kamu kurangi, sampai %d koin, %d taring, %d kristal. Penuh sekali sehari%s." % [Data.RAYA_REWARD.coins, Data.RAYA_REWARD.taring, Data.RAYA_REWARD.kristal,
 		"" if p.raya.get("day", "") != today() else " (jatah hari ini sudah diambil)"], 18, true, m.GOLD)
-	m._label(v, "Terbaik: %d%% nyawa bos" % int(float(p.raya.get("best", 0.0)) * 100), 18, true, m.DIM)
+	var fast := int(p.raya.get("fast", 0.0))
+	m._label(v, "Terbaik: %d%% nyawa bos%s" % [int(float(p.raya.get("best", 0.0)) * 100), "  ·  tercepat %d detik" % fast if fast > 0 else ""], 18, true, m.DIM)
 	var go: Button = m._button(v, "Tantang" if open else "Terbuka di level %d (kamu level %d)" % [Data.RAYA_LEVEL, Meta.level_of(p)], m.start.bind(0, "raya"), "swords" if open else "lock", "red")
 	go.disabled = not open
 	go.custom_minimum_size.y = 72

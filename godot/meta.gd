@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 18/12/2026 20:26 WIB
+# Update terakhir: Jumat, 18/12/2026 21:38 WIB
 # Profil pemain di luar babak: koin, barang, upgrade, karakter, misi, rekor. Murni data.
 class_name Meta
 extends RefCounted
@@ -311,7 +311,7 @@ static func collect(p: Dictionary, now: int) -> int:
 
 
 # Hadiah World Boss sesuai porsi nyawa yang dikurangi. Penuh sekali sehari; sesudahnya hanya seperempat koin.
-static func raya_reward(p: Dictionary, part: float, today: String, theme: int) -> Dictionary:
+static func raya_reward(p: Dictionary, part: float, today: String, theme: int, time := 0.0) -> Dictionary:
 	part = clampf(part, 0.0, 1.0)
 	var full: bool = p.raya.get("day", "") != today
 	var got := {"coins": int(Data.RAYA_REWARD.coins * part * (1.0 if full else 0.25)), "taring": 0, "kristal": 0, "full": full}
@@ -322,6 +322,10 @@ static func raya_reward(p: Dictionary, part: float, today: String, theme: int) -
 	for k in ["coins", "taring", "kristal"]:
 		p[k] += got[k]
 	p.raya.best = maxf(float(p.raya.get("best", 0.0)), part)
+	var fast := float(p.raya.get("fast", 0.0))
+	got.record = part >= 1.0 and time > 0.0 and (fast <= 0.0 or time < fast)
+	if got.record:
+		p.raya.fast = time
 	if part >= 1.0:
 		p.title = "Penakluk %s" % Data.THEMES[theme].name
 	return got

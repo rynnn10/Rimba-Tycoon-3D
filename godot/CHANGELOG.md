@@ -1,5 +1,11 @@
 # Riwayat versi
 
+## 5.7.0 (2026-12-18)
+- Bos tanpa celah => Titik lemah 2x sesudah jurus
+- Hasil hanya persentase => Ringkasan kerusakan dan waktu
+- Tidak ada rekor waktu => Rekor tercepat dicatat
+- Musik sama dengan mode lain => Musik khusus World Boss
+
 ## 5.6.0 (2026-12-18)
 - Tombol Minta konfirmasi yang tidak bekerja => Teman tidak perlu konfirmasi lagi
 - Tidak ada penjelasan mode => Tombol i di tiap mode

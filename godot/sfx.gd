@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 18/12/2026 20:11 WIB
+# Update terakhir: Jumat, 18/12/2026 21:38 WIB
 # Suara, musik, dan pengaturan + rekor yang disimpan (pola sfx.gd Nusapoli).
 extends Node
 
@@ -118,6 +118,17 @@ func play(name: String, volume := 1.0, pitch := 1.0) -> void:
 func vibrate(ms: int) -> void:
 	if opt.vibe:
 		Input.vibrate_handheld(ms)
+
+
+# Musik World Boss; di luar itu musik hutan biasa.
+func boss_music(on: bool) -> void:
+	var path := "res://assets/music/%s.ogg" % ("boss" if on else "forest_stage")
+	if music.stream.resource_path == path:
+		return
+	var song: AudioStreamOggVorbis = load(path)
+	song.loop = true
+	music.stream = song
+	apply_music()
 
 
 func apply_music() -> void:

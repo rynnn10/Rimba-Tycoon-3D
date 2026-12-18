@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 18/12/2026 20:26 WIB
+# Update terakhir: Jumat, 18/12/2026 21:38 WIB
 # Aturan "Rimba Rush": seluruh keadaan satu Dictionary `s`, semua perubahan lewat apply(). Tanpa node.
 class_name Game
 extends RefCounted
@@ -121,7 +121,7 @@ func setup(level: int, seed_value := 0, profile := {}, mode := "babak") -> void:
 		var giant := spawn_foe("bos", Vector2(0, -7))
 		giant.hp = Data.RAYA_HP
 		giant.max = giant.hp
-		s.raya = {"phase": 1, "part": 0.0, "traps": [], "won": false}
+		s.raya = {"phase": 1, "part": 0.0, "traps": [], "won": false, "casting": false, "dmg": 0.0, "weak": 0, "dodge": 0}
 	elif mode == "desa":  # tempat aman: hanya warga
 		s.level = 1
 		s.theme = 0
@@ -513,6 +513,8 @@ func apply(a: Dictionary) -> Array:
 			var at: Vector2 = a.get("at", Vector2.INF)
 			if s.enemies.any(func(f): return _about_to_hit(f, at)):
 				s.rage = minf(s.rage + RAGE * 0.2, RAGE)
+				if s.mode == "raya":
+					s.raya.dodge += 1
 				var out := [{"e": "dash"}, {"e": "perfect"}]
 				if s.mode == "ajar" and s.step == 2:
 					out.append_array(_tutor_step(3))
@@ -804,6 +806,11 @@ func _heavy(foe: Dictionary) -> bool:
 func _hurt_foe(foe: Dictionary, damage: float, from: Vector2, quiet := false) -> Dictionary:
 	if foe.kind == "bos" and hitter == "":  # Jimat Taring milik saya (pukulan tamu sudah dikali di HP-nya)
 		damage *= float(s.get("boss_mult", 1.0))
+	if s.mode == "raya" and foe.kind == "bos":
+		if float(foe.get("open", 0.0)) > 0.0:  # titik lemah terbuka
+			damage *= Data.RAYA_WEAK
+			s.raya.weak += 1
+		s.raya.dmg += clampf(damage, 0.0, foe.hp)
 	if s.puppet:  # tamu: kirim pukulan ke host; kematian menunggu kabar host
 		outbox.append({"k": "hit", "id": foe.id, "dmg": damage, "at": from})
 		foe.hp = maxf(foe.hp - damage, 0.01)
@@ -1271,6 +1278,12 @@ func _raya(dt: float, at: Vector2, air: bool) -> Array:
 	var left: float = 0.0 if boss.is_empty() else boss.hp / boss.max
 	s.raya.part = 1.0 - left
 	s.raya.won = boss.is_empty()
+	if not boss.is_empty():  # jurus baru selesai: titik lemah terbuka sebentar
+		boss.open = maf(float(boss.get("open", 0.0)) - dt)
+		if s.raya.casting and boss.cast.is_empty():
+			boss.open = Data.RAYA_OPEN
+			out.append({"e": "weak", "id": boss.id})
+		s.raya.casting = not boss.cast.is_empty()
 	var phase := 1 + int(left < 2.0 / 3.0) + int(left < 1.0 / 3.0)
 	while not boss.is_empty() and s.raya.phase < phase:
 		s.raya.phase += 1

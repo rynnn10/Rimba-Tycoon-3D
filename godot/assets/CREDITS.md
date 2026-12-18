@@ -11,6 +11,7 @@ Semua aset berlisensi CC0 (domain publik), kecuali yang disebut.
 - Suara tebang, tumbang, lompat, power-up: 100 CC0 SFX. opengameart.org/content/100-cc0-sfx
 - Suara tombol dan menang/kalah: Interface Sounds, Kenney, CC0. opengameart.org/content/interface-sounds
 - Musik: "Forest Stage", MintoDog, CC0. opengameart.org/content/forest-stage
+- Musik World Boss: buatan sendiri, disintesis `assets/music/buat_musik.py`.
 - Senjata dan karakter Rogue: KayKit (CC0), sumber sama dengan di atas.
 - Peti, pilar, obor, tong, panji: KayKit Dungeon Remastered 1.0, CC0.
   github.com/KayKit-Game-Assets/KayKit-Dungeon-Remastered-1.0

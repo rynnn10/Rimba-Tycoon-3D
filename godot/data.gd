@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 18/12/2026 21:25 WIB
+# Update terakhir: Jumat, 18/12/2026 21:38 WIB
 # Semua angka dan daftar game. Ubah keseimbangan permainan di sini.
 class_name Data
 extends RefCounted
@@ -137,6 +137,8 @@ const MAP_REWARD := 120
 const RAYA_HP := 220.0
 const RAYA_TIME := 180.0
 const RAYA_LEVEL := 10
+const RAYA_OPEN := 2.5  # detik titik lemah terbuka sesudah bos mengeluarkan jurus
+const RAYA_WEAK := 2.0  # pengali kerusakan saat terbuka
 const RAYA_REWARD := {"coins": 300, "taring": 6, "kristal": 4}
 
 
@@ -163,7 +165,7 @@ const MODE_INFO := {
 		"Hadiah: koin dan rekor waktu bertahan."],
 	"mabar": ["Main bareng teman, sampai 4 orang.", "Satu orang membuat room, yang lain bergabung lewat Wi-Fi yang sama atau kode room.",
 		"Lomba Tebang: skor tertinggi menang. Lawan Bos Bersama: bangunkan teman yang pingsan.", "Hadiah: koin dari permainanmu sendiri."],
-	"raya": ["Kurangi nyawa bos raksasa sebanyak mungkin dalam 3 menit.", "Tiga fase: jurus biasa, lalu lantai berduri, lalu anak buah datang.",
+	"raya": ["Kurangi nyawa bos raksasa sebanyak mungkin dalam 3 menit.", "Tiga fase: jurus biasa, lalu lantai berduri, lalu anak buah datang. Sesudah jurus, lingkar emas menyala: pukul saat itu, kerusakannya 2 kali.",
 		"Terbuka di level 10. Bosnya berganti tiap minggu.", "Hadiah sesuai nyawa bos yang dikurangi, penuh sekali sehari. Menumbangkan memberi gelar."],
 	"desa": ["Tempat aman untuk jalan-jalan.", "Dekati Pedagang (toko), Pandai Besi (Bengkel di Markas), atau Tetua Desa (papan misi).",
 		"Tidak ada musuh dan tidak ada batas waktu.", "Keluar lewat tombol jeda."],

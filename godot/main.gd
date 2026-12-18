@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 18/12/2026 21:27 WIB
+# Update terakhir: Jumat, 18/12/2026 21:38 WIB
 # Menu, HUD, kontrol sentuh, popup. Aturan di game.gd, tampilan 3D di world.gd.
 extends Node
 
@@ -11,7 +11,7 @@ const Lapor := preload("res://lapor.gd")
 const Hias := preload("res://hias.gd")
 const Panduan := preload("res://panduan.gd")
 const BASE_FONT := preload("res://font/fredoka.ttf")
-const UPDATED := "Jumat, 18/12/2026 21:35 WIB"  # diisi otomatis oleh rilis.py
+const UPDATED := "Jumat, 18/12/2026 21:42 WIB"  # diisi otomatis oleh rilis.py
 const INK := Color("f8fafc")
 const DIM := Color("a5b4cf")
 const GOLD := Color("ffd166")
@@ -446,6 +446,7 @@ func start(level: int, how := "babak", carry := {}, seed_value := 0) -> void:
 			progress.seen.append(game.s.zone)
 		save_profile()
 	menu_spin = false
+	Sfx.boss_music(how == "raya")
 	world.set_hero(look.char, look.weapon)
 	world.set_theme(game.s.theme, game.s.half)
 	world.reset()
@@ -1270,6 +1271,9 @@ func _react(events: Array) -> void:
 			"sabotage":
 				Sfx.play("lose", 0.8, 1.3)
 				_toast({"musuh": "Lawan mengirim musuh!", "kabut": "Kabut dari lawan!", "beku": "Kakimu beku! Ketuk SERANG atau LOMPAT"}[ev.kind])
+			"weak":
+				Sfx.play("combo", 1.0, 0.8)
+				world.popup_text(world.pos2() + Vector2(0, -2), "TITIK LEMAH!", Color("ffd66b"), 2.4, 60)
 			"phase":
 				Sfx.play("lose", 1.0, 0.7)
 				_toast("Fase %d: %s" % [ev.n, "lantai berduri menyala!" if ev.n == 2 else "anak buah datang!"])
@@ -1512,13 +1516,16 @@ func _hunt_results(stars: int) -> void:
 func _raya_results() -> void:
 	var theme: int = game.s.theme
 	Meta.bank(profile, game.s, 0, Screens.today())
-	var got := Meta.raya_reward(profile, game.s.raya.part, Screens.today(), theme)
+	var got := Meta.raya_reward(profile, game.s.raya.part, Screens.today(), theme, game.s.elapsed)
 	save_profile()
 	var won: bool = game.s.raya.won
 	Sfx.play("win" if won else "lose")
 	var v := popup("Raja %s tumbang!" % Data.THEMES[theme].name if won else "Waktu habis" if game.s.hearts > 0 else "Kamu pingsan", 820, false)
 	_label(v, "%d%% nyawa bos" % int(game.s.raya.part * 100), 52, true, GOLD)
 	_label(v, "Hadiah: %d koin, %d taring, %d kristal%s" % [got.coins, got.taring, got.kristal, "" if got.full else "  (jatah penuh hari ini sudah diambil)"], 22, true, INK)
+	_label(v, "Kerusakan %d  ·  titik lemah %d  ·  Hindar Sempurna %d  ·  waktu %d dtk" % [int(game.s.raya.dmg * 10), game.s.raya.weak, game.s.raya.dodge, int(game.s.elapsed)], 20, true, INK)
+	if got.record:
+		_label(v, "Rekor waktu tercepat baru!", 24, true, Color("5eead4"))
 	if won:
 		_label(v, "Gelar baru: %s" % profile.title, 24, true, Color("c084fc"))
 	var row := _box(v, false)
@@ -1608,6 +1615,7 @@ func show_menu() -> void:
 	racing = false
 	playing = false
 	watching = false
+	Sfx.boss_music(false)
 	get_tree().call_group("tonton", "queue_free")
 	Engine.time_scale = 1.0
 	get_tree().call_group("pesan", "queue_free")  # pesan dari permainan tidak menimpa menu
