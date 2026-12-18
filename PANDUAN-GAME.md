@@ -1,4 +1,4 @@
-# Rimba Tycoon: Panduan Lengkap (v5.3.0)
+# Rimba Tycoon: Panduan Lengkap (v5.4.0)
 
 Dokumen ini menjelaskan cara bermain, fitur, dan cara kerja sistem. Tujuannya sebagai bahan diskusi dengan kolaborator dan AI.
 Terakhir diubah: Jumat, 18/12/2026 WIB. © 2026 Riyan.
@@ -508,6 +508,20 @@ Tombol Markas diberi angka bila tanaman siap dipanen.
 
 **Siang-malam** (tombol Suara): Ikut jam HP (malam pukul 18 sampai 6), Bergulir (satu putaran 4 menit), atau Selalu siang. Langit berubah pelan juga saat sedang bermain.
 
+## 4.16 Desa Rimba (v5.4.0)
+
+Buka **MAIN**, kartu **Desa Rimba** (paling bawah). Tempat aman: tidak ada musuh, pohon, atau batas waktu, dan bekal masakan tidak terpakai.
+
+Jalan mendekati warga untuk bicara. Untuk bicara lagi, menjauh dulu lalu dekati.
+
+| Warga | Tombolnya membuka |
+|---|---|
+| Pedagang | Toko Desa |
+| Pandai Besi | Markas (Bengkel ada di dalamnya) |
+| Tetua Desa | Papan Misi |
+
+Keluar lewat tombol jeda, lalu ke menu utama.
+
 ## 5. Sosial
 
 - **Profil**: nama, semboyan, provinsi, kota, kode teman 6 huruf, statistik, serta koin, kayu, batu bara, emas, dan kristal yang dimiliki. Provinsi dan kota bisa diisi otomatis dari lokasi HP (izin lokasi Android; koordinat tidak disimpan atau dikirim) dengan animasi radar selama mencari, atau lewat **Pilih dari daftar** (38 provinsi, 514 kabupaten/kota).
@@ -626,7 +640,7 @@ Sudah selesai: simpanan aman, level dan skill, bos bertahap, Bengkel, Gua Rahasi
 | 5.1.0 | Grafis Otomatis/Hemat/Normal/Tinggi, FPS 30/60, simpanan tahan update, aman dari poni (selesai) |
 | 5.2.0 | Pindah host dan sambung ulang di Wi-Fi (selesai) |
 | 5.3.0 | Kebun dan pekerja di Markas, siang-malam bergulir (selesai) |
-| 5.4.0 | Desa yang bisa dijelajahi |
+| 5.4.0 | Desa yang bisa dijelajahi (selesai) |
 | 5.5.0 | World Boss mingguan |
 | menyusul | Mabar online, begitu alamat Firebase tersedia |
 
