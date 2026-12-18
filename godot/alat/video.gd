@@ -43,18 +43,32 @@ func _ready() -> void:
 
 
 func _adegan() -> void:
-	await _say("Rimba Tycoon 5.7.2: lebih ringan dan mabar lebih jelas", 3.0)
+	await _say("Rimba Tycoon 5.8.0: misi mingguan, gelar, dan hiasan Markas", 3.0)
 	m.profile.xp = 999999
 	m.known_level = 30
-	m.start(3, "bertahan")
-	await wait(2.0)
-	for i in 16:
-		m.game.spawn_foe(Data.THEMES[m.game.s.theme].foes[i % 3], m.world.pos2() + Vector2.from_angle(i * 0.4) * 7.0).wake = 0.0
-	m.game.s.safe = 99.0
-	await _say("Preset Normal: bayangan musuh dimatikan supaya ramai tidak berat", 4.0)
+	m.profile.wood = 2000
+	m.profile.gold = 300
+	m.profile.taring = 30
+	m.profile.camp = {"pos": 3, "dapur": 2}
+	Layar.play_menu(m)
+	await _say("Mode kini berkelompok, kartu terkunci menulis syaratnya", 4.0)
+	Layar.missions(m)
+	await _say("Tiga misi mingguan baru, ganti tiap Senin", 4.0)
+	m.profile.raya = {"best": 1.0}
+	m.profile.gua = {"best2": 90}
+	Layar.cosmetics(m)
+	await _say("Gelar, aura, dan bingkai: hadiah pencapaian, hanya tampilan", 4.0)
+	Meta.wear(m.profile, "ungu")
+	Meta.wear(m.profile, "penjaga")
+	Meta.wear(m.profile, "emas")
+	m.close_popup()
 	m.show_menu()
-	load("res://social.gd").lobby(m)
-	await _say("Mabar: bila host tidak menjawab 20 detik, muncul pesan", 4.0)
+	await _say("Terpasang di kartu profil dan di bawah kaki hero", 3.5)
+	m.profile.decor = ["obor", "patung"]
+	Layar.camp(m)
+	await _say("Markas bisa dihias obor dan patung", 3.5)
+	m.show_settings()
+	await _say("Pengaturan: salin data uji untuk dicoba di HP", 3.0)
 	m.close_popup()
 
 

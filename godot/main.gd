@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 18/12/2026 22:56 WIB
+# Update terakhir: Jumat, 18/12/2026 23:03 WIB
 # Menu, HUD, kontrol sentuh, popup. Aturan di game.gd, tampilan 3D di world.gd.
 extends Node
 
@@ -11,7 +11,7 @@ const Lapor := preload("res://lapor.gd")
 const Hias := preload("res://hias.gd")
 const Panduan := preload("res://panduan.gd")
 const BASE_FONT := preload("res://font/fredoka.ttf")
-const UPDATED := "Jumat, 18/12/2026 23:00 WIB"  # diisi otomatis oleh rilis.py
+const UPDATED := "Jumat, 18/12/2026 23:14 WIB"  # diisi otomatis oleh rilis.py
 const INK := Color("f8fafc")
 const DIM := Color("a5b4cf")
 const GOLD := Color("ffd166")
@@ -451,6 +451,10 @@ func start(level: int, how := "babak", carry := {}, seed_value := 0) -> void:
 	Sfx.boss_music(how == "raya")
 	world.raid = how == "raya"
 	world.set_hero(look.char, look.weapon)
+	world.set_aura(Meta.worn(profile, "aura"))
+	Meta.weekly(profile, Screens.week())
+	_log_session()
+	sample = {"mode": how, "level": level, "frames": 0, "sum": 0.0, "low": INF, "ram": 0.0, "from": Time.get_ticks_msec()}
 	world.set_theme(game.s.theme, game.s.half)
 	world.reset()
 	if carry.has("from"):
@@ -776,6 +780,8 @@ func save_profile() -> void:
 
 func _process(delta: float) -> void:
 	_ping()
+	if playing:
+		_sample(delta)
 	inbox_wait -= delta
 	if inbox_wait <= 0.0:
 		inbox_wait = 60.0
@@ -904,6 +910,56 @@ func _dash() -> void:
 
 
 # Hitungan misi harian (latihan tidak dihitung).
+const TELEMETRY_FILE := "user://telemetri.json"
+var sample := {}  # sesi main yang sedang diukur
+var sample_wait := 0.0
+
+
+# Sekali per detik selama bermain.
+func _sample(delta: float) -> void:
+	sample_wait -= delta
+	if sample.is_empty() or sample_wait > 0.0 or not game:
+		return
+	sample_wait = 1.0
+	if Time.get_ticks_msec() - sample.from > 3000:  # detik awal masih memuat
+		var fps := Engine.get_frames_per_second()
+		sample.frames += 1
+		sample.sum += fps
+		sample.low = minf(sample.low, fps)
+	sample.ram = maxf(sample.ram, float(memory_mb()))
+	sample.hp = int(game.s.hearts)
+	sample.power = snappedf(float(game.s.damage), 0.01)
+	sample.until = Time.get_ticks_msec()
+
+
+# Simpan ringkasan sesi di HP (50 terakhir). Tidak pernah dikirim sendiri.
+func _log_session() -> void:
+	if sample.has("until"):
+		var rows := telemetry_rows()
+		rows.append({"mode": sample.mode, "level": sample.level, "attack_power": sample.power, "remaining_hp": sample.hp,
+			"session_duration": int((sample.until - sample.from) / 1000), "fps_min": int(sample.low) if sample.frames > 0 else null,
+			"fps_average": snappedf(sample.sum / sample.frames, 0.1) if sample.frames > 0 else null, "ram_peak": int(sample.ram) if sample.ram > 0.0 else null})
+		var file := FileAccess.open(TELEMETRY_FILE, FileAccess.WRITE)
+		if file:
+			file.store_string(JSON.stringify(rows.slice(-50)))
+	sample = {}
+
+
+func telemetry_rows() -> Array:
+	var rows = JSON.parse_string(FileAccess.get_file_as_string(TELEMETRY_FILE)) if FileAccess.file_exists(TELEMETRY_FILE) else null
+	return rows if rows is Array else []
+
+
+func copy_telemetry(as_csv: bool) -> void:
+	_log_session()
+	var rows := telemetry_rows()
+	if rows.is_empty():
+		_toast("Belum ada data: mainkan satu sesi dulu")
+		return
+	DisplayServer.clipboard_set(Meta.telemetry_csv(rows) if as_csv else JSON.stringify(rows, "  "))
+	_toast("%d sesi disalin. Tempel di catatan atau chat." % rows.size())
+
+
 func _count(stat: String) -> void:
 	if mode != "latih":
 		Meta.count(profile, stat)
@@ -1347,6 +1403,7 @@ func _finish(stars: int, fainted: bool) -> void:
 	playing = false
 	touches.clear()
 	pending = {}
+	_log_session()
 	if mode == "ajar":
 		world.celebrate(true)
 		Sfx.play("win")
@@ -1376,6 +1433,7 @@ func _expedition_results() -> void:
 	var cleared: bool = game.s.cleared
 	_zone_save()
 	if cleared:
+		Meta.count(profile, "trip")
 		progress.done = true
 		profile.coins += int(ex.reward)
 		progress.zone = 0
@@ -1401,6 +1459,8 @@ func _gua_results() -> void:
 	var seconds := int(game.s.gua.t + game.s.elapsed)
 	_bank_trip()
 	var coins := Meta.gua_clear(profile, diff, seconds) if cleared else 0
+	if cleared:
+		Meta.count(profile, "trip")
 	save_profile()
 	Sfx.play("win" if cleared else "lose")
 	var box := popup("Gua Rahasia ditaklukkan!" if cleared else "Kamu pingsan", 760, false)
@@ -1651,9 +1711,12 @@ func show_menu() -> void:
 	Engine.time_scale = 1.0
 	get_tree().call_group("pesan", "queue_free")  # pesan dari permainan tidak menimpa menu
 	menu_spin = true
+	_log_session()
 	game = null
 	_announce_level.call_deferred()
 	world.set_hero(profile.char, profile.weapon)
+	Meta.unlock_cosmetics(profile)
+	world.set_aura(Meta.worn(profile, "aura"))
 	var level: int = Sfx.opt.unlocked
 	world.set_theme(Data.theme_of(level))
 	world.reset()
@@ -1944,8 +2007,12 @@ func _menu_card(view: Vector2) -> void:
 	menu_refs.stage = _label(words, "", 16, false, GOLD)
 	menu_refs.stage.autowrap_mode = TextServer.AUTOWRAP_OFF
 	menu_refs.stage.clip_text = true
-	if profile.title != "":  # gelar dari World Boss
-		var rank := _label(words, profile.title, 14, false, Color("c084fc"))
+	var framed := Meta.worn(profile, "frame")
+	if not framed.is_empty():
+		style.border_color = framed.color
+		style.set_border_width_all(5)
+	if Meta.title_of(profile) != "":
+		var rank := _label(words, Meta.title_of(profile), 14, false, Color("c084fc"))
 		rank.autowrap_mode = TextServer.AUTOWRAP_OFF
 		rank.clip_text = true
 	menu_refs.xp = _progress(words, Color("a78bfa"), 10)
@@ -2988,6 +3055,8 @@ func show_settings() -> void:
 	if not playing:
 		_button(g, "Atur halaman utama", show_menu_editor, "settings")
 	_button(g, "Pengaduan: bug, kritik, saran", _open_complaint, "flag", "gold")
+	_button(g, "Salin data uji (CSV)", copy_telemetry.bind(true), "info")
+	_button(g, "Salin data uji (JSON)", copy_telemetry.bind(false), "info")
 	_button(g, "Riwayat versi (v%s)" % Update.version(), show_history, "book-open")
 	if not playing:
 		_button(g, "Cek versi terbaru", func(): Update.check(true), "refresh-cw")

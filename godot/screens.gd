@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 18/12/2026 22:43 WIB
+# Update terakhir: Jumat, 18/12/2026 23:03 WIB
 # Popup di luar babak: toko, misi, karakter, rekor. `m` = main.gd (pembantu tombol/label ada di sana).
 extends RefCounted
 
@@ -127,6 +127,24 @@ static func missions(m) -> void:
 			m.save_profile()
 			missions(m), "", "gold")
 		take.disabled = task[0] in p.task.done or have < task[2]
+		take.size_flags_horizontal = Control.SIZE_SHRINK_END
+		take.custom_minimum_size.x = 170
+	m._label(list, "Misi mingguan (ganti tiap Senin)", 22, false, m.GOLD)
+	for quest in Meta.weekly(p, week()):
+		var line: BoxContainer = m._box(m._card(list, m.CARD), false)
+		var words: VBoxContainer = m._box(line, true, 4)
+		var have := mini(int(p.weekly.got.get(quest[0], 0)), quest[2])
+		m._label(words, "%s %d×  ·  %d/%d" % [quest[1], quest[2], have, quest[2]], 20, false)
+		m._label(words, "Hadiah: " + _cost_text(quest[3]), 16, false, m.DIM)
+		var gauge: ProgressBar = m._progress(words, Color("c084fc"), 14)
+		gauge.max_value = quest[2]
+		gauge.value = have
+		var take: Button = m._button(line, "Diambil" if quest[0] in p.weekly.done else "Ambil", func():
+			if Meta.claim_weekly(p, quest):
+				Sfx.play("win")
+			m.save_profile()
+			missions(m), "", "gold")
+		take.disabled = not Meta.weekly_ready(p, quest)
 		take.size_flags_horizontal = Control.SIZE_SHRINK_END
 		take.custom_minimum_size.x = 170
 	m._label(list, "Misi panjang", 22, false, m.GOLD)
@@ -366,12 +384,39 @@ static func _side_button(m, row: Node, text: String, action: Callable, on: bool,
 	b.custom_minimum_size.x = 190
 
 
+static func week() -> int:
+	return Meta.week_of(int(Time.get_unix_time_from_system()) + int(Time.get_time_zone_from_system().bias) * 60)
+
+
+# Gelar, aura, bingkai: pasang atau lepas.
+static func cosmetics(m) -> void:
+	var p: Dictionary = m.profile
+	Meta.unlock_cosmetics(p)
+	var v: VBoxContainer = m.popup("Gelar & Kosmetik", 900)
+	var list: VBoxContainer = m._scroll(v, 500)
+	m._label(list, "Hanya tampilan: tidak menambah kekuatan.", 17, true, m.DIM)
+	for id in Data.COSMETICS:
+		var item: Dictionary = Data.COSMETICS[id]
+		var line: BoxContainer = m._box(m._card(list, m.CARD), false)
+		var owned: bool = id in p.cos
+		var on: bool = p.wear.get(item.kind, "") == id
+		var words: Label = m._label(line, "%s  ·  %s\n%s" % [{"title": "Gelar", "aura": "Aura", "frame": "Bingkai"}[item.kind], item.name,
+			"Sudah dimiliki" if owned else "Terkunci: " + Data.NEEDS[item.need]], 20, false, item.get("color", m.INK) if owned else m.DIM)
+		words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_side_button(m, line, "Lepas" if on else "Pakai", func():
+			if Meta.wear(p, id):
+				Sfx.play("power")
+			m.save_profile()
+			m.world.set_aura(Meta.worn(p, "aura"))
+			cosmetics(m), owned, "blue" if on else "gold")
+
+
 static func camp(m) -> void:
 	var p: Dictionary = m.profile
 	var now := int(Time.get_unix_time_from_system())
 	var v: VBoxContainer = m.popup("Markas Rimba  ·  %d koin" % p.coins, 1000)
 	m._label(v, "Gudang: %d kayu  ·  %d bara  ·  %d emas  ·  %d kristal  ·  %d taring" % [p.wood, p.coal, p.gold, p.kristal, p.taring], 18, true, m.DIM)
-	var diorama: Node3D = m.World.make_markas(Meta.markas_levels(p))
+	var diorama: Node3D = m.World.make_markas(Meta.markas_levels(p), p.decor)
 	var view: SubViewport = stage(m, v, Vector2(900, 230))  # pratinjau markas: tumbuh sesuai level bangunan
 	var holder := Node3D.new()
 	view.add_child(holder)
@@ -485,6 +530,20 @@ static func camp(m) -> void:
 
 
 # Konfirmasi sebelum membuat: pratinjau 3D, bahan, lalu Buat.
+
+	var deco: VBoxContainer = m._card(list, m.CARD)
+	m._label(deco, "Hiasan Markas", 20, false, m.GOLD)
+	for id in Data.DECOR:
+		var item: Dictionary = Data.DECOR[id]
+		var line: BoxContainer = m._box(deco, false)
+		var owned: bool = id in p.decor
+		m._label(line, "%s: %s\n%s" % [item.name, item.info, "Sudah berdiri" if owned else _cost_text(item.cost)], 17, false, m.GOLD)
+		_side_button(m, line, "Terpasang" if owned else "Bangun", func():
+			if Meta.buy_decor(p, id):
+				Sfx.play("win")
+			m.save_profile()
+			camp(m), not owned and Meta.can_pay(p, item.cost), "gold")
+
 static func forge(m, id: String) -> void:
 	var p: Dictionary = m.profile
 	var r: Dictionary = Data.RECIPES[id]
@@ -872,25 +931,32 @@ static func areas(m) -> void:
 # Tombol MAIN: semua mode, tiap kartu bergambar dan bergerak.
 static func play_menu(m) -> void:
 	var v: VBoxContainer = m.popup("Mau main apa?", 1120)
-	var g := GridContainer.new()
-	g.columns = 3
-	g.add_theme_constant_override("h_separation", 12)
-	g.add_theme_constant_override("v_separation", 12)
-	m._scroll(v, 500).add_child(g)
-	g.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var list: VBoxContainer = m._scroll(v, 500)
 	var cards := [
 		["babak", "Babak Tebang", "Babak %d terbuka" % Sfx.opt.unlocked, "main", m.enter.bind("babak", m.show_levels), "babak"],
 		["buru", "Perburuan Bos", "%d peta" % Data.HUNTS.size(), "red", m.enter.bind("buru", hunts.bind(m)), "buru"],
 		["jelajah", "Cari Sumber Daya", "Bebas + toko", "gold", m.enter.bind("jelajah", areas.bind(m)), "jelajah"],
 		["teka", "Teka-teki Rimba", "%d peta portal" % Data.MAPS.size(), "blue", m.enter.bind("tualang", atlas.bind(m)), "tualang"],
 		["ekspedisi", "Ekspedisi", "%d perjalanan RPG" % Data.EXPEDITIONS.size(), "gold", m.enter.bind("ekspedisi", expeditions.bind(m)), "ekspedisi"],
-		["gua", "Gua Rahasia", "Ruang acak + bos" if Meta.gua_open(m.profile) else "Terkunci", "violet", gua.bind(m)],
+		["gua", "Gua Rahasia", "Ruang acak + bos", "violet", gua.bind(m)],
 		["bertahan", "Bertahan", "Tanpa batas waktu", "violet", m.enter.bind("bertahan", m.start.bind(1, "bertahan")), "bertahan"],
 		["mabar", "Mabar", "Lomba bareng teman", "red", m.Social.lobby.bind(m)],
-		["raya", "World Boss", "Bos minggu ini" if Meta.level_of(m.profile) >= Data.RAYA_LEVEL else "Level %d" % Data.RAYA_LEVEL, "red", raya.bind(m)],
+		["raya", "World Boss", "Bos minggu ini", "red", raya.bind(m)],
 		["desa", "Desa Rimba", "Jalan-jalan, temui warga", "gold", m.start.bind(0, "desa")]]
-	for i in cards.size():
-		_mode_card(m, g, cards[i], i)
+	var shown := 0
+	for group in Data.MODE_GROUPS:
+		m._label(list, group[0], 22, false, m.GOLD)
+		var g := GridContainer.new()
+		g.columns = 3
+		g.add_theme_constant_override("h_separation", 12)
+		g.add_theme_constant_override("v_separation", 12)
+		g.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		list.add_child(g)
+		for id in group[1]:
+			for card in cards:
+				if card[0] == id:
+					_mode_card(m, g, card, shown)
+					shown += 1
 
 
 # Gua Rahasia: pilih tingkat kesulitan. Terbuka sesudah Ekspedisi pertama tamat.
@@ -1030,7 +1096,10 @@ static func _mode_card(m, parent: Node, card: Array, index: int) -> void:
 	b.add_child(words)
 	m._label(words, card[1], 24)
 	var waiting: bool = card.size() > 5 and not m.saved(card[5]).is_empty()
-	m._label(words, "▶ Bisa dilanjutkan" if waiting else card[2], 16, true, m.GOLD if waiting else m.INK)
+	var lock := Meta.mode_lock(m.profile, card[0])
+	var note: Label = m._label(words, "Terkunci: " + lock if lock != "" else ("▶ Bisa dilanjutkan" if waiting else card[2]), 16, true, m.GOLD if waiting or lock != "" else m.INK)
+	note.autowrap_mode = TextServer.AUTOWRAP_OFF
+	note.clip_text = true
 	var info: Button = m._button(b, "", mode_info.bind(m, card[0], card[1]), "info", "blue")
 	info.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	info.offset_left = -70

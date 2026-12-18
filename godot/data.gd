@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 18/12/2026 22:41 WIB
+# Update terakhir: Jumat, 18/12/2026 23:03 WIB
 # Semua angka dan daftar game. Ubah keseimbangan permainan di sini.
 class_name Data
 extends RefCounted
@@ -301,6 +301,37 @@ const TASKS := [
 	["boss", "Kalahkan bos", 1, 150], ["kill", "Kalahkan musuh", 25, 80], ["fall", "Tebang pohon", 40, 80],
 	["sell_wood", "Jual kayu di toko", 20, 60], ["ore", "Tambang batu atau peti", 8, 80],
 ]
+# Pengelompokan layar "Mau main apa?" (hanya tampilan, syarat buka tidak berubah).
+const MODE_GROUPS := [
+	["Utama", ["babak", "buru", "jelajah"]],
+	["Petualangan & Tantangan", ["ekspedisi", "teka", "gua", "bertahan", "raya"]],
+	["Sosial & Santai", ["desa", "mabar"]],
+]
+# Misi mingguan: [id, judul, target, hadiah]. Tiap Senin dipilih 3. Semua bisa diselesaikan tanpa internet.
+const WEEKLY := [
+	["stage", "Menangkan babak atau perburuan", 8, {"coins": 500, "kristal": 5, "taring": 1}],
+	["boss", "Kalahkan bos", 5, {"coins": 600, "kristal": 6, "taring": 2}],
+	["kill", "Kalahkan musuh", 150, {"coins": 450, "kristal": 5, "taring": 1}],
+	["fall", "Tebang pohon", 200, {"coins": 450, "kristal": 4, "taring": 1}],
+	["ore", "Tambang batu atau peti", 40, {"coins": 400, "kristal": 6, "taring": 1}],
+	["trip", "Tamatkan Ekspedisi atau Gua Rahasia", 1, {"coins": 700, "kristal": 8, "taring": 2}],
+]
+# Gelar, aura, bingkai: hanya tampilan, tidak menambah kekuatan. "need" diperiksa di Meta.earned.
+const COSMETICS := {
+	"penjelajah": {"kind": "title", "name": "Penjelajah Rimba", "need": "level"},
+	"emas": {"kind": "frame", "name": "Bingkai Emas", "need": "level", "color": Color("fde047")},
+	"salju": {"kind": "aura", "name": "Aura Salju", "need": "raya", "color": Color("7dd3fc")},
+	"relik": {"kind": "title", "name": "Pemburu Relik", "need": "eksp"},
+	"daun": {"kind": "frame", "name": "Bingkai Daun", "need": "eksp", "color": Color("4ade80")},
+	"penjaga": {"kind": "title", "name": "Penjaga Rimba", "need": "gua"},
+	"ungu": {"kind": "aura", "name": "Aura Relik", "need": "gua", "color": Color("c084fc")},
+}
+const NEEDS := {"level": "Capai level 30", "raya": "Tumbangkan World Boss", "eksp": "Tamatkan Ekspedisi ke-3", "gua": "Tamatkan Gua Rahasia tingkat Sulit"}
+# Hiasan Markas: tempat menumpahkan bahan berlebih, tanpa keuntungan permainan.
+const DECOR := {
+	"obor": {"name": "Obor Rimba", "info": "Dua obor menyala di depan Markas.", "cost": {"wood": 400, "gold": 30}},
+	"patung": {"name": "Patung Raja Rimba", "info": "Patung emas di belakang Markas.", "cost": {"wood": 600, "gold": 80, "taring": 10}},
+}
 const REVIVE_COST := 200
 
 # harga naik: base * (level sekarang + 1)

@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 18/12/2026 22:56 WIB
+# Update terakhir: Jumat, 18/12/2026 23:03 WIB
 # Tampilan 3D: arena per tema, pemain, musuh, sumber daya, efek. Keadaan dibaca dari Game.s.
 extends Node3D
 
@@ -756,6 +756,26 @@ static func swings_of(i: int, weapon: int) -> Array:
 	return SWING_SETS[Data.WEAPONS[Meta.usable(i, weapon)].swing]
 
 
+var aura: MeshInstance3D
+
+
+# Cincin warna di kaki hero ({} = tidak pakai). Hanya hiasan.
+func set_aura(look: Dictionary) -> void:
+	if aura:
+		aura.queue_free()
+		aura = null
+	if look.is_empty():
+		return
+	var ring := TorusMesh.new()
+	ring.inner_radius = 0.62
+	ring.outer_radius = 0.8
+	aura = _mesh(ring, Color(look.color, 0.85), 0.5)
+	aura.position.y = 0.06
+	aura.scale.y = 0.2
+	aura.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	player.add_child(aura)
+
+
 func set_hero(i: int, weapon: int) -> void:
 	if i == hero and weapon == arm:
 		return
@@ -829,8 +849,20 @@ func airborne() -> bool:
 
 
 # Markas Rimba 3D: pos penebang, dapur, kandang, dan altar tumbuh sesuai level bangunan (0 = belum ada, tampil sebagai tapak kosong).
-static func make_markas(levels: Dictionary) -> Node3D:
+static func make_markas(levels: Dictionary, decor := []) -> Node3D:
 	var root := Node3D.new()
+	if "obor" in decor:
+		for x in [-2.2, 2.3]:
+			var pole := _cyl(0.05, 0.07, 0.9, Color("92400e"))
+			pole.position = Vector3(x, 0.45, 1.4)
+			root.add_child(pole)
+			var flame := _ball(0.16, Color("fb923c"), 3.0)
+			flame.position = Vector3(x, 1.0, 1.4)
+			root.add_child(flame)
+	if "patung" in decor:
+		for part in [[_cyl(0.45, 0.5, 0.3, Color("78716c")), 0.15], [_cyl(0.18, 0.3, 0.7, Color("facc15")), 0.65], [_ball(0.24, Color("facc15")), 1.2], [_cyl(0.02, 0.18, 0.2, Color("fde047")), 1.5]]:
+			part[0].position = Vector3(2.4, part[1], -2.0)
+			root.add_child(part[0])
 	var spots := {"pos": Vector3(-3.2, 0, 0), "dapur": Vector3(-1.1, 0, -0.4), "kandang": Vector3(1.2, 0, -0.4), "altar": Vector3(3.3, 0, 0), "bengkel": Vector3(0.05, 0, -2.1), "kebun": Vector3(0.1, 0, 1.5)}
 	for key in spots:
 		var level: int = levels.get(key, 0)

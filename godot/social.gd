@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 18/12/2026 22:43 WIB
+# Update terakhir: Jumat, 18/12/2026 23:03 WIB
 # Profil, teman, dan lobi mabar. `m` = main.gd.
 extends RefCounted
 
@@ -36,7 +36,7 @@ static func sync_profile(m, retry := true, then := Callable()) -> void:
 	var p: Dictionary = m.profile
 	ask(m, {"action": "save", "key": p.key, "code": p.code, "name": my_name(), "motto": p.motto, "city": p.city,
 		"province": p.province, "best": Meta.best(p), "char": Data.CHARS[p.char].name, "coins": p.coins, "stage": Sfx.opt.unlocked, "maps": p.adv.solved.size(), "hunt": p.hunt,
-		"kills": int(p.stats.get("kills", 0)), "bosses": int(p.stats.get("bosses", 0)), "version": Update.version(), "ci": p.char, "level": Meta.level_of(p), "title": p.title},
+		"kills": int(p.stats.get("kills", 0)), "bosses": int(p.stats.get("bosses", 0)), "version": Update.version(), "ci": p.char, "level": Meta.level_of(p), "title": Meta.title_of(p)},
 		func(data):
 			if data.get("error") == "code_taken" and retry:  # kode teman kebetulan sama dengan orang lain
 				p.code = new_code()
@@ -266,7 +266,7 @@ static func _field(m, parent: Node, title: String, text: String, limit: int) -> 
 
 static func profile(m) -> void:
 	var p: Dictionary = m.profile
-	var v: VBoxContainer = m.popup("Profil", 1100)
+	var v: VBoxContainer = m.popup("Profil" + ("  ·  " + Meta.title_of(p) if Meta.title_of(p) != "" else ""), 1100)
 	var row: BoxContainer = m._box(v, false, 18)
 	var left: VBoxContainer = m._card(row, m.CARD)
 	left.get_parent().size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
@@ -341,6 +341,9 @@ static func profile(m) -> void:
 	m._button(more, "Teman (%d)" % p.friends.size(), func():
 		keep.call()
 		friends(m), "", "violet")
+	m._button(more, "Gelar", func():
+		keep.call()
+		Screens.cosmetics(m), "star", "violet")
 	if URL != "":
 		m._button(more, "Cadangan", func():
 			keep.call()

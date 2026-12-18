@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 18/12/2026 22:58 WIB
+# Update terakhir: Jumat, 18/12/2026 23:03 WIB
 # godot --headless --path . --script tests.gd
 extends SceneTree
 
@@ -1083,6 +1083,57 @@ func _init() -> void:
 	check(kabar.size() == 1, "sesudah keluar room tidak ada timer yang menyala")
 	ruang.net.free()
 	ruang.free()
+
+	# misi mingguan
+	var senin := Meta.week_of(4 * 86400)  # Senin 5 Jan 1970
+	check(Meta.week_of(4 * 86400 - 1) == senin - 1 and Meta.week_of(11 * 86400 - 1) == senin and Meta.week_of(11 * 86400) == senin + 1, "minggu berganti tiap Senin")
+	var lama := Meta.load_from({"coins": 777, "kristal": 5, "owned": [0, 2], "taring": 3, "stats": {"fall": 9}})
+	check(lama.coins == 777 and lama.kristal == 5 and lama.taring == 3 and lama.owned == [0, 2] and lama.weekly.is_empty() and lama.cos.is_empty() and lama.decor.is_empty(), "simpanan v5.7 utuh")
+	var tugas := Meta.weekly(lama, 100)
+	check(tugas.size() == 3 and Meta.weekly(lama, 100) == tugas and Meta.weekly(Meta.fresh(), 100) == tugas, "misi mingguan stabil dalam seminggu")
+	var satu: Array = tugas[0]
+	lama.weekly.got[satu[0]] = satu[2]
+	check(Meta.load_from(lama).weekly.got[satu[0]] == satu[2], "progres mingguan tersimpan")
+	lama.xp = Meta.xp_for(Data.LEVEL_MAX - 1)  # tanpa koin bonus naik level
+	var koin_dulu: int = lama.coins
+	check(Meta.claim_weekly(lama, satu) and lama.coins == koin_dulu + satu[3].coins and not Meta.claim_weekly(lama, satu) and lama.coins == koin_dulu + satu[3].coins, "hadiah mingguan sekali saja")
+	Meta.weekly(lama, 99)
+	check(satu[0] in lama.weekly.done, "jam dimundurkan tidak mengulang minggu")
+	Meta.weekly(lama, 101)
+	check(lama.weekly.week == 101 and lama.weekly.done.is_empty() and lama.weekly.got.is_empty(), "minggu baru direset")
+	Meta.count(lama, "fall", 3)
+	Meta.bank(lama, {"bag": {"coins": 0}, "kills": 0, "bosses": 0, "felled": 0, "score": 0, "mode": "babak"}, 2, "x")
+	check(lama.weekly.got.fall == 3 and lama.weekly.got.stage == 1, "kegiatan mengisi misi mingguan")
+	# kosmetik
+	var gaya := Meta.fresh()
+	check(Meta.unlock_cosmetics(gaya).is_empty() and not Meta.wear(gaya, "penjelajah"), "kosmetik terkunci di awal")
+	var kekuatan := Meta.axe_damage(gaya)
+	gaya.xp = Meta.xp_for(29)
+	check("penjelajah" in Meta.unlock_cosmetics(gaya) and Meta.level_of(gaya) == 30, "level 30 membuka kosmetik")
+	gaya.raya = {"best": 1.0}
+	check(Meta.unlock_cosmetics(gaya) == ["salju"], "world boss membuka kosmetik")
+	gaya.exp = {"2": {"done": true}}
+	check("relik" in Meta.unlock_cosmetics(gaya), "ekspedisi 3 membuka kosmetik")
+	gaya.gua = {"best2": 300}
+	check("penjaga" in Meta.unlock_cosmetics(gaya), "gua sulit membuka kosmetik")
+	var damage_level := Meta.axe_damage(gaya)
+	for id in gaya.cos:
+		Meta.wear(gaya, id)
+	check(Meta.axe_damage(gaya) == damage_level and Meta.title_of(gaya) != "" and Meta.load_from(gaya).cos == gaya.cos, "kosmetik tidak menambah kekuatan dan tersimpan")
+	check(Meta.expedition(gaya, 2).done, "cara baca ekspedisi sama dengan permainan")
+	# mode, hiasan, data uji
+	var urut := []
+	for group in Data.MODE_GROUPS:
+		urut.append_array(group[1])
+	check(urut.size() == 10 and urut.all(func(id): return Data.MODE_INFO.has(id) and urut.count(id) == 1), "tiap mode ada di satu kelompok")
+	var baru := Meta.fresh()
+	check(Meta.mode_lock(baru, "gua") != "" and Meta.mode_lock(baru, "raya") != "" and Meta.mode_lock(baru, "babak") == "" and Meta.mode_lock(gaya, "raya") == "", "syarat kartu terkunci")
+	check(not Meta.buy_decor(baru, "obor"), "hiasan perlu bahan")
+	baru.wood = 500
+	baru.gold = 40
+	check(Meta.buy_decor(baru, "obor") and baru.wood == 100 and baru.gold == 10 and not Meta.buy_decor(baru, "obor") and Meta.load_from(baru).decor == ["obor"], "hiasan dibayar sekali dan tersimpan")
+	var csv := Meta.telemetry_csv([{"mode": "babak", "level": 1, "attack_power": 10, "remaining_hp": 3, "session_duration": 60, "fps_min": null, "fps_average": null, "ram_peak": null}])
+	check(csv == ",".join(Meta.TELEMETRY) + "\nbabak,1,10,3,60,,,\n", "data uji: angka kosong tetap kosong")
 
 	print("GAGAL: ", fail)
 	quit(1 if fail else 0)

@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 18/12/2026 22:41 WIB
+# Update terakhir: Jumat, 18/12/2026 23:03 WIB
 # Profil pemain di luar babak: koin, barang, upgrade, karakter, misi, rekor. Murni data.
 class_name Meta
 extends RefCounted
@@ -8,7 +8,8 @@ static func fresh() -> Dictionary:
 	return {"ver": 1, "gua": {}, "kit": {}, "asah": 0, "taring": 0, "xp": 0, "skills": {}, "coins": 0, "wood": 0, "coal": 0, "gold": 0, "kristal": 0, "up": {}, "owned": [0], "char": 0, "arms": [0], "weapon": 0,
 		"stats": {}, "claimed": {}, "daily": "", "board": [], "adv": {"solved": [], "at": 0, "seen": [0]}, "exp": {},
 		"friends": [], "motto": "", "city": "", "province": "", "code": "", "key": "", "hunt": 0,
-		"camp": {}, "meal": "", "charms": [], "slots": [], "pos_at": 0, "task": {}, "pet": "", "mined": {}, "seen": {}, "tutor": false, "garden": {}, "raya": {}, "title": ""}
+		"camp": {}, "meal": "", "charms": [], "slots": [], "pos_at": 0, "task": {}, "pet": "", "mined": {}, "seen": {}, "tutor": false, "garden": {}, "raya": {}, "title": "",
+		"weekly": {}, "cos": [], "wear": {}, "decor": []}
 
 
 # Lengkapi simpanan lama dengan kunci yang belum ada.
@@ -29,6 +30,10 @@ static func load_from(saved: Dictionary) -> Dictionary:
 	p.gua = p.gua.duplicate() if p.gua is Dictionary else {}
 	p.raya = p.raya.duplicate() if p.raya is Dictionary else {}
 	p.title = str(p.title)
+	p.weekly = p.weekly if p.weekly is Dictionary and p.weekly.get("got") is Dictionary else {}
+	p.cos = p.cos.filter(func(x): return Data.COSMETICS.has(x)) if p.cos is Array else []
+	p.wear = p.wear if p.wear is Dictionary else {}
+	p.decor = p.decor.filter(func(x): return Data.DECOR.has(x)) if p.decor is Array else []
 	p.garden = p.garden.duplicate() if p.garden is Dictionary and Data.CROPS.has(p.garden.get("crop")) else {}
 	p.skills = p.skills.duplicate() if p.skills is Dictionary else {}
 	if saved.has("xp"):
@@ -467,6 +472,113 @@ static func count(p: Dictionary, stat: String, n := 1) -> void:
 		p.stats[stat] = int(p.stats.get(stat, 0)) + n
 	if p.task.has("got"):
 		p.task.got[stat] = int(p.task.got.get(stat, 0)) + n
+	if p.weekly.has("got"):
+		p.weekly.got[stat] = int(p.weekly.got.get(stat, 0)) + n
+
+
+# ---------- misi mingguan ----------
+
+# Nomor minggu yang berganti tiap Senin 00:00; `local` = detik unix waktu setempat (1 Jan 1970 hari Kamis).
+static func week_of(local: int) -> int:
+	return (local / 86400 + 3) / 7
+
+
+# Tiga misi minggu ini. Hanya maju: jam HP yang dimundurkan tidak mengulang minggu.
+# Jam yang DIMAJUKAN tidak bisa dicegah tanpa server.
+static func weekly(p: Dictionary, week: int) -> Array:
+	if week > int(p.weekly.get("week", -1)):
+		var pool := range(Data.WEEKLY.size())
+		var picked := []
+		var seed_value := absi(str(week).hash())
+		for i in 3:
+			picked.append(pool.pop_at((seed_value + i * 7919) % pool.size()))
+		p.weekly = {"week": week, "ids": picked, "got": {}, "done": []}
+	return p.weekly.ids.map(func(i): return Data.WEEKLY[int(i)])
+
+
+static func weekly_ready(p: Dictionary, t: Array) -> bool:
+	return not t[0] in p.weekly.done and int(p.weekly.got.get(t[0], 0)) >= t[2]
+
+
+static func claim_weekly(p: Dictionary, t: Array) -> bool:
+	if not weekly_ready(p, t):
+		return false
+	p.weekly.done.append(t[0])
+	for k in t[3]:
+		p[k] = int(p[k]) + int(t[3][k])
+	gain_xp(p, 120)
+	return true
+
+
+# ---------- kosmetik (hanya tampilan) ----------
+
+static func earned(p: Dictionary, need: String) -> bool:
+	match need:
+		"level":
+			return level_of(p) >= 30
+		"raya":
+			return float(p.raya.get("best", 0.0)) >= 1.0 or str(p.title).begins_with("Penakluk")
+		"eksp":
+			return bool(p.exp.get("2", p.exp.get(2, {})).get("done", false))
+		"gua":
+			return int(p.gua.get("best2", 0)) > 0
+	return false
+
+
+# Catat kosmetik yang syaratnya sudah terpenuhi (berlaku surut untuk pemain lama). Mengembalikan yang baru.
+static func unlock_cosmetics(p: Dictionary) -> Array:
+	var fresh_ones := []
+	for id in Data.COSMETICS:
+		if not id in p.cos and earned(p, Data.COSMETICS[id].need):
+			p.cos.append(id)
+			fresh_ones.append(id)
+	return fresh_ones
+
+
+static func wear(p: Dictionary, id: String) -> bool:
+	if not id in p.cos:
+		return false
+	var kind: String = Data.COSMETICS[id].kind
+	p.wear[kind] = "" if p.wear.get(kind, "") == id else id
+	return true
+
+
+static func worn(p: Dictionary, kind: String) -> Dictionary:
+	var id := str(p.wear.get(kind, ""))
+	return Data.COSMETICS[id] if id in p.cos and Data.COSMETICS.has(id) else {}
+
+
+static func title_of(p: Dictionary) -> String:
+	return str(worn(p, "title").get("name", p.title))
+
+
+# ---------- mode, hiasan, data uji ----------
+
+static func mode_lock(p: Dictionary, id: String) -> String:
+	if id == "gua" and not gua_open(p):
+		return "Tamatkan Ekspedisi %s" % Data.EXPEDITIONS[0].name
+	if id == "raya" and level_of(p) < Data.RAYA_LEVEL:
+		return "Capai level %d" % Data.RAYA_LEVEL
+	return ""
+
+
+static func buy_decor(p: Dictionary, id: String) -> bool:
+	if id in p.decor or not can_pay(p, Data.DECOR[id].cost):
+		return false
+	pay(p, Data.DECOR[id].cost)
+	p.decor.append(id)
+	return true
+
+
+const TELEMETRY := ["mode", "level", "attack_power", "remaining_hp", "session_duration", "fps_min", "fps_average", "ram_peak"]
+
+
+# Angka yang tidak tersedia dibiarkan kosong (null), tidak dikarang.
+static func telemetry_csv(rows: Array) -> String:
+	var lines := [",".join(TELEMETRY)]
+	for row in rows:
+		lines.append(",".join(TELEMETRY.map(func(k): return "" if row.get(k) == null else str(row[k]))))
+	return "\n".join(lines) + "\n"
 
 
 static func claim_task(p: Dictionary, t: Array) -> int:
@@ -553,6 +665,8 @@ static func best(p: Dictionary) -> int:
 static func notices(p: Dictionary, today: String, now: int) -> Dictionary:
 	var misi := Data.MISSIONS.filter(func(m): return can_claim(p, m)).size()
 	misi += tasks(p, today).filter(func(t): return not t[0] in p.task.done and int(p.task.got.get(t[0], 0)) >= t[2]).size()
+	if p.weekly.has("done"):
+		misi += p.weekly.ids.filter(func(i): return weekly_ready(p, Data.WEEKLY[int(i)])).size()
 	var bekal: int = Data.UPGRADES.keys().filter(func(k): return level(p, k) < Data.UPGRADES[k].max and p.coins >= price(p, k)).size()
 	var pos := camp_level(p, "pos")  # Pos dianggap siap bila sudah terkumpul minimal satu jam
 	return {"prestasi": misi, "bekal": bekal, "markas": (1 if pos > 0 and pos_pending(p, now) >= Data.POS_RATE * pos else 0) + (1 if now > 0 and garden_left(p, now) == 0 else 0)}
@@ -584,6 +698,8 @@ static func bank(p: Dictionary, s: Dictionary, stars: int, today: String) -> int
 		s.xp_gain = got
 		gain_xp(p, got)
 	p.stats["stages"] = int(p.stats.get("stages", 0)) + (1 if stars > 0 else 0)
+	if stars > 0 and p.weekly.has("got"):
+		p.weekly.got["stage"] = int(p.weekly.got.get("stage", 0)) + 1
 	if s.score <= 0 or not s.mode in ["babak", "bertahan"]:
 		return 0
 	var row := {"score": int(s.score), "label": "Bertahan %d dtk" % int(s.elapsed) if s.mode == "bertahan" else "Babak %d" % s.level, "date": today}

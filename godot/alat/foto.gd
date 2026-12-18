@@ -1,4 +1,4 @@
-# Update terakhir: Rabu, 16/12/2026 21:46 WIB
+# Update terakhir: Sabtu, 19/12/2026 01:50 WIB
 # Cek tampilan: godot --path . alat/foto.tscn -- <folder-hasil>
 extends Node
 
@@ -356,7 +356,65 @@ func _ready() -> void:
 		Screens.characters(m, who)
 		await get_tree().create_timer(1.0).timeout
 		await _shot("v_char%d" % who)
+	await _verify()
 	get_tree().quit()
+
+
+# v5.8.0: sepuluh layar verifikasi (w01..w10), keadaan sama tiap dijalankan.
+func _verify() -> void:
+	var Social = load("res://social.gd")
+	m.close_popup()
+	m.profile = Meta.load_from({"key": "0123456789abcdef", "xp": 999999, "coins": 5000, "camp": {"pos": 3}, "pos_at": 0,
+		"raya": {"best": 1.0}, "exp": {"2": {"done": true}}, "gua": {"best2": 90}, "decor": ["obor", "patung"]})
+	m.known_level = 1  # memicu kabar naik level di layar hasil
+	for wave in [false, true]:
+		m.start(0, "raya")
+		await get_tree().create_timer(0.6).timeout
+		m.game.s.safe = 99.0
+		var boss: Dictionary = m.game.s.enemies.filter(func(f): return f.kind == "bos")[0]
+		boss.wake = 0.0
+		m.world.player.position = Vector3(boss.pos.x, 0, boss.pos.y + 4.0)
+		if wave:
+			boss.cast = {"type": "gelombang", "left": 0.0, "radius": 2.5, "from": boss.pos, "hit": false, "again": 0}
+			m._toast("Gelombang! Tekan LOMPAT")
+		else:
+			boss.open = Data.RAYA_OPEN
+			boss.special = 99.0
+		await get_tree().create_timer(0.3).timeout
+		await _shot("w02_gelombang" if wave else "w01_titik_lemah")
+	m.save_profile()
+	m.game.s.time = 0.05
+	await get_tree().create_timer(2.5).timeout
+	await _shot("w03_hasil")
+	m.show_menu()
+	Screens.play_menu(m)
+	await get_tree().create_timer(0.8).timeout
+	await _shot("w04_kategori")
+	m.close_popup()
+	var keep: Dictionary = m.profile
+	m.profile = Meta.fresh()
+	Screens.play_menu(m)
+	await get_tree().create_timer(0.8).timeout
+	await _shot("w05_terkunci")
+	m.profile = keep
+	Screens.camp(m)
+	await get_tree().create_timer(0.8).timeout
+	await _shot("w06_markas")
+	Social.friends(m, false)
+	await get_tree().create_timer(0.5).timeout
+	await _shot("w07_teman")
+	Social.lobby(m)
+	await get_tree().create_timer(0.5).timeout
+	await _shot("w08_mabar")
+	Screens.missions(m)
+	await get_tree().create_timer(0.5).timeout
+	await _shot("w09_misi")
+	Meta.unlock_cosmetics(m.profile)
+	Meta.wear(m.profile, "penjaga")
+	Meta.wear(m.profile, "emas")
+	Social.profile(m)
+	await get_tree().create_timer(0.8).timeout
+	await _shot("w10_profil")
 
 
 func _shot(name: String) -> void:

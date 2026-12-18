@@ -1,5 +1,12 @@
 # Riwayat versi
 
+## 5.8.0 (2026-12-18)
+- Mode berderet tanpa kelompok => Tiga kelompok dan syarat di kartu
+- Hanya misi harian => Ada misi mingguan
+- Tidak ada hadiah tampilan => Gelar, aura, bingkai
+- Bahan menumpuk => Hiasan Markas
+- Uji HP dicatat manual => Salin data uji CSV dan JSON
+
 ## 5.7.2 (2026-12-18)
 - Musuh ramai berat di Normal => Bayangan musuh dimatikan
 - Tamu menunggu host selamanya => Pesan sesudah 20 detik
