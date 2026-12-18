@@ -19,6 +19,7 @@ const PORT := 7777
 const BEACON_PORT := 7778
 const TAG := "RIMBA"
 const MAX_PLAYERS := 4
+const ROOM_VER := 7301  # penanda room Rimba: database-nya dipakai juga oleh game lain
 
 var backend := ""  # "", lan, online
 var host_label := "Pemain"
@@ -214,7 +215,7 @@ func _try_create() -> void:
 		if used != null:  # kode sudah dipakai orang lain
 			_try_create()
 			return
-		writer.request(HTTPClient.METHOD_PUT, "rooms/" + room, JSON.stringify({"host": id, "state": ""}), func(put_code: int, _data):
+		writer.request(HTTPClient.METHOD_PUT, "rooms/" + room, JSON.stringify({"host": id, "state": "", "ver": ROOM_VER}), func(put_code: int, _data):
 			if not _ok(put_code):
 				return
 			code = room
@@ -228,11 +229,11 @@ func online_join(room: String) -> void:
 		return
 	_begin()
 	status.emit("Masuk room...")
-	writer.request(HTTPClient.METHOD_GET, "rooms/%s/host" % room, "", func(http_code: int, used):
+	writer.request(HTTPClient.METHOD_GET, "rooms/%s/ver" % room, "", func(http_code: int, ver):
 		if not _ok(http_code):
 			return
-		if used == null:
-			_fail("Room tidak ditemukan atau sudah berakhir")
+		if ver == null or int(ver) != ROOM_VER:
+			_fail("Room Rimba tidak ditemukan atau sudah berakhir")
 			return
 		code = room
 		reader.listen("rooms/%s" % room, _on_room)

@@ -103,8 +103,16 @@ def main():
     if upload:
         shutil.copyfile(apk, "rilis/RimbaTycoon.apk")  # nama tetap: tautan QR di video promosi
         shutil.copyfile(PICTURE, "rilis/sebelum-sesudah.jpg")
-        run("gh", "release", "create", f"v{version}", apk, "rilis/RimbaTycoon.apk", "rilis/sebelum-sesudah.jpg", "--repo", REPO,
+        extra = []
+        if os.path.exists("riwayat/berikut.mp4"):  # video fitur baru (python alat/video.py)
+            shutil.copyfile("riwayat/berikut.mp4", "rilis/video-fitur.mp4")
+            extra = ["rilis/video-fitur.mp4"]
+        run("gh", "release", "create", f"v{version}", apk, "rilis/RimbaTycoon.apk", "rilis/sebelum-sesudah.jpg", *extra, "--repo", REPO,
             "--title", f"Rimba Tycoon {version}", "--notes", notes)
+        if extra:  # disimpan di komputer, tidak ikut git
+            os.makedirs("video", exist_ok=True)
+            open("video/.gdignore", "a").close()
+            os.replace("riwayat/berikut.mp4", f"video/v{version}.mp4")
         os.replace(PICTURE, f"riwayat/v{version}.jpg")
         run("git", "add", "-A", ".")  # hanya folder godot/
         if subprocess.run(["git", "diff", "--cached", "--quiet"]).returncode:

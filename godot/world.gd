@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 18/12/2026 20:26 WIB
+# Update terakhir: Jumat, 18/12/2026 21:25 WIB
 # Tampilan 3D: arena per tema, pemain, musuh, sumber daya, efek. Keadaan dibaca dari Game.s.
 extends Node3D
 
@@ -956,15 +956,35 @@ static func make_markas(levels: Dictionary) -> Node3D:
 				gem.set_meta("spin", true)
 				piece.add_child(gem)
 	# Pekerja yang terlihat: [bangunan, karakter, gerakan, letak]
-	for job in [["pos", 0, "1H_Melee_Attack_Chop", Vector3(-0.85, 0.1, 0.75)], ["dapur", 6, "Interact", Vector3(0.75, 0.1, 0.45)],
-			["bengkel", 0, "1H_Melee_Attack_Slice_Diagonal", Vector3(1.0, 0.1, 0.45)]]:
+	# [bangunan, karakter, gerakan, letak, yang dikerjakan, pegang senjata]
+	for job in [["pos", 0, "1H_Melee_Attack_Chop", Vector3(-0.85, 0.1, 0.9), Vector3(-1.45, 0, 0.9), true],
+			["dapur", 6, "Interact", Vector3(-0.75, 0.1, 1.0), Vector3(-0.2, 0, 1.0), false],
+			["bengkel", 0, "1H_Melee_Attack_Slice_Diagonal", Vector3(1.0, 0.1, 0.45), Vector3(0.4, 0, 0.1), true]]:
 		if levels.get(job[0], 0) == 0:
 			continue
 		var man := build_hero(job[1], Data.CHARS[job[1]].get("start", 0))
 		man.scale *= 0.55
 		man.position = spots[job[0]] + job[3]
-		man.rotation.y = atan2(-job[3].x, -job[3].z)  # menghadap bangunannya
+		var work: Vector3 = job[4] - job[3]
+		man.rotation.y = atan2(work.x, work.z)  # menghadap pekerjaannya, bukan rumahnya
 		root.add_child(man)
+		if not job[5] and man.has_meta("senjata"):
+			man.get_meta("senjata").visible = false
+		var prop: Vector3 = spots[job[0]] + job[4]
+		if job[0] == "pos":  # batang kayu yang sedang ditebang
+			var trunk := _cyl(0.16, 0.2, 0.75, Color("92400e"))
+			trunk.position = prop + Vector3(0, 0.38, 0)
+			root.add_child(trunk)
+			var crown := _ball(0.22, Color("4d7c0f"))
+			crown.position = prop + Vector3(0, 0.88, 0)
+			root.add_child(crown)
+		elif job[0] == "dapur":  # meja dan kuali yang sedang diaduk
+			var table := _cyl(0.24, 0.24, 0.4, Color("a16207"))
+			table.position = prop + Vector3(0, 0.2, 0)
+			root.add_child(table)
+			var soup := _cyl(0.22, 0.16, 0.2, Color("1c1917"))
+			soup.position = prop + Vector3(0, 0.5, 0)
+			root.add_child(soup)
 		var players := man.find_children("*", "AnimationPlayer", true, false)
 		if players.size() and players[0].has_animation(job[2]):
 			var a: AnimationPlayer = players[0]

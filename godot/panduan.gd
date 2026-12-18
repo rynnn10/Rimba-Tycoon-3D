@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 18/12/2026 11:17 WIB
+# Update terakhir: Jumat, 18/12/2026 21:26 WIB
 # Popup "Cara main": penjelasan bergambar 3D untuk karakter, senjata, sumber daya, musuh, dan item.
 extends RefCounted
 
@@ -194,7 +194,7 @@ static func entries(m, tab: int) -> Array:
 
 
 static func open(m, tab := 0, chosen := 0) -> void:
-	var v: VBoxContainer = m.popup("Cara main", 1120)
+	var v: VBoxContainer = m.popup("Cara main · " + TABS[tab], 1120)
 	var tabs: BoxContainer = m._box(v, false, 6)
 	for i in TABS.size():
 		var b: Button = m._button(tabs, TABS[i], open.bind(m, i), "", "gold" if i == tab else "soft")

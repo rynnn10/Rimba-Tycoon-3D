@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 18/12/2026 20:26 WIB
+# Update terakhir: Jumat, 18/12/2026 21:25 WIB
 # Semua angka dan daftar game. Ubah keseimbangan permainan di sini.
 class_name Data
 extends RefCounted
@@ -142,6 +142,32 @@ const RAYA_REWARD := {"coins": 300, "taring": 6, "kristal": 4}
 
 static func raya_theme(now: int) -> int:
 	return (now / 604800) % THEMES.size()
+
+
+# Tombol "i" di kartu mode: [tujuan, cara main..., hadiah]. Bahasa sehari-hari.
+const MODE_INFO := {
+	"babak": ["Tebang pohon sebanyak target sebelum waktu 60 detik habis.",
+		"Dekati pohon lalu tekan SERANG. Musuh datang bergelombang, lawan atau hindari.", "Tiap babak ketiga ada bos. Menang membuka babak berikutnya.",
+		"Hadiah: koin dan 1 sampai 3 bintang."],
+	"buru": ["Kalahkan bos di tiap peta.", "Habisi 3 gelombang anak buah, sesudah itu bos muncul.",
+		"Lihat tanda di lantai: itu tempat serangan bos akan jatuh. Menyingkir, lompat, atau HINDAR.", "Hadiah penuh hanya untuk kemenangan pertama tiap peta."],
+	"jelajah": ["Kumpulkan harta sesukamu, tanpa batas waktu.", "Tebang dan tambang kayu, batu bara, emas, kristal, dan peti.",
+		"Tombol TOKO untuk menjual dan beli bekal. Kurir Burung membawa isi tas ke gudang.", "Hadiah: semua yang kamu kumpulkan jadi milikmu."],
+	"teka": ["Jelajahi 9 peta yang tersambung portal.", "Tiap peta punya teka-teki: kristal berurutan, tuas, batu angka, dorong peti, atau cari kunci.",
+		"Dekati papan petunjuk lalu tekan INFO kalau bingung.", "Teka-teki selesai membuka portal ke peta sebelah."],
+	"ekspedisi": ["Perjalanan panjang 7 zona sampai bertemu bos.", "Kalahkan penjaga supaya gerbang hijau terbuka. Di persimpangan, pilih jalurmu.",
+		"Di kemah, dekati api unggun untuk pulih dan menyimpan titik lanjut.", "Hadiah: koin besar saat tamat. Tamat pertama membuka Gua Rahasia."],
+	"gua": ["Lewati 5 ruang berurutan, susunannya acak.", "Ruang penjaga, lorong berduri (lompati durinya), ruang sandi, ruang harta, lalu bos.",
+		"Pingsan berarti mengulang dari ruang pertama. Terbuka sesudah satu Ekspedisi tamat.", "Hadiah: koin, kristal, dan taring. Tingkat sulit memberi lebih banyak."],
+	"bertahan": ["Hidup selama mungkin.", "Musuh makin banyak, dan bos datang tiap 60 detik.", "Tebang pohon dan ambil barang untuk membantu bertahan.",
+		"Hadiah: koin dan rekor waktu bertahan."],
+	"mabar": ["Main bareng teman, sampai 4 orang.", "Satu orang membuat room, yang lain bergabung lewat Wi-Fi yang sama atau kode room.",
+		"Lomba Tebang: skor tertinggi menang. Lawan Bos Bersama: bangunkan teman yang pingsan.", "Hadiah: koin dari permainanmu sendiri."],
+	"raya": ["Kurangi nyawa bos raksasa sebanyak mungkin dalam 3 menit.", "Tiga fase: jurus biasa, lalu lantai berduri, lalu anak buah datang.",
+		"Terbuka di level 10. Bosnya berganti tiap minggu.", "Hadiah sesuai nyawa bos yang dikurangi, penuh sekali sehari. Menumbangkan memberi gelar."],
+	"desa": ["Tempat aman untuk jalan-jalan.", "Dekati Pedagang (toko), Pandai Besi (Bengkel di Markas), atau Tetua Desa (papan misi).",
+		"Tidak ada musuh dan tidak ada batas waktu.", "Keluar lewat tombol jeda."],
+}
 
 
 # Desa Rimba: warga yang bisa didatangi. "screen" = layar lama yang dibuka.

@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 18/12/2026 05:07 WIB
+# Update terakhir: Jumat, 18/12/2026 21:25 WIB
 # Profil, teman, dan lobi mabar. `m` = main.gd.
 extends RefCounted
 
@@ -349,15 +349,13 @@ static func profile(m) -> void:
 		m._label(form, "Menyimpan = nama, semboyan, provinsi, kota, statistik, cadangan progres, dan laporan bila aplikasi tertutup sendiri dikirim ke server pembuat game. Koordinat tidak dikirim.", 13, true, m.DIM)
 
 
-static func add_friend(m, seat: Dictionary, confirmed := false) -> void:
+static func add_friend(m, seat: Dictionary, confirmed := true) -> void:
 	var p: Dictionary = m.profile
 	if seat.code == "" or seat.code == p.code:
 		return
 	p.friends = p.friends.filter(func(f): return f.code != seat.code)
 	p.friends.push_front({"code": seat.code, "name": seat.name, "char": seat.char, "motto": seat.motto, "last": Screens.today(), "ok": confirmed})
 	m.save_profile()
-	if not confirmed:
-		m._toast("%s ditambahkan jadi teman" % seat.name)
 
 
 static func is_friend(m, code: String) -> bool:
@@ -414,10 +412,6 @@ static func friends(m, refresh := true) -> void:
 			Screens.face(m, row, clampi(int(f.char), 0, Data.CHARS.size() - 1), 0, 64.0)
 		var words: Label = m._label(row, "%s  (%s)\n%s" % [f.name, f.code, f.motto if f.motto != "" else "terakhir main " + f.last], 19, false)
 		words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		if URL != "" and not f.get("ok", false):  # teman lama atau tambahan sepihak: minta konfirmasi supaya dia juga punya kamu
-			var ask_ok: Button = m._button(row, "Minta konfirmasi", add_by_code.bind(m, f.code), "send", "blue")
-			ask_ok.size_flags_horizontal = Control.SIZE_SHRINK_END
-			ask_ok.custom_minimum_size.x = 250
 		var remove: Button = m._button(row, "Hapus", func():
 			p.friends.erase(f)
 			m.save_profile()

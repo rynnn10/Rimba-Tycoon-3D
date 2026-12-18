@@ -1,7 +1,7 @@
-# Rimba Tycoon: Panduan Lengkap (v5.5.0)
+# Rimba Tycoon: Panduan Lengkap (v5.6.0)
 
 Dokumen ini menjelaskan cara bermain, fitur, dan cara kerja sistem. Tujuannya sebagai bahan diskusi dengan kolaborator dan AI.
-Terakhir diubah: Jumat, 18/12/2026 WIB. © 2026 Riyan.
+Terakhir diubah: Jumat, 18/12/2026 22:00 WIB. © 2026 Riyan.
 
 ## 1. Ringkasan
 
@@ -533,12 +533,38 @@ Buka **MAIN**, kartu **World Boss**. Terbuka di **level 10**.
 - Tidak bisa disimpan untuk dilanjutkan.
 - Angka kesulitan belum diuji dengan permainan sungguhan.
 
+## 4.18 Teman, info mode, jeda, dan mabar online (v5.6.0)
+
+- **Teman**: yang sudah berteman tidak lagi diminta konfirmasi.
+- **Tombol i** di tiap kartu "Mau main apa?": tujuan, cara main, dan hadiah mode itu dalam bahasa sehari-hari.
+- **Jeda, Pengaturan**: saat bermain isinya Cara main, Suara & tampilan, Atur tombol, Pengaduan, Riwayat versi, Video cara update, Kredit. Ulang tutorial, Atur halaman utama, dan Cek versi hanya dari menu utama.
+- **Pekerja Markas**: penebang menebang batang di samping Pos, juru masak mengaduk kuali, pandai besi memukul paron.
+- **Daftar tidak melompat**: sesudah menekan tombol di Markas, Toko, Misi, dan popup berdaftar lain, posisi gulir tetap. Menutup semua popup mengembalikan ke atas.
+- **Mabar online**: menu Mabar, **Buat room online**, bagikan kode 6 angka, teman mengetik kode lalu **Gabung**. Butuh internet di kedua HP, maksimal 4 orang.
+  - Lomba Tebang dan Lawan Bos Bersama bisa online. Musuh yang sama persis untuk semua tetap hanya di Wi-Fi.
+  - Lawan Bos online: hadiah seperti kemenangan ulangan (seperempat) dan **tidak membuka peta baru**, karena angka dari HP teman tidak bisa diperiksa server.
+  - Host keluar berarti room tutup.
+- **Video fitur**: tiap rilis ada video pendek `video-fitur.mp4` di halaman rilis GitHub.
+
+## 4.19 Laporan keseimbangan (v5.6.0, belum ada angka yang diubah)
+
+Dari `alat/simulasi.gd`: bot sederhana, 6 permainan per baris, tiga tipe pemain. Bot bukan manusia (tidak menghindar sambil jalan, tidak menambang), jadi ini perkiraan untuk bahan diskusi. Ekspedisi dan Gua Rahasia tidak disimulasikan.
+
+| Sistem | Kondisi Saat Ini | Masalah | Usulan | Dampak |
+|---|---|---|---|---|
+| Harga karakter | 450 sampai 6.600 koin, semua 56.250. Satu permainan memberi sekitar 10 sampai 380 koin | Membeli semua butuh ratusan permainan | Uji manusia dulu. Bila terasa lambat, tambah sumber koin (misi mingguan), jangan turunkan harga | Pemain lama tidak rugi |
+| Babak 5 | Bot tidak pernah menang (0 dari 6 untuk semua tipe), rata-rata pingsan di detik 35 | Mungkin terlalu sulit, atau bot terlalu lugu | Minta 2 atau 3 orang mencoba Babak 4 sampai 6 | Menentukan perlu tidaknya dilunakkan |
+| Perburuan peta 4 | Pemula dan biasa 0 dari 6, mahir 4 dari 6. Peta 1: biasa 6 dari 6 | Lonjakan sulit sesudah peta awal bagi yang belum upgrade | Cek apakah upgrade yang wajar didapat sampai peta 4 cukup | Mencegah pemain berhenti |
+| Perburuan peta 1 | Sekitar 290 koin untuk 40 detik (kemenangan pertama) | Jauh lebih tinggi dari Babak, tetapi hanya sekali | Biarkan | Modal awal bagus |
+| World Boss | Kerusakan pemula 10%, biasa 35%, mahir 89% | Sesuai tujuan, hadiah mengikuti persentase | Biarkan sampai ada data manusia | Tidak ada |
+| Pos Penebang | 12 koin per jam per level | Kecil dibanding satu permainan | Biarkan, sifatnya bonus | Tidak ada |
+
 ## 5. Sosial
 
 - **Profil**: nama, semboyan, provinsi, kota, kode teman 6 huruf, statistik, serta koin, kayu, batu bara, emas, dan kristal yang dimiliki. Provinsi dan kota bisa diisi otomatis dari lokasi HP (izin lokasi Android; koordinat tidak disimpan atau dikirim) dengan animasi radar selama mencari, atau lewat **Pilih dari daftar** (38 provinsi, 514 kabupaten/kota).
 - **Cadangan progres**: otomatis ikut terkirim saat profil tersimpan ke server. Pulihkan di HP lain dengan kode pemulihan 16 karakter (rahasia). Dua HP dengan kode yang sama saling menimpa.
 - **Papan rekor**: Saya, Teman, atau Semua pemain; urut skor terbaik, peta bos, atau musuh kalah (lewat server).
-- **Teman (v4.1.0, dengan konfirmasi)**: ketik kode teman di popup Teman lalu **Kirim permintaan** (atau "+ Teman" di lobi Mabar). Permintaan masuk ke kotak masuk temanmu di server, dan baru jadi teman kalau dia menekan **Terima** (ada **Tolak**). Yang menerima langsung tampil di daftarnya, dan yang meminta mendapat perayaan "X menerima pertemananmu!" saat kotak masuk dicek (tiap 60 detik di menu, dan tiap popup Teman dibuka). Permintaan yang menunggu muncul sebagai lencana merah di SOSIAL dan Teman. Syarat: kedua pemain sudah mengisi nama di Profil, karena baru itu profil didaftarkan ke server (inilah sebab "kode tidak ketemu" di simulasi PC: jendela simulasi dulu tanpa nama, sekarang otomatis bernama "Penebang 1", "Penebang 2"). Setiap membuka popup Teman, nama, karakter (foto 3D bulat), dan semboyan tiap teman diambil lagi dari server, jadi selalu sama dengan profil mereka. Teman lama atau yang ditambah sepihak punya tombol **Minta konfirmasi** supaya dia juga memiliki kamu (memperbaiki kasus HP berteman tapi laptop tidak). Server: aksi baru `request`, `inbox`, `answer`, `lookup` di `gas/Code.gs`.
+- **Teman (v4.1.0, dengan konfirmasi)**: ketik kode teman di popup Teman lalu **Kirim permintaan** (atau "+ Teman" di lobi Mabar). Permintaan masuk ke kotak masuk temanmu di server, dan baru jadi teman kalau dia menekan **Terima** (ada **Tolak**). Yang menerima langsung tampil di daftarnya, dan yang meminta mendapat perayaan "X menerima pertemananmu!" saat kotak masuk dicek (tiap 60 detik di menu, dan tiap popup Teman dibuka). Permintaan yang menunggu muncul sebagai lencana merah di SOSIAL dan Teman. Syarat: kedua pemain sudah mengisi nama di Profil, karena baru itu profil didaftarkan ke server (inilah sebab "kode tidak ketemu" di simulasi PC: jendela simulasi dulu tanpa nama, sekarang otomatis bernama "Penebang 1", "Penebang 2"). Setiap membuka popup Teman, nama, karakter (foto 3D bulat), dan semboyan tiap teman diambil lagi dari server, jadi selalu sama dengan profil mereka. Yang sudah ada di daftar teman tidak perlu konfirmasi apa pun (tombol "Minta konfirmasi" dihapus di v5.6.0). Tombol "+ Teman" di hasil Mabar juga mengirim permintaan, bukan menambah sepihak. Server: aksi baru `request`, `inbox`, `answer`, `lookup` di `gas/Code.gs`.
 - **Mabar**: maksimal 4 orang di Wi-Fi atau hotspot yang sama. **Cari room di Wi-Fi ini** (v4.1.0) menampilkan radar beranimasi (gelombang, sapuan, titik hijau tiap room) dan tombol "Gabung ke room X" untuk tiap room yang ketemu. **Info masuk dan keluar**: tiap pemain masuk, keluar, atau kembali muncul sebagai perayaan atau pesan di semua HP. Pemain yang keluar bisa masuk lagi selama host dan minimal satu pemain masih di room. Bila host keluar, room ditutup (belum ada pindah host). **Penonton**: masuk saat lomba sedang berjalan menampilkan pilihan "Jadi penonton" atau "Ikut ronde berikutnya". Penonton memakai dunia yang sama (benih sama) tanpa musuh dan tanpa batas waktu, kamera mengikuti satu pemain (tombol Pemain berikutnya untuk ganti), ikon mata biru di daftar room dan di bar bawah, tidak dihitung di peringkat, dan otomatis kembali ke lobi saat lomba selesai. **Musuh sama** (v4.5.0): host memegang musuh dan bos, lihat bagian 4.6. Semua main peta yang sama (benih acak sama). Pohon dan batu tetap milik masing-masing pemain.
 - **Undang teman**: membuka lembar Bagikan Android (WhatsApp, Telegram, medsos lain) berisi tautan unduh dan kode teman. Sejak v3.14.2 lembar itu dibuka lewat Intent Android biasa (bukan pustaka ShareCompat). Sejak v3.14.3 tombol Undang teman di menu Sosial benar-benar membukanya (sebelumnya salah memanggil `m.Update`, padahal Update adalah autoload, sehingga diam-diam gagal); sudah diuji di HP. Sejak v4.1.0 tombol ini ada di popup Teman (dipindah dari menu Sosial); di lobi Mabar tetap ada tombol Undang yang ikut membawa kode room. Bila gagal, teks disalin ke papan klip, WhatsApp web dibuka, dan muncul pesan galatnya. Tombol Bagikan APK mengirim berkasnya, dan bila berkas gagal dikirim, yang dibagikan tautan unduhnya. Aduan bergambar mencoba WhatsApp, WhatsApp Business, lalu semua aplikasi. Tautan itu langsung mengunduh APK terbaru. Tautan tidak bisa membuka game yang sudah terpasang.
 
@@ -561,7 +587,7 @@ panduan.gd   popup Cara main bergambar
 lapor.gd     sebab aplikasi tertutup sendiri
 barang.gd    bentuk 3D item dan koin
 mabar.gd     lomba dan co-op: daftar kursi dipegang host
-net.gd       jaringan LAN (ENet); fire.gd untuk online (belum diaktifkan)
+net.gd       jaringan LAN (ENet); fire.gd untuk online (aktif bila server.txt ikut dibangun)
 sfx.gd       suara dan simpanan pengaturan
 update.gd    update otomatis, bagikan APK, pengaduan
 gas/Code.gs  server profil (Google Apps Script)
@@ -637,7 +663,7 @@ python rilis.py patch "sebelum => sesudah"       # bangun dan terbitkan
 - Keseimbangan angka (harga, tantangan, pasif, pet, jurus bos) belum diuji oleh pemain.
 - Model musuh baru (kelelawar, boneka salju, kaktus, golem, Golem Akar, Kera) dan pet, serta pakaian Pawana dan Togar, dirakit dari bentuk dasar dan belum semirip gambar rancangan.
 - Bos memakai model yang sama per tema; bedanya nama dan kekuatan.
-- Mabar online belum aktif.
+- Mabar online diuji dengan dua salinan game di satu PC, belum di dua HP lewat jaringan seluler.
 - Pencarian lokasi dan laporan tertutup sendiri diperbaiki (v4.4.0 dan v4.4.1) tetapi belum dibuktikan di HP asli.
 - Progres tersimpan di HP; cadangan server hanya untuk pemain yang sudah mengisi nama.
 
@@ -653,25 +679,15 @@ Sudah selesai: simpanan aman, level dan skill, bos bertahap, Bengkel, Gua Rahasi
 | 5.3.0 | Kebun dan pekerja di Markas, siang-malam bergulir (selesai) |
 | 5.4.0 | Desa yang bisa dijelajahi (selesai) |
 | 5.5.0 | World Boss mingguan (selesai) |
-| menyusul | Mabar online, begitu alamat Firebase tersedia |
+| 5.6.0 | Mabar online, info tiap mode, pengaturan di jeda, video fitur, laporan keseimbangan (selesai) |
+| 5.7.0 | World Boss: titik lemah, statistik, rekor waktu, musik |
+| menyusul | Tantangan mingguan, tujuan level 30, kosmetik, dekorasi |
 
-Belum dijadwalkan: penyeimbangan karakter dan senjata (perlu data dari main sungguhan), tantangan mingguan, dekorasi, kostum, musik bos, server pemegang aturan.
+Belum dijadwalkan: penyeimbangan karakter dan senjata (perlu data dari main sungguhan), matchmaking, server pemegang aturan.
 
-### Menyiapkan mabar online (dikerjakan pemilik game, sekali saja)
+### Server mabar online
 
-Kode mabar online sudah ada. Yang belum ada hanya alamat server.
-
-1. Buka `console.firebase.google.com`, masuk dengan akun Google, **Add project** (paket Spark, gratis, tanpa kartu). Google Analytics boleh dimatikan.
-2. Menu **Build, Realtime Database, Create Database**. Pilih lokasi Singapura, mulai dalam **locked mode**.
-3. Tab **Rules**, ganti isinya lalu **Publish**:
-
-```json
-{"rules": {".read": false, ".write": false, "rooms": {"$room": {".read": true, ".write": true}}}}
-```
-
-4. Salin alamat di tab Data, bentuknya `namaproyek-default-rtdb.asia-southeast1.firebasedatabase.app`, tanpa `https://`, lalu kirimkan ke pembuat game.
-
-Yang perlu diketahui: alamat ikut di dalam APK, jadi orang yang membongkarnya bisa menulis ke `rooms/`. Tidak ada hadiah atau progres yang dipercayakan ke server ini. Musuh bersama tetap hanya di Wi-Fi.
+Alamat Firebase Realtime Database ada di `godot/server.txt` (tidak ikut git, ikut di APK). Aturan database yang dipakai: `rooms/<6 angka>` berisi `host`, `ver`, `state`, `acts`. Database ini dipakai juga oleh game lain, jadi room Rimba ditandai `ver = 7301`.
 
 ## 9. Pertanyaan untuk didiskusikan
 

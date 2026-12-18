@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 18/12/2026 20:26 WIB
+# Update terakhir: Jumat, 18/12/2026 21:25 WIB
 # godot --headless --path . --script tests.gd
 extends SceneTree
 
@@ -992,6 +992,10 @@ func _init() -> void:
 	check(upah_raya.taring == 0 and upah_raya.coins == 75 and penantang.title != "", "hari yang sama: seperempat koin saja, gelar tetap didapat")
 	Mt.raya_reward(penantang, 0.05, "h2", 2)
 	check(penantang.raya.day == "h1", "percobaan gagal total tidak menghabiskan jatah")
+
+	var teks_mode: Dictionary = load("res://data.gd").MODE_INFO
+	var kartu := ["babak", "buru", "jelajah", "teka", "ekspedisi", "gua", "bertahan", "mabar", "raya", "desa"]
+	check(kartu.all(func(k): return teks_mode.has(k) and teks_mode[k].size() >= 3 and ResourceLoader.exists("res://icons/mode/%s.jpg" % k)), "tiap kartu mode punya penjelasan")
 
 	print("GAGAL: ", fail)
 	quit(1 if fail else 0)

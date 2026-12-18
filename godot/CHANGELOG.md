@@ -1,5 +1,13 @@
 # Riwayat versi
 
+## 5.6.0 (2026-12-18)
+- Tombol Minta konfirmasi yang tidak bekerja => Teman tidak perlu konfirmasi lagi
+- Tidak ada penjelasan mode => Tombol i di tiap mode
+- Jeda tanpa pengaturan => Ada tombol Pengaturan
+- Pekerja memukul rumah => Pekerja mengerjakan kayu, kuali, dan paron
+- Daftar melompat ke atas => Posisi gulir tetap
+- Mabar hanya Wi-Fi => Ada room online
+
 ## 5.5.0 (2026-12-18)
 - Tidak ada World Boss => Bos raksasa mingguan, tiga fase
 - Tidak ada gelar => Gelar Penakluk di kartu profil

@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 18/12/2026 20:26 WIB
+# Update terakhir: Jumat, 18/12/2026 21:25 WIB
 # Popup di luar babak: toko, misi, karakter, rekor. `m` = main.gd (pembantu tombol/label ada di sana).
 extends RefCounted
 
@@ -982,6 +982,16 @@ static func raya(m) -> void:
 	go.custom_minimum_size.y = 72
 
 
+# Penjelasan satu mode: tujuan, cara main, hadiah.
+static func mode_info(m, key: String, title: String) -> void:
+	var v: VBoxContainer = m.popup("Tentang " + title, 900)
+	var list: VBoxContainer = m._scroll(v, 420)
+	var lines: Array = Data.MODE_INFO[key]
+	m.Panduan.section(m, list, "Tujuan", [lines[0]])
+	m.Panduan.section(m, list, "Cara main", lines.slice(1, lines.size() - 1))
+	m.Panduan.section(m, list, "Hadiah dan catatan", [lines[-1]])
+
+
 static func _mode_card(m, parent: Node, card: Array, index: int) -> void:
 	var b: Button = m._button(parent, "", card[4], "", card[3])
 	b.custom_minimum_size = Vector2(0, 236)
@@ -1016,6 +1026,12 @@ static func _mode_card(m, parent: Node, card: Array, index: int) -> void:
 	m._label(words, card[1], 24)
 	var waiting: bool = card.size() > 5 and not m.saved(card[5]).is_empty()
 	m._label(words, "▶ Bisa dilanjutkan" if waiting else card[2], 16, true, m.GOLD if waiting else m.INK)
+	var info: Button = m._button(b, "", mode_info.bind(m, card[0], card[1]), "info", "blue")
+	info.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	info.offset_left = -70
+	info.offset_right = -10
+	info.offset_top = 10
+	info.offset_bottom = 66
 
 
 # Menu utama dikelompokkan: tiap kelompok punya popup sendiri.

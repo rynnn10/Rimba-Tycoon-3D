@@ -12,6 +12,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 godot --path .                                   # play on PC
 godot --headless --path . --script tests.gd      # rule tests, must print GAGAL: 0
 godot --path . alat/foto.tscn -- <out-folder>    # screenshots of main screens
+python alat/video.py                              # feature video -> riwayat/berikut.mp4
 python rilis.py sama "x" --tanpa-unggah          # local signed APK: build/rimba.apk
 python rilis.py patch|minor|major "before => after; ..."   # publishes; do it after every change
 ```
@@ -35,6 +36,9 @@ Godot is at `~/Godot472/bin/Godot_v4.7.2-stable_win64_console.exe`.
 - `sfx.gd` — sound, music, saved options and records. `alat/tutorial.gd` — records `media/cara-update.ogv`.
 - `CHANGELOG.md` — read by the in-game history popup; `before => after` bullets show as two columns.
 - `riwayat/berikut.jpg` — before/after picture, required for each published release.
+- `alat/video.gd` — short feature video: rewrite `_adegan()` for each release, run `python alat/video.py` before `rilis.py`, which uploads it with the APK and keeps a copy in `video/` (gitignored).
+- `alat/simulasi.gd` — bot plays `game.gd` headless to report economy numbers; not a substitute for human playtests.
+- Online rooms share one Firebase database with other apps: keep `Net.ROOM_VER`.
 - `kunci/` — signing keystore, never commit.
 
 The same release workflow as Nusapoli (`E:\NGODING\BALAJAR GAME\APK GAME MONOPOLI`).

@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 18/12/2026 20:26 WIB
+# Update terakhir: Jumat, 18/12/2026 21:27 WIB
 # Menu, HUD, kontrol sentuh, popup. Aturan di game.gd, tampilan 3D di world.gd.
 extends Node
 
@@ -11,7 +11,7 @@ const Lapor := preload("res://lapor.gd")
 const Hias := preload("res://hias.gd")
 const Panduan := preload("res://panduan.gd")
 const BASE_FONT := preload("res://font/fredoka.ttf")
-const UPDATED := "Jumat, 18/12/2026 20:30 WIB"  # diisi otomatis oleh rilis.py
+const UPDATED := "Jumat, 18/12/2026 21:35 WIB"  # diisi otomatis oleh rilis.py
 const INK := Color("f8fafc")
 const DIM := Color("a5b4cf")
 const GOLD := Color("ffd166")
@@ -78,6 +78,7 @@ var profile := {}
 var mode := "babak"
 var mabar: Node
 var racing := false  # babak ini lomba mabar
+var online_run := false  # lomba lewat internet: angka dari HP teman tidak bisa dipercaya
 var found_host := ""  # IP room yang ditemukan di Wi-Fi
 var found_hosts := {}  # ip -> nama host, semua room yang ketemu selama mencari
 var searching := false  # layar Mabar sedang menampilkan animasi cari room
@@ -393,6 +394,7 @@ func start(level: int, how := "babak", carry := {}, seed_value := 0) -> void:
 	close_popup()
 	save_wait = 3.0
 	racing = how in ["babak", "buru"] and seed_value != 0
+	online_run = racing and mabar.net.backend == "online"
 	lifting = 0.0
 	mode = how
 	game = Game.new()
@@ -1461,7 +1463,7 @@ func _results(stars: int, fainted: bool) -> void:
 		overlay.set_meta("juara", table)
 		for seat in mabar.others():
 			if not Social.is_friend(self, seat.code):
-				_button(v, "+ Teman: %s" % seat.name, Social.add_friend.bind(self, seat), "user", "violet")
+				_button(v, "+ Teman: %s" % seat.name, Social.add_by_code.bind(self, seat.code), "user", "violet")
 		var again := _box(v, false)
 		_button(again, "Menu", show_menu, "arrow-left")
 		_button(again, "Kembali ke lobi", func():
@@ -1482,9 +1484,10 @@ func _hunt_results(stars: int) -> void:
 	Meta.bank(profile, game.s, stars, Screens.today())
 	var bonus := 0
 	if won:  # hadiah penuh hanya untuk kemenangan pertama
-		bonus = int((100 + 40 * i) / (1 if i >= profile.hunt else 4) * (1.0 + Meta.mod_bonus(game.s.mods)))
+		bonus = int((100 + 40 * i) / (1 if i >= profile.hunt and not online_run else 4) * (1.0 + Meta.mod_bonus(game.s.mods)))
 		profile.coins += bonus
-		profile.hunt = maxi(profile.hunt, i + 1)
+		if not online_run:  # bos online tidak membuka peta: damage teman tidak bisa diperiksa
+			profile.hunt = maxi(profile.hunt, i + 1)
 	save_profile()
 	Social.sync_profile(self)
 	Sfx.play("win" if won else "lose")
@@ -1548,6 +1551,7 @@ func show_pause() -> void:
 			_bank_trip()
 			show_menu()
 			Screens.expeditions(self)])
+	items.append(["Pengaturan", "Suara, grafis, tombol, cara main", "settings", "blue", show_settings])
 	items.append(["Menu utama", "Permainan bisa dilanjutkan dari MAIN", "arrow-left", "red", show_menu])
 	var v := Screens.category(self, "Jeda", items)
 	if mode == "tualang" and not game.s.puzzle.solved:
@@ -2753,6 +2757,8 @@ func popup(title: String, width := 760.0, closable := true) -> VBoxContainer:
 		_small(head, "x", back_popup).theme_type_variation = "Button_red"
 	else:
 		head.add_child(left.duplicate())
+	if scroll_keep.has(_scroll_key(overlay)):
+		_restore_scroll.call_deferred(overlay)
 	return v as VBoxContainer
 
 
@@ -2780,10 +2786,38 @@ func close_popup() -> void:
 		if is_instance_valid(old):
 			old.queue_free()
 	popup_stack.clear()
+	scroll_keep.clear()  # ditutup semua: dibuka lagi mulai dari atas
+
+
+# Posisi gulir tiap popup, supaya menggambar ulang sesudah tombol ditekan tidak melompat ke atas.
+var scroll_keep := {}
+
+
+# Judul tanpa angka: "Toko Desa · 50 koin" dan "· 40 koin" popup yang sama, tab yang beda tidak.
+static func _scroll_key(box: Control) -> String:
+	var key := str(box.get_meta("judul", ""))
+	for digit in "0123456789":
+		key = key.replace(digit, "")
+	return key
+
+
+func _remember_scroll(box: Control) -> void:
+	scroll_keep[_scroll_key(box)] = box.find_children("*", "ScrollContainer", true, false).map(func(s): return s.scroll_vertical)
+
+
+func _restore_scroll(box: Control) -> void:
+	await get_tree().process_frame  # isi daftar baru punya tinggi sesudah satu frame
+	if not is_instance_valid(box):
+		return
+	var kept: Array = scroll_keep.get(_scroll_key(box), [])
+	var lists := box.find_children("*", "ScrollContainer", true, false)
+	for i in mini(kept.size(), lists.size()):
+		lists[i].scroll_vertical = kept[i]
 
 
 func _drop_top() -> void:
 	if overlay:
+		_remember_scroll(overlay)
 		overlay.queue_free()
 		overlay = null
 
@@ -2796,6 +2830,7 @@ func back_popup() -> void:
 		if is_instance_valid(before):
 			var redo = before.get_meta("redo", Callable())
 			if redo is Callable and redo.is_valid():  # popup menu: gambar ulang supaya angka lencananya terbaru
+				_remember_scroll(before)
 				before.queue_free()
 				redo.call()
 				return
@@ -2879,14 +2914,19 @@ func show_settings() -> void:
 	g.add_theme_constant_override("v_separation", 10)
 	v.add_child(g)
 	_button(g, "Cara main", Panduan.open.bind(self), "book-open")
-	_button(g, "Ulang tutorial", func():
-		close_popup()
-		start(1, "ajar"), "play")
+	if playing:  # dibuka dari jeda: yang mengganggu permainan tidak ditampilkan
+		_button(g, "Suara & tampilan", show_sound, "volume-2")
+	else:
+		_button(g, "Ulang tutorial", func():
+			close_popup()
+			start(1, "ajar"), "play")
 	_button(g, "Atur tombol", show_layout, "settings")
-	_button(g, "Atur halaman utama", show_menu_editor, "settings")
+	if not playing:
+		_button(g, "Atur halaman utama", show_menu_editor, "settings")
 	_button(g, "Pengaduan: bug, kritik, saran", _open_complaint, "flag", "gold")
 	_button(g, "Riwayat versi (v%s)" % Update.version(), show_history, "book-open")
-	_button(g, "Cek versi terbaru", func(): Update.check(true), "refresh-cw")
+	if not playing:
+		_button(g, "Cek versi terbaru", func(): Update.check(true), "refresh-cw")
 	_button(g, "Video cara update", Update.show_tutorial, "video")
 	_button(g, "Kredit aset", show_credits, "info")
 	if g.get_child_count() % 2 == 1:  # tombol terakhir yang sendirian melebar selebar dua kolom
