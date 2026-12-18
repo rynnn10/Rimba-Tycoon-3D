@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 18/12/2026 18:27 WIB
+# Update terakhir: Jumat, 18/12/2026 18:33 WIB
 # Popup di luar babak: toko, misi, karakter, rekor. `m` = main.gd (pembantu tombol/label ada di sana).
 extends RefCounted
 
@@ -854,10 +854,25 @@ static func play_menu(m) -> void:
 		["jelajah", "Cari Sumber Daya", "Bebas + toko", "gold", m.enter.bind("jelajah", areas.bind(m)), "jelajah"],
 		["teka", "Teka-teki Rimba", "%d peta portal" % Data.MAPS.size(), "blue", m.enter.bind("tualang", atlas.bind(m)), "tualang"],
 		["ekspedisi", "Ekspedisi", "%d perjalanan RPG" % Data.EXPEDITIONS.size(), "gold", m.enter.bind("ekspedisi", expeditions.bind(m)), "ekspedisi"],
+		["gua", "Gua Rahasia", "Ruang acak + bos" if Meta.gua_open(m.profile) else "Terkunci", "violet", gua.bind(m)],
 		["bertahan", "Bertahan", "Tanpa batas waktu", "violet", m.enter.bind("bertahan", m.start.bind(1, "bertahan")), "bertahan"],
 		["mabar", "Mabar", "Lomba bareng teman", "red", m.Social.lobby.bind(m)]]
 	for i in cards.size():
 		_mode_card(m, g, cards[i], i)
+
+
+# Gua Rahasia: pilih tingkat kesulitan. Terbuka sesudah Ekspedisi pertama tamat.
+static func gua(m) -> void:
+	var p: Dictionary = m.profile
+	var v: VBoxContainer = m.popup("Gua Rahasia  ·  tamat %d kali" % int(p.gua.get("cleared", 0)), 820)
+	var open := Meta.gua_open(p)
+	m._label(v, "Lima ruang berurutan, susunannya acak tiap kali: penjaga, lorong berduri, ruang sandi, ruang harta, lalu bos. Pingsan berarti mengulang dari ruang pertama." if open else "Terkunci. Tamatkan Ekspedisi %s dulu." % Data.EXPEDITIONS[0].name, 19)
+	for i in Data.GUA_LEVELS.size():
+		var best := int(p.gua.get("best%d" % i, 0))
+		var note := "%d koin, %d kristal, %d taring" % [int(Data.GUA_COIN * Data.GUA_REWARD[i]), 2 + i * 2, i]
+		var go: Button = m._button(v, "%s  ·  hadiah tamat %s%s" % [Data.GUA_LEVELS[i], note, "  ·  tercepat %d dtk" % best if best > 0 else ""], m.start.bind(i, "gua"), "lock" if not open else "swords", ["main", "gold", "red"][i])
+		go.disabled = not open
+		go.custom_minimum_size.y = 76
 
 
 # Ekspedisi: perjalanan berzona panjang (gerbang, persimpangan, teka-teki, kemah, bos). Mulai dari awal atau dari kemah terakhir.

@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 18/12/2026 18:27 WIB
+# Update terakhir: Jumat, 18/12/2026 18:33 WIB
 # Menu, HUD, kontrol sentuh, popup. Aturan di game.gd, tampilan 3D di world.gd.
 extends Node
 
@@ -11,7 +11,7 @@ const Lapor := preload("res://lapor.gd")
 const Hias := preload("res://hias.gd")
 const Panduan := preload("res://panduan.gd")
 const BASE_FONT := preload("res://font/fredoka.ttf")
-const UPDATED := "Jumat, 18/12/2026 18:29 WIB"  # diisi otomatis oleh rilis.py
+const UPDATED := "Jumat, 18/12/2026 18:35 WIB"  # diisi otomatis oleh rilis.py
 const INK := Color("f8fafc")
 const DIM := Color("a5b4cf")
 const GOLD := Color("ffd166")
@@ -404,6 +404,10 @@ func start(level: int, how := "babak", carry := {}, seed_value := 0) -> void:
 	if how == "ekspedisi":
 		look.zone = int(carry.get("zone", Meta.expedition(profile, level).zone))
 		look.buff = bool(carry.get("buff", false))
+	if how == "gua":
+		look.room = int(carry.get("room", 0))
+		look.gua_seed = int(carry.get("seed", randi()))
+		look.gua_t = float(carry.get("t", 0.0))
 	look.now = int(Time.get_unix_time_from_system())
 	look.mods = mods.filter(func(id): return how in Data.CHALLENGES[id].modes) if not racing else []
 	look.coop = mabar.seats.size() if racing and mabar.coop else 0
@@ -438,7 +442,7 @@ func start(level: int, how := "babak", carry := {}, seed_value := 0) -> void:
 		game.s.rage = carry.rage
 		var at := game.entry(carry.from)
 		world.player.position = Vector3(at.x, 0, at.y)
-	elif how == "ekspedisi":
+	elif how in ["ekspedisi", "gua"]:
 		var at := game.entry(-1)
 		world.player.position = Vector3(at.x, 0, at.y)
 	world.sync(game.s)
@@ -447,7 +451,10 @@ func start(level: int, how := "babak", carry := {}, seed_value := 0) -> void:
 	pending = {}
 	playing = true
 	_hud()
-	if how == "ekspedisi":
+	if how == "gua":
+		var room: Array = Data.GUA_ROOMS[game.s.gua.type]
+		_toast("%s  ·  %s" % [room[0], room[1]])
+	elif how == "ekspedisi":
 		var zone: Dictionary = Data.EXPEDITIONS[level].zones[game.s.zone]
 		_toast("%s  ·  %s" % [zone.name, zone.story])
 	elif how == "tualang":
@@ -573,7 +580,7 @@ func _ranking_text() -> String:
 
 # Masukkan isi kantong perjalanan ke gudang (sekali saja).
 func _bank_trip() -> void:
-	if game and mode in ["tualang", "jelajah", "ekspedisi"]:
+	if game and mode in ["tualang", "jelajah", "ekspedisi", "gua"]:
 		Meta.bank(profile, game.s, 0, Screens.today())
 		for k in game.s.bag:
 			game.s.bag[k] = 0
@@ -609,6 +616,14 @@ func _travel_zone(to: int) -> void:
 func _travel(to: int) -> void:
 	if mode == "ekspedisi":
 		_travel_zone(to)
+		return
+	if mode == "gua":  # ruang berikutnya
+		var next := {"room": to, "seed": game.s.gua.seed, "t": game.s.gua.t + game.s.elapsed, "hearts": game.s.hearts, "rage": game.s.rage, "meal": game.s.meal, "from": to - 1}
+		var diff: int = game.s.gua.diff
+		_bank_trip()
+		Sfx.play("power", 1.0, 1.4)
+		start(diff, "gua", next)
+		_flash(Color(0.6, 0.8, 1.0, 0.9))
 		return
 	var carry := {"from": map_id, "hearts": game.s.hearts, "rage": game.s.rage, "meal": game.s.meal}
 	_bank_trip()
@@ -649,6 +664,8 @@ func level_arg() -> int:
 			return map_id
 		"ekspedisi":
 			return exp_id
+		"gua":
+			return game.s.gua.diff
 		"buru":
 			return game.s.hunt.map
 		"jelajah":
@@ -657,7 +674,7 @@ func level_arg() -> int:
 
 
 func keep() -> void:
-	if not game or not playing or racing or game.s.over or mode in ["latih", "ajar"]:
+	if not game or not playing or racing or game.s.over or mode in ["latih", "ajar", "gua"]:  # gua tidak bisa dilanjutkan
 		return
 	var f := FileAccess.open(save_path(mode), FileAccess.WRITE)
 	if f:
@@ -1313,6 +1330,21 @@ func _expedition_results() -> void:
 	_button(box, "Menu", show_menu, "arrow-left")
 
 
+func _gua_results() -> void:
+	var diff: int = game.s.gua.diff
+	var cleared: bool = game.s.cleared
+	var seconds := int(game.s.gua.t + game.s.elapsed)
+	_bank_trip()
+	var coins := Meta.gua_clear(profile, diff, seconds) if cleared else 0
+	save_profile()
+	Sfx.play("win" if cleared else "lose")
+	var box := popup("Gua Rahasia ditaklukkan!" if cleared else "Kamu pingsan", 760, false)
+	_label(box, "Tingkat %s  ·  %d detik  ·  hadiah %d koin, %d kristal, %d taring" % [Data.GUA_LEVELS[diff], seconds, coins, 2 + diff * 2, diff] if cleared
+		else "Sampai ruang %d dari 5. Hasil yang sudah dikumpulkan tetap milikmu." % (game.s.gua.room + 1), 22, true, GOLD)
+	_button(box, "Masuk lagi", start.bind(diff, "gua"), "refresh-cw", "main")
+	_button(box, "Menu", show_menu, "arrow-left")
+
+
 func _revive() -> void:
 	if not game.revive():
 		return
@@ -1343,6 +1375,9 @@ func _results(stars: int, fainted: bool) -> void:
 		return
 	if mode == "ekspedisi":
 		_expedition_results()
+		return
+	if mode == "gua":
+		_gua_results()
 		return
 	if mode == "tualang":
 		_bank_trip()
@@ -1444,7 +1479,7 @@ func show_pause() -> void:
 			_bank_trip()
 			show_menu()
 			Screens.atlas(self)])
-	if mode in ["tualang", "ekspedisi"] and game.s.has("puzzle") and not game.s.puzzle.solved:
+	if mode in ["tualang", "ekspedisi", "gua"] and game.s.has("puzzle") and not game.s.puzzle.solved:
 		items.append(["Info teka-teki", "Cara menyelesaikan teka-teki di sini", "info", "blue", Screens.puzzle_info.bind(self, game.s.puzzle.type)])
 	if mode == "ekspedisi":
 		items.append(["Ekspedisi", "Pilih ekspedisi lain", "flag", "blue", func():
@@ -2194,6 +2229,14 @@ func _refresh_hud() -> void:
 		var solved: bool = s.puzzle.solved
 		hud_goal.text = "Cari portal hijau" if solved else ("Kunci %d/3" % s.puzzle.step if s.puzzle.type == "kunci" else "Teka-teki")
 	var title: String = Data.MAPS[map_id].name if roaming else ("Bertahan" if endless else "Babak %d" % s.level)
+	if mode == "gua":
+		title = "%s %d/5" % [Data.GUA_ROOMS[s.gua.type][0], s.gua.room + 1]
+		if s.gua.type == "gelombang" and not game.room_clear():
+			hud_goal.text = "Musuh %d" % s.enemies.size()
+		elif s.gua.type == "teka" and not s.puzzle.solved:
+			hud_goal.text = "Teka-teki"
+		else:
+			hud_goal.text = "Lawan bos" if s.gua.type == "bos" else "Cari gerbang hijau"
 	if expo:
 		var zone: Dictionary = Data.EXPEDITIONS[exp_id].zones[s.zone]
 		title = "%s %d/%d" % [zone.name, s.zone + 1, Data.EXPEDITIONS[exp_id].zones.size()]

@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 18/12/2026 18:27 WIB
+# Update terakhir: Jumat, 18/12/2026 18:33 WIB
 # Aturan "Rimba Rush": seluruh keadaan satu Dictionary `s`, semua perubahan lewat apply(). Tanpa node.
 class_name Game
 extends RefCounted
@@ -82,6 +82,10 @@ func setup(level: int, seed_value := 0, profile := {}, mode := "babak") -> void:
 	var ores: Array = ["batu_bara", "emas", "batu_bara", "emas"]
 	if mode == "tualang":
 		_setup_map(level, p)
+	elif mode == "gua":
+		var room := _setup_room(level, profile)
+		trees = room.trees
+		ores = room.ores
 	elif mode == "ekspedisi":
 		var zone := _setup_zone(level, int(profile.get("zone", 0)), p)
 		trees = zone.trees
@@ -241,6 +245,105 @@ func _setup_zone(id: int, zi: int, p: Dictionary) -> Dictionary:
 	return {"trees": int(z.get("trees", 12)), "ores": ores}
 
 
+# Urutan ruang satu perjalanan: empat ruang diacak dari benih, bos terakhir.
+static func gua_order(seed_value: int) -> Array:
+	var gen := RandomNumberGenerator.new()
+	gen.seed = seed_value
+	var rooms := ["gelombang", "jebakan", "teka", "harta"]
+	for i in range(rooms.size() - 1, 0, -1):
+		var j := gen.randi() % (i + 1)
+		var held: String = rooms[i]
+		rooms[i] = rooms[j]
+		rooms[j] = held
+	return rooms + ["bos"]
+
+
+# Satu ruang gua. `level` = tingkat kesulitan; nomor ruang dan benih dibawa dari ruang sebelumnya.
+func _setup_room(level: int, carry: Dictionary) -> Dictionary:
+	var diff := clampi(level, 0, Data.GUA_HARD.size() - 1)
+	var at := clampi(int(carry.get("room", 0)), 0, 4)
+	var seed_value := int(carry.get("gua_seed", rng.randi()))
+	var type: String = gua_order(seed_value)[at]
+	s.half = Vector2(13, 18)
+	s.theme = 6
+	s.level = 3 + diff * 3
+	s.log_wait = INF
+	s.wave_wait = INF
+	s.coin_mult *= Data.GUA_REWARD[diff]
+	s.gua = {"diff": diff, "room": at, "seed": seed_value, "type": type, "waves": 0, "traps": [], "t": float(carry.get("gua_t", 0.0))}
+	s.portals = [] if type == "bos" else [{"id": at + 1, "pos": Vector2(0, -s.half.y + 3.0), "open": false, "label": "Ruang %d/5" % (at + 2), "cost": 0, "fwd": true, "hint": ""}]
+	var ores: Array = []
+	match type:
+		"gelombang":
+			s.gua.waves = 2
+		"jebakan":
+			for row in 4:
+				for i in 6:
+					s.gua.traps.append({"pos": Vector2(-10.0 + i * 4.0 + (row % 2) * 2.0 - 1.0, 9.0 - row * 5.0), "t": 1.2 + row * 0.75})
+			ores = ["peti"]
+		"teka":
+			s.puzzle = Puzzle.make(["urutan", "tuas", "angka"][seed_value % 3], rng)
+		"harta":
+			ores = ["peti", "peti", "peti", "kristal", "kristal", "emas", "emas"]
+		"bos":
+			var boss := spawn_foe("bos", Vector2(0, -7))
+			boss.theme = seed_value % Data.THEMES.size()
+			_toughen(boss)
+	_refresh_room()
+	return {"trees": 4, "ores": ores}
+
+
+func _toughen(foe: Dictionary) -> void:
+	foe.hp *= Data.GUA_HARD[s.gua.diff]
+	foe.max = foe.hp
+
+
+func room_clear() -> bool:
+	match s.gua.type:
+		"gelombang":
+			return s.gua.waves == 0 and s.enemies.is_empty()
+		"teka":
+			return s.puzzle.solved
+	return true
+
+
+func _refresh_room() -> void:
+	for gate in s.portals:
+		gate.open = room_clear()
+		gate.hint = "" if gate.open else str(Data.GUA_ROOMS[s.gua.type][1])
+
+
+func _room_waves(at: Vector2) -> Array:
+	var out := []
+	if s.gua.type != "gelombang" or s.gua.waves == 0 or not s.enemies.is_empty():
+		return out
+	s.gua.waves -= 1
+	var kinds := _wave_kinds()
+	for i in int(round(3 * Data.GUA_HARD[s.gua.diff])):
+		var foe := spawn_foe(kinds[spawn_rng.randi() % kinds.size()], _foe_spot(at))
+		_toughen(foe)
+		out.append({"e": "spawn", "id": foe.id})
+	return out
+
+
+# Lantai duri: tiap petak berkedip merah sesaat sebelum menusuk. Lompat atau menyingkir.
+func _traps(dt: float, at: Vector2, air: bool) -> Array:
+	var struck: Array = []
+	for trap in s.gua.traps:
+		trap.t -= dt
+		if trap.t <= 0.0:
+			trap.t += Data.TRAP_PERIOD
+			struck.append(trap.pos)
+	if struck.is_empty():
+		return []
+	var out := [{"e": "impact", "type": "duri", "spots": struck}]
+	if not air and struck.any(func(p): return p.distance_to(at) < THORN_R):
+		var hit := _hurt_player(1)
+		if not hit.is_empty():
+			out.append(hit)
+	return out
+
+
 # Gerbang ke zona berikutnya ada di ujung utara, gerbang kembali ke zona sebelumnya di ujung selatan.
 func _zone_gates(id: int, zi: int) -> Array:
 	var zones: Array = Data.EXPEDITIONS[id].zones
@@ -291,7 +394,7 @@ func entry(from_map: int) -> Vector2:
 	for gate in s.get("portals", []):
 		if gate.id == from_map:
 			return gate.pos * 0.82
-	if s.mode == "ekspedisi":
+	if s.mode in ["ekspedisi", "gua"]:
 		return Vector2(0, s.half.y - 7.0)  # ujung selatan zona, di luar jangkauan gerbang kembali (3 m dari tepi)
 	return Vector2.ZERO
 
@@ -717,8 +820,8 @@ func _reward(foe: Dictionary, damage: float) -> Dictionary:
 	if boss:
 		_fang(foe)
 		s.bosses += 1
-		if s.mode == "ekspedisi":
-			s.cleared = true  # bos terakhir kalah: ekspedisi tamat
+		if s.mode in ["ekspedisi", "gua"]:
+			s.cleared = true  # bos terakhir kalah: perjalanan tamat
 			for i in 3:
 				_spawn_ore(foe.pos, "peti")
 		_drop_coins(foe.pos, 10, 10)
@@ -935,6 +1038,9 @@ func _foes(dt: float, at: Vector2, air: bool) -> Array:
 		return out
 	if s.mode == "ajar":
 		return _move_foes(dt, at, air)
+	if s.mode == "gua":
+		out.append_array(_room_waves(at))
+		return out + _move_foes(dt, at, air)
 	var survive: bool = s.mode == "bertahan"
 	var roaming: bool = s.mode in ["tualang", "ekspedisi"]
 	var hardness: int = 1 + int(s.elapsed) / 30 if survive else s.level
@@ -1437,6 +1543,9 @@ func _tick(dt: float, at: Vector2, air: bool) -> Array:
 	if s.has("puzzle"):
 		s.puzzle.show = maf(s.puzzle.show - dt)
 	if s.has("portals"):
+		if s.mode == "gua":
+			out.append_array(_traps(dt, at, air))
+			_refresh_room()
 		if s.mode == "ekspedisi":
 			_refresh_gates()
 			out.append_array(_camp_npc(at))

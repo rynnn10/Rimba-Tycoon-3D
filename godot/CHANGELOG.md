@@ -1,5 +1,10 @@
 # Riwayat versi
 
+## 5.0.0 (2026-12-18)
+- Tidak ada dungeon => Gua Rahasia 5 ruang acak
+- Tantangan itu-itu saja => Lorong berduri, ruang sandi, harta, bos
+- Satu tingkat => Mudah, Normal, Sulit
+
 ## 4.8.0 (2026-12-18)
 - Tidak ada kerajinan => Bengkel di Markas
 - Bekal hanya dibeli koin => Bisa dibuat dan disimpan

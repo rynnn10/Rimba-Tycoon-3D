@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 18/12/2026 18:27 WIB
+# Update terakhir: Jumat, 18/12/2026 18:33 WIB
 # Semua angka dan daftar game. Ubah keseimbangan permainan di sini.
 class_name Data
 extends RefCounted
@@ -188,6 +188,16 @@ const RECIPES := {
 	"kapak": {"name": "Minyak Kapak Emas", "info": "kapak emas 8 detik (stok untuk Cari Sumber Daya)", "need": 2, "show": "tenaga", "cost": {"gold": 8, "kristal": 2}},
 	"taring": {"name": "Jimat Taring", "info": "Jimat permanen: serangan ke bos +15% (pasang di Altar)", "need": 3, "show": "kristal", "cost": {"taring": 6, "gold": 15, "kristal": 4}},
 }
+
+# Gua Rahasia: 4 ruang acak lalu ruang bos. Angka per tingkat: nyawa/jumlah musuh, lalu hadiah.
+const GUA_LEVELS := ["Mudah", "Normal", "Sulit"]
+const GUA_HARD := [1.0, 1.4, 1.8]
+const GUA_REWARD := [1.0, 1.5, 2.0]
+const GUA_COIN := 300  # hadiah tamat, dikali GUA_REWARD
+const GUA_ROOMS := {"gelombang": ["Ruang Penjaga", "kalahkan semua musuh"], "jebakan": ["Lorong Berduri", "lompat saat lantai merah"],
+	"teka": ["Ruang Sandi", "pecahkan teka-teki"], "harta": ["Ruang Harta", "buka peti, lalu lanjut"], "bos": ["Sarang Penunggu", "kalahkan bosnya"]}
+const TRAP_PERIOD := 3.0
+const TRAP_WARN := 1.0
 
 const BRANCHES := {"tebang": ["Tebang", "4ade80"], "tarung": ["Tarung", "f87171"], "jelajah": ["Jelajah", "38bdf8"]}
 const SKILLS := {

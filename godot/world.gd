@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 18/12/2026 18:27 WIB
+# Update terakhir: Jumat, 18/12/2026 18:34 WIB
 # Tampilan 3D: arena per tema, pemain, musuh, sumber daya, efek. Keadaan dibaca dari Game.s.
 extends Node3D
 
@@ -527,6 +527,9 @@ func _decorate(id: int) -> void:
 	var rim_k := 1.0 if round_ else 4.0 * (half.x + half.y) / (TAU * Game.ARENA)  # kepadatan pagar menurut panjang keliling
 	var area_k := 1.0 if round_ else half.x * half.y * 4.0 / (PI * Game.ARENA * Game.ARENA)  # banyaknya hiasan menurut luas
 	var put := func(name: String, at: Vector2, size: float, y: float):
+		# arena persegi panjang: kamera ada di sisi selatan, benda tinggi di sana menutupi tokoh
+		if not round_ and at.y > half.y - 3.0 and not name.begins_with("grass"):
+			return
 		if not placed.has(name):
 			placed[name] = []
 		placed[name].append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * size), Vector3(at.x, y, at.y)))
@@ -1201,7 +1204,14 @@ func sync(s: Dictionary) -> void:
 	_match(shots, s.get("shots", []), _make_shot)
 	var trader: Dictionary = s.get("trader", {})
 	_match(traders, [] if trader.is_empty() else [trader], _make_trader)
-	_sync_casts(s.get("enemies", []))
+	var marks: Array = s.get("enemies", [])
+	if s.has("gua"):  # lantai duri Gua Rahasia memakai tanda yang sama dengan jurus bos
+		marks = marks.duplicate()
+		for i in s.gua.traps.size():
+			var trap: Dictionary = s.gua.traps[i]
+			if trap.t <= Data.TRAP_WARN:
+				marks.append({"id": -1 - i, "cast": {"type": "duri", "spots": [trap.pos], "from": trap.pos}})
+	_sync_casts(marks)
 	var camp: Dictionary = s.get("camp", {})
 	_match(camps, [] if camp.is_empty() else [camp], _make_camp)
 	var npc: Dictionary = s.get("npc", {})

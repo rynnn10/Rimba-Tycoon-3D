@@ -1,11 +1,11 @@
-# Update terakhir: Jumat, 18/12/2026 18:27 WIB
+# Update terakhir: Jumat, 18/12/2026 18:33 WIB
 # Profil pemain di luar babak: koin, barang, upgrade, karakter, misi, rekor. Murni data.
 class_name Meta
 extends RefCounted
 
 
 static func fresh() -> Dictionary:
-	return {"ver": 1, "kit": {}, "asah": 0, "taring": 0, "xp": 0, "skills": {}, "coins": 0, "wood": 0, "coal": 0, "gold": 0, "kristal": 0, "up": {}, "owned": [0], "char": 0, "arms": [0], "weapon": 0,
+	return {"ver": 1, "gua": {}, "kit": {}, "asah": 0, "taring": 0, "xp": 0, "skills": {}, "coins": 0, "wood": 0, "coal": 0, "gold": 0, "kristal": 0, "up": {}, "owned": [0], "char": 0, "arms": [0], "weapon": 0,
 		"stats": {}, "claimed": {}, "daily": "", "board": [], "adv": {"solved": [], "at": 0, "seen": [0]}, "exp": {},
 		"friends": [], "motto": "", "city": "", "province": "", "code": "", "key": "", "hunt": 0,
 		"camp": {}, "meal": "", "charms": [], "slots": [], "pos_at": 0, "task": {}, "pet": "", "mined": {}, "seen": {}, "tutor": false}
@@ -26,6 +26,7 @@ static func load_from(saved: Dictionary) -> Dictionary:
 	p.taring = int(p.taring)
 	p.asah = int(p.asah)
 	p.kit = p.kit.duplicate() if p.kit is Dictionary else {}
+	p.gua = p.gua.duplicate() if p.gua is Dictionary else {}
 	p.skills = p.skills.duplicate() if p.skills is Dictionary else {}
 	if saved.has("xp"):
 		p.xp = int(p.xp)
@@ -319,6 +320,24 @@ static func toggle_charm(p: Dictionary, id: String) -> bool:
 	while p.slots.size() > slot_count(p):
 		p.slots.pop_front()
 	return true
+
+
+# ---------- Gua Rahasia ----------
+
+static func gua_open(p: Dictionary) -> bool:
+	return expedition(p, 0).done
+
+
+# Tamat: catat dan beri hadiah. Mengembalikan koinnya.
+static func gua_clear(p: Dictionary, diff: int, seconds: int) -> int:
+	p.gua.cleared = int(p.gua.get("cleared", 0)) + 1
+	var best := int(p.gua.get("best%d" % diff, 0))
+	p.gua["best%d" % diff] = seconds if best == 0 else mini(best, seconds)
+	var coins := int(Data.GUA_COIN * Data.GUA_REWARD[diff])
+	p.coins += coins
+	p.kristal = int(p.kristal) + 2 + diff * 2
+	p.taring = int(p.taring) + diff
+	return coins
 
 
 # ---------- Bengkel ----------

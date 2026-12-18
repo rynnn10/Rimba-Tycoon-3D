@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 18/12/2026 18:27 WIB
+# Update terakhir: Jumat, 18/12/2026 18:33 WIB
 # godot --headless --path . --script tests.gd
 extends SceneTree
 
@@ -900,6 +900,39 @@ func _init() -> void:
 	var nyawa_awal: float = raksasa.hp
 	pandai_hero._hurt_foe(raksasa, 2.0, Vector2.ONE)
 	check(is_equal_approx(nyawa_awal - raksasa.hp, 2.3), "bengkel: jimat menambah 15% ke bos")
+
+	# Gua Rahasia
+	var urutan_gua: Array = G.gua_order(42)
+	check(urutan_gua.size() == 5 and urutan_gua[4] == "bos" and urutan_gua == G.gua_order(42) and ["gelombang", "jebakan", "teka", "harta"].all(func(x): return x in urutan_gua), "gua: lima ruang, bos terakhir, urutan dari benih")
+	var gua_uji = {}
+	for i in 5:
+		var ruang_uji = G.new()
+		ruang_uji.setup(1, 0, {"room": i, "gua_seed": 42}, "gua")
+		gua_uji[ruang_uji.s.gua.type] = ruang_uji
+	check(gua_uji.size() == 5 and gua_uji.bos.s.portals.is_empty() and gua_uji.bos.s.enemies.size() == 1 and gua_uji.bos.s.enemies[0].max > 1.0, "gua: tiap ruang tersusun")
+	var penjaga = gua_uji.gelombang
+	check(not penjaga.s.portals[0].open, "gua: gerbang penjaga tertutup")
+	for round_ in 2:
+		penjaga.apply({"t": "tick", "dt": 0.1, "at": Vector2(0, 11)})
+		check(penjaga.s.enemies.size() == 4, "gua: gelombang %d di tingkat Normal" % (round_ + 1))
+		penjaga.s.enemies.clear()
+	penjaga.apply({"t": "tick", "dt": 0.1, "at": Vector2(0, 11)})
+	check(penjaga.room_clear() and penjaga.s.portals[0].open, "gua: gerbang terbuka sesudah dua gelombang")
+	var lorong = gua_uji.jebakan
+	var petak: Vector2 = lorong.s.gua.traps[0].pos
+	var nyawa_duri: int = lorong.s.hearts
+	lorong._traps(1.3, petak, true)
+	check(lorong.s.hearts == nyawa_duri, "gua: lompat lolos dari duri")
+	lorong._traps(load("res://data.gd").TRAP_PERIOD, petak, false)
+	check(lorong.s.hearts == nyawa_duri - 1, "gua: duri melukai yang berdiri")
+	check(not gua_uji.teka.s.portals[0].open and gua_uji.harta.s.portals[0].open, "gua: teka-teki mengunci, harta tidak")
+	var sarang = gua_uji.bos
+	sarang._hurt_foe(sarang.s.enemies[0], 9999.0, Vector2.ZERO)
+	var akhir_gua: Array = sarang.apply({"t": "tick", "dt": 0.1, "at": Vector2.ZERO})
+	check(sarang.s.cleared and akhir_gua.any(func(e): return e.e == "over" and e.stars > 0), "gua: bos tumbang berarti tamat")
+	var pendaki: Dictionary = Mt.fresh()
+	check(not Mt.gua_open(pendaki), "gua: terkunci sebelum Ekspedisi tamat")
+	check(Mt.gua_clear(pendaki, 2, 90) == 600 and Mt.gua_clear(pendaki, 2, 120) == 600 and pendaki.gua.best2 == 90 and pendaki.gua.cleared == 2 and pendaki.taring == 4, "gua: hadiah dan waktu tercepat")
 
 	print("GAGAL: ", fail)
 	quit(1 if fail else 0)
