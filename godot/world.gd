@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 18/12/2026 05:32 WIB
+# Update terakhir: Jumat, 18/12/2026 10:06 WIB
 # Tampilan 3D: arena per tema, pemain, musuh, sumber daya, efek. Keadaan dibaca dari Game.s.
 extends Node3D
 
@@ -65,6 +65,8 @@ var sun: DirectionalLight3D
 var ground: StandardMaterial3D
 var scenery: Node3D
 var leaves: CPUParticles3D
+var weather: Node3D  # kabut, hujan, salju, pasir sesuai tema
+var lite := false
 var dust: CPUParticles3D
 var bubble: MeshInstance3D  # perisai
 var aim_ring: MeshInstance3D  # penanda sasaran di tanah
@@ -315,6 +317,8 @@ func set_theme(id: int, arena := Vector2(Game.ARENA, Game.ARENA)) -> void:
 	environment.ambient_light_color = Color("8ea0d8") if night else Color("c8cfc0")
 	environment.ambient_light_energy = 0.6 if night else 0.32
 	environment.fog_light_color = sky.sky_horizon_color.lerp(Color("9fc4dd"), 0.5).darkened(0.55 if night else 0.0)
+	environment.fog_density = WEATHER[id % WEATHER.size()].fog
+	_weather(id)
 	sun.light_color = Color("a5b4fc") if night else Color("ffe6c0")
 	sun.light_energy = 0.75 if night else 0.85
 
@@ -340,6 +344,88 @@ func set_theme(id: int, arena := Vector2(Game.ARENA, Game.ARENA)) -> void:
 	scenery = Node3D.new()
 	add_child(scenery)
 	_decorate(id)
+
+
+# Cuaca per tema (urut Data.THEMES): kepadatan kabut, kabut tanah, dan butiran yang turun/terbang.
+const WEATHER := [
+	{"fog": 0.012, "mist": Color(0.86, 0.95, 0.9, 0.34)},
+	{"fog": 0.022, "mist": Color(0.7, 0.75, 0.95, 0.45)},
+	{"fog": 0.012, "mist": Color(0.85, 0.92, 1.0, 0.23), "fall": Color(0.7, 0.85, 1.0, 0.55), "size": Vector3(0.025, 0.55, 0.025), "speed": 13.0, "amount": 160, "wind": 0.15},
+	{"fog": 0.018, "mist": Color(0.85, 0.78, 0.95, 0.4)},
+	{"fog": 0.014, "mist": Color(0.95, 0.97, 1.0, 0.34), "fall": Color(1, 1, 1, 0.9), "size": Vector3(0.09, 0.09, 0.09), "speed": 1.6, "amount": 180, "wind": 0.3},
+	{"fog": 0.014, "mist": Color(0.95, 0.82, 0.55, 0.31), "fall": Color(0.95, 0.8, 0.5, 0.7), "size": Vector3(0.22, 0.035, 0.035), "speed": 7.0, "amount": 120, "wind": 12.0},
+	{"fog": 0.024, "mist": Color(0.55, 0.7, 0.9, 0.4)},
+]
+
+
+func _weather(id: int) -> void:
+	if weather:
+		weather.queue_free()
+	var look: Dictionary = WEATHER[id % WEATHER.size()]
+	weather = Node3D.new()
+	weather.visible = not lite
+	add_child(weather)
+	# gumpalan kabut tipis yang hanyut di atas tanah
+	var soft := GradientTexture2D.new()
+	var ramp := Gradient.new()
+	ramp.set_color(0, Color.WHITE)
+	ramp.set_color(1, Color(1, 1, 1, 0))
+	soft.gradient = ramp
+	soft.fill = GradientTexture2D.FILL_RADIAL
+	soft.fill_from = Vector2(0.5, 0.5)
+	soft.fill_to = Vector2(1.0, 0.5)
+	var puff := StandardMaterial3D.new()
+	puff.albedo_texture = soft
+	puff.albedo_color = look.mist
+	puff.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	puff.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	puff.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	puff.billboard_keep_scale = true
+	var quad := QuadMesh.new()
+	quad.size = Vector2(10.0, 4.0)
+	quad.material = puff
+	var mist := CPUParticles3D.new()
+	mist.mesh = quad
+	mist.amount = 34
+	mist.lifetime = 12.0
+	mist.preprocess = 12.0
+	mist.position.y = 1.4
+	mist.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	mist.emission_box_extents = Vector3(18, 0.4, 18)
+	mist.direction = Vector3(1, 0, 0.3)
+	mist.spread = 10.0
+	mist.gravity = Vector3.ZERO
+	mist.initial_velocity_min = 0.3
+	mist.initial_velocity_max = 0.9
+	var fade := Gradient.new()  # muncul dan hilang perlahan
+	fade.set_color(0, Color(1, 1, 1, 0))
+	fade.set_color(1, Color(1, 1, 1, 0))
+	fade.add_point(0.25, Color.WHITE)
+	fade.add_point(0.75, Color.WHITE)
+	mist.color_ramp = fade
+	puff.vertex_color_use_as_albedo = true
+	weather.add_child(mist)
+	if not look.has("fall"):
+		return
+	var grain := BoxMesh.new()
+	grain.size = look.size
+	var mat := _paint(look.fall, 0.5)
+	grain.material = mat
+	var fall := CPUParticles3D.new()
+	fall.mesh = grain
+	fall.amount = look.amount
+	var sideways: bool = look.wind > 5.0
+	fall.lifetime = 2.5 if look.speed > 5.0 else 6.0
+	fall.preprocess = fall.lifetime
+	fall.position.y = 2.0 if sideways else 8.0
+	fall.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	fall.emission_box_extents = Vector3(16, 2.0 if sideways else 0.5, 16)
+	fall.direction = Vector3(look.wind, -0.4 if sideways else -look.speed, 0).normalized()
+	fall.spread = 4.0
+	fall.gravity = Vector3.ZERO
+	fall.initial_velocity_min = look.speed * 0.8
+	fall.initial_velocity_max = look.speed * 1.2
+	weather.add_child(fall)
 
 
 # Titik di keliling arena (t 0..1), `margin` meter di luar tepi.
@@ -929,6 +1015,8 @@ func _follow(weight: float, delta := 0.0) -> void:
 	flat += Vector3(pan.x, 0, pan.y)
 	var want := flat + (back * 9.0 + Vector3(0, 6.2, 0)) * zoom
 	camera.position = camera.position.lerp(want, minf(weight, 1.0))
+	if weather:
+		weather.position = flat
 	camera.look_at(flat + Vector3(0, 1.3, 0) - back * 2.0)
 	shake = maxf(shake - delta * 1.6, 0.0)
 	camera.h_offset = randf_range(-shake, shake) * 0.5
@@ -1167,11 +1255,26 @@ func _make_critter(kind: String, size: float) -> Node3D:
 	match kind:
 		"bat":
 			body_.position.y = 1.5
-			put.call(_ball(0.3, Color("3b1d5e")), Vector3.ZERO)
+			var coat := _fur(Color("3b1d5e"))
+			put.call(_skin(0.3, coat), Vector3.ZERO, Vector3(0.95, 1.15, 0.9))
+			put.call(_skin(0.19, _fur(Color("8b6bb0"))), Vector3(0, -0.07, 0.18), Vector3(1.0, 1.1, 0.6))  # bulu dada
+			put.call(_skin(0.23, coat), Vector3(0, 0.3, 0.12))  # kepala
+			put.call(_ball(0.09, Color("6b4a7a")), Vector3(0, 0.25, 0.33), Vector3(1.1, 0.8, 0.9))  # moncong
+			put.call(_ball(0.03, Color("f9a8d4")), Vector3(0, 0.29, 0.41), Vector3(1.6, 0.9, 0.6))  # hidung
+			put.call(_ball(0.06, Color("2a0a14")), Vector3(0, 0.18, 0.36), Vector3(1.5, 0.7, 0.6))  # mulut
 			for side in [-1.0, 1.0]:
-				put.call(_ball(0.4, Color("6d28d9")), Vector3(side * 0.55, 0.05, -0.05), Vector3(1.3, 0.12, 0.7))
-				put.call(_ball(0.07, Color("f43f5e"), 3.0), Vector3(side * 0.11, 0.06, 0.27))
-				put.call(_ball(0.1, Color("3b1d5e")), Vector3(side * 0.17, 0.28, 0), Vector3(0.6, 1.6, 0.6))
+				put.call(_cyl(0.0, 0.035, 0.11, Color("fafaf9")), Vector3(side * 0.05, 0.15, 0.4), Vector3(1.0, -1.0, 1.0))  # taring
+				put.call(_ball(0.055, Color("f43f5e"), 3.0), Vector3(side * 0.1, 0.36, 0.31))
+				var ear := _cyl(0.0, 0.13, 0.42, Color("3b1d5e"))
+				ear.rotation.z = -side * 0.35
+				put.call(ear, Vector3(side * 0.17, 0.6, 0.08), Vector3(1.0, 1.0, 0.45))
+				var inner := _cyl(0.0, 0.07, 0.28, Color("f9a8d4"))
+				inner.rotation.z = -side * 0.35
+				put.call(inner, Vector3(side * 0.165, 0.57, 0.115), Vector3(1.0, 1.0, 0.3))
+				var wing := _bat_wing(side)
+				wing.position = Vector3(side * 0.31, 0.04, -0.05)
+				body_.add_child(wing)
+				put.call(_limb(Vector3.ZERO, Vector3(0, -0.16, 0.05), 0.025, _paint(Color("2e1065"))), Vector3(side * 0.1, -0.4, 0.04))  # kaki
 		"snow":
 			put.call(_ball(0.55, Color("f8fafc")), Vector3(0, 0.5, 0))
 			put.call(_ball(0.4, Color("f1f5f9")), Vector3(0, 1.22, 0))
@@ -1205,25 +1308,33 @@ func _make_critter(kind: String, size: float) -> Node3D:
 			for spine in [Vector3(-0.38, 0.7, 0.2), Vector3(0.38, 0.9, 0.2), Vector3(-0.3, 1.5, 0.24), Vector3(0.32, 1.55, 0.22), Vector3(0, 0.55, 0.42), Vector3(-0.1, 1.75, 0.3), Vector3(0.12, 0.8, 0.43)]:
 				put.call(_cyl(0.0, 0.035, 0.22, Color("fef9c3")), spine)
 		"golem":
-			for part in [[0.6, Vector3(0, 0.85, 0)], [0.34, Vector3(0, 1.65, 0.05)], [0.3, Vector3(-0.78, 0.8, 0.1)], [0.3, Vector3(0.78, 0.8, 0.1)],
-					[0.26, Vector3(-0.3, 0.24, 0)], [0.26, Vector3(0.3, 0.24, 0)]]:
-				var stone := SphereMesh.new()
-				stone.radius = part[0]
-				stone.height = part[0] * 2
-				stone.radial_segments = 7
-				stone.rings = 3
-				put.call(_mesh(stone, Color("78716c")), part[1])
+			var stone := _rough(Color("8a8580"), 0.035, Vector3.ONE * 0.9)
+			var dark := _rough(Color("5f5a55"), 0.05, Vector3.ONE, 1.4)
+			var i := 0
+			for part in [[0.6, Vector3(0, 0.92, 0), Vector3(1.15, 1.0, 0.9)], [0.42, Vector3(0, 0.55, 0), Vector3(1.0, 0.7, 0.9)], [0.32, Vector3(0, 1.66, 0.08), Vector3(1.1, 0.95, 1.0)],
+					[0.24, Vector3(-0.68, 1.05, 0.03), Vector3(0.9, 1.2, 0.9)], [0.34, Vector3(-0.82, 0.68, 0.12), Vector3(1.0, 1.15, 1.0)], [0.24, Vector3(0.68, 1.05, 0.03), Vector3(0.9, 1.2, 0.9)], [0.34, Vector3(0.82, 0.68, 0.12), Vector3(1.0, 1.15, 1.0)],
+					[0.25, Vector3(-0.32, 0.36, 0), Vector3.ONE], [0.25, Vector3(-0.34, 0.12, 0.08), Vector3(1.2, 0.6, 1.4)], [0.25, Vector3(0.32, 0.36, 0), Vector3.ONE], [0.25, Vector3(0.34, 0.12, 0.08), Vector3(1.2, 0.6, 1.4)]]:
+				i += 1
+				put.call(_rock(part[0], stone, i), part[1], part[2])
 			for side in [-1.0, 1.0]:
-				put.call(_ball(0.07, Color("22d3ee"), 3.0), Vector3(side * 0.13, 1.72, 0.36))
-				put.call(_ball(0.2, Color("57534e")), Vector3(side * 0.46, 1.38, 0), Vector3(1.0, 0.7, 1.0))  # bahu berbatu
-				put.call(_ball(0.07, Color("22d3ee"), 2.0), Vector3(side * 0.78, 0.9, 0.34), Vector3(0.5, 1.6, 0.5))  # retakan bercahaya
-				put.call(_ball(0.11, Color("4d7c2f")), Vector3(side * 0.5, 1.56, 0.05), Vector3(1.4, 0.5, 1.2))  # lumut
-			put.call(_ball(0.28, Color("57534e")), Vector3(0, 1.88, 0.18), Vector3(1.3, 0.3, 0.8))  # alis batu
-			put.call(_ball(0.06, Color("22d3ee"), 2.0), Vector3(0, 1.1, 0.5), Vector3(0.4, 2.2, 0.3))  # retakan dada
-			put.call(_ball(0.16, Color("4d7c2f")), Vector3(0.2, 1.55, -0.1), Vector3(1.4, 0.4, 1.1))
+				put.call(_rock(0.27, dark, 20 + int(side)), Vector3(side * 0.5, 1.36, 0), Vector3(1.1, 0.8, 1.0))  # bahu
+				for k in 3:  # jari batu
+					put.call(_rock(0.09, dark, 30 + k), Vector3(side * (0.7 + k * 0.13), 0.38, 0.3))
+				put.call(_ball(0.07, Color("22d3ee"), 3.0), Vector3(side * 0.13, 1.7, 0.37))
+				put.call(_ball(0.07, Color("22d3ee"), 2.0), Vector3(side * 0.8, 0.72, 0.45), Vector3(0.35, 1.8, 0.3))  # retakan bercahaya
+				put.call(_ball(0.13, Color("4d7c2f")), Vector3(side * 0.5, 1.56, 0.02), Vector3(1.4, 0.45, 1.2))  # lumut
+			put.call(_rock(0.2, dark, 40), Vector3(0, 1.85, 0.28), Vector3(1.6, 0.45, 0.8))  # alis
+			put.call(_rock(0.17, dark, 41), Vector3(0, 1.52, 0.33), Vector3(1.5, 0.6, 0.8))  # rahang
+			put.call(_gem(0.11, Color("22d3ee"), 2.5), Vector3(0, 1.06, 0.55))  # inti
+			for crack in [[Vector3(-0.16, 1.18, 0.53), 0.7], [Vector3(0.17, 0.92, 0.55), -0.8], [Vector3(-0.13, 0.85, 0.55), 1.0]]:
+				var line := _ball(0.035, Color("22d3ee"), 2.0)
+				line.rotation.z = crack[1]
+				put.call(line, crack[0], Vector3(0.45, 3.2, 0.4))
+			put.call(_ball(0.19, Color("4d7c2f")), Vector3(0.18, 1.96, 0.0), Vector3(1.3, 0.4, 1.1))
 		"root":  # Golem Akar: jalinan akar tua, lumut, dan kristal biru
 			var wood := Color("6b4a2b")
 			var bark := Color("8a5a33")
+			var grain := _rough(Color("8a5f3c"), 0.06, Vector3(3.0, 0.5, 3.0), 2.0)
 			var moss := Color("4d7c2f")
 			var glow := Color("22d3ee")
 			body_.scale = Vector3.ONE * 1.25
@@ -1251,6 +1362,14 @@ func _make_critter(kind: String, size: float) -> Node3D:
 			put.call(_ball(0.16, moss), Vector3(0, 4.2, 0), Vector3(1.4, 0.5, 1.0))
 			put.call(_cyl(0.2, 0.2, 0.07, Color("1c1109")), Vector3(0, 2.76, 0.42), Vector3(1.8, 0.4, 1.0))
 			put.call(_gem(0.09, glow), Vector3(0, 3.35, 0.3))
+			for side in [-1.0, 1.0]:  # sulur akar membelit badan, lengan, dan kaki
+				for seg in [[Vector3(side * 0.15, 0.8, 0.55), Vector3(side * 0.75, 1.35, 0.55), 0.07], [Vector3(side * 0.75, 1.35, 0.55), Vector3(side * 0.3, 2.0, 0.66), 0.055],
+						[Vector3(side * 1.0, 1.9, 0.3), Vector3(side * 1.28, 1.3, 0.2), 0.05], [Vector3(side * 1.28, 1.3, 0.2), Vector3(side * 1.0, 0.7, 0.34), 0.045], [Vector3(side * 0.28, 0.75, 0.24), Vector3(side * 0.62, 0.15, 0.4), 0.06]]:
+					put.call(_limb(seg[0], seg[1], seg[2], grain), (seg[0] + seg[1]) / 2.0)
+				for leaf in 4:
+					put.call(_ball(0.1, Color("65a30d")), Vector3(side * (0.35 + leaf * 0.22), 2.05 - leaf * 0.28, 0.62 - leaf * 0.05), Vector3(1.4, 0.5, 0.8))
+				put.call(_cyl(0.01, 0.05, 0.5, Color("4d7c2f")), Vector3(side * 0.16, 2.45, 0.42), Vector3(1.0, -1.0, 1.0))  # janggut lumut
+			put.call(_cyl(0.01, 0.07, 0.65, Color("65a30d")), Vector3(0, 2.38, 0.46), Vector3(1.0, -1.0, 1.0))
 		"ape":  # Kera Penjarah: berbulu serat, punggung membungkuk, ikat kepala merah, pentungan berduri
 			var dark := _fur(Color("4b2f1c"))
 			var mid := _fur(Color("6d4a2f"))
@@ -1323,9 +1442,125 @@ func _make_critter(kind: String, size: float) -> Node3D:
 			var tail := [Vector3(0, 0.58, -0.36), Vector3(0, 0.5, -0.72), Vector3(0, 0.72, -0.98), Vector3(0, 1.04, -1.0)]
 			for i in 3:
 				add.call(_limb(tail[i], tail[i + 1], 0.065, dark))
+	if kind == "root":
+		var skin_wood := _rough(Color("8a5f3c"), 0.06, Vector3(3.0, 0.5, 3.0), 2.0)
+		for mi in body_.get_children():
+			var made: PrimitiveMesh = mi.mesh as PrimitiveMesh
+			if made and made.material is StandardMaterial3D and made.material.albedo_color.to_html(false) in ["6b4a2b", "8a5a33", "7a5230"]:
+				mi.material_override = skin_wood
+	if kind == "cactus":
+		var flesh := _rough(Color("1f9d4d"), 0.09, Vector3(2.5, 0.6, 2.5))
+		for mi in body_.get_children():
+			var made: PrimitiveMesh = mi.mesh as PrimitiveMesh
+			if made and made.material is StandardMaterial3D and made.material.albedo_color.to_html(false) in ["15803d", "16a34a"]:
+				mi.material_override = flesh
+		var ridge := _rough(Color("17803f"), 0.09, Vector3(2.5, 0.6, 2.5))
+		for k in 12:  # rusuk tegak dan rumpun duri di sekeliling batang; bagian depan wajah dikosongkan
+			var a := k * TAU / 12.0
+			var out := Vector3(sin(a), 0, cos(a))
+			put.call(_limb(Vector3(0, -0.6, 0), Vector3(0, 0.6, 0), 0.035, ridge), out * 0.43 + Vector3(0, 0.95, 0))
+			for y in [0.45, 0.78, 1.1, 1.62]:
+				if cos(a) > 0.6 and y > 1.0:
+					continue
+				var spine := _cyl(0.0, 0.016, 0.17, Color("fef3c7"))
+				spine.quaternion = Quaternion(Vector3.UP, (out + Vector3(0, 0.25, 0)).normalized())
+				put.call(spine, out * (0.5 - absf(y - 0.95) * 0.12) + Vector3(0, y, 0))
+		for petal in 8:  # bunga di puncak
+			var a := petal * TAU / 8.0
+			put.call(_ball(0.09, Color("f472b6"), 0.4), Vector3(cos(a) * 0.17, 1.95, sin(a) * 0.17), Vector3(1.0, 0.45, 1.0))
+		put.call(_ball(0.08, Color("fde047"), 1.0), Vector3(0, 2.08, 0))
 	_rig_critter(root, body_, kind)
 	root.scale = Vector3.ONE * size
 	return root
+
+
+static var _grain := {}
+
+
+# Permukaan alami: noda dan relief dari noise (batu, kulit kayu, kaktus), dibuat sekali lalu dipakai ulang.
+static func _rough(color: Color, freq: float, stretch := Vector3.ONE, bump := 1.0) -> StandardMaterial3D:
+	var key := "%s %s %s" % [color.to_html(), freq, stretch]
+	if _grain.has(key):
+		return _grain[key]
+	var noise := FastNoiseLite.new()
+	noise.frequency = freq
+	noise.fractal_octaves = 3
+	var ramp := Gradient.new()
+	ramp.set_color(0, Color(0.55, 0.55, 0.55))
+	ramp.set_color(1, Color(1.15, 1.15, 1.15))
+	var tex := NoiseTexture2D.new()
+	tex.width = 128
+	tex.height = 128
+	tex.seamless = true
+	tex.noise = noise
+	tex.color_ramp = ramp
+	var normal := NoiseTexture2D.new()
+	normal.width = 128
+	normal.height = 128
+	normal.seamless = true
+	normal.noise = noise
+	normal.as_normal_map = true
+	normal.bump_strength = 6.0
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = color
+	mat.albedo_texture = tex
+	mat.normal_enabled = true
+	mat.normal_texture = normal
+	mat.normal_scale = bump
+	mat.roughness = 0.95
+	mat.uv1_triplanar = true
+	mat.uv1_scale = stretch
+	_grain[key] = mat
+	return mat
+
+
+# Bongkah batu tak beraturan bersisi rata.
+static func _rock(radius: float, mat: Material, seed_: int) -> MeshInstance3D:
+	var base := SphereMesh.new()
+	base.radius = radius
+	base.height = radius * 2.0
+	base.radial_segments = 9
+	base.rings = 5
+	var arrays := base.get_mesh_arrays()
+	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var index: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_smooth_group(-1)
+	for i in index:
+		var v := verts[i]
+		var h := hash(Vector3i((v * 100.0).round()) + Vector3i(seed_, seed_ * 7, seed_ * 13))
+		st.add_vertex(v * (0.82 + 0.34 * float(h % 1000) / 1000.0))
+	st.generate_normals()
+	var n := MeshInstance3D.new()
+	n.mesh = st.commit()
+	n.material_override = mat
+	return n
+
+
+# Selaput sayap kelelawar dengan tulang jari, pangkal di titik asal dan membentang ke arah `side`.
+static func _bat_wing(side: float) -> MeshInstance3D:
+	var tips := [Vector3(0.45, 0.42, 0), Vector3(1.15, 0.28, -0.05), Vector3(1.0, -0.12, -0.1), Vector3(0.66, -0.04, -0.1), Vector3(0.52, -0.34, -0.1), Vector3(0.24, -0.14, -0.05), Vector3(0.0, -0.3, 0)]
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in tips.size() - 1:
+		for v in [Vector3.ZERO, tips[i], tips[i + 1]]:
+			st.add_vertex(Vector3(v.x * side, v.y, v.z))
+	st.generate_normals()
+	var skin := StandardMaterial3D.new()
+	skin.albedo_color = Color("7c3aed")
+	skin.cull_mode = BaseMaterial3D.CULL_DISABLED
+	skin.roughness = 0.6
+	skin.emission_enabled = true
+	skin.emission = Color("4c1d95")
+	skin.emission_energy_multiplier = 0.35
+	var wing := MeshInstance3D.new()
+	wing.mesh = st.commit()
+	wing.material_override = skin
+	var bone := _paint(Color("2e1065"))
+	for tip in [0, 1, 2, 4]:
+		wing.add_child(_limb(Vector3.ZERO, Vector3(tips[tip].x * side, tips[tip].y, tips[tip].z), 0.022, bone))
+	return wing
 
 
 # Titik putar tiap bagian tubuh (kepala, lengan, kaki, ekor, sayap) dan aturan bagian mana milik siapa, menurut letaknya.
@@ -1378,7 +1613,7 @@ static func _crit_group(kind: String, p: Vector3) -> String:
 			if p.y < 0.75 and absf(p.x) > 0.15:
 				return "leg" + side
 		"bat":
-			if absf(p.x) > 0.3:
+			if absf(p.x) >= 0.3:
 				return "wing" + side
 	return ""
 
@@ -1483,6 +1718,52 @@ func animate_critter(root: Node3D, t: float, moving: bool, phase := 0.0) -> void
 		eyes[i].scale = Vector3(base_eye.x, base_eye.y * (0.1 if shut else 1.0), base_eye.z)
 
 
+# Jurus andalan tiap makhluk, k = 0..1: ancang-ancang lalu hantaman. Dipakai saat musuh mau memukul dan di pratinjau koleksi.
+func attack_critter(root: Node3D, k: float) -> void:
+	if not root.has_meta("crit"):
+		return
+	var c: Dictionary = root.get_meta("crit")
+	var kind: String = c.kind
+	var body_: Node3D = c.body
+	var parts: Dictionary = c.parts
+	var up := smoothstep(0.0, 0.6, k)  # ancang-ancang
+	var hit := smoothstep(0.6, 0.72, k) * (1.0 - smoothstep(0.85, 1.0, k))  # hantaman
+	var wind := up * (1.0 - smoothstep(0.6, 0.72, k))
+	match kind:
+		"golem", "root":  # hentakan dua tangan dari atas kepala
+			for side in ["arm_l", "arm_r"]:
+				if parts.has(side):
+					parts[side].rotation.x = -2.7 * wind - 0.9 * hit
+					parts[side].rotation.z = (0.25 if side == "arm_l" else -0.25) * wind
+			body_.rotation.x = -0.22 * wind + 0.5 * hit
+			body_.position.y = c.base_y + 0.18 * wind - 0.14 * hit
+		"cactus":  # mengembang lalu berputar menyemburkan duri
+			var puff := 1.0 + 0.18 * wind + 0.08 * hit
+			body_.scale = c.base_scale * Vector3(puff, 1.0 - 0.1 * wind, puff)
+			body_.rotation.y = hit * TAU
+		"snow":  # melempar bola salju
+			if parts.has("arm_r"):
+				parts["arm_r"].rotation.x = -2.6 * wind + 0.9 * hit
+			body_.rotation.x = -0.18 * wind + 0.35 * hit
+		"ape":  # ayunan pentungan
+			if parts.has("arm_r"):
+				parts["arm_r"].rotation.x = -1.9 * wind + 1.0 * hit
+				parts["arm_r"].rotation.z = 0.5 * wind
+			body_.rotation.y = 0.45 * wind - 0.55 * hit
+			body_.rotation.x = 0.3 * hit
+		"bat":  # menukik dan menggigit
+			body_.position.y = c.base_y + 0.55 * wind - 0.75 * hit
+			body_.position.z = -0.3 * wind + 0.9 * hit
+			body_.rotation.x = -0.35 * wind + 0.7 * hit
+		"bee":  # menekuk badan lalu menusuk dengan sengat
+			body_.rotation.x = 1.1 * wind + 0.4 * hit
+			body_.position.z = -0.3 * wind + 0.9 * hit
+	if kind not in ["cactus"]:
+		body_.rotation.y = body_.rotation.y if kind == "ape" else 0.0
+	if kind not in ["bat", "bee"]:
+		body_.position.z = 0.0
+
+
 func _make_foe(f: Dictionary) -> Node3D:
 	var look: Array = BOSSES[f.theme] if f.kind == "bos" else FOE_MODELS[f.kind]
 	var root: Node3D
@@ -1537,10 +1818,12 @@ func _pose_foe(f: Dictionary) -> void:
 	set_plate(node.get_meta("bar"), f.hp, f.max, "BOS  " if f.kind == "bos" else "")
 	if not node.has_meta("anim"):  # rakitan: dianimasikan sendiri (napas, langkah, ayunan, kedip)
 		animate_critter(node.get_child(0), Time.get_ticks_msec() / 1000.0, f.moving or state == "windup", f.id * 0.7)
-		if state == "windup":  # aba-aba pukulan: condong ke depan
-			node.get_child(0).rotation.x = lerpf(node.get_child(0).rotation.x, 0.45, 0.4)
+		if state == "windup":  # aba-aba pukulan: jurus andalan
+			var held: float = minf(node.get_meta("wind", 0.0) + get_process_delta_time() * 1.6, 1.0)
+			node.set_meta("wind", held)
+			attack_critter(node.get_child(0), held)
 		else:
-			node.get_child(0).rotation.x = lerpf(node.get_child(0).rotation.x, 0.0, 0.2)
+			node.set_meta("wind", 0.0)
 		return
 	var a: AnimationPlayer = node.get_meta("anim")
 	var old: String = node.get_meta("state")

@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 18/12/2026 05:32 WIB
+# Update terakhir: Jumat, 18/12/2026 10:06 WIB
 # Menu, HUD, kontrol sentuh, popup. Aturan di game.gd, tampilan 3D di world.gd.
 extends Node
 
@@ -11,7 +11,7 @@ const Lapor := preload("res://lapor.gd")
 const Hias := preload("res://hias.gd")
 const Panduan := preload("res://panduan.gd")
 const BASE_FONT := preload("res://font/fredoka.ttf")
-const UPDATED := "Jumat, 18/12/2026 05:35 WIB"  # diisi otomatis oleh rilis.py
+const UPDATED := "Jumat, 18/12/2026 10:08 WIB"  # diisi otomatis oleh rilis.py
 const INK := Color("f8fafc")
 const DIM := Color("a5b4cf")
 const GOLD := Color("ffd166")
@@ -79,6 +79,8 @@ var racing := false  # babak ini lomba mabar
 var found_host := ""  # IP room yang ditemukan di Wi-Fi
 var found_hosts := {}  # ip -> nama host, semua room yang ketemu selama mencari
 var searching := false  # layar Mabar sedang menampilkan animasi cari room
+var puzzle_btn: Button  # buka lagi info teka-teki
+var bubble_btn: CanvasLayer  # balon foto bug
 var info_seen := {}  # jenis teka-teki yang infonya sudah terbuka otomatis (per sesi)
 var watching := false  # sedang menonton lomba mabar (bukan bermain)
 var follow := ""  # id pemain yang diikuti penonton
@@ -255,7 +257,7 @@ func _fps_overlay() -> void:
 	timer.wait_time = 0.5
 	timer.autostart = true
 	timer.timeout.connect(func():
-		fps_label.visible = (Sfx.opt.meter or Sfx.opt.fps) and (playing or menu_edit or _menu_cfg("info")[3])
+		fps_label.visible = (Sfx.opt.meter or Sfx.opt.fps) and (playing or menu_edit or _menu_cfg("info")[3]) and (overlay == null or menu_edit)
 		if fps_label.visible:
 			var text := "FPS %d  ·  %s" % [Engine.get_frames_per_second(), "%d ms" % ping if ping >= 0 else "offline"]
 			if Sfx.opt.fps:
@@ -302,6 +304,9 @@ func _graphics() -> void:
 	var lite: bool = Sfx.opt.lite
 	world.sun.shadow_enabled = not lite
 	world.leaves.emitting = not lite
+	world.lite = lite
+	if world.weather:
+		world.weather.visible = not lite
 	world.environment.glow_enabled = not lite
 	get_viewport().scaling_3d_scale = 0.7 if lite else 1.0
 
@@ -834,6 +839,8 @@ func _struggle() -> void:
 
 # Mendekati papan petunjuk atau benda teka-teki: info teka-teki terbuka sendiri (sekali per jenis per sesi).
 func _puzzle_near() -> void:
+	if is_instance_valid(puzzle_btn):
+		puzzle_btn.visible = game.s.has("puzzle") and not game.s.puzzle.solved and mode != "ajar"
 	if not game.s.has("puzzle") or game.s.puzzle.solved or mode == "ajar":
 		return
 	var type: String = game.s.puzzle.type
@@ -1980,6 +1987,12 @@ func _hud() -> void:
 	radar.size = Vector2(150, 150)
 	radar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(radar)
+	puzzle_btn = _button(root, "INFO", func():
+		if game and game.s.has("puzzle"):
+			Screens.puzzle_info(self, game.s.puzzle.type), "info", "blue")
+	puzzle_btn.position = Vector2(view.x - 166, radar_y + 162)
+	puzzle_btn.size = Vector2(150, 50)
+	puzzle_btn.visible = false
 	chop_btn = medal("chop", root)
 	skill_btn = medal("skill", root)
 	skill_label = skill_btn.get_child(0)
@@ -2201,7 +2214,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				stick_base.position = Vector2(170, root.size.y - 170) - stick_base.size / 2
 				stick_knob.position = Vector2(170, root.size.y - 170) - stick_knob.size / 2
 			touches.erase(event.index)
-		elif Rect2(radar.position, radar.size).has_point(event.position):
+		elif radar.large or Rect2(radar.position, radar.size).has_point(event.position):
 			touches[event.index] = "map"
 			radar.toggle()
 		elif _inside(chop_btn, event.position):
@@ -2237,7 +2250,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				world.yaw -= event.relative.x * 0.006
 
 
-# Menu: geser satu jari untuk menjelajah peta, cubit dua jari (atau roda tetikus) untuk zoom.
+# Menu: geser satu jari untuk memutar pandangan, cubit dua jari (atau roda tetikus) untuk zoom.
 func _menu_map(event: InputEvent) -> void:
 	var zoom := 1.0
 	if event is InputEventScreenTouch:
@@ -2248,7 +2261,7 @@ func _menu_map(event: InputEvent) -> void:
 	elif event is InputEventScreenDrag and menu_touch.has(event.index):
 		if menu_touch.size() == 1:
 			menu_spin = false
-			world.pan = (world.pan - (event.relative * 0.025 * world.zoom).rotated(-world.yaw)).limit_length(18.0)
+			world.yaw -= event.relative.x * 0.006  # geser kiri/kanan = putar pandangan
 		else:
 			var other: Vector2
 			for i in menu_touch:
@@ -2733,6 +2746,94 @@ func _open_complaint() -> void:
 	show_complaint()
 
 
+# Balon mengambang: buka layar yang bermasalah (menu, popup, atau saat main), lalu ketuk untuk memotretnya.
+func _bug_bubble() -> void:
+	close_popup()
+	if is_instance_valid(bubble_btn):
+		return
+	bubble_btn = CanvasLayer.new()
+	bubble_btn.layer = 16
+	add_child(bubble_btn)
+	var ball := _button(bubble_btn, "FOTO BUG", func(): pass, "search", "gold")
+	ball.size = Vector2(170, 64)
+	ball.position = Vector2(get_viewport().get_visible_rect().size.x / 2 - 85, 8)
+	var drag := {"moved": 0.0}
+	ball.button_down.connect(func(): drag.moved = 0.0)
+	ball.gui_input.connect(func(e: InputEvent):
+		if e is InputEventScreenDrag or (e is InputEventMouseMotion and e.button_mask != 0 and not DisplayServer.is_touchscreen_available()):
+			drag.moved += e.relative.length()
+			ball.position += e.relative)
+	ball.pressed.connect(func():
+		if drag.moved > 14.0:  # digeser, bukan diketuk
+			return
+		bubble_btn.visible = false
+		await RenderingServer.frame_post_draw
+		var shot := get_viewport().get_texture().get_image()
+		bubble_btn.queue_free()
+		_crop_shot(shot))
+	_toast("Buka layar yang bermasalah, lalu ketuk FOTO BUG (balon bisa digeser)")
+
+
+# Pilih bagian gambar dengan menyeret kotak, atau pakai seluruh layar.
+func _crop_shot(shot: Image) -> void:
+	var layer := CanvasLayer.new()
+	layer.layer = 17
+	add_child(layer)
+	var was_paused := get_tree().paused
+	get_tree().paused = true
+	layer.process_mode = Node.PROCESS_MODE_ALWAYS
+	var view := get_viewport().get_visible_rect().size
+	var photo := TextureRect.new()
+	photo.theme = theme
+	photo.texture = ImageTexture.create_from_image(shot)
+	photo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	photo.stretch_mode = TextureRect.STRETCH_SCALE
+	photo.size = view
+	layer.add_child(photo)
+	var area := ReferenceRect.new()
+	area.editor_only = false
+	area.border_color = Color("f43f5e")
+	area.border_width = 5.0
+	area.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	area.visible = false
+	photo.add_child(area)
+	var from := {"at": Vector2.ZERO}
+	photo.gui_input.connect(func(e: InputEvent):
+		if e is InputEventMouseButton and e.pressed:
+			from.at = e.position
+			area.visible = false
+		elif e is InputEventMouseMotion and e.button_mask != 0:
+			var box := Rect2(from.at, Vector2.ZERO).expand(e.position).intersection(Rect2(Vector2.ZERO, view))
+			area.position = box.position
+			area.size = box.size
+			area.visible = box.size.x > 20 and box.size.y > 20)
+	var bar := _box(photo, false, 10)
+	bar.position = Vector2(view.x / 2 - 330, view.y - 76)
+	bar.custom_minimum_size = Vector2(660, 60)
+	var finish := func(picked: Image):
+		get_tree().paused = was_paused
+		layer.queue_free()
+		if playing:
+			show_pause()
+		if picked:
+			report.image = picked
+			report.screen = picked
+		if report.name == "":
+			report.name = Sfx.opt.name
+		show_complaint()
+	_button(bar, "Pakai kotak", func():
+		var scale_ := Vector2(shot.get_size()) / view
+		var box := Rect2i(Rect2(area.position * scale_, area.size * scale_))
+		finish.call(shot.get_region(box) if area.visible else shot), "check", "main")
+	_button(bar, "Seluruh layar", func(): finish.call(shot), "video")
+	_button(bar, "Batal", func(): finish.call(null), "x")
+	var hint := _label(photo, "Seret jari untuk menandai bagian yang bermasalah", 22, true, Color.WHITE)
+	hint.add_theme_constant_override("outline_size", 10)
+	hint.add_theme_color_override("font_outline_color", Color.BLACK)
+	hint.position = Vector2(0, 10)
+	hint.size = Vector2(view.x, 30)
+
+
 func show_complaint(note := "") -> void:
 	var v := popup("Pengaduan", 900)
 	var list := _scroll(v, 460)
@@ -2760,6 +2861,7 @@ func show_complaint(note := "") -> void:
 	_button(attach, "Pakai screenshot game", func():
 		report.image = report.get("screen")
 		show_complaint(), "video")
+	_button(list, "Balon foto bug (potret layar lain)", _bug_bubble, "search", "gold")
 	if report.image:
 		var preview := TextureRect.new()
 		preview.texture = ImageTexture.create_from_image(report.image)

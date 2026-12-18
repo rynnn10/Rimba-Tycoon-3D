@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 18/12/2026 05:32 WIB
+# Update terakhir: Jumat, 18/12/2026 10:06 WIB
 # Popup di luar babak: toko, misi, karakter, rekor. `m` = main.gd (pembantu tombol/label ada di sana).
 extends RefCounted
 
@@ -504,7 +504,19 @@ static func puzzle_info(m, type: String) -> void:
 static func _animate_preview(m, holder: Node, shape: Node3D, entry: Array) -> void:
 	if shape.has_meta("crit"):
 		var tw := shape.create_tween().set_loops()  # terikat ke bentuknya: ikut mati saat pratinjau diganti
-		tw.tween_method(func(v: float): m.world.animate_critter(shape, v, fposmod(v, 10.0) > 5.0), 0.0, 10.0, 10.0)
+		var fx := {"hit": false}
+		tw.tween_method(func(v: float):
+			var t := fposmod(v, 4.0)
+			m.world.animate_critter(shape, v, t < 1.0)
+			if t >= 1.6:  # jurus andalan
+				var k := (t - 1.6) / 2.4
+				m.world.attack_critter(shape, k)
+				if k > 0.66 and not fx.hit and is_instance_valid(shape.get_parent()):
+					var colors := {"golem": "a8a29e", "root": "65a30d", "cactus": "fef3c7", "snow": "ffffff", "ape": "fbbf24", "bat": "f43f5e", "bee": "facc15"}
+					m.World.burst_on(shape.get_parent().get_parent(), Vector2.ZERO, Color(colors.get(shape.get_meta("crit").kind, "ffffff")), 22, 0.6)
+				fx.hit = k > 0.66
+			else:
+				fx.hit = false, 0.0, 12.0, 12.0)
 		return
 	var players := shape.find_children("*", "AnimationPlayer", true, false)
 	if players.is_empty():
@@ -512,7 +524,11 @@ static func _animate_preview(m, holder: Node, shape: Node3D, entry: Array) -> vo
 	var anim: AnimationPlayer = players[0]
 	var look: Array = m.World.BOSSES[entry[3]] if entry[2] == "bos" else m.World.FOE_MODELS[entry[2]]
 	var names: Dictionary = m.World.SKEL if look[2] == "skel" else m.World.MINI
-	var seq := [names.idle, names.run, names.windup, names.idle, names.stun]
+	var special: String = {"pendekar": "2H_Melee_Attack_Spinning", "penyihir": "Spellcast_Shoot", "pencuri": "1H_Melee_Attack_Stab",
+		"zombie": "attack-melee-left", "hantu": "attack-kick-right", "vampir": "attack-kick-right", "bos": "2H_Melee_Attack_Spinning"}.get(entry[2], names.windup)
+	if not anim.has_animation(special):
+		special = names.windup
+	var seq := [names.idle, special, special, names.run, special]  # jurus andalan paling sering diperagakan
 	var step := {"i": 0}
 	var play := func():
 		if not is_instance_valid(anim):

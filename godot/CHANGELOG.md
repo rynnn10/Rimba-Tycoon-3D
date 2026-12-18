@@ -1,5 +1,15 @@
 # Riwayat versi
 
+## 4.3.0 (2026-12-18)
+- Info FPS menutupi popup => Disembunyikan saat popup
+- Screenshot bug hanya sebelum form => Balon FOTO BUG dan pilih area
+- Galat lokasi tak terbaca => Pesan Android asli
+- Golem, kaktus, kelelawar sederhana => Bentuk lebih nyata dan jurus andalan
+- Menu hanya digeser => Menu diputar
+- Info teka-teki sekali => Tombol INFO
+- Peta besar ditutup dengan ketuk peta => Ketuk di mana saja
+- Cuaca tak terlihat => Kabut, hujan, salju, pasir per tema
+
 ## 4.2.0 (2026-12-18)
 - Musuh kaku seperti benda => Golem, kaktus, boneka salju, kera, lebah bergerak seperti makhluk hidup
 - Lebah tanpa mata => Lebah bermata majemuk, sungut, sengat

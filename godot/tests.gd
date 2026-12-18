@@ -748,5 +748,7 @@ func _init() -> void:
 		var inf: Dictionary = Pz.INFO.get(kind, {})
 		check(Pz.HINTS.has(kind) and inf.has("title") and inf.has("sign") and inf.get("steps", []).size() >= 3 and inf.has("tip"), "info teka-teki lengkap: " + kind)
 
+	check(load("res://world.gd").WEATHER.size() == load("res://data.gd").THEMES.size(), "tiap tema punya cuaca")
+
 	print("GAGAL: ", fail)
 	quit(1 if fail else 0)

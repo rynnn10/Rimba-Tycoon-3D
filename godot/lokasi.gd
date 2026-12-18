@@ -1,4 +1,4 @@
-# Update terakhir: Rabu, 16/12/2026 23:00 WIB
+# Update terakhir: Jumat, 18/12/2026 10:06 WIB
 # Provinsi dan kota dari lokasi HP: LocationManager + Geocoder bawaan Android (tanpa plugin).
 # Koordinat tidak disimpan dan tidak dikirim ke mana pun; yang dipakai hanya nama provinsi dan kota.
 # Sengaja tanpa callback dari Android: HP diminta mencari, lalu game mengintip hasilnya tiap detik.
@@ -26,7 +26,8 @@ var last_error := ""  # galat Java terakhir, ikut ditampilkan supaya sebab gagal
 func _err() -> bool:
 	var e = JavaClassWrapper.get_exception()
 	if e:
-		last_error = str(e.toString()) if e.has_method("toString") else str(e)
+		# has_method() selalu false untuk objek Java, jadi panggil toString() langsung
+		last_error = str(e.toString()).left(160)
 	return e != null
 
 
