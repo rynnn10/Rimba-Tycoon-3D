@@ -1,4 +1,4 @@
-# Rimba Tycoon: Panduan Lengkap (v4.4.1)
+# Rimba Tycoon: Panduan Lengkap (v4.5.0)
 
 Dokumen ini menjelaskan cara bermain, fitur, dan cara kerja sistem. Tujuannya sebagai bahan diskusi dengan kolaborator dan AI.
 Terakhir diubah: Jumat, 18/12/2026 WIB. © 2026 Riyan.
@@ -206,8 +206,8 @@ Saat combo x5 atau memakai jurus, lawan dengan skor tertinggi mendapat gangguan 
 
 ### Lawan Bos Bersama (co-op)
 Di lobi mabar, host menekan **Lawan Bos: <nama bos>** (peta bos tertinggi yang sudah dibuka host). 2 sampai 4 pemain di Wi-Fi yang sama.
-- Tiap pemain menghabisi gelombang anak buahnya sendiri, lalu bosnya muncul.
-- **Nyawa bos dipakai bersama**: pukulan siapa pun mengurangi bos yang sama. Nyawa bos = biasa x (1 + 0,75 x (pemain - 1)). Posisi bos di tiap HP boleh berbeda.
+- Semua pemain melawan gelombang musuh yang sama, lalu bos yang sama (v4.5.0).
+- **Nyawa bos dipakai bersama**: pukulan siapa pun mengurangi bos yang sama. Nyawa bos = biasa x (1 + 0,75 x (pemain - 1)). Posisi dan nyawa bos sama di semua HP.
 - Pemain yang pingsan menunggu **20 detik**. Teman berdiri di dekatnya dan **menahan SERANG 3 detik** untuk membangunkannya (bangun dengan 2 nyawa).
 - Menang bila bos tumbang, termasuk bagi yang sedang pingsan. Kalah bila semua pingsan.
 - Tantangan dan gangguan tidak berlaku di co-op.
@@ -352,13 +352,26 @@ Di Babak Tebang kedua musuh belum keluar, karena daftar musuh babak hanya memaka
 - **Ganti menu atau zona** lebih ringan: tanah dan cuaca tidak dibuat ulang bila temanya sama.
 - **Tombol kembali HP** di layar pilih area foto bug sekarang berarti Batal.
 
+## 4.6 Pembaruan v4.5.0: musuh mabar sama
+
+Berlaku di **Lomba Tebang** dan **Lawan Bos Bersama** lewat Wi-Fi atau hotspot.
+
+- **Host memegang musuh.** Jenis, posisi, nyawa, aba-aba, dan jurus bos sama di semua HP, dikirim 10 kali per detik.
+- **Musuh mengejar pemain hidup yang paling dekat.** Luka, hindar, dan lompat tetap dihitung di HP masing-masing.
+- **Hadiah untuk pemukul terakhir**: skor, koin, jarahan, rage, dan hitungan Koleksi. Di Lomba Tebang musuh jadi rebutan.
+- **Pingsan jurus, pentalan Togar, ikatan akar, dan jam beku** milik tamu berlaku pada musuh bersama.
+- **Host menjeda, pingsan, atau sudah selesai**: musuh tetap jalan untuk pemain lain.
+- **Penonton** melihat musuh asli.
+- **Host diam lebih dari 3 detik** (aplikasi host di latar belakang): tiap HP kembali menjalankan musuhnya sendiri sampai ronde selesai.
+- **Versi beda**: kalau host masih versi lama, tamu memakai cara lama. Sebaiknya semua HP diperbarui.
+
 ## 5. Sosial
 
 - **Profil**: nama, semboyan, provinsi, kota, kode teman 6 huruf, statistik, serta koin, kayu, batu bara, emas, dan kristal yang dimiliki. Provinsi dan kota bisa diisi otomatis dari lokasi HP (izin lokasi Android; koordinat tidak disimpan atau dikirim) dengan animasi radar selama mencari, atau lewat **Pilih dari daftar** (38 provinsi, 514 kabupaten/kota).
 - **Cadangan progres**: otomatis ikut terkirim saat profil tersimpan ke server. Pulihkan di HP lain dengan kode pemulihan 16 karakter (rahasia). Dua HP dengan kode yang sama saling menimpa.
 - **Papan rekor**: Saya, Teman, atau Semua pemain; urut skor terbaik, peta bos, atau musuh kalah (lewat server).
 - **Teman (v4.1.0, dengan konfirmasi)**: ketik kode teman di popup Teman lalu **Kirim permintaan** (atau "+ Teman" di lobi Mabar). Permintaan masuk ke kotak masuk temanmu di server, dan baru jadi teman kalau dia menekan **Terima** (ada **Tolak**). Yang menerima langsung tampil di daftarnya, dan yang meminta mendapat perayaan "X menerima pertemananmu!" saat kotak masuk dicek (tiap 60 detik di menu, dan tiap popup Teman dibuka). Permintaan yang menunggu muncul sebagai lencana merah di SOSIAL dan Teman. Syarat: kedua pemain sudah mengisi nama di Profil, karena baru itu profil didaftarkan ke server (inilah sebab "kode tidak ketemu" di simulasi PC: jendela simulasi dulu tanpa nama, sekarang otomatis bernama "Penebang 1", "Penebang 2"). Setiap membuka popup Teman, nama, karakter (foto 3D bulat), dan semboyan tiap teman diambil lagi dari server, jadi selalu sama dengan profil mereka. Teman lama atau yang ditambah sepihak punya tombol **Minta konfirmasi** supaya dia juga memiliki kamu (memperbaiki kasus HP berteman tapi laptop tidak). Server: aksi baru `request`, `inbox`, `answer`, `lookup` di `gas/Code.gs`.
-- **Mabar**: maksimal 4 orang di Wi-Fi atau hotspot yang sama. **Cari room di Wi-Fi ini** (v4.1.0) menampilkan radar beranimasi (gelombang, sapuan, titik hijau tiap room) dan tombol "Gabung ke room X" untuk tiap room yang ketemu. **Info masuk dan keluar**: tiap pemain masuk, keluar, atau kembali muncul sebagai perayaan atau pesan di semua HP. Pemain yang keluar bisa masuk lagi selama host dan minimal satu pemain masih di room. Bila host keluar, room ditutup (belum ada pindah host). **Penonton**: masuk saat lomba sedang berjalan menampilkan pilihan "Jadi penonton" atau "Ikut ronde berikutnya". Penonton memakai dunia yang sama (benih sama) tanpa musuh dan tanpa batas waktu, kamera mengikuti satu pemain (tombol Pemain berikutnya untuk ganti), ikon mata biru di daftar room dan di bar bawah, tidak dihitung di peringkat, dan otomatis kembali ke lobi saat lomba selesai. **Musuh sama**: jenis dan tempat musuh biasa sekarang diundi dari benih bersama (`spawn_rng`) sehingga urutan jenis sama di semua HP. Pengikut dan tempat bos memakai undian terpisah (`boss_rng`), karena waktu bos bisa bergeser antar pemain. Tiap HP tetap menjalankan musuhnya sendiri, jadi gerakan dan nyawa musuh belum persis sama (itu perlu musuh dikendalikan host, belum dikerjakan). Semua main peta yang sama (benih acak sama). Di Lomba Tebang yang dibagikan hanya posisi dan skor; pohon dan musuh milik masing-masing. Di Lawan Bos Bersama juga total kerusakan ke bos dan pesan bangkit.
+- **Mabar**: maksimal 4 orang di Wi-Fi atau hotspot yang sama. **Cari room di Wi-Fi ini** (v4.1.0) menampilkan radar beranimasi (gelombang, sapuan, titik hijau tiap room) dan tombol "Gabung ke room X" untuk tiap room yang ketemu. **Info masuk dan keluar**: tiap pemain masuk, keluar, atau kembali muncul sebagai perayaan atau pesan di semua HP. Pemain yang keluar bisa masuk lagi selama host dan minimal satu pemain masih di room. Bila host keluar, room ditutup (belum ada pindah host). **Penonton**: masuk saat lomba sedang berjalan menampilkan pilihan "Jadi penonton" atau "Ikut ronde berikutnya". Penonton memakai dunia yang sama (benih sama) tanpa musuh dan tanpa batas waktu, kamera mengikuti satu pemain (tombol Pemain berikutnya untuk ganti), ikon mata biru di daftar room dan di bar bawah, tidak dihitung di peringkat, dan otomatis kembali ke lobi saat lomba selesai. **Musuh sama** (v4.5.0): host memegang musuh dan bos, lihat bagian 4.6. Semua main peta yang sama (benih acak sama). Pohon dan batu tetap milik masing-masing pemain.
 - **Undang teman**: membuka lembar Bagikan Android (WhatsApp, Telegram, medsos lain) berisi tautan unduh dan kode teman. Sejak v3.14.2 lembar itu dibuka lewat Intent Android biasa (bukan pustaka ShareCompat). Sejak v3.14.3 tombol Undang teman di menu Sosial benar-benar membukanya (sebelumnya salah memanggil `m.Update`, padahal Update adalah autoload, sehingga diam-diam gagal); sudah diuji di HP. Sejak v4.1.0 tombol ini ada di popup Teman (dipindah dari menu Sosial); di lobi Mabar tetap ada tombol Undang yang ikut membawa kode room. Bila gagal, teks disalin ke papan klip, WhatsApp web dibuka, dan muncul pesan galatnya. Tombol Bagikan APK mengirim berkasnya, dan bila berkas gagal dikirim, yang dibagikan tautan unduhnya. Aduan bergambar mencoba WhatsApp, WhatsApp Business, lalu semua aplikasi. Tautan itu langsung mengunduh APK terbaru. Tautan tidak bisa membuka game yang sudah terpasang.
 
 ## 6. Cara kerja sistem
@@ -450,8 +463,8 @@ python rilis.py patch "sebelum => sesudah"       # bangun dan terbitkan
 
 - Belum diuji menyeluruh di berbagai HP (sentuh, kelancaran, rotasi).
 - Perbaikan memori belum dibuktikan di HP asli. Di PC memori tetap datar dengan 30 musuh.
-- Co-op diuji dengan dua salinan game di satu PC, belum di dua HP sungguhan.
-- Di co-op posisi bos dan anak buah tidak disamakan antar HP.
+- Mabar dan musuh bersama diuji dengan dua salinan game di satu PC, belum di dua HP sungguhan.
+- Host keluar tetap menutup room (belum ada pindah host).
 - Keseimbangan angka (harga, tantangan, pasif, pet, jurus bos) belum diuji oleh pemain.
 - Model musuh baru (kelelawar, boneka salju, kaktus, golem, Golem Akar, Kera) dan pet, serta pakaian Pawana dan Togar, dirakit dari bentuk dasar dan belum semirip gambar rancangan.
 - Bos memakai model yang sama per tema; bedanya nama dan kekuatan.
@@ -466,7 +479,7 @@ Sudah ada sejak v3.12.0: tutorial, pasif karakter, tantangan, pet, co-op bos, ko
 | Urutan | Isi | Catatan |
 |---|---|---|
 | 1 | Uji di HP asli lalu atur ulang angka | Memori, co-op, harga, tingkat kesulitan |
-| 2 | Samakan posisi bos di co-op | Host memegang bos, perlu pesan baru |
+| 2 | Pindah host saat host keluar | Tamu mengambil alih musuh dan daftar kursi |
 | 3 | Mabar online | `fire.gd` sudah ada, perlu `server.txt` |
 | 4 | Musik khusus bos, kostum, cerita singkat | Perlu aset baru |
 
