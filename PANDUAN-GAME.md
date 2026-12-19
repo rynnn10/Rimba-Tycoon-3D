@@ -1,7 +1,7 @@
-# Rimba Tycoon: Panduan Lengkap (v5.15.0)
+# Rimba Tycoon: Panduan Lengkap (v5.16.0)
 
 Dokumen ini menjelaskan cara bermain, fitur, dan cara kerja sistem. Tujuannya sebagai bahan diskusi dengan kolaborator dan AI.
-Terakhir diubah: Sabtu, 19/12/2026 19:00 WIB. © 2026 Riyan.
+Terakhir diubah: Sabtu, 19/12/2026 19:45 WIB. © 2026 Riyan.
 
 ## 1. Ringkasan
 
@@ -776,6 +776,18 @@ Di Desa Rimba ada warga baru, **Pelatih Bos** (di lapangan, dekat titik mulai). 
 - Kamu tidak bisa pingsan (nyawa berhenti di 1). Tidak ada hadiah, dan tidak dihitung ke misi atau rekor.
 - Di akhir tampil jumlah Hindar Sempurna, pukulan titik lemah, dan berapa kali kena serang.
 
+## 4.32 Versi 5.16.0: notifikasi Pos penuh dan Kebun siap
+
+Saklar **Notifikasi Pos penuh & Kebun siap** ada di Tampilan, bagian SUARA. Bawaannya mati.
+- Saat dinyalakan, Android 13 ke atas meminta izin notifikasi.
+- **Pos Penebang penuh**: 8 jam sesudah terakhir dikumpulkan. **Kebun Rimba siap panen**: saat tanaman matang.
+- Jadwal dipasang ulang setiap game dibawa ke latar belakang. Mengetuk notifikasi membuka game.
+- Android boleh menunda sampai sekitar 1 jam. Sesudah HP dimulai ulang, jadwal baru terpasang lagi setelah game dibuka sekali.
+- Tidak memakai internet dan tidak mengirim data apa pun.
+- Sudah diuji di Infinix Note 30 Pro (Android 14): notifikasi muncul saat game sudah dimatikan dari latar belakang.
+
+Mulai versi ini APK dibangun dengan Gradle (`alat/siapkan_android.py` menyiapkan cetakannya, `rilis.py` menjalankannya sendiri).
+
 ## 5. Sosial
 
 - **Profil**: nama, semboyan, provinsi, kota, kode teman 6 huruf, statistik, serta koin, kayu, batu bara, emas, dan kristal yang dimiliki. Provinsi dan kota bisa diisi otomatis dari lokasi HP (izin lokasi Android; koordinat tidak disimpan atau dikirim) dengan animasi radar selama mencari, atau lewat **Pilih dari daftar** (38 provinsi, 514 kabupaten/kota).
@@ -910,6 +922,7 @@ Sudah selesai: simpanan aman, level dan skill, bos bertahap, Bengkel, Gua Rahasi
 | 5.13.0 | Teks MUSUH/GRAFIS kapital, pencarian Info Game, kartu mode lebih terbaca, lencana jaringan, Data uji ringkas (selesai) |
 | 5.14.0 | Tata letak info FPS, Langkah Berikutnya, saklar terang, saring/urut/banding, persiapan bos, Catatan Rimba, Salin Undangan (selesai) |
 | 5.15.0 | Latihan bos di Desa Rimba (selesai) |
+| 5.16.0 | Notifikasi Pos penuh dan Kebun siap (selesai) |
 
 Belum dijadwalkan: penyeimbangan karakter dan senjata (perlu data dari main sungguhan), matchmaking, server pemegang aturan.
 
