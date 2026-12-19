@@ -226,6 +226,23 @@ func _slide(to: int, seconds := 1.2, which := 0) -> void:
 	await wait(seconds + 0.3)
 
 
+func _seg_latihbos() -> void:
+	m.start(0, "desa")
+	await wait(2.0)
+	Layar.folk(m, Data.DESA.filter(func(d): return d.id == "bos")[0])
+	await wait(1.5)
+	await _tap("Latihan bos 60 detik", 1.0)
+	for f in m.game.s.enemies:
+		f.wake = 0.0
+		f.special = 0.3
+	await wait(7.0)
+	m.game.s.time = 0.3
+	await wait(2.5)
+	await _tap("Kembali", 0.8)
+	m.close_popup()
+	m.show_menu()
+
+
 func _close(pause := 0.3) -> void:
 	m.close_popup()
 	await wait(pause)

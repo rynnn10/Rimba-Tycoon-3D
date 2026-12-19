@@ -1,4 +1,4 @@
-# Update terakhir: Sabtu, 19/12/2026 17:24 WIB
+# Update terakhir: Sabtu, 19/12/2026 18:29 WIB
 # Tampilan 3D: arena per tema, pemain, musuh, sumber daya, efek. Keadaan dibaca dari Game.s.
 extends Node3D
 
@@ -1165,7 +1165,8 @@ func show_desa() -> void:
 		var wall := _mesh(BoxMesh.new(), Color("d6a76c"))
 		wall.scale = Vector3(2.6, 1.7, 1.6)
 		wall.position = at + Vector3(0, 0.85, -1.9)
-		root.add_child(wall)
+		if not who.get("open_air", false):  # pelatih berdiri di lapangan, tanpa rumah yang menutupi
+			root.add_child(wall)
 		var roof := CylinderMesh.new()
 		roof.top_radius = 0.0
 		roof.bottom_radius = 2.2
@@ -1174,7 +1175,8 @@ func show_desa() -> void:
 		var cap := _mesh(roof, roofs[i % roofs.size()])
 		cap.position = at + Vector3(0, 2.3, -1.9)
 		cap.rotation.y = PI / 4
-		root.add_child(cap)
+		if not who.get("open_air", false):
+			root.add_child(cap)
 		var man := build_hero(who.char, Data.CHARS[who.char].get("start", 0))
 		man.name = who.id
 		var float_ := Sprite3D.new()  # balon ikon mengambang

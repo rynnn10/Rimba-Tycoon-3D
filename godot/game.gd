@@ -1,4 +1,4 @@
-# Update terakhir: Sabtu, 19/12/2026 17:23 WIB
+# Update terakhir: Sabtu, 19/12/2026 18:20 WIB
 # Aturan "Rimba Rush": seluruh keadaan satu Dictionary `s`, semua perubahan lewat apply(). Tanpa node.
 class_name Game
 extends RefCounted
@@ -133,6 +133,19 @@ func setup(level: int, seed_value := 0, profile := {}, mode := "babak") -> void:
 		s.chest_wait = INF
 		trees = 0
 		ores = []
+	elif mode == "latih" and profile.get("spar", false):  # latihan bos di desa: tanpa risiko, tanpa hadiah
+		s.level = 1
+		s.theme = 0
+		s.time = 60.0
+		s.log_wait = INF
+		s.item_wait = INF
+		s.chest_wait = INF
+		trees = 0
+		ores = []
+		var teacher := spawn_foe("bos", Vector2(0, -6))
+		teacher.hp = 9999.0
+		teacher.max = 9999.0
+		s.spar = {"casting": false, "weak": 0, "dodge": 0, "hits": 0}
 	elif mode == "latih":  # coba karakter: satu pohon dan satu boneka
 		s.level = 1
 		s.time = 30.0
@@ -547,6 +560,8 @@ func apply(a: Dictionary) -> Array:
 				s.rage = minf(s.rage + RAGE * 0.2, RAGE)
 				if s.mode == "raya":
 					s.raya.dodge += 1
+				if s.has("spar"):
+					s.spar.dodge += 1
 				var out := [{"e": "dash"}, {"e": "perfect"}]
 				if s.mode == "ajar" and s.step == 2:
 					out.append_array(_tutor_step(3))
@@ -839,11 +854,14 @@ func _hurt_foe(foe: Dictionary, damage: float, from: Vector2, quiet := false) ->
 	if foe.kind == "bos" and hitter == "":  # Jimat Taring milik saya (pukulan tamu sudah dikali di HP-nya)
 		damage *= float(s.get("boss_mult", 1.0))
 	var weak := false
-	if s.mode == "raya" and foe.kind == "bos":
-		if float(foe.get("open", 0.0)) > 0.0:  # titik lemah terbuka
-			weak = true
-			damage *= Data.RAYA_WEAK
+	if (s.mode == "raya" or s.has("spar")) and foe.kind == "bos" and float(foe.get("open", 0.0)) > 0.0:  # titik lemah terbuka
+		weak = true
+		damage *= Data.RAYA_WEAK
+		if s.has("spar"):
+			s.spar.weak += 1
+		else:
 			s.raya.weak += 1
+	if s.mode == "raya" and foe.kind == "bos":
 		s.raya.dmg += clampf(damage, 0.0, foe.hp)
 	s.total = float(s.get("total", 0.0)) + clampf(damage, 0.0, maxf(foe.hp, 0.0))  # untuk data uji
 	if s.puppet:  # tamu: kirim pukulan ke host; kematian menunggu kabar host
@@ -1116,6 +1134,11 @@ func _foes(dt: float, at: Vector2, air: bool) -> Array:
 			if not foe.cast.is_empty():
 				out.append_array(_casting(foe, dt, at, air))
 		return out
+	if s.has("spar"):
+		for foe in s.enemies:
+			if foe.kind == "bos":
+				out.append_array(_window(s.spar, foe, dt))
+		return out + _move_foes(dt, at, air)
 	if s.mode == "latih" or (s.spectator and not s.sync):  # penonton tidak melawan musuh
 		return out
 	if s.mode == "ajar":
@@ -1257,7 +1280,7 @@ func _act(foe: Dictionary, dt: float, aim: Vector2, at: Vector2, air: bool) -> A
 		if info.get("blink", false):  # hantu berpindah dekat pemain
 			foe.pos = fit((aim + Vector2.from_angle(boss_rng.randf() * TAU) * 3.5), 0.0)
 			out.append({"e": "blink", "pos": foe.pos})
-		elif trick == "summon" and s.enemies.size() < 10:
+		elif trick == "summon" and s.enemies.size() < 10 and not s.has("spar"):
 			for i in 2:
 				var minion := spawn_foe("kroco", fit((foe.pos + Vector2.from_angle(boss_rng.randf() * TAU) * 2.0), 0.0))
 				out.append({"e": "spawn", "id": minion.id})
@@ -1313,13 +1336,8 @@ func _raya(dt: float, at: Vector2, air: bool) -> Array:
 	var left: float = 0.0 if boss.is_empty() else boss.hp / boss.max
 	s.raya.part = 1.0 - left
 	s.raya.won = boss.is_empty()
-	if not boss.is_empty():  # jurus baru selesai: titik lemah terbuka sebentar
-		boss.open = maf(float(boss.get("open", 0.0)) - dt)
-		if s.raya.casting and boss.cast.is_empty():
-			boss.open = Data.RAYA_OPEN
-			out.append({"e": "weak", "id": boss.id})
-		s.raya.casting = not boss.cast.is_empty()
-		boss.special = maxf(float(boss.special), float(boss.open))  # tidak ada jurus baru selama terbuka
+	if not boss.is_empty():
+		out.append_array(_window(s.raya, boss, dt))
 	var phase := 1 + int(left < 2.0 / 3.0) + int(left < 1.0 / 3.0)
 	while not boss.is_empty() and s.raya.phase < phase:
 		s.raya.phase += 1
@@ -1333,6 +1351,18 @@ func _raya(dt: float, at: Vector2, air: bool) -> Array:
 				out.append({"e": "spawn", "id": minion.id})
 		out.append({"e": "phase", "n": s.raya.phase})
 	out.append_array(_traps(s.raya.traps, dt, at, air))
+	return out
+
+
+# Jurus bos baru selesai: titik lemah terbuka sebentar.
+func _window(state: Dictionary, boss: Dictionary, dt: float) -> Array:
+	var out := []
+	boss.open = maf(float(boss.get("open", 0.0)) - dt)
+	if state.casting and boss.cast.is_empty():
+		boss.open = Data.RAYA_OPEN
+		out.append({"e": "weak", "id": boss.id})
+	state.casting = not boss.cast.is_empty()
+	boss.special = maxf(float(boss.special), float(boss.open))  # tidak ada jurus baru selama terbuka
 	return out
 
 
@@ -1461,7 +1491,9 @@ func _hurt_player(amount: int) -> Dictionary:
 		return {"e": "block"}
 	s.combo = 0
 	s.hearts -= amount
-	if s.mode == "ajar":
+	if s.has("spar"):
+		s.spar.hits += 1
+	if s.mode == "ajar" or s.has("spar"):
 		s.hearts = maxi(s.hearts, 1)
 	return {"e": "hurt", "dmg": amount}
 

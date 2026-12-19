@@ -1,5 +1,8 @@
 # Riwayat versi
 
+## 5.15.0 (2026-12-19)
+- Jurus bos hanya bisa dilatih saat bertarung sungguhan => Pelatih Bos: hindar dan titik lemah tanpa pingsan
+
 ## 5.14.0 (2026-12-19)
 - Info FPS dan ms di atas, tombol berhimpit => FPS dan ms di bawah tengah, semua layar
 - Nyala dan mati susah dibedakan => Hijau nyala, abu mati, ada Guncangan layar

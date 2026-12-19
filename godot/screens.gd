@@ -1,4 +1,4 @@
-# Update terakhir: Sabtu, 19/12/2026 17:36 WIB
+# Update terakhir: Sabtu, 19/12/2026 18:18 WIB
 # Popup di luar babak: toko, misi, karakter, rekor. `m` = main.gd (pembantu tombol/label ada di sana).
 extends RefCounted
 
@@ -1428,6 +1428,7 @@ static func _folk_open(m, screen: String) -> void:
 	m.close_popup()
 	match screen:
 		"latih": m.start(0, "latih", {"char": m.profile.char, "weapon": m.profile.weapon, "back": m.start.bind(0, "desa")})
+		"bos": m.start(0, "latih", {"char": m.profile.char, "weapon": m.profile.weapon, "spar": true, "back": m.start.bind(0, "desa")})
 		"raya": raya(m)
 		"shop": shop(m)
 		"camp": camp(m)

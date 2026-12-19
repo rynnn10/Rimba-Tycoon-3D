@@ -1,4 +1,4 @@
-# Update terakhir: Sabtu, 19/12/2026 17:36 WIB
+# Update terakhir: Sabtu, 19/12/2026 18:18 WIB
 # Menu, HUD, kontrol sentuh, popup. Aturan di game.gd, tampilan 3D di world.gd.
 extends Node
 
@@ -11,7 +11,7 @@ const Lapor := preload("res://lapor.gd")
 const Hias := preload("res://hias.gd")
 const Panduan := preload("res://panduan.gd")
 const BASE_FONT := preload("res://font/fredoka.ttf")
-const UPDATED := "Sabtu, 19/12/2026 17:41 WIB"  # diisi otomatis oleh rilis.py
+const UPDATED := "Sabtu, 19/12/2026 18:33 WIB"  # diisi otomatis oleh rilis.py
 const INK := Color("f8fafc")
 const DIM := Color("a5b4cf")
 const GOLD := Color("ffd166")
@@ -460,6 +460,7 @@ func start(level: int, how := "babak", carry := {}, seed_value := 0) -> void:
 		look.char = carry.char
 		look.weapon = carry.weapon
 		look.meal = ""
+		look.spar = carry.get("spar", false)
 	elif carry.has("from"):
 		look.meal = carry.meal
 	elif carry.has("resume"):
@@ -545,7 +546,7 @@ func start(level: int, how := "babak", carry := {}, seed_value := 0) -> void:
 	elif how == "desa":
 		_toast("Desa Rimba  ·  dekati warga untuk bicara")
 	elif how == "latih":
-		_toast("Latihan 30 detik: coba serang, jurus, dan hindar")
+		_toast("Latihan bos: HINDAR tepat saat diserang, lalu pukul titik lemahnya" if game.s.has("spar") else "Latihan 30 detik: coba serang, jurus, dan hindar")
 	elif how == "ajar":
 		_tutor_hint(0)
 	else:
@@ -1589,6 +1590,8 @@ func _revive() -> void:
 func _results(stars: int, fainted: bool) -> void:
 	if mode == "latih":
 		var done := popup("Latihan selesai", 640, false)
+		if game.s.has("spar"):
+			_label(done, "Hindar Sempurna %d  ·  pukulan titik lemah %d  ·  kena serang %d" % [game.s.spar.dodge, game.s.spar.weak, game.s.spar.hits], 22, true, GOLD)
 		_button(done, "Coba lagi", start.bind(0, "latih", trial), "refresh-cw", "main")
 		_button(done, "Kembali", _end_trial, "arrow-left")
 		return

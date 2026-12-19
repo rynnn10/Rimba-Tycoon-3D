@@ -1,4 +1,4 @@
-# Update terakhir: Sabtu, 19/12/2026 17:30 WIB
+# Update terakhir: Sabtu, 19/12/2026 18:20 WIB
 # godot --headless --path . --script tests.gd
 extends SceneTree
 
@@ -1346,6 +1346,18 @@ func _init() -> void:
 	check(Meta13.diff_text(6, 5) == ["+1", "4ade80"] and Meta13.diff_text(95, 100, 1, "%") == ["-5%", "f87171"] and Meta13.diff_text(0.3, 0.45, -1)[1] == "4ade80" and Meta13.diff_text(1, 1) == ["", ""], "selisih hijau dan merah")
 	check(Data.SUGGEST.keys().all(func(k): return Data.MODE_GROUPS.any(func(g): return k in g[1])), "tiap saran SERANG punya kartu mode")
 	check(not Data.RECIPES.values().any(func(r): return ": " in r.info), "keterangan resep tanpa titik dua ganda")
+
+	# latihan bos di desa: bos menyerang, titik lemah terbuka, tidak bisa pingsan
+	var guru := Game.new()
+	guru.setup(0, 1, {"spar": true}, "latih")
+	var dilihat := {}
+	for i in 600:
+		for kejadian in guru.apply({"t": "tick", "dt": 0.1, "at": Vector2.ZERO, "air": false}):
+			dilihat[kejadian.e] = true
+		if guru.s.over:
+			break
+	check(dilihat.has("cast") and dilihat.has("weak") and guru.s.spar.hits > 0 and guru.s.hearts >= 1, "latihan bos: jurus, titik lemah, tanpa pingsan")
+	check(guru.s.over and guru.s.enemies.size() == 1, "latihan bos selesai sesudah 60 detik tanpa anak buah")
 
 	var ui := []
 	var rc := OS.execute(OS.get_executable_path(), ["--headless", "--path", ProjectSettings.globalize_path("res://"), "alat/uji_ui.tscn"], ui, true)

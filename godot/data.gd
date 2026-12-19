@@ -1,4 +1,4 @@
-# Update terakhir: Sabtu, 19/12/2026 17:23 WIB
+# Update terakhir: Sabtu, 19/12/2026 18:29 WIB
 # Semua angka dan daftar game. Ubah keseimbangan permainan di sini.
 class_name Data
 extends RefCounted
@@ -192,6 +192,7 @@ const DESA := [
 	{"id": "tempa", "name": "Pandai Besi", "pos": Vector2(5.5, 0), "icon": "palu", "char": 3, "screen": "camp", "open": "Ke Bengkel di Markas", "say": "Bawa bahannya, biar saya tempa. Tungkuku ada di Markasmu."},
 	{"id": "misi", "name": "Tetua Desa", "pos": Vector2(0, -8), "icon": "gulungan", "char": 1, "screen": "missions", "open": "Lihat papan misi", "say": "Hutan selalu butuh pertolongan. Ada tugas untukmu hari ini."},
 	{"id": "latih", "name": "Boneka Latihan", "pos": Vector2(-4, -5), "icon": "pedang", "char": 7, "screen": "latih", "open": "Latihan 30 detik", "say": "Pukul boneka ini untuk mencoba serang, jurus, dan hindar."},
+	{"id": "bos", "name": "Pelatih Bos", "pos": Vector2(-2.6, 1.8), "icon": "mahkota", "char": 5, "screen": "bos", "open_air": true, "open": "Latihan bos 60 detik", "say": "Latih Hindar Sempurna dan titik lemah di sini. Tidak bisa pingsan."},
 	{"id": "papan", "name": "Papan World Boss", "pos": Vector2(4, -5), "icon": "mahkota", "char": 4, "screen": "raya", "open": "Lihat bos minggu ini", "say": "Pengintai menempel kabar bos minggu ini di sini."},
 ]
 
@@ -368,7 +369,7 @@ static func beat_dead(last_ms: float, now_ms: float) -> bool:
 
 
 # Celetukan warga Desa (balon di atas kepala).
-const BALON := {"toko": ["Harga bagus hari ini!", "Kayu kering laku keras"], "tempa": ["Tungku sudah panas", "Kapakmu perlu diasah?"],
+const BALON := {"bos": ["Berani lawan bos?", "Hindari, lalu balas"], "toko": ["Harga bagus hari ini!", "Kayu kering laku keras"], "tempa": ["Tungku sudah panas", "Kapakmu perlu diasah?"],
 	"misi": ["Hutan memanggil", "Sudah ambil hadiahmu?"], "latih": ["Pukul aku!", "Latihan dulu"], "papan": ["Bos sudah terlihat!", "Siapkan diri"]}
 
 
