@@ -1,7 +1,7 @@
-# Rimba Tycoon: Panduan Lengkap (v5.12.0)
+# Rimba Tycoon: Panduan Lengkap (v5.13.0)
 
 Dokumen ini menjelaskan cara bermain, fitur, dan cara kerja sistem. Tujuannya sebagai bahan diskusi dengan kolaborator dan AI.
-Terakhir diubah: Sabtu, 19/12/2026 08:45 WIB. © 2026 Riyan.
+Terakhir diubah: Sabtu, 19/12/2026 14:00 WIB. © 2026 Riyan.
 
 ## 1. Ringkasan
 
@@ -633,7 +633,7 @@ Di bagian bawah daftar Markas, posisinya tetap.
 | Patung Raja Rimba | 600 kayu, 80 emas, 10 taring |
 
 ### Data uji (Pengaturan)
-Tombol **Salin data uji (CSV)** dan **(JSON)** menyalin ringkasan 50 sesi terakhir: mode, level, kekuatan serang, nyawa tersisa, lama sesi, FPS terendah dan rata-rata, RAM tertinggi. Disimpan hanya di HP, tidak pernah dikirim sendiri, tanpa nama atau lokasi. Angka yang tidak tersedia dikosongkan.
+Tombol **Data uji HP** membuka ringkasan; **Salin CSV** dan **Salin JSON** menyalin 50 sesi terakhir: mode, level, kekuatan serang, nyawa tersisa, lama sesi, FPS terendah dan rata-rata, RAM tertinggi. Disimpan hanya di HP, tidak pernah dikirim sendiri, tanpa nama atau lokasi. Angka yang tidak tersedia dikosongkan.
 
 ### Simpanan lama
 Simpanan v5.7 dibuka apa adanya; kolom baru (misi mingguan, kosmetik, hiasan) mulai kosong.
@@ -721,6 +721,17 @@ Ini hasil bot sederhana, **bukan** bukti game terlalu sulit atau sudah seimbang.
 - **Kekuatanmu**: ikon tiap angka, desimal memakai koma, sumber angka lebih jelas, tombol **Tingkatkan**.
 - **Mau main apa?**: rekor tetap tampil; **Lanjutkan** jadi label sendiri; saran SERANG pindah ke bawah gambar; mode terkunci yang disematkan ditandai **Target berikutnya**.
 - **Grafis**: layar pembuka berlangit senja dengan kunang-kunang dan tips, bayangan bulat di kaki tokoh, matahari lebih hangat, kabut lebih tipis, bunga dan kunang-kunang di pulau Markas, kilau di tombol utama.
+
+## 4.29 Versi 5.13.0
+
+- **MUSUH** dan **GRAFIS** ditulis kapital di semua tulisan yang tampil. Judul bagian Suara & Tampilan: **SUARA**, **GRAFIS & LAYAR**, **SUASANA DUNIA**.
+- **Cara main, tab MUSUH**: hentakan bos berupa gelombang tanah, serpihan, dan debu. Bos diberi label **Tipe: Bos · bahan**. Gambar diperkecil supaya Pola serang, Cara melawan, dan Jarahan terbaca; daftar tetap bisa digulir.
+- **Ikon**: emas berbentuk batangan dan kristal bersisi (Toko Desa, Cara main); batu bara diberi alas terang.
+- **Info Game**: saat mencari, judul menampilkan jumlah hasil, tab tidak menyala, kata yang cocok disorot kuning, tombol **×** menghapus pencarian. Tab Tentang berisi ringkasan isi game dan tombol pintas.
+- **Mau main apa?**: baris rekor berlatar gelap. **kamu X** hijau bercentang bila cukup, jingga bila kurang. Pemain baru (di bawah Lv 5 atau Babak 3 belum tamat) melihat **1. / 2. / 3. Cocok untuk Pemula** pada Babak Tebang, Perburuan Bos, dan Cari Sumber Daya. Tidak ada mode yang dikunci karenanya.
+- **Volume** musik dan efek menampilkan persen. **Kekuatanmu, Tingkatkan** langsung menggulir ke upgrade atau skill terkait. **Karakter** terkunci bergembok; bingkai hijau = dipakai, biru = dimiliki, abu = terkunci.
+- **Jaringan**: lencana hijau (di bawah 80 ms), kuning (80 sampai 180 ms), merah (di atas 180 ms atau putus), di info FPS dan layar Mabar.
+- **Data uji HP** (Pengaturan): jumlah sesi (maksimal 50), FPS terendah dan RAM puncak terakhir, salin CSV/JSON, dan langkah uji. Tidak ada data yang dikirim sendiri.
 
 ## 5. Sosial
 
@@ -853,6 +864,7 @@ Sudah selesai: simpanan aman, level dan skill, bos bertahap, Bengkel, Gua Rahasi
 | 5.10.0 | Tampilan Login, profil teman, senjata musuh, Markas, Desa (selesai) |
 | 5.11.0 | Ringkasan kekuatan, pin mode favorit, rekor di kartu mode (selesai) |
 | 5.12.0 | Animasi popup, Markas lega, Info Game, musuh bergerak di Cara main, jam, Suara & Tampilan (selesai) |
+| 5.13.0 | Teks MUSUH/GRAFIS kapital, pencarian Info Game, kartu mode lebih terbaca, lencana jaringan, Data uji ringkas (selesai) |
 
 Belum dijadwalkan: penyeimbangan karakter dan senjata (perlu data dari main sungguhan), matchmaking, server pemegang aturan.
 
