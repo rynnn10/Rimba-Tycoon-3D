@@ -42,6 +42,17 @@ Godot is at `~/Godot472/bin/Godot_v4.7.2-stable_win64_console.exe`.
 - Online rooms share one Firebase database with other apps: keep `Net.ROOM_VER`.
 - `kunci/` — signing keystore, never commit.
 
+- Phone work over wireless debugging: give every `adb` command a timeout. If the connection drops, stop the phone steps at once and carry on with the release (it does not need the phone).
+
+## Feature video rules (every release)
+- `baru.json` is the only feature list: one real segment per item (1:1), nothing merged or dropped; subtitles and chips never promise what is not on screen.
+- Intro card: 2–2.5 s (N≤2) or 3–4.5 s (N≥3), fully opaque at frame 0. Outro 2–3 s, same chip grid, `© 2026 Riyan`. No empty subtitle bar; chips centred with no empty slot.
+- Segment length: toggle/label 4–6 s, popup 6–8 s, gameplay 8–14 s. Every segment shows a real action (tap, flip, scroll, play), never a frozen popup; show simulated OS/network parts and say so.
+- Subtitle: `[i/N] title` + one line (≤80 chars) for what is visible now; change or hide it when the scene changes. It must not cover footer, FPS or the "Ambil semua" strip.
+- Use a believable profile that matches the feature (beginner vs endgame). Music fades in 0.5 s and out 1–1.5 s; real game SFX.
+- Output `../VIDEO-FITUR.mp4`: H.264 yuv420p + AAC, +faststart, 1280×720. `alat/video.py` checks this; `rilis.py` refuses if it did not pass.
+- After recording, report version, length, size, the segment table and the check results.
+
 The same release workflow as Nusapoli (`E:\NGODING\BALAJAR GAME\APK GAME MONOPOLI`).
 
 The version lives in `project.godot` `config/version`; `rilis.py` bumps it and stamps `UPDATED` in `main.gd` (menu footer).
