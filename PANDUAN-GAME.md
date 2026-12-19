@@ -1,7 +1,7 @@
-# Rimba Tycoon: Panduan Lengkap (v5.14.0)
+# Rimba Tycoon: Panduan Lengkap (v5.15.0)
 
 Dokumen ini menjelaskan cara bermain, fitur, dan cara kerja sistem. Tujuannya sebagai bahan diskusi dengan kolaborator dan AI.
-Terakhir diubah: Sabtu, 19/12/2026 18:30 WIB. © 2026 Riyan.
+Terakhir diubah: Sabtu, 19/12/2026 19:00 WIB. © 2026 Riyan.
 
 ## 1. Ringkasan
 
@@ -767,6 +767,15 @@ Ini hasil bot sederhana, **bukan** bukti game terlalu sulit atau sudah seimbang.
 - Cara main, MUSUH: pilihan tetap terlihat di daftar, ada jarak di bawah keterangan.
 - **Data uji HP**: tombol mati saat 0 sesi; **Hapus data uji** dengan konfirmasi.
 
+## 4.31 Versi 5.15.0: latihan bos di Desa
+
+Di Desa Rimba ada warga baru, **Pelatih Bos** (di lapangan, dekat titik mulai). Dekati lalu pilih **Latihan bos 60 detik**.
+- Bos Hutan menyerang dan mengeluarkan jurus seperti biasa, tanpa memanggil anak buah. Nyawanya tidak akan habis.
+- **Hindar Sempurna**: tekan HINDAR tepat saat serangan akan mengenai.
+- **Titik lemah**: 2,5 detik sesudah jurus, pukulan bernilai 2 kali.
+- Kamu tidak bisa pingsan (nyawa berhenti di 1). Tidak ada hadiah, dan tidak dihitung ke misi atau rekor.
+- Di akhir tampil jumlah Hindar Sempurna, pukulan titik lemah, dan berapa kali kena serang.
+
 ## 5. Sosial
 
 - **Profil**: nama, semboyan, provinsi, kota, kode teman 6 huruf, statistik, serta koin, kayu, batu bara, emas, dan kristal yang dimiliki. Provinsi dan kota bisa diisi otomatis dari lokasi HP (izin lokasi Android; koordinat tidak disimpan atau dikirim) dengan animasi radar selama mencari, atau lewat **Pilih dari daftar** (38 provinsi, 514 kabupaten/kota).
@@ -900,6 +909,7 @@ Sudah selesai: simpanan aman, level dan skill, bos bertahap, Bengkel, Gua Rahasi
 | 5.12.0 | Animasi popup, Markas lega, Info Game, musuh bergerak di Cara main, jam, Suara & Tampilan (selesai) |
 | 5.13.0 | Teks MUSUH/GRAFIS kapital, pencarian Info Game, kartu mode lebih terbaca, lencana jaringan, Data uji ringkas (selesai) |
 | 5.14.0 | Tata letak info FPS, Langkah Berikutnya, saklar terang, saring/urut/banding, persiapan bos, Catatan Rimba, Salin Undangan (selesai) |
+| 5.15.0 | Latihan bos di Desa Rimba (selesai) |
 
 Belum dijadwalkan: penyeimbangan karakter dan senjata (perlu data dari main sungguhan), matchmaking, server pemegang aturan.
 
