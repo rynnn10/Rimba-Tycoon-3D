@@ -243,6 +243,16 @@ func _seg_latihbos() -> void:
 	m.show_menu()
 
 
+func _seg_notif() -> void:
+	await _tap("Tampilan", 1.0)
+	var box: CheckButton = m.overlay.find_children("*", "CheckButton", true, false).filter(func(c): return c.text.begins_with("Notifikasi"))[0]
+	box.button_pressed = false
+	await wait(1.5)
+	box.button_pressed = true
+	await wait(3.0)
+	await _close()
+
+
 func _close(pause := 0.3) -> void:
 	m.close_popup()
 	await wait(pause)

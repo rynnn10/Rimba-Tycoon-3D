@@ -1,5 +1,8 @@
 # Riwayat versi
 
+## 5.16.0 (2026-12-19)
+- Harus buka game untuk tahu Pos penuh => Saklar di Tampilan: HP memberi tahu Pos penuh dan Kebun siap
+
 ## 5.15.0 (2026-12-19)
 - Jurus bos hanya bisa dilatih saat bertarung sungguhan => Pelatih Bos: hindar dan titik lemah tanpa pingsan
 

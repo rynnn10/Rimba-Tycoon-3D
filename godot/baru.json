@@ -1,7 +1,7 @@
 {
-  "versi": "5.15.0",
+  "versi": "5.16.0",
   "tanggal": "19 Desember 2026",
   "fitur": [
-    {"id": "latihbos", "judul": "Latihan bos di Desa", "sebelum": "Jurus bos hanya bisa dilatih saat bertarung sungguhan", "sesudah": "Pelatih Bos: hindar dan titik lemah tanpa pingsan", "durasi": 14.0}
+    {"id": "notif", "judul": "Notifikasi Markas", "sebelum": "Harus buka game untuk tahu Pos penuh", "sesudah": "Saklar di Tampilan: HP memberi tahu Pos penuh dan Kebun siap", "durasi": 8.0}
   ]
 }
