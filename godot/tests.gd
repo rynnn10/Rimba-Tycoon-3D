@@ -1,4 +1,4 @@
-# Update terakhir: Sabtu, 19/12/2026 18:20 WIB
+# Update terakhir: Sabtu, 19/12/2026 18:35 WIB
 # godot --headless --path . --script tests.gd
 extends SceneTree
 
@@ -1358,6 +1358,14 @@ func _init() -> void:
 			break
 	check(dilihat.has("cast") and dilihat.has("weak") and guru.s.spar.hits > 0 and guru.s.hearts >= 1, "latihan bos: jurus, titik lemah, tanpa pingsan")
 	check(guru.s.over and guru.s.enemies.size() == 1, "latihan bos selesai sesudah 60 detik tanpa anak buah")
+
+	var ingat: Dictionary = Meta13.fresh()
+	ingat.camp = {"pos": 1}
+	ingat.pos_at = 1000
+	ingat.garden = {"crop": Data.CROPS.keys()[0], "at": 1000}
+	var daftar: Array = Meta13.reminders(ingat, 2000)
+	check(daftar.map(func(r): return [r[0], r[1]]) == [[1, 1000 + 8 * 3600], [2, 1000 + 2 * 3600]], "jadwal notifikasi Pos dan Kebun")
+	check(Meta13.reminders(ingat, 1000 + 9 * 3600).is_empty() and Meta13.reminders(Meta13.fresh(), 0).is_empty(), "yang sudah lewat tidak dijadwalkan")
 
 	var ui := []
 	var rc := OS.execute(OS.get_executable_path(), ["--headless", "--path", ProjectSettings.globalize_path("res://"), "alat/uji_ui.tscn"], ui, true)

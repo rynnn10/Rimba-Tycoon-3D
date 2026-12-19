@@ -94,6 +94,7 @@ def main():
         os.makedirs("rilis", exist_ok=True)
         open("rilis/.gdignore", "a").close()
         env = dict(os.environ,
+                   GRADLE_OPTS="-Dorg.gradle.daemon=false",  # daemon yang tertinggal membuat ekspor menggantung
                    GODOT_ANDROID_KEYSTORE_RELEASE_PATH=os.path.abspath("kunci/rimba.keystore"),
                    GODOT_ANDROID_KEYSTORE_RELEASE_USER=key["alias"],
                    GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD=key["password"])
@@ -109,8 +110,9 @@ def main():
         now = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=7)))
         stamp = f"{days[now.weekday()]}, {now:%d/%m/%Y %H:%M} WIB"  # footer versi di menu
         write("main.gd", re.sub(r'const UPDATED := "[^"]*"', f'const UPDATED := "{stamp}"', before["main.gd"]))
+        run(sys.executable, "alat/siapkan_android.py")  # cetakan Gradle + kode notifikasi
         run(GODOT, "--headless", "--path", ".", "--export-release", "Android", apk,
-            env=env, timeout=600)
+            env=env, timeout=1200)
         if not os.path.exists(apk):
             raise RuntimeError("APK tidak terbentuk")
     except BaseException:
