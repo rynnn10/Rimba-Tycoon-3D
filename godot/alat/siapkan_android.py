@@ -1,0 +1,24 @@
+# Update terakhir: Sabtu, 19/12/2026 19:30 WIB
+"""Siapkan folder android/build (cetakan Gradle Godot) dan sisipkan kode Java milik game. Aman dijalankan berulang."""
+import io, os, shutil, zipfile
+
+os.chdir(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+VERSION = "4.7.2.stable"
+TEMPLATES = os.path.expanduser("~/Godot472/dl/templates.tpz")
+BUILD = "android/build"
+RECEIVER = '        <receiver android:name="com.rimba.tycoon.Pengingat" android:exported="false" />\n\n'
+
+if not os.path.exists(BUILD + "/build.gradle"):
+    with zipfile.ZipFile(TEMPLATES) as outer, outer.open("templates/android_source.zip") as inner:
+        zipfile.ZipFile(io.BytesIO(inner.read())).extractall(BUILD)
+    io.open("android/.build_version", "w").write(VERSION)
+    io.open(BUILD + "/.gdignore", "w").close()
+
+target = BUILD + "/src/main/java/com/rimba/tycoon"
+os.makedirs(target, exist_ok=True)
+shutil.copy("alat/android/Pengingat.java", target)
+path = BUILD + "/src/main/AndroidManifest.xml"
+text = io.open(path, encoding="utf-8").read()
+if "Pengingat" not in text:
+    assert text.count("    </application>") == 1
+    io.open(path, "w", encoding="utf-8", newline="\n").write(text.replace("    </application>", RECEIVER + "    </application>"))

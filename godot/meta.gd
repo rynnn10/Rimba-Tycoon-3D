@@ -1,4 +1,4 @@
-# Update terakhir: Sabtu, 19/12/2026 17:30 WIB
+# Update terakhir: Sabtu, 19/12/2026 18:35 WIB
 # Profil pemain di luar babak: koin, barang, upgrade, karakter, misi, rekor. Murni data.
 class_name Meta
 extends RefCounted
@@ -612,6 +612,17 @@ static func next_step(p: Dictionary, now: int, day: int, unlocked: int) -> Array
 static func _raya_this_week(p: Dictionary, day: int) -> bool:
 	var last := str(p.raya.get("day", ""))
 	return last != "" and week_of(int(Time.get_unix_time_from_datetime_string(last))) == week_of(day * 86400)
+
+
+# Notifikasi yang masih di depan: [id, waktu (detik unix), judul, pesan].
+static func reminders(p: Dictionary, now: int) -> Array:
+	var out := []
+	var full := int(p.pos_at) + Data.POS_HOURS * 3600
+	if camp_level(p, "pos") > 0 and full > now:
+		out.append([1, full, "Pos Penebang penuh", "Hasil %d jam siap dikumpulkan." % Data.POS_HOURS])
+	if garden_left(p, now) > 0:
+		out.append([2, now + garden_left(p, now), "Kebun Rimba siap panen", Data.CROPS[p.garden.crop].name + " sudah bisa dipanen."])
+	return out
 
 
 # Catatan Rimba: terbaru di atas, paling banyak 20.

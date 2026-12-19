@@ -1,4 +1,4 @@
-# Update terakhir: Sabtu, 19/12/2026 18:18 WIB
+# Update terakhir: Sabtu, 19/12/2026 18:35 WIB
 # Menu, HUD, kontrol sentuh, popup. Aturan di game.gd, tampilan 3D di world.gd.
 extends Node
 
@@ -8,6 +8,7 @@ const Social := preload("res://social.gd")
 const Mabar := preload("res://mabar.gd")
 const Lokasi := preload("res://lokasi.gd")
 const Lapor := preload("res://lapor.gd")
+const Pengingat := preload("res://pengingat.gd")
 const Hias := preload("res://hias.gd")
 const Panduan := preload("res://panduan.gd")
 const BASE_FONT := preload("res://font/fredoka.ttf")
@@ -391,7 +392,10 @@ func _notification(what: int) -> void:
 		_back()
 	elif what == NOTIFICATION_APPLICATION_RESUMED:
 		_orient()
-	elif what == NOTIFICATION_APPLICATION_PAUSED and playing:
+	elif what == NOTIFICATION_APPLICATION_PAUSED:
+		Pengingat.schedule(profile, Sfx.opt.notif)  # aplikasi ke latar belakang: pasang jadwal terbaru
+		if not playing:
+			return
 		keep()  # Android bisa mematikan aplikasi di latar belakang
 		if not overlay:
 			show_pause()
@@ -3446,6 +3450,11 @@ func _toggles(box: Node, parts: Array) -> void:
 		c.add_child(knob)
 		c.custom_minimum_size.y = 40
 		c.toggled.connect(knob.flip)
+		if part[0] == "notif":
+			c.toggled.connect(func(value: bool):
+				if value and OS.has_feature("android"):
+					OS.request_permission(Pengingat.IZIN)
+				Pengingat.schedule(profile, value))
 		c.button_pressed = Sfx.opt[part[0]]
 		c.mouse_filter = Control.MOUSE_FILTER_PASS
 		c.toggled.connect(func(on):
@@ -3471,7 +3480,7 @@ func show_sound() -> void:
 	var v := popup("Suara & Tampilan", 900)
 	var list := _scroll(v, 520)
 	var sound := _group_card(list, "SUARA", "Musik, efek, dan getar.")
-	_toggles(sound, [["mute", "Senyapkan semua"], ["music", "Musik latar"], ["sfx", "Efek suara"], ["vibe", "Getar"]])
+	_toggles(sound, [["mute", "Senyapkan semua"], ["music", "Musik latar"], ["sfx", "Efek suara"], ["vibe", "Getar"], ["notif", "Notifikasi Pos penuh & Kebun siap"]])
 	for part in [["music_vol", "Volume musik"], ["sfx_vol", "Volume efek"]]:
 		var line := _box(sound, false)
 		_label(line, part[1], 18, false, INK)
