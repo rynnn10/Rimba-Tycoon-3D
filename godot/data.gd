@@ -64,7 +64,7 @@ const EXPEDITIONS := [
 		{"name": "Lembah Akar", "type": "cabang", "theme": 0, "trees": 10, "ores": ["batu_bara"], "foes": ["pendekar", "akar"],
 			"story": "Akar-akar raksasa menyilang jalan. Ada dua jalur di depan.", "next": [[2, "Jalur Atas (peti)"], [3, "Jalur Bawah (jembatan 5 kayu)", 5]]},
 		{"name": "Jalur Atas", "type": "jalur", "theme": 0, "trees": 8, "ores": ["emas", "retak"], "chests": 3, "lvl": 2, "foes": ["pendekar", "kera", "akar"],
-			"story": "Banyak musuh berjaga, tapi peti-peti berkilau di antara pepohonan.", "next": [[4, "Ke Kuil Lumut"]]},
+			"story": "Banyak MUSUH berjaga, tapi peti-peti berkilau di antara pepohonan.", "next": [[4, "Ke Kuil Lumut"]]},
 		{"name": "Jalur Bawah", "type": "jalur", "theme": 0, "trees": 26, "ores": ["batu_bara", "batu_bara", "batu_bara", "batu_bara"], "foes": ["lebah", "kroco"],
 			"story": "Jalur aman di tepi sungai. Kayu dan batu bara berlimpah.", "next": [[4, "Ke Kuil Lumut"]]},
 		{"name": "Kuil Lumut", "type": "teka", "puzzle": "urutan", "theme": 0, "trees": 4, "ores": [], "foes": ["kroco", "lebah"],
@@ -154,7 +154,7 @@ static func raya_theme(now: int) -> int:
 # Tombol "i" di kartu mode: [tujuan, cara main..., hadiah]. Bahasa sehari-hari.
 const MODE_INFO := {
 	"babak": ["Tebang pohon sebanyak target sebelum waktu 60 detik habis.",
-		"Dekati pohon lalu tekan SERANG. Musuh datang bergelombang, lawan atau hindari.", "Tiap babak ketiga ada bos. Menang membuka babak berikutnya.",
+		"Dekati pohon lalu tekan SERANG. MUSUH datang bergelombang, lawan atau hindari.", "Tiap babak ketiga ada bos. Menang membuka babak berikutnya.",
 		"Hadiah: koin dan 1 sampai 3 bintang."],
 	"buru": ["Kalahkan bos di tiap peta.", "Habisi 3 gelombang anak buah, sesudah itu bos muncul.",
 		"Lihat tanda di lantai: itu tempat serangan bos akan jatuh. Menyingkir, lompat, atau HINDAR.", "Hadiah penuh hanya untuk kemenangan pertama tiap peta."],
@@ -166,14 +166,14 @@ const MODE_INFO := {
 		"Di kemah, dekati api unggun untuk pulih dan menyimpan titik lanjut.", "Hadiah: koin besar saat tamat. Tamat pertama membuka Gua Rahasia."],
 	"gua": ["Lewati 5 ruang berurutan, susunannya acak.", "Ruang penjaga, lorong berduri (lompati durinya), ruang sandi, ruang harta, lalu bos.",
 		"Pingsan berarti mengulang dari ruang pertama. Terbuka sesudah satu Ekspedisi tamat.", "Hadiah: koin, kristal, dan taring. Tingkat sulit memberi lebih banyak."],
-	"bertahan": ["Hidup selama mungkin.", "Musuh makin banyak, dan bos datang tiap 60 detik.", "Tebang pohon dan ambil barang untuk membantu bertahan.",
+	"bertahan": ["Hidup selama mungkin.", "MUSUH makin banyak, dan bos datang tiap 60 detik.", "Tebang pohon dan ambil barang untuk membantu bertahan.",
 		"Hadiah: koin dan rekor waktu bertahan."],
 	"mabar": ["Main bareng teman, sampai 4 orang.", "Satu orang membuat room, yang lain bergabung lewat Wi-Fi yang sama atau kode room.",
 		"Lomba Tebang: skor tertinggi menang. Lawan Bos Bersama: bangunkan teman yang pingsan.", "Hadiah: koin dari permainanmu sendiri."],
 	"raya": ["Kurangi nyawa bos raksasa sebanyak mungkin dalam 3 menit.", "Tiga fase: jurus biasa, lalu lantai berduri, lalu anak buah datang. Sesudah jurus, lingkar emas menyala: pukul saat itu, kerusakannya 2 kali.",
 		"Terbuka di level 10. Bosnya berganti tiap minggu.", "Hadiah sesuai nyawa bos yang dikurangi, penuh sekali sehari. Menumbangkan memberi gelar."],
 	"desa": ["Tempat aman untuk jalan-jalan.", "Dekati Pedagang (toko), Pandai Besi (Bengkel di Markas), atau Tetua Desa (papan misi).",
-		"Tidak ada musuh dan tidak ada batas waktu.", "Keluar lewat tombol jeda."],
+		"Tidak ada MUSUH dan tidak ada batas waktu.", "Keluar lewat tombol jeda."],
 }
 
 
@@ -257,7 +257,7 @@ const GUA_LEVELS := ["Mudah", "Normal", "Sulit"]
 const GUA_HARD := [1.0, 1.4, 1.8]
 const GUA_REWARD := [1.0, 1.5, 2.0]
 const GUA_COIN := 300  # hadiah tamat, dikali GUA_REWARD
-const GUA_ROOMS := {"gelombang": ["Ruang Penjaga", "kalahkan semua musuh"], "jebakan": ["Lorong Berduri", "lompat saat lantai merah"],
+const GUA_ROOMS := {"gelombang": ["Ruang Penjaga", "kalahkan semua MUSUH"], "jebakan": ["Lorong Berduri", "lompat saat lantai merah"],
 	"teka": ["Ruang Sandi", "pecahkan teka-teki"], "harta": ["Ruang Harta", "buka peti, lalu lanjut"], "bos": ["Sarang Penunggu", "kalahkan bosnya"]}
 const TRAP_PERIOD := 3.0
 const TRAP_WARN := 1.0
@@ -309,7 +309,7 @@ const CHARMS := {
 # Misi harian: [id, judul, target, hadiah]. Tiap hari dipilih 3.
 const TASKS := [
 	["dash", "Pakai HINDAR", 10, 60], ["perfect", "Hindar Sempurna", 3, 100], ["jurus", "Pakai JURUS", 3, 70],
-	["boss", "Kalahkan bos", 1, 150], ["kill", "Kalahkan musuh", 25, 80], ["fall", "Tebang pohon", 40, 80],
+	["boss", "Kalahkan bos", 1, 150], ["kill", "Kalahkan MUSUH", 25, 80], ["fall", "Tebang pohon", 40, 80],
 	["sell_wood", "Jual kayu di toko", 20, 60], ["ore", "Tambang batu atau peti", 8, 80],
 ]
 # Pengelompokan layar "Mau main apa?" (hanya tampilan, syarat buka tidak berubah).
@@ -322,7 +322,7 @@ const MODE_GROUPS := [
 const WEEKLY := [
 	["stage", "Menangkan babak atau perburuan", 8, {"coins": 500, "kristal": 5, "taring": 1}],
 	["boss", "Kalahkan bos", 5, {"coins": 600, "kristal": 6, "taring": 2}],
-	["kill", "Kalahkan musuh", 150, {"coins": 450, "kristal": 5, "taring": 1}],
+	["kill", "Kalahkan MUSUH", 150, {"coins": 450, "kristal": 5, "taring": 1}],
 	["fall", "Tebang pohon", 200, {"coins": 450, "kristal": 4, "taring": 1}],
 	["ore", "Tambang batu atau peti", 40, {"coins": 400, "kristal": 6, "taring": 1}],
 	["trip", "Tamatkan Ekspedisi atau Gua Rahasia", 1, {"coins": 700, "kristal": 8, "taring": 2}],
@@ -389,7 +389,7 @@ const UPGRADES := {
 # "power" = karakter tanpa senjata: punya serangan dan jurus sendiri.
 const CHARS := [
 	{"name": "Penebang", "perk": "tebang", "uses": ["kapak"], "start": 0, "model": "Barbarian", "rig": "kaykit", "price": 0, "info": "Seimbang. Jurus: Putaran Kapak"},
-	{"name": "Penjaga Hutan", "perk": "jauh", "model": "old/chars/character", "rig": "mini", "price": 450, "info": "Koin +20%. Panah Daun jarak jauh. Jurus: Akar Hutan (musuh terikat)", "coin": 1.2,
+	{"name": "Penjaga Hutan", "perk": "jauh", "model": "old/chars/character", "rig": "mini", "price": 450, "info": "Koin +20%. Panah Daun jarak jauh. Jurus: Akar Hutan (MUSUH terikat)", "coin": 1.2,
 		"power": {"damage": 0.9, "reach": 5.5, "wait": 0.45, "color": "4ade80", "jurus": "akar", "jurus_name": "Akar Hutan"}},
 	{"name": "Karyawan Toko", "perk": "beban", "model": "old/chars/char-employee", "rig": "mini", "price": 900, "info": "Harga jual +25%. Lempar Barang. Jurus: Hujan Koin", "sell": 1.25,
 		"power": {"damage": 1.0, "reach": 4.0, "wait": 0.40, "color": "facc15", "jurus": "koin", "jurus_name": "Hujan Koin"}},
@@ -410,10 +410,10 @@ const CHARS := [
 	{"name": "Tulang Penyihir", "perk": "jurus", "uses": ["sihir", "belati"], "start": 8, "model": "Skeleton_Mage", "rig": "kaykit", "price": 6600, "info": "Jurus +40% cepat penuh", "rage": 1.4},
 	{"name": "Kerangka Cilik", "perk": "tebang", "uses": ["kapak", "belati"], "start": 2, "model": "Skeleton_Minion", "rig": "kaykit", "price": 1500, "info": "Koin +10%", "coin": 1.1},
 	{"name": "Pawana", "perk": "flora", "tool": "tongkat", "dress": "pawana", "model": "Mage", "rig": "kaykit", "start": 8, "price": 3900,
-		"info": "Dukun Rimba. Tongkat Alam melontarkan daun. Jurus: Akar Penjerat (musuh terikat 3,5 detik)", "speed": 1.05, "rage": 1.15,
+		"info": "Dukun Rimba. Tongkat Alam melontarkan daun. Jurus: Akar Penjerat (MUSUH terikat 3,5 detik)", "speed": 1.05, "rage": 1.15,
 		"power": {"damage": 1.2, "reach": 4.5, "wait": 0.45, "color": "4ade80", "jurus": "jerat", "jurus_name": "Akar Penjerat"}},
 	{"name": "Togar", "perk": "tambang", "tool": "beliung", "dress": "togar", "model": "Rogue", "rig": "kaykit", "start": 6, "price": 4200,
-		"info": "Penambang Ulung. Beliung Baja berat dan melingkar. Jurus: Hantaman Seismik (musuh terpental, tambang pecah)", "hearts": 1, "speed": 0.95,
+		"info": "Penambang Ulung. Beliung Baja berat dan melingkar. Jurus: Hantaman Seismik (MUSUH terpental, tambang pecah)", "hearts": 1, "speed": 0.95,
 		"power": {"damage": 1.8, "reach": 2.8, "wait": 0.62, "color": "fbbf24", "jurus": "seismik", "jurus_name": "Hantaman Seismik"}},
 ]
 
@@ -432,7 +432,7 @@ const GUARD_WAIT := 20.0
 
 # Tantangan sebelum Babak / Perburuan: makin berat, hadiah makin besar. "modes" = tempat berlaku.
 const CHALLENGES := {
-	"keras": {"name": "Mode Keras", "info": "Musuh 30% lebih cepat, pukulan bos +1. Koin +50%, bos bisa menjatuhkan kristal", "bonus": 0.5, "modes": ["babak", "buru"]},
+	"keras": {"name": "Mode Keras", "info": "MUSUH 30% lebih cepat, pukulan bos +1. Koin +50%, bos bisa menjatuhkan kristal", "bonus": 0.5, "modes": ["babak", "buru"]},
 	"polos": {"name": "Tanpa Bekal", "info": "Tanpa masakan, jimat, pet, dan item di tanah. Koin +35%", "bonus": 0.35, "modes": ["babak", "buru"]},
 	"pacu": {"name": "Pacu Waktu", "info": "Waktu berkurang 15 detik. Koin +40%", "bonus": 0.4, "modes": ["babak"]},
 }
@@ -441,7 +441,7 @@ const MAX_CHALLENGES := 2
 # Pet pendamping: "need" = level Kandang Rimba
 const PETS := {
 	"tupai": {"name": "Tupai Lincah", "info": "Memungut koin di sekitarmu", "need": 1},
-	"serigala": {"name": "Serigala Hutan", "info": "Menggigit musuh terdekat dalam jangkauanmu", "need": 2},
+	"serigala": {"name": "Serigala Hutan", "info": "Menggigit MUSUH terdekat dalam jangkauanmu", "need": 2},
 	"burung": {"name": "Burung Hantu", "info": "Menunjuk peti harta terdekat di Cari Sumber Daya", "need": 3},
 }
 const BITE_WAIT := 2.0
@@ -455,7 +455,7 @@ const MISSIONS := [
 	["kayu", "Kumpulkan kayu", "wood", [50, 250, 1000], [60, 200, 600]],
 	["emas", "Tambang emas", "gold", [10, 60, 250], [80, 250, 700]],
 	["bara", "Tambang batu bara", "coal", [15, 80, 300], [60, 180, 500]],
-	["musuh", "Kalahkan musuh", "kills", [30, 200, 1000], [80, 300, 900]],
+	["musuh", "Kalahkan MUSUH", "kills", [30, 200, 1000], [80, 300, 900]],
 	["bos", "Kalahkan bos", "bosses", [1, 5, 20], [150, 500, 1500]],
 	["babak", "Selesaikan babak", "stages", [3, 12, 40], [100, 400, 1200]],
 	["awal", "Pemula: selesaikan babak", "stages", [1, 2, 3], [60, 80, 120]],

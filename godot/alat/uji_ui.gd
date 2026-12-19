@@ -78,6 +78,34 @@ func _ready() -> void:
 	var names: Array = m.find_children("*", "Button", true, false).map(func(b): return b.text)
 	check("Tampilan" in names and not "Suara" in names, "tombol bernama Tampilan")
 
+	# v5.13.0
+	Buku.info(m, 6)
+	var cari: LineEdit = m.overlay.find_children("*", "LineEdit", true, false)[0]
+	cari.text = "taring"
+	cari.text_changed.emit("taring")
+	await wait()
+	var judul: Label = m.overlay.find_children("*", "Label", true, false).filter(func(l): return l.text.begins_with("Info Game"))[0]
+	var hits: int = Buku.find_cards(Buku.info_cards(), 6, "taring").size()
+	check(judul.text == "Info Game · Hasil cari: \"taring\" (%d topik)" % hits, "judul hasil cari dan jumlah topik")
+	check(not m.overlay.find_children("*", "Button", true, false).any(func(b): return b.text == "Yang Baru" and b.theme_type_variation == "Button_gold"), "tab tidak menyala saat mencari")
+	check(m.overlay.find_children("*", "RichTextLabel", true, false).any(func(r): return "[bgcolor=" in r.text), "kata dicari disorot")
+	m.overlay.find_children("*", "Button", true, false).filter(func(b): return b.text == "×")[0].pressed.emit()
+	await wait()
+	check(cari.text == "" and judul.text == "Info Game · Yang Baru", "tombol hapus pencarian")
+	check(Buku.mark("[x] Taring", "taring") == "[lb]x] [bgcolor=#fde047][color=#1e1b4b]Taring[/color][/bgcolor]", "sorot kata")
+	m.close_popup()
+	for row in ["SERANG", "Nyawa", "Lari", "Muatan tas", "Kritis"]:
+		var tujuan: String = Layar.STAT_LOOK[row][3]
+		Layar.improve(m, row)
+		await wait(0.2)
+		check(m.overlay.find_children("*", "Control", true, false).any(func(c): return c.get_meta("target", "") == tujuan), "Tingkatkan %s punya kartu tujuan" % row)
+		m.close_popup()
+		await wait(0.2)
+	Layar.characters(m)
+	await wait()
+	check(m.overlay.find_children("Gembok", "", true, false).size() == Data.CHARS.size() - m.profile.owned.size(), "gembok di tiap karakter terkunci")
+	m.close_popup()
+
 	if saved != null:
 		var file := FileAccess.open(path, FileAccess.WRITE)
 		file.store_buffer(saved)

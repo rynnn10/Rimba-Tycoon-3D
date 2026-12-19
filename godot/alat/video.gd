@@ -10,7 +10,7 @@ var m
 var caption: Label
 var header: Label
 var card: ColorRect
-var card_text: Label
+var card_box: VBoxContainer
 var keep := {}  # simpanan pemain dikembalikan sesudah merekam
 var news: Dictionary
 var Layar = load("res://screens.gd")
@@ -28,24 +28,26 @@ func _ready() -> void:
 	ProjectSettings.set_setting("application/config/version", news.versi)  # footer menampilkan versi yang akan dirilis
 	Update.auto_tutorial = false
 	load("res://social.gd").URL = ""  # tidak mengirim data apa pun
-	for key in ["sfx", "music"]:
+	for key in ["sfx", "music", "meter"]:
 		Sfx.opt[key] = true
 	Sfx.opt.mute = false
 	Sfx.opt.menu = {}
 	m = load("res://main.tscn").instantiate()
 	add_child(m)
 	_strip()
-	_card("Rimba Tycoon v%s\n\n%d hal baru\n\n%s" % [news.versi, news.fitur.size(), "  ·  ".join(news.fitur.map(func(f): return f.judul))])
+	_card("%d hal baru" % news.fitur.size())
 	await wait(0.5)
 	await _prepare()
 	await wait(2.0)
+	var fade := card.create_tween()
+	fade.tween_property(card, "modulate:a", 0.0, 0.4)
+	await fade.finished
 	card.visible = false
 	var done := []
 	var at := 0
 	for f in news.fitur:
 		at += 1
-		header.text = "  %d/%d  %s  " % [at, news.fitur.size(), f.judul]
-		caption.text = f.sesudah
+		_say("  %d/%d  %s  " % [at, news.fitur.size(), f.judul], f.sesudah)
 		var start := Engine.get_process_frames()
 		await call("_seg_" + f.id)
 		var used := (Engine.get_process_frames() - start) / FPS
@@ -53,9 +55,8 @@ func _ready() -> void:
 			await wait(float(f.durasi) - used)
 		done.append({"id": f.id, "detik": snappedf(maxf(used, float(f.durasi)), 0.1)})
 		print("segmen ", f.id, " ", done.back().detik, " dtk")
-	header.text = ""
-	caption.text = ""
-	_card("Rimba Tycoon v%s\n\n%s" % [news.versi, "\n".join(news.fitur.map(func(f): return "• " + f.judul))])
+	_say("", "")
+	_card("Yang baru di versi ini")
 	await wait(2.5)
 	var out := FileAccess.open("res://build/video_segmen.json", FileAccess.WRITE)
 	out.store_string(JSON.stringify({"versi": news.versi, "segmen": done}))
@@ -94,9 +95,52 @@ func _prepare() -> void:
 	m.show_menu()
 
 
-func _card(text: String) -> void:
+# Kartu judul: logo, lencana versi, lalu daftar fitur dua kolom.
+func _card(note: String) -> void:
+	for old in card_box.get_children():
+		old.free()
+	_line(card_box, "RIMBA TYCOON", 68, Color("ffd66b"))
+	var badge := _line(card_box, "  v%s  " % news.versi, 26, Color("052e16"))
+	badge.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	badge.add_theme_stylebox_override("normal", _plate(Color("4ade80")))
+	_line(card_box, note, 24, Color("e2e8f0"))
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	grid.add_theme_constant_override("h_separation", 14)
+	grid.add_theme_constant_override("v_separation", 10)
+	card_box.add_child(grid)
+	for f in news.fitur:
+		var item := _line(grid, "  " + f.judul + "  ", 21, Color("f8fafc"))
+		item.custom_minimum_size = Vector2(440, 40)
+		item.add_theme_stylebox_override("normal", _plate(Color("26306e")))
 	card.visible = true
-	card_text.text = text
+	card.create_tween().tween_property(card, "modulate:a", 1.0, 0.4).from(0.0)
+
+
+func _line(parent: Node, text: String, size: int, color: Color) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_color_override("font_color", color)
+	parent.add_child(l)
+	return l
+
+
+func _plate(color: Color) -> StyleBoxFlat:
+	var s := StyleBoxFlat.new()
+	s.bg_color = color
+	s.set_corner_radius_all(10)
+	return s
+
+
+func _say(title: String, text: String) -> void:
+	header.text = title
+	caption.text = text
+	header.visible = title != ""
+	caption.visible = text != ""
 
 
 func _strip() -> void:
@@ -107,18 +151,12 @@ func _strip() -> void:
 	card.color = Color("141a46")
 	card.size = Vector2(1280, 720)
 	top.add_child(card)
-	card_text = Label.new()
-	card_text.position = Vector2(100, 0)
-	card_text.size = Vector2(1080, 720)
-	card_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	card_text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	card_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	card_text.add_theme_font_size_override("font_size", 30)
-	card_text.add_theme_color_override("font_color", Color("ffd66b"))
-	card.add_child(card_text)
-	var back := StyleBoxFlat.new()
-	back.bg_color = Color(0, 0, 0, 0.82)
-	back.set_corner_radius_all(10)
+	card_box = VBoxContainer.new()
+	card_box.size = Vector2(1280, 720)
+	card_box.alignment = BoxContainer.ALIGNMENT_CENTER
+	card_box.add_theme_constant_override("separation", 16)
+	card.add_child(card_box)
+	var back := _plate(Color(0, 0, 0, 0.82))
 	header = Label.new()
 	header.position = Vector2(8, 690)
 	header.add_theme_font_size_override("font_size", 17)
@@ -133,6 +171,7 @@ func _strip() -> void:
 	caption.add_theme_stylebox_override("normal", back)
 	top.add_child(header)
 	top.add_child(caption)
+	_say("", "")
 
 
 func _buttons(text: String) -> Array:
@@ -177,94 +216,102 @@ func _slide(to: int, seconds := 1.2, which := 0) -> void:
 	await wait(seconds + 0.3)
 
 
-func _seg_pembuka() -> void:
-	m._intro()
-	await wait(3.6)
+func _seg_kapital() -> void:
+	Buku.foe_move = "auto"
+	Buku.open(m, 5)
+	await wait(2.0)
+	m.close_popup()
+	await wait(0.3)
+	await _tap("Tampilan", 1.0)
+	await _slide(260, 0.8)
+	await wait(0.6)
+	m.close_popup()
+	await wait(0.4)
 
 
-func _seg_menu() -> void:
-	await wait(1.5)
-	var touch := InputEventMouseButton.new()
-	touch.pressed = true
-	m.menu_groups["jam"].get_child(0).gui_input.emit(touch)
-	await wait(2.5)
-
-
-func _seg_popup() -> void:
-	await _tap("BEKAL", 1.2)
-	await _tap("Karakter\n%d tokoh, sebagian punya jurus sendiri" % Data.CHARS.size(), 1.2)
-	m.back_popup()
-	await wait(0.9)
-	m.back_popup()
+func _seg_bos() -> void:
+	Buku.open(m, 5)
 	await wait(0.8)
+	await _tap("Bos " + Data.THEMES[0].name, 0.5)
+	await _tap("Serang !", 3.0)
+	await _slide(400, 1.2, 1)
+	await wait(0.8)
+	m.close_popup()
+	await wait(0.4)
+
+
+func _seg_barang() -> void:
+	Layar.shop(m)
+	await wait(3.0)
+	m.close_popup()
+	await wait(0.3)
+	await _tap("MARKAS", 1.0)
+	await _slide(140, 0.8)
+	await wait(1.5)
+	m.close_popup()
+	await wait(0.4)
+
+
+func _seg_cari() -> void:
+	Buku.info(m)
+	await wait(1.8)
+	var search: LineEdit = m.overlay.find_children("*", "LineEdit", true, false)[0]
+	for n in range(1, 7):
+		search.text = "taring".left(n)
+		search.text_changed.emit(search.text)
+		await wait(0.12)
+	await wait(1.5)
+	await _slide(300, 1.0)
+	await _tap("×", 1.2)
+	m.close_popup()
+	await wait(0.4)
+
+
+func _seg_mode() -> void:
+	var unlocked: int = Sfx.opt.unlocked
+	Sfx.opt.unlocked = 2  # pemain baru: penanda pemula tampil
+	Layar.play_menu(m)
+	await wait(2.5)
+	await _slide(330, 1.2)
+	m.close_popup()
+	Sfx.opt.unlocked = unlocked
+	await wait(0.3)
 
 
 func _seg_tampilan() -> void:
-	await _tap("Tampilan", 1.5)
-	await _slide(900, 2.0)
+	await _tap("Tampilan", 1.0)
+	var sliders: Array = m.overlay.find_children("*", "HSlider", true, false)
+	for s in sliders:
+		var tw: Tween = s.create_tween()
+		tw.tween_property(s, "value", 0.3, 0.6)
+		tw.tween_property(s, "value", 0.8, 0.6)
+		await wait(1.3)
 	m.close_popup()
-	await wait(0.4)
-
-
-func _seg_markas() -> void:
-	await _tap("MARKAS", 2.0)
-	await _tap("Kumpulkan Semua", 1.2)
-	await _tap("Buka / Kelola", 1.0)
-	await _slide(420, 1.5)
-	m.close_popup()
-	await wait(0.4)
-
-
-func _seg_info() -> void:
-	Buku.info(m)
-	await wait(1.2)
-	await _tap("Mode", 0.8)
-	await _slide(600, 1.5)
-	await _tap("Yang Baru", 1.5)
-	var search: LineEdit = m.overlay.find_children("*", "LineEdit", true, false)[0]
-	search.text = "taring"
-	search.text_changed.emit("taring")
-	await wait(1.8)
-	m.close_popup()
-	await wait(0.4)
-
-
-func _seg_musuh() -> void:
-	Buku.foe_move = "auto"
-	Buku.open(m, 5)
-	await wait(1.5)
-	await _tap("Jalan", 1.2)
-	await _tap("Serang !", 2.0)
-	await _tap("Bos " + Data.THEMES[0].name, 0.3) if not _buttons("Bos " + Data.THEMES[0].name).is_empty() else null
-	await wait(1.8)
-	await _tap(Data.FOES.golem.name, 0.5)
-	await _tap("Otomatis", 0.2)
-	var window: Array = m.overlay.find_children("*", "SubViewportContainer", true, false)
-	for i in 30:  # geser jari memutar musuh
-		var drag := InputEventMouseMotion.new()
-		drag.button_mask = MOUSE_BUTTON_MASK_LEFT
-		drag.relative = Vector2(9, 0)
-		if not window.is_empty() and is_instance_valid(window.back()):
-			window.back().gui_input.emit(drag)
-		await wait(0.04)
-	await wait(1.5)
-	m.close_popup()
-	await wait(0.4)
+	await wait(0.3)
 
 
 func _seg_kekuatan() -> void:
 	Layar.stats(m)
+	await wait(1.5)
+	await _tap("Tingkatkan", 2.5, 4)  # baris Lari: digulir ke Sepatu di Toko
+	m.close_popup()
+	await wait(0.3)
+
+
+func _seg_karakter() -> void:
+	Layar.characters(m)
 	await wait(3.0)
-	await _tap("Tingkatkan", 1.2)
-	m.back_popup()
-	await wait(0.5)
 	m.close_popup()
+	await wait(0.3)
 
 
-func _seg_mode() -> void:
-	Layar.play_menu(m)
+func _seg_jaringan() -> void:
+	await wait(1.8)  # lencana ping di sudut kiri bawah
+	m.Social.lobby(m)
 	await wait(2.0)
-	await _tap("☆", 1.8)
-	await _slide(400, 1.5)
 	m.close_popup()
-	await wait(0.4)
+	await wait(0.3)
+	m.show_test_data()
+	await wait(2.5)
+	m.close_popup()
+	await wait(0.3)

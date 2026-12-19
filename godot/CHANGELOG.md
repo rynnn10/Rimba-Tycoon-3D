@@ -1,5 +1,16 @@
 # Riwayat versi
 
+## 5.13.0 (2026-12-19)
+- Tulisan Musuh dan Grafis kecil => MUSUH dan GRAFIS huruf kapital
+- Lingkaran kuning datar, keterangan terpotong => Hentakan berlapis, tipe bos, keterangan terbaca
+- Emas dan kristal polos, batu bara gelap => Emas batangan, kristal bersisi, batu bara beralas terang
+- Tab tetap menyala saat mencari => Jumlah hasil, sorotan kata, tombol hapus, ringkasan isi
+- Rekor pucat di kartu terang => Pita gelap, saran SERANG berwarna, penanda pemula
+- Geser tanpa angka => Isi berwarna dan persen volume
+- Cari sendiri dari atas => Digulir ke kartunya dan berkilat
+- Karakter terkunci kurang jelas => Gembok dan bingkai per keadaan
+- Angka ms tanpa warna => Lencana berwarna di layar dan Mabar, Data uji ringkas
+
 ## 5.12.0 (2026-12-19)
 - Latar biru polos => Langit senja, hutan, kunang-kunang, dan tips
 - Tombol Suara, tanpa jam => Tombol Tampilan dan jam, hari, tanggal setempat

@@ -1,4 +1,4 @@
-# Update terakhir: Sabtu, 19/12/2026 08:30 WIB
+# Update terakhir: Sabtu, 19/12/2026 15:05 WIB
 """Rekam alat/video.tscn menjadi ../VIDEO-FITUR.mp4 (jalankan dari folder godot/)."""
 import io, json, os, subprocess, sys
 
@@ -20,8 +20,8 @@ if "SCRIPT ERROR" in run.stdout + run.stderr or "tombol tidak ada" in run.stdout
     sys.exit(run.stderr + "\nPerekaman gagal, video lama tidak ditimpa.")
 length = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", "build/video.avi"],
                               capture_output=True, text=True, check=True).stdout)
-subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", "build/video.avi", "-vf", "fade=t=out:st=%.2f:d=0.8" % (length - 0.8),
-                "-af", "volume=-3dB,afade=t=out:st=%.2f:d=1.8" % (length - 1.8), "-c:v", "libx264", "-crf", "27",
+subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", "build/video.avi", "-vf", "fade=t=in:d=0.5,fade=t=out:st=%.2f:d=0.8" % (length - 0.8),
+                "-af", "volume=-3dB,afade=t=in:d=0.8,afade=t=out:st=%.2f:d=1.8" % (length - 1.8), "-c:v", "libx264", "-crf", "27",
                 "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", OUT], check=True)
 os.remove("build/video.avi")
 print(OUT, round(length, 1), "detik,", len(news["fitur"]), "segmen,", round(os.path.getsize(OUT) / 1048576, 1), "MB")

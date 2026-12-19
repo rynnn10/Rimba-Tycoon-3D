@@ -1,4 +1,4 @@
-# Update terakhir: Sabtu, 19/12/2026 12:27 WIB
+# Update terakhir: Sabtu, 19/12/2026 15:12 WIB
 # Popup "Cara main": penjelasan bergambar 3D untuk karakter, senjata, sumber daya, musuh, dan item.
 extends RefCounted
 
@@ -23,7 +23,7 @@ const INFO_TABS := ["Tentang", "Mode", "Perlengkapan", "Markas & Hadiah", "Teman
 # Semua isi Info Game: [nomor tab, judul, baris]. Bahasa pemain, angkanya diambil dari tabel game.
 static func info_cards() -> Array:
 	var out := [
-		[0, "Tujuan", ["Jadi penebang terhebat: tebang pohon, tambang batu, kalahkan musuh, lalu bangun Markasmu.",
+		[0, "Tujuan", ["Jadi penebang terhebat: tebang pohon, tambang batu, kalahkan MUSUH, lalu bangun Markasmu.",
 			"Alurnya: main, kumpulkan hasil, bangun dan tingkatkan di Markas, lalu tantang bos yang lebih kuat."]],
 		[0, "Versi", ["Versi %s, diperbarui %s." % [news().versi, news().tanggal], "Versi baru bisa dicek di Pengaturan, Cek versi terbaru."]]]
 	var names := {"babak": "Babak Tebang", "buru": "Perburuan Bos", "jelajah": "Cari Sumber Daya", "teka": "Teka-teki Rimba", "ekspedisi": "Ekspedisi",
@@ -31,8 +31,8 @@ static func info_cards() -> Array:
 	for id in Data.MODE_INFO:
 		out.append([1, names.get(id, id.capitalize()), Data.MODE_INFO[id]])
 	out.append_array([
-		[1, "Mabar Wi-Fi", ["Semua HP di Wi-Fi atau hotspot yang sama. Satu orang Buat room, yang lain Cari room di Wi-Fi ini.", "Musuh dan bos dipakai bersama."]],
-		[1, "Mabar Online", ["Lewat internet memakai kode room 6 angka.", "Butuh sinyal yang stabil. Tiap pemain punya pohon dan musuhnya sendiri."]],
+		[1, "Mabar Wi-Fi", ["Semua HP di Wi-Fi atau hotspot yang sama. Satu orang Buat room, yang lain Cari room di Wi-Fi ini.", "MUSUH dan bos dipakai bersama."]],
+		[1, "Mabar Online", ["Lewat internet memakai kode room 6 angka.", "Butuh sinyal yang stabil. Tiap pemain punya pohon dan MUSUH-nya sendiri."]],
 		[2, "Karakter dan pasif", Data.CHARS.map(func(c): return "%s: %s" % [c.name, Data.PERKS[c.perk]])],
 		[2, "Senjata", ["Tiap karakter hanya bisa memakai jenis senjata tertentu. Lihat Bekal, Senjata & jurus.", "Beberapa karakter punya jurus sendiri tanpa senjata."]],
 		[2, "Upgrade", ["Dibeli di Toko dengan koin: serangan, nyawa, sepatu, tas, jurus, dan Pickaxe untuk menambang."]],
@@ -53,11 +53,11 @@ static func info_cards() -> Array:
 		[4, "Teman", ["Isi nama di Profil dulu. Di Teman, ketik kode teman lalu Kirim permintaan; temanmu menekan Terima.", "Ketuk teman untuk melihat profilnya."]],
 		[4, "Lobi Mabar", ["Siap: tandai kamu sudah siap. Kick: host mengeluarkan pemain. CHAT: kirim pesan cepat.", "Room tanpa pemain lain hangus sendiri; host bisa menekan Perpanjang.", "Di Wi-Fi, bila host keluar, pemain lain mengambil alih. Di Online, room ditutup."]],
 		[4, "Simpan dan lanjutkan", ["Keluar di tengah permainan? Buka MAIN, pilih mode yang sama, lalu Lanjutkan.", "Cadangan: Edit Profil, tombol Cadangan. Catat kode pemulihan 16 karakter dan jangan bagikan."]],
-		[4, "Tampilan dan kontrol", ["Tombol Tampilan: suara, grafis, FPS, cuaca, dan siang-malam.", "Pengaturan, Atur tombol: geser tombol main. Atur halaman utama: pindah, perbesar, atau sembunyikan bagian menu, termasuk jam.", "Layar berponi: tombol otomatis menjauhi poni."]],
+		[4, "Tampilan dan kontrol", ["Tombol Tampilan: suara, GRAFIS, FPS, cuaca, dan siang-malam.", "Pengaturan, Atur tombol: geser tombol main. Atur halaman utama: pindah, perbesar, atau sembunyikan bagian menu, termasuk jam.", "Layar berponi: tombol otomatis menjauhi poni."]],
 		[5, "Apa arti Saran SERANG?", ["Angka serangan yang disarankan untuk mode itu. Kurang pun boleh mencoba, hanya lebih susah."]],
 		[5, "Cara dapat kristal dan taring?", ["Kristal: tambang di Cari Sumber Daya, Gua Rahasia, misi mingguan, dan Login.", "Taring: kalahkan bos (bos yang mengamuk memberi dua), Gua, World Boss, dan misi mingguan."]],
 		[5, "Kenapa tidak bisa menambang?", ["Butuh Pickaxe dari Toko. Kalau tas penuh, jual di TOKO atau panggil Kurir Burung."]],
-		[5, "Musuh tidak mempan atau tidak terdorong?", ["Bos dan golem tidak terdorong. Bos yang dijaga anak buah atau punya fase harus dihadapi sampai fasenya lewat."]],
+		[5, "MUSUH tidak mempan atau tidak terdorong?", ["Bos dan golem tidak terdorong. Bos yang dijaga anak buah atau punya fase harus dihadapi sampai fasenya lewat."]],
 		[5, "Bagaimana melawan bos mengamuk?", ["Perhatikan tanda merah di lantai, menyingkir atau HINDAR.", "Di World Boss, lingkar emas berarti titik lemah: pukul saat itu, kerusakannya 2 kali."]],
 		[5, "Sinyal putus di tengah mabar?", ["Game mencoba menyambung lagi. Hasil yang sudah kamu kumpulkan tetap milikmu."]],
 		[6, "Versi %s" % news().versi, news_lines()]])
@@ -66,25 +66,95 @@ static func info_cards() -> Array:
 
 static func info(m, tab := 0) -> void:
 	var v: VBoxContainer = m.popup("Info Game · " + INFO_TABS[tab], 1120)
+	var heading: Label = v.get_child(0).get_child(1).get_child(0)
 	var tabs: BoxContainer = m._box(v, false, 6)
 	for i in INFO_TABS.size():
 		var b: Button = m._button(tabs, INFO_TABS[i], info.bind(m, i), "", "gold" if i == tab else "soft")
 		b.add_theme_font_size_override("font_size", 15)
+	var row: BoxContainer = m._box(v, false, 6)
 	var search := LineEdit.new()
 	search.placeholder_text = "Cari topik, misalnya: taring, pet, room"
 	search.custom_minimum_size.y = 48
-	v.add_child(search)
+	search.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(search)
+	var wipe: Button = m._button(row, "×", func():
+		search.text = ""
+		search.text_changed.emit(""), "", "red")
+	wipe.size_flags_horizontal = Control.SIZE_SHRINK_END
+	wipe.custom_minimum_size = Vector2(56, 48)
 	var list: VBoxContainer = m._scroll(v, 420)
 	var fill := func(query: String) -> void:
+		var q := query.strip_edges()
 		for old in list.get_children():
 			old.queue_free()
-		var found := find_cards(info_cards(), tab, query)
+		var found := find_cards(info_cards(), tab, q)
+		heading.text = "Info Game · " + (INFO_TABS[tab] if q == "" else "Hasil cari: \"%s\" (%d topik)" % [q, found.size()])
+		wipe.visible = q != ""
+		for i in tabs.get_child_count():  # selama mencari tidak ada tab yang menyala
+			tabs.get_child(i).theme_type_variation = "Button_gold" if i == tab and q == "" else ""
+		if q == "" and tab == 0:
+			_about(m, list)
 		for card in found:
-			section(m, list, card[1], card[2])
+			if q == "":
+				section(m, list, card[1], card[2])
+			else:
+				_hit(m, list, card[1], card[2], q)
 		if found.is_empty():
 			m._label(list, "Tidak ada topik yang cocok.", 19)
 	search.text_changed.connect(fill)
 	fill.call("")
+
+
+# Ringkasan isi game, angkanya diambil dari data.gd.
+static func counts() -> Array:
+	var modes := 0
+	for group in Data.MODE_GROUPS:
+		modes += group[1].size()
+	return [["flag", "%d mode" % modes], ["sosial", "%d karakter" % Data.CHARS.size()], ["pedang", "%d senjata" % Data.WEAPONS.size()],
+		["kill", "%d MUSUH" % (Data.FOES.size() - 1)], ["mahkota", "%d bos" % Data.THEMES.size()]]
+
+
+static func _about(m, list: VBoxContainer) -> void:
+	var card: VBoxContainer = m._card(list, m.CARD)
+	m._label(card, "Isi game", 22, false, m.GOLD)
+	card.add_child(Hias.chips(counts().map(func(c): return [c[0] if c[0] != "flag" else "trophy", c[1]])))
+	var go: BoxContainer = m._box(card, false, 10)
+	m._button(go, "Cara main", open.bind(m), "book-open", "main")
+	m._button(go, "Daftar mode", info.bind(m, 1), "play", "blue")
+	m._button(go, "Yang Baru", info.bind(m, INFO_TABS.size() - 1), "info", "gold")
+
+
+# Teks BBCode dengan kata yang dicari disorot kuning (tanpa membedakan huruf besar kecil).
+static func mark(text: String, query: String) -> String:
+	var out := ""
+	var at := 0
+	var low := text.to_lower()
+	var q := query.to_lower()
+	while q != "":
+		var found := low.find(q, at)
+		if found < 0:
+			break
+		out += _plain(text.substr(at, found - at)) + "[bgcolor=#fde047][color=#1e1b4b]" + _plain(text.substr(found, q.length())) + "[/color][/bgcolor]"
+		at = found + q.length()
+	return out + _plain(text.substr(at))
+
+
+static func _plain(text: String) -> String:
+	return text.replace("[", "[lb]")
+
+
+static func _hit(m, list: Node, title: String, lines: Array, query: String) -> void:
+	var card: VBoxContainer = m._card(list, m.CARD)
+	for i in lines.size() + 1:
+		var words := RichTextLabel.new()
+		words.bbcode_enabled = true
+		words.fit_content = true
+		words.scroll_active = false
+		words.mouse_filter = Control.MOUSE_FILTER_PASS
+		words.add_theme_font_size_override("normal_font_size", 22 if i == 0 else 18)
+		words.add_theme_color_override("default_color", m.GOLD if i == 0 else m.INK)
+		words.text = mark(title, query) if i == 0 else "•  " + mark(lines[i - 1], query)
+		card.add_child(words)
 
 
 # Tanpa kata cari: isi tab itu. Dengan kata cari: semua tab yang cocok.
@@ -93,16 +163,16 @@ static func find_cards(cards: Array, tab: int, query: String) -> Array:
 	return cards.filter(func(c): return c[0] == tab if q == "" else q in (c[1] + " " + " ".join(c[2])).to_lower())
 
 
-const TABS := ["Dasar", "Karakter", "Senjata", "Jurus", "Sumber daya", "Musuh", "Item"]
+const TABS := ["Dasar", "Karakter", "Senjata", "Jurus", "Sumber daya", "MUSUH", "Item"]
 # Putaran senjata dan jurus karakter: [jenis animasi, keterangan, angka]
 const SPINS := [["Kapak", "Bilah kapak menyapu semua di sekitar."], ["Pedang", "Tebasan pedang berputar."], ["Belati", "Pusaran belati."],
 	["Tongkat", "Lingkaran tenaga sihir."], ["Panah", "Panah berputar ke segala arah."]]
-const JURUS_NOTES := {"akar": "Duri akar tumbuh dan mengikat musuh 3 detik. Jangkauan 9.", "koin": "Hujan koin: melukai dan menjatuhkan koin. Jangkauan 5.5.",
-	"auman": "Gelombang suara: musuh kaget 2 detik, nyawa pulih 2. Jangkauan 5.5.", "isap": "Menyedot darah: pulih 1 nyawa per musuh, paling banyak 3. Jangkauan 5.5.",
+const JURUS_NOTES := {"akar": "Duri akar tumbuh dan mengikat MUSUH 3 detik. Jangkauan 9.", "koin": "Hujan koin: melukai dan menjatuhkan koin. Jangkauan 5.5.",
+	"auman": "Gelombang suara: MUSUH kaget 2 detik, nyawa pulih 2. Jangkauan 5.5.", "isap": "Menyedot darah: pulih 1 nyawa per MUSUH, paling banyak 3. Jangkauan 5.5.",
 	"arwah": "Arwah pelindung: kebal 8 detik. Jangkauan 5.5.", "gempa": "Batu menyembul berlapis. Jangkauan 9.",
-	"jerat": "Akar menjerat semua musuh 3,5 detik dan melukai mereka pelan-pelan, plus 2-3 koin. Jangkauan 9.",
-	"seismik": "Musuh terpental dan semua batu serta tambang di sekitar langsung pecah. Jangkauan 9."}
-const RULES := [["Cara mengisi", ["JURUS terisi dari pohon tumbang, batu pecah, dan musuh kalah.", "Hindar Sempurna langsung mengisi 20%.", "Saat penuh, tekan tombol JURUS."]]]
+	"jerat": "Akar menjerat semua MUSUH 3,5 detik dan melukai mereka pelan-pelan, plus 2-3 koin. Jangkauan 9.",
+	"seismik": "MUSUH terpental dan semua batu serta tambang di sekitar langsung pecah. Jangkauan 9."}
+const RULES := [["Cara mengisi", ["JURUS terisi dari pohon tumbang, batu pecah, dan MUSUH kalah.", "Hindar Sempurna langsung mengisi 20%.", "Saat penuh, tekan tombol JURUS."]]]
 
 
 # Panggung kecil untuk memperagakan jurus: menyediakan yang dipakai fx.gd.
@@ -177,14 +247,14 @@ static func skills(m) -> Array:
 	return out
 
 const BASICS := [
-	["Tujuan", ["Tebang pohon, tambang batu, dan kalahkan musuh.", "Mode babak: capai target pohon dalam 60 detik tanpa pingsan untuk membuka babak berikutnya."]],
-	["Tombol", ["Joystick kiri: jalan. Geser layar kanan: putar kamera.", "SERANG: otomatis memilih musuh, lalu benda teka-teki, lalu pohon atau batu.", "HINDAR: meluncur dan kebal sebentar. LOMPAT: lewati batang, peluru, dan gelombang bos.", "Hindar Sempurna: tekan HINDAR tepat sebelum pukulan di lingkaran merah, JURUS +20%.", "JURUS: terisi dari pohon dan musuh.", "Ketuk peta kecil untuk memperbesar.", "PC: WASD, E serang, Q jurus, Spasi lompat, Shift hindar."]],
-	["Tanda di layar", ["Cincin merah: sasaran musuh. Kuning: pohon atau batu. Biru: teka-teki.", "Tanda ! di atas musuh: mau memukul, menghindarlah.", "Combo: serang terus tanpa jeda 2 detik, pengali sampai x5."]],
+	["Tujuan", ["Tebang pohon, tambang batu, dan kalahkan MUSUH.", "Mode babak: capai target pohon dalam 60 detik tanpa pingsan untuk membuka babak berikutnya."]],
+	["Tombol", ["Joystick kiri: jalan. Geser layar kanan: putar kamera.", "SERANG: otomatis memilih MUSUH, lalu benda teka-teki, lalu pohon atau batu.", "HINDAR: meluncur dan kebal sebentar. LOMPAT: lewati batang, peluru, dan gelombang bos.", "Hindar Sempurna: tekan HINDAR tepat sebelum pukulan di lingkaran merah, JURUS +20%.", "JURUS: terisi dari pohon dan MUSUH.", "Ketuk peta kecil untuk memperbesar.", "PC: WASD, E serang, Q jurus, Spasi lompat, Shift hindar."]],
+	["Tanda di layar", ["Cincin merah: sasaran MUSUH. Kuning: pohon atau batu. Biru: teka-teki.", "Tanda ! di atas MUSUH: mau memukul, menghindarlah.", "Combo: serang terus tanpa jeda 2 detik, pengali sampai x5."]],
 	["Markas dan ekonomi", ["Markas: bangun Pos Penebang (koin saat game ditutup), Dapur (bekal), dan Altar (jimat).", "Cari Sumber Daya: tas terbatas dan tambang habis tidak tumbuh lagi.", "Tiap 90 detik bisa muncul Pohon Emas, Kristal Meteor, atau Pedagang."]],
 	["Mode", ["Babak Tebang: 60 detik per babak, bos tiap babak kelipatan 3.", "Perburuan Bos: 3 gelombang anak buah lalu bos; menang membuka peta berikutnya.", "Cari Sumber Daya: bebas tanpa batas waktu, ada toko keliling.", "Teka-teki Rimba: peta tersambung lewat portal.", "Bertahan: tanpa batas waktu, bos tiap 60 detik.", "Mabar: lomba skor bersama teman."]],
 	["Fitur lain", ["Berkah Gua: sesudah ruang 1 sampai 3 pilih satu kekuatan tambahan.", "World Boss: tiga fase; pukul saat lingkar emas menyala.",
 		"Bekal: Preset dan Ringkasan kekuatan. MAIN: ketuk bintang untuk menyematkan mode favorit.", "Login 7 Hari ada di Prestasi. Lobi Mabar: Siap, CHAT, dan room hangus otomatis.",
-		"Tombol Tampilan di kiri atas: suara, grafis, cuaca, siang-malam.", "Penjelasan lengkap: Pengaturan, Info Game."]],
+		"Tombol Tampilan di kiri atas: suara, GRAFIS, cuaca, siang-malam.", "Penjelasan lengkap: Pengaturan, Info Game."]],
 	["Kalau terputus", ["Keluar tidak sengaja? Buka MAIN, pilih mode yang sama, lalu Lanjutkan.", "Progres bisa dicadangkan di Edit profil, tombol Cadangan."]],
 ]
 const FOE_NOTES := {"kroco": "Pasukan dasar, lemah.", "pencuri": "Lari cepat.", "pendekar": "Lambat tapi tahan.", "lebah": "Terbang, pelurunya tidak bisa dilompati.",
@@ -226,7 +296,8 @@ static func foe_view(m, parent: Node, entry: Array) -> void:
 		for old in stage_box.get_children():
 			old.queue_free()
 		var shape: Node3D = foe_model(m, entry[2], entry[3])
-		var spin: Node3D = thing(m, stage_box, shape, Vector2(420, 300), false)
+		var spin: Node3D = thing(m, stage_box, shape, Vector2(420, 215), false)
+		spin.scale *= 1.3  # panggung pendek: model diperbesar supaya tetap jelas
 		Screens._animate_preview(m, stage_box, shape, entry, foe_move)
 		var window: Control = stage_box.get_child(stage_box.get_child_count() - 1)
 		window.mouse_filter = Control.MOUSE_FILTER_STOP  # geser jari memutar musuh
@@ -238,7 +309,7 @@ static func foe_view(m, parent: Node, entry: Array) -> void:
 	for move in [["auto", "Otomatis"], ["diam", "Diam"], ["jalan", "Jalan"], ["serang", "Serang !"]]:
 		var b := Button.new()
 		b.text = move[1]
-		b.custom_minimum_size.y = 48
+		b.custom_minimum_size.y = 42
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.mouse_filter = Control.MOUSE_FILTER_PASS
 		b.theme_type_variation = "Button_main" if foe_move == move[0] else &""
@@ -250,19 +321,23 @@ static func foe_view(m, parent: Node, entry: Array) -> void:
 			for i in buttons.size():
 				buttons[i].theme_type_variation = "Button_main" if buttons[i] == b else &""
 			draw.call())
-	m._label(holder, "Geser gambar dengan jari untuk memutar.", 14, true, m.DIM)
 	draw.call()
 	var f: Dictionary = Data.FOES[entry[2]]
 	var card: Array = FOE_CARDS[entry[2]]
-	var bahan: String = "Bos" if entry[2] == "bos" else BAHAN.get(Sfx.MATERIAL.get(entry[2], "daging"), "Daging")
-	var badges := Hias.chips([["kill", "Bahan: " + bahan], ["kapak", "Nyawa %d" % Data.num(f.hp)], ["jejak", "Kecepatan %s" % Meta.koma(f.speed, 1)]])
+	var bahan: String = "Bahan: " + BAHAN.get(Sfx.MATERIAL.get(entry[2], "daging"), "Daging")
+	if entry[2] == "bos":
+		bahan = "Tipe: Bos · " + BOS_BAHAN[entry[3]]
+	var badges := Hias.chips([["kill", bahan], ["kapak", "Nyawa %d" % Data.num(f.hp)], ["jejak", "Kecepatan %s" % Meta.koma(f.speed, 1)]])
 	holder.add_child(badges)
 	section(m, holder, entry[1], ([] if entry[2] == "bos" else [FOE_NOTES[entry[2]]]) + ["Serangan: " + card[0], "Cara melawan: " + card[1], "Jarahan: " + card[2]])
 
 
-const ITEM_NOTES := {"kapak": "Senjatamu berubah emas 8 detik: pohon dan musuh biasa tumbang sekali pukul.", "sepatu": "Lari lebih cepat 8 detik.",
+# Bahan tubuh bos tiap tema (urutan Data.THEMES).
+const BOS_BAHAN := ["Tulang", "Daging", "Tulang", "Daging", "Salju", "Kayu", "Batu"]
+
+const ITEM_NOTES := {"kapak": "Senjatamu berubah emas 8 detik: pohon dan MUSUH biasa tumbang sekali pukul.", "sepatu": "Lari lebih cepat 8 detik.",
 	"jam": "Tambah waktu 10 detik (mode babak).", "hati": "Pulih 1 nyawa.", "magnet": "Koin tertarik mendekat 8 detik.", "perisai": "Kebal 8 detik.",
-	"beku": "Musuh membeku 5 detik.", "bom": "Melukai semua musuh.", "ganda": "Koin dua kali lipat 10 detik."}
+	"beku": "MUSUH membeku 5 detik.", "bom": "Melukai semua MUSUH.", "ganda": "Koin dua kali lipat 10 detik."}
 
 
 # Kartu berjudul berisi butir-butir: dipakai juga untuk popup lain yang penuh teks.
@@ -312,10 +387,11 @@ static func good(m, kind: String) -> Node3D:
 			return m.World.model("old/pirate/chest")
 		"pohon":
 			return m.World.model("tree_oak")
-	var color := {"coal": Color("52525b"), "gold": Color("facc15"), "kristal": Color("22d3ee")}[kind] as Color
-	var rock: Node3D = m.World.model("old/chars/rock-b" if kind == "coal" else "old/chars/rock-a")
+	if kind in ["gold", "kristal"]:
+		return Barang.ore(kind)
+	var rock: Node3D = m.World.model("old/chars/rock-b")
 	for part in rock.find_children("*", "MeshInstance3D", true, false):
-		part.material_override = m.World._paint(color, 0.0 if kind == "coal" else 0.5)
+		part.material_override = m.World._paint(Color("71717a"))
 	return rock
 
 

@@ -1,4 +1,4 @@
-# Update terakhir: Sabtu, 19/12/2026 05:03 WIB
+# Update terakhir: Sabtu, 19/12/2026 15:12 WIB
 # Bentuk 3D tiap item: siluetnya beda, bukan cuma warnanya. Model CC0 KayKit, sisanya dirakit.
 extends RefCounted
 
@@ -101,6 +101,46 @@ static func _mat(color: Color, glow := 0.25, metal := 0.0) -> StandardMaterial3D
 		m.emission = color
 		m.emission_energy_multiplier = glow
 	return m
+
+
+# Emas batangan dan gugus kristal bersisi tajam: tiap bidang menangkap cahaya sendiri (bukan warna rata).
+static func ore(kind: String) -> Node3D:
+	var root := Node3D.new()
+	if kind == "gold":
+		var shades := [Color("f59e0b"), Color("fbbf24"), Color("fde047")]
+		var spots := [Vector3(-0.42, 0, 0), Vector3(0.42, 0, 0.08), Vector3(0, 0.34, 0.04)]
+		for i in 3:
+			_facet(root, _rod(0.5, 0.34, 0.34), 4, shades[i], spots[i], Vector3(0, PI / 4, 0), Vector3(1.15, 1.0, 0.7))
+	else:
+		var shades := [Color("22d3ee"), Color("0891b2"), Color("67e8f9"), Color("0e7490")]
+		var parts := [[Vector3(0, 0, 0), 0.0, 1.0], [Vector3(-0.34, -0.1, 0.06), 0.45, 0.68], [Vector3(0.36, -0.12, 0.02), -0.5, 0.74], [Vector3(0.08, -0.2, 0.28), -0.15, 0.5]]
+		for i in parts.size():
+			var turn := Vector3(0, 0, parts[i][1])
+			var up := Basis.from_euler(turn) * Vector3.UP
+			var k: float = parts[i][2]
+			_facet(root, _rod(0.2 * k, 0.7 * k), 6, shades[i], parts[i][0] + up * 0.3 * k, turn)
+			_facet(root, _rod(0.2 * k, 0.3 * k, 0.0), 6, shades[(i + 2) % 4], parts[i][0] + up * 0.8 * k, turn)
+	return root
+
+
+# Silinder bersegi sedikit dengan normal per bidang (tidak dihaluskan).
+static func _facet(root: Node3D, shape: CylinderMesh, sides: int, color: Color, at: Vector3, turn := Vector3.ZERO, size := Vector3.ONE) -> void:
+	shape.radial_segments = sides
+	shape.rings = 0
+	var st := SurfaceTool.new()
+	st.create_from(shape, 0)
+	st.deindex()
+	st.set_smooth_group(-1)
+	st.generate_normals()
+	var node := MeshInstance3D.new()
+	node.mesh = st.commit()
+	var mat := _mat(color, 0.25, 0.45)
+	mat.roughness = 0.3
+	node.material_override = mat
+	node.position = at
+	node.rotation = turn
+	node.scale = size
+	root.add_child(node)
 
 
 static func _put(root: Node3D, mesh: PrimitiveMesh, color: Color, at := Vector3.ZERO, turn := Vector3.ZERO, size := Vector3.ONE) -> MeshInstance3D:

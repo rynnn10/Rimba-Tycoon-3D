@@ -1,4 +1,4 @@
-# Update terakhir: Sabtu, 19/12/2026 05:11 WIB
+# Update terakhir: Sabtu, 19/12/2026 15:05 WIB
 # Profil, teman, dan lobi mabar. `m` = main.gd.
 extends RefCounted
 
@@ -278,7 +278,7 @@ static func profile(m) -> void:
 	table.add_theme_constant_override("h_separation", 24)
 	table.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	left.add_child(table)
-	for line in [["Babak selesai", p.stats.get("stages", 0)], ["Musuh kalah", p.stats.get("kills", 0)], ["Bos tumbang", p.stats.get("bosses", 0)],
+	for line in [["Babak selesai", p.stats.get("stages", 0)], ["MUSUH kalah", p.stats.get("kills", 0)], ["Bos tumbang", p.stats.get("bosses", 0)],
 			["Koin", p.coins], ["Kayu · bara", "%d · %d" % [p.wood, p.coal]], ["Emas · kristal", "%d · %d" % [p.gold, p.kristal]],
 			["Peta bos", "%d/%d" % [p.hunt, Data.HUNTS.size()]], ["Teka-teki", "%d/%d" % [p.adv.solved.size(), Data.MAPS.size()]], ["Skor terbaik", Meta.best(p)]]:
 		for i in 2:
@@ -578,6 +578,12 @@ static func lobby(m) -> void:
 	var net: Node = mabar.net
 	var v: VBoxContainer = m.popup("Mabar", 1040)
 	m.overlay.set_meta("lobi", lobby_key(m))
+	var signal_row: BoxContainer = m._box(v, false, 8)
+	signal_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	var label: Label = m._label(signal_row, "Jaringan:", 16, false, m.DIM)
+	label.autowrap_mode = TextServer.AUTOWRAP_OFF
+	label.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	signal_row.add_child(Hias.ping_badge(func(): return m.ping))
 	if m.searching and not mabar.busy():
 		_scan(m, v)
 		return
@@ -591,7 +597,7 @@ static func lobby(m) -> void:
 			m._button(make, "Buat room online", func():
 				mabar.host(true, me(m))
 				lobby(m), "", "blue")
-			m._label(v, "Online: host keluar berarti room tutup, musuh tiap pemain tidak sama (hanya Wi-Fi yang sama).\nLawan Bos online: hadiah menang seperempat dan tidak membuka peta baru.", 16, true, m.DIM)
+			m._label(v, "Online: host keluar berarti room tutup, MUSUH tiap pemain tidak sama (hanya Wi-Fi yang sama).\nLawan Bos online: hadiah menang seperempat dan tidak membuka peta baru.", 16, true, m.DIM)
 		var join: BoxContainer = m._box(v, false)
 		var target := LineEdit.new()
 		target.placeholder_text = "IP host, atau tekan Cari room" if Fire.HOST == "" else "Kode room 6 angka, atau IP host (Wi-Fi)"

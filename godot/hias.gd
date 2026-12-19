@@ -1,4 +1,4 @@
-# Update terakhir: Sabtu, 19/12/2026 12:29 WIB
+# Update terakhir: Sabtu, 19/12/2026 15:05 WIB
 # Gambar 2D buatan sendiri: hiasan tombol, animasi menunggu, dan peta kecil.
 extends RefCounted
 
@@ -120,7 +120,47 @@ static func icon(key: String, size := 28.0) -> TextureRect:
 	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if key == "coal":  # batu bara gelap: diberi alas terang supaya terbaca di latar biru tua
+		var glow := Control.new()
+		glow.name = "Alas"
+		glow.show_behind_parent = true
+		glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		glow.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		glow.draw.connect(func():
+			var r := minf(glow.size.x, glow.size.y) * 0.5
+			glow.draw_circle(glow.size / 2, r, Color(0.8, 0.85, 1.0, 0.28))
+			glow.draw_circle(glow.size / 2, r * 0.78, Color(0.9, 0.93, 1.0, 0.4)))
+		pic.add_child(glow)
 	return pic
+
+
+# Lencana jaringan berwarna; memperbarui diri dari `ms` (jeda ke server atau host).
+static func ping_badge(ms: Callable) -> Label:
+	var badge := Label.new()
+	badge.name = "Ping"
+	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	badge.add_theme_font_size_override("font_size", 15)
+	badge.add_theme_constant_override("outline_size", 6)
+	badge.add_theme_color_override("font_outline_color", Color.BLACK)
+	var back := StyleBoxFlat.new()
+	back.bg_color = Color(0.04, 0.05, 0.12, 0.8)
+	back.set_corner_radius_all(9)
+	back.set_border_width_all(2)
+	back.content_margin_left = 8
+	back.content_margin_right = 8
+	badge.add_theme_stylebox_override("normal", back)
+	var show := func():
+		var level: Array = Meta.ping_level(ms.call())
+		badge.text = "● " + level[0]
+		badge.add_theme_color_override("font_color", Color(level[1]))
+		back.border_color = Color(level[1])
+	show.call()
+	var timer := Timer.new()
+	timer.wait_time = 0.5
+	timer.autostart = true
+	timer.timeout.connect(show)
+	badge.add_child(timer)
+	return badge
 
 
 # Pil kecil [ikon] teks.
@@ -730,7 +770,7 @@ class Radar extends Control:
 			draw_string(font, at + Vector2(-5, 5), letters[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color.WHITE)
 		if large:
 			var x := 4.0
-			for part in [["kamu", Color.WHITE], ["musuh", Color("ef4444")], ["pohon", Color("4ade80")], ["tambang", Color("facc15")], ["teka-teki", Color("38bdf8")]]:
+			for part in [["kamu", Color.WHITE], ["MUSUH", Color("ef4444")], ["pohon", Color("4ade80")], ["tambang", Color("facc15")], ["teka-teki", Color("38bdf8")]]:
 				draw_circle(Vector2(x + 6, size.y + 30), 6.0, part[1])
 				draw_string_outline(font, Vector2(x + 16, size.y + 36), part[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 18, 8, Color.BLACK)
 				draw_string(font, Vector2(x + 16, size.y + 36), part[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color.WHITE)

@@ -1,4 +1,4 @@
-# Update terakhir: Sabtu, 19/12/2026 12:39 WIB
+# Update terakhir: Sabtu, 19/12/2026 15:12 WIB
 # Popup di luar babak: toko, misi, karakter, rekor. `m` = main.gd (pembantu tombol/label ada di sana).
 extends RefCounted
 
@@ -36,7 +36,7 @@ static func shop(m) -> void:
 	var bonus: float = Data.CHARS[p.char].get("sell", 1.0)
 	for good in Data.GOODS:
 		var card: VBoxContainer = m._card(sell, m.CARD)
-		m.Panduan.thing(m, card, m.Panduan.good(m, good), Vector2(200, 110))
+		m.Panduan.thing(m, card, m.Panduan.good(m, good), Vector2(200, 120)).scale *= 1.45
 		m._label(card, Data.GOODS[good], 21, true, m.GOLD)
 		m._label(card, "Stok %d  ·  %d koin" % [p[good], Data.PRICES[good]], 16, true, m.DIM)
 		var total := int(p[good] * Data.PRICES[good] * bonus)
@@ -52,6 +52,7 @@ static func shop(m) -> void:
 	for key in Data.UPGRADES:
 		var info: Dictionary = Data.UPGRADES[key]
 		var row: BoxContainer = m._box(m._card(list, m.CARD), false)
+		row.get_parent().get_parent().set_meta("target", key)
 		var now := Meta.level(p, key)
 		var note: String = info.info
 		if key == "axe":
@@ -92,6 +93,7 @@ static func skills(m) -> void:
 			if Data.SKILLS[id][0] != branch:
 				continue
 			var card: VBoxContainer = m._box(m._card(column, m.CARD), true, 3)
+			card.get_parent().get_parent().set_meta("target", id)
 			var have := Meta.skill(p, id)
 			m._label(card, "%s  %s" % [Data.SKILLS[id][1], "●".repeat(have) + "○".repeat(Data.SKILL_MAX - have)], 19)
 			m._label(card, Data.SKILLS[id][2], 16, true, m.DIM)
@@ -348,10 +350,23 @@ static func _picker(m, title: String, chosen: int, list: Array, owned: Array, us
 	for i in shown:
 		var has: bool = i in owned
 		var text: String = list[i].name.replace(" ", "\n")
-		var b: Button = m._button(grid, text if has else "%s\n%d koin" % [text, list[i].price], open.bind(i), "check" if i == used else ("" if has else "lock"),
+		var b: Button = m._button(grid, text if has else "%s\n%d koin" % [text, list[i].price], open.bind(i), "check" if i == used else "",
 			"gold" if i == chosen else ("main" if i == used else ("blue" if has else "soft")))
 		b.custom_minimum_size.y = 108
 		b.add_theme_font_size_override("font_size", 18)
+		var frame := Panel.new()  # bingkai: hijau = dipakai, biru = dimiliki, abu = terkunci
+		var edge: StyleBoxFlat = m._flat(Color.TRANSPARENT, 14)
+		edge.set_border_width_all(4 if i == used else (2 if has else 3))
+		edge.border_color = Color("4ade80") if i == used else (Color("7dd3fc") if has else Color("64748b"))
+		frame.add_theme_stylebox_override("panel", edge)
+		frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		frame.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		b.add_child(frame)
+		if not has:
+			var lock := Hias.icon("gembok", 34)
+			lock.name = "Gembok"
+			lock.position = Vector2(8, 6)
+			b.add_child(lock)
 
 
 static func characters(m, chosen := -1) -> void:
@@ -409,7 +424,7 @@ static func _skill_card(m) -> void:
 	m._button(right, "Ganti karakter", characters.bind(m), "user", "blue")
 
 
-const BOARDS := [["best", "Skor terbaik"], ["hunt", "Peta bos"], ["kills", "Musuh kalah"]]
+const BOARDS := [["best", "Skor terbaik"], ["hunt", "Peta bos"], ["kills", "MUSUH kalah"]]
 
 
 # Markas Rimba: bangun fasilitas dari hasil hutan.
@@ -787,7 +802,7 @@ static func bestiary(m) -> void:
 	for theme in Data.THEMES.size():
 		all.append(["bos%d" % theme, "Bos " + Data.THEMES[theme].name, "bos", theme])
 	var found: int = all.filter(func(x): return p.seen.has(x[0])).size()
-	var v: VBoxContainer = m.popup("Koleksi musuh  ·  %d/%d" % [found, all.size()], 1000)
+	var v: VBoxContainer = m.popup("Koleksi MUSUH  ·  %d/%d" % [found, all.size()], 1000)
 	var row: BoxContainer = m._box(v, false, 14)
 	# kisi tanpa gulir: semua musuh terlihat sekaligus, jadi daftar tidak mungkin bergeser sendiri
 	var left := GridContainer.new()
@@ -856,15 +871,19 @@ static func puzzle_info(m, type: String) -> void:
 # Efek jurus di pratinjau: gelombang tanah, duri, lemparan, bola sihir, hisapan, pengikut.
 static func _attack_fx(m, view: Node, kind: String) -> void:
 	var front := Vector3(sin(0.45), 0, cos(0.45))
-	var spawn := func(mesh: Mesh, color: Color, from: Vector3, to: Vector3, grow := 1.0, time := 0.6):
+	var spawn := func(mesh: Mesh, color: Color, from: Vector3, to: Vector3, grow := 1.0, time := 0.6, flat := 1.0):
 		var node := MeshInstance3D.new()
 		node.mesh = mesh
-		node.material_override = m.World._paint(color, 2.0)
+		var mat: StandardMaterial3D = m.World._paint(color, 0.8)
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		node.material_override = mat
 		node.position = from
+		node.scale.y = flat
 		view.add_child(node)
 		var tw := node.create_tween().set_parallel()
+		tw.tween_property(mat, "albedo_color:a", 0.0, time).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_CUBIC)
 		tw.tween_property(node, "position", to, time)
-		tw.tween_property(node, "scale", Vector3.ONE * grow, time)
+		tw.tween_property(node, "scale", Vector3(grow, grow * flat, grow), time)
 		tw.chain().tween_callback(node.queue_free)
 	var ball := SphereMesh.new()
 	ball.radius = 0.14
@@ -877,10 +896,23 @@ static func _attack_fx(m, view: Node, kind: String) -> void:
 	needle.height = 0.3
 	var from := Vector3(0, 1.1, 0) + front * 0.6
 	var away := from + front * 2.2
+	# hentakan: gelombang pipih di tanah, serpihan terlempar, debu tipis
+	var slam := func(wave: Color, bits: Color) -> void:
+		for i in 2:
+			spawn.call(ring, wave, Vector3(0, 0.08 + i * 0.03, 0), Vector3(0, 0.08, 0), 3.6 - i * 1.2, 0.6 + i * 0.2, 0.15)
+		var shard := BoxMesh.new()
+		shard.size = Vector3(0.12, 0.09, 0.1)
+		for i in 12:
+			var dir := Vector3(cos(i * TAU / 12.0), 0, sin(i * TAU / 12.0))
+			spawn.call(shard, bits, dir * 0.5 + Vector3(0, 0.1, 0), dir * (1.3 + (i % 3) * 0.3) + Vector3(0, 0.3 + (i % 4) * 0.22, 0), 0.4, 0.65)
+		for i in 6:
+			var dir := Vector3(cos(i * TAU / 6.0 + 0.4), 0, sin(i * TAU / 6.0 + 0.4))
+			spawn.call(ball, Color(0.8, 0.74, 0.65, 0.35), dir * 0.7 + Vector3(0, 0.15, 0), dir * 1.6 + Vector3(0, 0.45, 0), 3.0, 0.8)
 	match kind:
-		"golem", "akar", "root":  # hentakan: dua gelombang di tanah
-			for i in 2:
-				spawn.call(ring, Color("d6d3d1") if kind == "golem" else Color("84cc16"), Vector3(0, 0.1 + i * 0.05, 0), Vector3(0, 0.1, 0), 4.0 - i, 0.7 + i * 0.2)
+		"golem":
+			slam.call(Color("d6d3d1"), Color("78716c"))
+		"akar", "root":
+			slam.call(Color("84cc16"), Color("713f12"))
 		"kaktus", "cactus":
 			for i in 14:
 				var out := Vector3(cos(i * TAU / 14.0), sin(i * 1.7) * 0.4, sin(i * TAU / 14.0))
@@ -902,10 +934,11 @@ static func _attack_fx(m, view: Node, kind: String) -> void:
 			for i in 9:
 				var out := Vector3(cos(i * TAU / 9.0) * 2.0, 0.3 + (i % 3) * 0.7, sin(i * TAU / 9.0))
 				spawn.call(ball, Color("e879f9"), out, Vector3(0, 1.1, 0), 0.2, 0.8)
-		"summon", "zombie":  # pengikut/racun bangkit dari tanah
-			for i in 8:
-				var out := Vector3(cos(i * TAU / 8.0), 0, sin(i * TAU / 8.0)) * 1.5
-				spawn.call(ball, Color("a3e635"), out, out + Vector3(0, 1.3, 0), 2.4, 0.9)
+		"summon", "zombie":  # hentakan memanggil: tanah retak, percikan naik
+			slam.call(Color("bef264"), Color("57534e"))
+			for i in 10:
+				var out := Vector3(cos(i * TAU / 10.0), 0, sin(i * TAU / 10.0)) * 1.4
+				spawn.call(needle, Color("d9f99d"), out, out + Vector3(0, 1.1 + (i % 3) * 0.3, 0), 0.7, 0.8)
 		_:  # tebasan senjata: busur putih
 			spawn.call(ring, Color("f8fafc"), from, from + front * 0.5, 2.0, 0.3)
 
@@ -1185,8 +1218,32 @@ static func play_menu(m) -> void:
 
 
 # Ikon, warna, dan tempat menaikkan tiap angka.
-const STAT_LOOK := {"SERANG": ["swords", "f87171", "shop"], "Laju tebang": ["timer", "fbbf24", "weapons"], "Kritis": ["eye", "c084fc", "skills"],
-	"Nyawa": ["heart", "fb7185", "shop"], "Lari": ["footprints", "4ade80", "shop"], "Isi JURUS": ["flame", "fb923c", "shop"], "Muatan tas": ["cart", "38bdf8", "shop"]}
+const STAT_LOOK := {"SERANG": ["swords", "f87171", "shop", "axe"], "Laju tebang": ["timer", "fbbf24", "weapons", ""], "Kritis": ["eye", "c084fc", "skills", "kritis"],
+	"Nyawa": ["heart", "fb7185", "shop", "hearts"], "Lari": ["footprints", "4ade80", "shop", "boots"], "Isi JURUS": ["flame", "fb923c", "shop", "jurus"], "Muatan tas": ["cart", "38bdf8", "shop", "bag"]}
+
+
+# Buka layar tujuan, gulir ke kartu yang dimaksud, lalu kilatkan.
+static func improve(m, row: String) -> void:
+	var look: Array = STAT_LOOK[row]
+	{"shop": shop, "weapons": weapons, "skills": skills}[look[2]].call(m)
+	if look[3] == "":
+		return
+	var box: Control = m.overlay
+	for i in 3:  # tinggi daftar baru diketahui sesudah beberapa frame
+		await m.get_tree().process_frame
+	if not is_instance_valid(box):
+		return
+	for card in box.find_children("*", "Control", true, false):
+		if card.get_meta("target", "") == look[3]:
+			var list: Node = card.get_parent()
+			while list and not list is ScrollContainer:
+				list = list.get_parent()
+			if list:
+				list.scroll_vertical = int(card.global_position.y - list.global_position.y + list.scroll_vertical - 12)
+			var glow: Tween = card.create_tween().set_loops(3)
+			glow.tween_property(card, "modulate", Color(1.8, 1.6, 0.8), 0.22)
+			glow.tween_property(card, "modulate", Color.WHITE, 0.3)
+			return
 
 
 # Ringkasan kekuatan susunan yang sedang dipakai (angkanya sama dengan di permainan).
@@ -1212,7 +1269,7 @@ static func stats(m) -> void:
 			text.custom_minimum_size.x = cell[3]
 			text.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		m._label(line, row[2], 16, false, m.DIM)
-		var go: Button = m._button(line, "Tingkatkan", {"shop": shop.bind(m), "weapons": weapons.bind(m), "skills": skills.bind(m)}[look[2]], "", "blue")
+		var go: Button = m._button(line, "Tingkatkan", improve.bind(m, row[0]), "", "blue")
 		go.size_flags_horizontal = Control.SIZE_SHRINK_END
 		go.custom_minimum_size = Vector2(150, 48)
 		go.add_theme_font_size_override("font_size", 17)
@@ -1563,6 +1620,16 @@ static func _mode_card(m, parent: Node, card: Array, index: int) -> void:
 	words.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	words.offset_top = -74
 	words.offset_bottom = -8
+	var band := Panel.new()  # pita gelap di balik baris rekor supaya terbaca di kartu terang
+	var shade: StyleBoxFlat = m._flat(Color(0.03, 0.04, 0.12, 0.58), 8)
+	band.add_theme_stylebox_override("panel", shade)
+	band.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	band.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	band.offset_left = 10
+	band.offset_right = -10
+	band.offset_top = -33
+	band.offset_bottom = -8
+	b.add_child(band)
 	b.add_child(words)
 	m._label(words, card[1], 24)
 	var waiting: bool = card.size() > 5 and not m.saved(card[5]).is_empty()
@@ -1577,7 +1644,12 @@ static func _mode_card(m, parent: Node, card: Array, index: int) -> void:
 	var need: int = Data.SUGGEST.get(card[0], 0)
 	if need > 0 and lock == "" and (card[0] != "babak" or Sfx.opt.unlocked >= 4):
 		var mine := Meta.serang(m.profile)
-		_mode_tag(b, "Saran SERANG %d · kamu %d" % [need, mine], Color("bbf7d0") if mine >= need else Color("fed7aa"), Vector2(14, 128))
+		var first := _mode_tag(b, "Saran SERANG %d" % need, Color("f8fafc"), Vector2(14, 128))
+		var said := Meta.suggest_mine(need, mine)
+		_mode_tag(b, said[0], Color(said[1]), Vector2(18 + first.get_combined_minimum_size().x, 128))
+	var step := Meta.beginner_step(Meta.level_of(m.profile), Sfx.opt.unlocked, card[0])
+	if step > 0:
+		_mode_tag(b, "%d. Cocok untuk Pemula" % step, Color("a5f3fc"), Vector2(14, 44 if tag != "" else 14))
 	var info: Button = m._button(b, "", mode_info.bind(m, card[0], card[1]), "info", "blue")
 	info.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	info.offset_left = -58
@@ -1611,7 +1683,7 @@ static func _vivid() -> ShaderMaterial:
 
 
 # Label kecil di atas gambar kartu mode.
-static func _mode_tag(b: Button, text: String, color: Color, at: Vector2) -> void:
+static func _mode_tag(b: Button, text: String, color: Color, at: Vector2) -> Label:
 	var chip := Label.new()  # Label biasa: ukurannya pas sepanjang teks
 	chip.text = " %s " % text
 	chip.add_theme_font_size_override("font_size", 14)
@@ -1623,6 +1695,7 @@ static func _mode_tag(b: Button, text: String, color: Color, at: Vector2) -> voi
 	chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	chip.position = at
 	b.add_child(chip)
+	return chip
 
 
 # Menu utama dikelompokkan: tiap kelompok punya popup sendiri.

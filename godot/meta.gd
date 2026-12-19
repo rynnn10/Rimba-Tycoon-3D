@@ -1,4 +1,4 @@
-# Update terakhir: Sabtu, 19/12/2026 12:24 WIB
+# Update terakhir: Sabtu, 19/12/2026 15:05 WIB
 # Profil pemain di luar babak: koin, barang, upgrade, karakter, misi, rekor. Murni data.
 class_name Meta
 extends RefCounted
@@ -562,6 +562,27 @@ static func title_of(p: Dictionary) -> String:
 	return str(worn(p, "title").get("name", p.title))
 
 
+# ---------- penanda di layar ----------
+
+# Kualitas jaringan dari jeda (ms): [tulisan, warna]. Di bawah 0 = putus.
+static func ping_level(ms: int) -> Array:
+	if ms < 0:
+		return ["putus", "f87171"]
+	return ["%d ms" % ms, "4ade80" if ms < 80 else ("facc15" if ms <= 180 else "f87171")]
+
+
+# "kamu X" pada saran SERANG: hijau bercentang bila cukup, jingga bila kurang.
+static func suggest_mine(need: int, mine: int) -> Array:
+	return ["kamu %d ✓" % mine, "4ade80"] if mine >= need else ["kamu %d" % mine, "fb923c"]
+
+
+# Urutan saran untuk pemain baru (belum Lv 5 atau belum menamatkan Babak 3); 0 = tanpa penanda.
+static func beginner_step(level: int, unlocked: int, mode: String) -> int:
+	if level >= 5 and unlocked > 3:
+		return 0
+	return ["babak", "buru", "jelajah"].find(mode) + 1
+
+
 # ---------- mode, hiasan, data uji ----------
 
 static func mode_lock(p: Dictionary, id: String) -> String:
@@ -987,7 +1008,7 @@ static func friend_lines(d: Dictionary) -> Array:
 		return []
 	var lines := ["Level %d%s" % [int(d.level), "  ·  " + str(d.title).left(30) if str(d.get("title", "")) != "" else ""],
 		"Babak terbuka %d  ·  peta bos %d  ·  teka-teki selesai %d" % [int(d.get("stage", 1)), int(d.get("hunt", 0)), int(d.get("maps", 0))],
-		"Skor terbaik %d  ·  musuh kalah %d  ·  bos kalah %d" % [int(d.get("best", 0)), int(d.get("kills", 0)), int(d.get("bosses", 0))]]
+		"Skor terbaik %d  ·  MUSUH kalah %d  ·  bos kalah %d" % [int(d.get("best", 0)), int(d.get("kills", 0)), int(d.get("bosses", 0))]]
 	var extra: Array = [str(d.get("province", "")).left(30), "diperbarui " + str(d.updated).left(10) if str(d.get("updated", "")) != "" else ""].filter(func(x): return x != "")
 	if not extra.is_empty():
 		lines.append("  ·  ".join(extra))

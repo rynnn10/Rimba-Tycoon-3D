@@ -1,15 +1,15 @@
 {
-  "versi": "5.12.0",
+  "versi": "5.13.0",
   "tanggal": "19 Desember 2026",
   "fitur": [
-    {"id": "pembuka", "judul": "Layar pembuka baru", "sebelum": "Latar biru polos", "sesudah": "Langit senja, hutan, kunang-kunang, dan tips", "durasi": 4.0},
-    {"id": "menu", "judul": "Jam dan tombol Tampilan", "sebelum": "Tombol Suara, tanpa jam", "sesudah": "Tombol Tampilan dan jam, hari, tanggal setempat", "durasi": 5.0},
-    {"id": "popup", "judul": "Popup beranimasi", "sebelum": "Popup muncul dan hilang tiba-tiba", "sesudah": "Membal masuk, memudar keluar, berbunyi lembut", "durasi": 5.0},
-    {"id": "tampilan", "judul": "Suara & Tampilan", "sebelum": "Saklar bercampur", "sesudah": "Tiga kelompok: Suara, Grafis, Suasana Dunia", "durasi": 5.0},
-    {"id": "markas", "judul": "Markas lebih lega", "sebelum": "Tombol Markas sempit", "sesudah": "Tombol lebar dan Kumpulkan Semua", "durasi": 7.0},
-    {"id": "info", "judul": "Info Game lengkap", "sebelum": "Penjelasan game tersebar", "sesudah": "Info Game bertab dengan pencarian", "durasi": 7.0},
-    {"id": "musuh", "judul": "Musuh bergerak di Cara main", "sebelum": "Musuh di Cara main diam", "sesudah": "Diam, jalan, serang, bisa diputar", "durasi": 10.0},
-    {"id": "kekuatan", "judul": "Kekuatanmu berikon", "sebelum": "Baris polos dan 0.40 dtk", "sesudah": "Ikon, angka berkoma, tombol Tingkatkan", "durasi": 5.0},
-    {"id": "mode", "judul": "Kartu mode lebih jelas", "sebelum": "Rekor tertutup tulisan Bisa dilanjutkan", "sesudah": "Rekor dan Lanjutkan tampil bersama", "durasi": 6.0}
+    {"id": "kapital", "judul": "MUSUH dan GRAFIS lebih tegas", "sebelum": "Tulisan Musuh dan Grafis kecil", "sesudah": "MUSUH dan GRAFIS huruf kapital", "durasi": 5.0},
+    {"id": "bos", "judul": "Jurus bos di Cara main", "sebelum": "Lingkaran kuning datar, keterangan terpotong", "sesudah": "Hentakan berlapis, tipe bos, keterangan terbaca", "durasi": 7.0},
+    {"id": "barang", "judul": "Ikon hasil hutan", "sebelum": "Emas dan kristal polos, batu bara gelap", "sesudah": "Emas batangan, kristal bersisi, batu bara beralas terang", "durasi": 7.0},
+    {"id": "cari", "judul": "Cari di Info Game", "sebelum": "Tab tetap menyala saat mencari", "sesudah": "Jumlah hasil, sorotan kata, tombol hapus, ringkasan isi", "durasi": 7.0},
+    {"id": "mode", "judul": "Kartu mode terbaca", "sebelum": "Rekor pucat di kartu terang", "sesudah": "Pita gelap, saran SERANG berwarna, penanda pemula", "durasi": 5.0},
+    {"id": "tampilan", "judul": "Volume berpersen", "sebelum": "Geser tanpa angka", "sesudah": "Isi berwarna dan persen volume", "durasi": 4.0},
+    {"id": "kekuatan", "judul": "Tingkatkan langsung ke tujuan", "sebelum": "Cari sendiri dari atas", "sesudah": "Digulir ke kartunya dan berkilat", "durasi": 5.0},
+    {"id": "karakter", "judul": "Gembok karakter", "sebelum": "Karakter terkunci kurang jelas", "sesudah": "Gembok dan bingkai per keadaan", "durasi": 4.0},
+    {"id": "jaringan", "judul": "Jaringan dan data uji", "sebelum": "Angka ms tanpa warna", "sesudah": "Lencana berwarna di layar dan Mabar, Data uji ringkas", "durasi": 7.0}
   ]
 }

@@ -432,7 +432,7 @@ func _refresh_gates() -> void:
 	var type: String = Data.EXPEDITIONS[s.exp].zones[s.zone].type
 	var need := ""
 	if type == "gerbang" and zone_kills() < s.quota:
-		need = "kalahkan %d musuh lagi" % (s.quota - zone_kills())
+		need = "kalahkan %d MUSUH lagi" % (s.quota - zone_kills())
 	elif type == "teka" and not s.puzzle.solved:
 		need = "selesaikan teka-teki"
 	for gate in s.portals:

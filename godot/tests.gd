@@ -1,4 +1,4 @@
-# Update terakhir: Sabtu, 19/12/2026 06:34 WIB
+# Update terakhir: Sabtu, 19/12/2026 15:05 WIB
 # godot --headless --path . --script tests.gd
 extends SceneTree
 
@@ -1303,6 +1303,16 @@ func _init() -> void:
 	check(rilis_baru is Dictionary and angka.call(rilis_baru.versi) >= angka.call(ProjectSettings.get_setting("application/config/version")), "baru.json tidak tertinggal dari versi game")
 	check(("(v%s)" % rilis_baru.versi) in FileAccess.get_file_as_string("res://../PANDUAN-GAME.md").get_slice("\n", 0), "PANDUAN-GAME.md mencatat versi")
 	var rekam := FileAccess.get_file_as_string("res://alat/video.gd")
+	var Data13 = load("res://data.gd")
+	var Meta13 = load("res://meta.gd")
+	check(Meta13.ping_level(-1)[0] == "putus" and Meta13.ping_level(79)[1] == "4ade80" and Meta13.ping_level(80)[1] == "facc15" and Meta13.ping_level(181)[1] == "f87171", "warna lencana ping")
+	check(Meta13.suggest_mine(14, 14) == ["kamu 14 ✓", "4ade80"] and Meta13.suggest_mine(20, 18) == ["kamu 18", "fb923c"], "warna saran SERANG")
+	check(Meta13.beginner_step(1, 1, "babak") == 1 and Meta13.beginner_step(9, 2, "jelajah") == 3 and Meta13.beginner_step(9, 9, "babak") == 0 and Meta13.beginner_step(1, 1, "gua") == 0, "jalur pemula")
+	var kapital := RegEx.create_from_string("\"[^\"\n]*\\b([Mm]usuh|[Gg]rafis)\\b[^\"\n]*\"")
+	for berkas in ["data", "main", "screens", "panduan", "social", "hias", "meta", "game"]:
+		var sisa := Array(FileAccess.get_file_as_string("res://%s.gd" % berkas).split("\n")).filter(func(l): return not l.strip_edges().begins_with("#") and kapital.search_all(l).any(func(h): return h.get_string() != "\"musuh\""))
+		check(sisa.is_empty(), "MUSUH dan GRAFIS kapital di %s.gd: %s" % [berkas, sisa.slice(0, 2)])
+	check("caption.visible = text != \"\"" in FileAccess.get_file_as_string("res://alat/video.gd"), "bar subtitle kosong tidak digambar")
 	check(not rilis_baru.fitur.is_empty() and rilis_baru.fitur.all(func(f): return "func _seg_%s(" % f.id in rekam and f.judul != "" and f.sesudah != "" and f.durasi > 0), "tiap fitur punya adegan video")
 	check("MODE_INFO" in FileAccess.get_file_as_string("res://panduan.gd") and Data.MODE_GROUPS.all(func(g): return g[1].all(func(id): return Data.MODE_INFO.has(id))), "tiap mode dijelaskan")
 

@@ -1,4 +1,4 @@
-# Update terakhir: Sabtu, 19/12/2026 12:34 WIB
+# Update terakhir: Sabtu, 19/12/2026 15:05 WIB
 # Menu, HUD, kontrol sentuh, popup. Aturan di game.gd, tampilan 3D di world.gd.
 extends Node
 
@@ -11,7 +11,7 @@ const Lapor := preload("res://lapor.gd")
 const Hias := preload("res://hias.gd")
 const Panduan := preload("res://panduan.gd")
 const BASE_FONT := preload("res://font/fredoka.ttf")
-const UPDATED := "Sabtu, 19/12/2026 12:45 WIB"  # diisi otomatis oleh rilis.py
+const UPDATED := "Sabtu, 19/12/2026 15:17 WIB"  # diisi otomatis oleh rilis.py
 const INK := Color("f8fafc")
 const DIM := Color("a5b4cf")
 const GOLD := Color("ffd166")
@@ -246,6 +246,8 @@ func _intro() -> void:
 		back.set_meta("tutup", true)
 		var tw := back.create_tween()
 		tw.tween_property(back, "modulate:a", 0.0, 0.35)
+		word.create_tween().tween_property(word, "modulate:a", 0.0, 0.15)
+		tip.create_tween().tween_property(tip, "modulate:a", 0.0, 0.15)
 		tw.tween_callback(layer.queue_free)
 	back.gui_input.connect(func(e):
 		if e is InputEventMouseButton or e is InputEventScreenTouch:
@@ -285,24 +287,27 @@ func _fps_overlay() -> void:
 	fps_label.offset_top = -28
 	fps_label.offset_left = 10
 	fps_label.add_theme_font_size_override("font_size", 14)
+	fps_label.add_child(Hias.ping_badge(func(): return ping))
 	var timer := Timer.new()
 	timer.wait_time = 0.5
 	timer.autostart = true
 	timer.timeout.connect(func():
 		fps_label.visible = (Sfx.opt.meter or Sfx.opt.fps) and (playing or menu_edit or _menu_cfg("info")[3])
 		if fps_label.visible:
-			var text := "FPS %d  ·  %s" % [Engine.get_frames_per_second(), "%d ms" % ping if ping >= 0 else "offline"]
+			var text := "FPS %d" % Engine.get_frames_per_second()
 			if Sfx.opt.fps:
-				text += "  ·  RAM %d MB  ·  grafis %d MB  ·  musuh %d" % [memory_mb(),
+				text += "  ·  RAM %d MB  ·  GRAFIS %d MB  ·  MUSUH %d" % [memory_mb(),
 					Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0, game.s.enemies.size() if game else 0]
 			fps_label.text = text
+			var badge: Label = fps_label.get_node("Ping")
+			badge.position = Vector2(fps_label.get_theme_font("font").get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 10, -1)
 		# HP kewalahan: turunkan grafis sendiri
 		var floor_fps := 24 if Sfx.opt.cap30 else 30  # batas 30 FPS tidak boleh dianggap patah-patah
 		slow = slow + 0.5 if playing and not overlay and Engine.get_frames_per_second() < floor_fps else 0.0
 		if slow >= 5.0 and Sfx.opt.gfx == 0 and not Sfx.opt.lite:
 			Sfx.set_opt("lite", true)
 			_graphics()
-			_toast("Grafis hemat dinyalakan agar tidak patah-patah"))
+			_toast("GRAFIS hemat dinyalakan agar tidak patah-patah"))
 	add_child(timer)
 
 
@@ -1014,7 +1019,7 @@ func _share_foes(delta: float) -> void:
 			game.s.puppet = false
 			game.outbox.clear()
 			game.s.enemies.clear()
-			_toast("Host tidak mengirim kabar: musuh dijalankan sendiri")
+			_toast("Host tidak mengirim kabar: MUSUH dijalankan sendiri")
 			return
 	sim_tick += delta
 	if sim_tick < 0.1 or (not host and game.outbox.is_empty()):
@@ -1410,7 +1415,7 @@ func _react(events: Array) -> void:
 				_trader(ev.roll)
 			"sabotage":
 				Sfx.play("lose", 0.8, 1.3)
-				_toast({"musuh": "Lawan mengirim musuh!", "kabut": "Kabut dari lawan!", "beku": "Kakimu beku! Ketuk SERANG atau LOMPAT"}[ev.kind])
+				_toast({"musuh": "Lawan mengirim MUSUH!", "kabut": "Kabut dari lawan!", "beku": "Kakimu beku! Ketuk SERANG atau LOMPAT"}[ev.kind])
 			"weak":
 				Sfx.play("power", 1.0, 1.8)
 				_toast("TITIK LEMAH! Pukul sekarang")  # menggantikan pita jurus yang sudah lewat
@@ -1438,7 +1443,7 @@ func _bag_full() -> void:
 # ---------- tutorial ----------
 
 func _tutor_hint(step: int) -> void:
-	_toast(["Tahan SERANG di dekat pohon. Tebang 2 pohon.", "Musuh datang! Serang keduanya.",
+	_toast(["Tahan SERANG di dekat pohon. Tebang 2 pohon.", "MUSUH datang! Serang keduanya.",
 		"Bos! Saat lingkaran merah muncul, tekan HINDAR.", "Hebat! JURUS penuh, tekan sekarang."][step])
 
 
@@ -1604,7 +1609,7 @@ func _results(stars: int, fainted: bool) -> void:
 	if not endless:
 		_label(v, "★".repeat(stars) + "☆".repeat(3 - stars), 72, true, GOLD)
 	_label(v, "Skor %d%s" % [game.s.score, "  ·  peringkat #%d" % rank if rank > 0 else ""], 30)
-	_label(v, "Pohon %d%s  ·  Musuh kalah %d" % [game.s.felled, "" if endless else " dari target %d" % Game.target_for(level), game.s.kills], 22, true, DIM)
+	_label(v, "Pohon %d%s  ·  MUSUH kalah %d" % [game.s.felled, "" if endless else " dari target %d" % Game.target_for(level), game.s.kills], 22, true, DIM)
 	_label(v, "Dapat: %d koin, %d kayu, %d batu bara, %d emas" % [int(game.s.bag.coins) + stars * 20, game.s.bag.wood, game.s.bag.coal, game.s.bag.gold], 22, true, GOLD)
 	_label(v, "+%d EXP  ·  Level %d" % [game.s.get("xp_gain", 0), Meta.level_of(profile)], 20, true, Color("a78bfa"))
 	if racing:
@@ -1644,7 +1649,7 @@ func _hunt_results(stars: int) -> void:
 	var v := popup("%s tumbang!" % Data.HUNTS[i].boss if won else "Kamu pingsan", 820, false)
 	if won:
 		_label(v, "★".repeat(stars) + "☆".repeat(3 - stars), 64, true, GOLD)
-	_label(v, "Musuh kalah %d  ·  hadiah %d koin" % [game.s.kills, bonus + int(game.s.bag.coins)], 24, true, GOLD)
+	_label(v, "MUSUH kalah %d  ·  hadiah %d koin" % [game.s.kills, bonus + int(game.s.bag.coins)], 24, true, GOLD)
 	var row := _box(v, false)
 	_button(row, "Menu", show_menu, "arrow-left")
 	if racing:
@@ -1706,7 +1711,7 @@ func show_pause() -> void:
 			_bank_trip()
 			show_menu()
 			Screens.expeditions(self)])
-	items.append(["Pengaturan", "Suara, grafis, tombol, cara main", "settings", "blue", show_settings])
+	items.append(["Pengaturan", "Suara, GRAFIS, tombol, cara main", "settings", "blue", show_settings])
 	items.append(["Menu utama", "Permainan bisa dilanjutkan dari MAIN", "arrow-left", "red", show_menu])
 	var v := Screens.category(self, "Jeda", items)
 	if mode == "tualang" and not game.s.puzzle.solved:
@@ -1837,8 +1842,13 @@ func show_menu() -> void:
 		foot.add_theme_constant_override("outline_size", 9)
 		foot.add_theme_font_size_override("font_size", 15)
 		foot.add_theme_color_override("font_outline_color", Color.BLACK)
-		foot.position = Vector2(view.x / 2 - 200, view.y - 28)
-		foot.size = Vector2(400, 22))
+		var back := _flat(Color(0.03, 0.04, 0.12, 0.66), 10)
+		back.set_content_margin_all(1)
+		back.content_margin_left = 12
+		back.content_margin_right = 12
+		foot.add_theme_stylebox_override("normal", back)
+		foot.size = foot.get_minimum_size()
+		foot.position = Vector2(view.x / 2 - foot.size.x / 2, view.y - foot.size.y - 4))
 	_place_meter(true)
 	_sync_menu()
 	_menu_settle.call_deferred()
@@ -2302,7 +2312,7 @@ func _menu_awards() -> void:
 	Screens.category(self, "Prestasi", [
 		["Misi", "Ambil hadiah koin", "book-open", "violet", Screens.missions.bind(self), Meta.notices(profile, Screens.today(), 0).prestasi],
 		["Login 7 hari", "Hadiah harian berurutan", "check", "gold", Screens.login.bind(self), 1 if Meta.login_state(profile, Screens.day()).ready else 0],
-		["Koleksi", "Musuh dan bos yang pernah dikalahkan", "swords", "red", Screens.bestiary.bind(self)],
+		["Koleksi", "MUSUH dan bos yang pernah dikalahkan", "swords", "red", Screens.bestiary.bind(self)],
 		["Rekor", "Bandingkan dengan teman dan semua pemain", "trophy", "gold", Screens.records.bind(self)]], _menu_awards)
 
 
@@ -2604,7 +2614,7 @@ func _refresh_hud() -> void:
 	if mode == "gua":
 		title = "%s %d/5" % [Data.GUA_ROOMS[s.gua.type][0], s.gua.room + 1]
 		if s.gua.type == "gelombang" and not game.room_clear():
-			hud_goal.text = "Musuh %d" % s.enemies.size()
+			hud_goal.text = "MUSUH %d" % s.enemies.size()
 		elif s.gua.type == "teka" and not s.puzzle.solved:
 			hud_goal.text = "Teka-teki"
 		else:
@@ -2617,7 +2627,7 @@ func _refresh_hud() -> void:
 		elif s.has("puzzle") and not s.puzzle.solved:
 			hud_goal.text = "Kunci %d/3" % s.puzzle.step if s.puzzle.type == "kunci" else "Teka-teki"
 		elif zone.type == "gerbang" and game.zone_kills() < s.quota:
-			hud_goal.text = "Musuh %d/%d" % [game.zone_kills(), s.quota]
+			hud_goal.text = "MUSUH %d/%d" % [game.zone_kills(), s.quota]
 		elif zone.type == "kemah":
 			hud_goal.text = "Istirahat"
 		else:
@@ -3253,8 +3263,7 @@ func show_settings() -> void:
 	if not playing:
 		_button(g, "Atur halaman utama", show_menu_editor, "settings")
 	_button(g, "Pengaduan: bug, kritik, saran", _open_complaint, "flag", "gold")
-	_button(g, "Salin data uji (CSV)", copy_telemetry.bind(true), "info")
-	_button(g, "Salin data uji (JSON)", copy_telemetry.bind(false), "info")
+	_button(g, "Data uji HP (%d/50 sesi)" % telemetry_rows().size(), show_test_data, "info")
 	_button(g, "Riwayat versi (v%s)" % Update.version(), show_history, "book-open")
 	if not playing:
 		_button(g, "Cek versi terbaru", func(): Update.check(true), "refresh-cw")
@@ -3266,8 +3275,27 @@ func show_settings() -> void:
 		v.add_child(last)
 
 
+# Ringkasan rekaman uji di HP. Tidak ada yang dikirim sendiri.
+func show_test_data() -> void:
+	var v := popup("Data uji HP", 900)
+	var list := _scroll(v, 420)
+	var rows := telemetry_rows()
+	var card := _card(list, CARD)
+	_label(card, "Sesi terekam: %d/50" % rows.size(), 22, false, GOLD)
+	var lows := rows.map(func(r): return r.get("fps_min")).filter(func(x): return x != null)
+	var peaks := rows.map(func(r): return r.get("ram_peak")).filter(func(x): return x != null)
+	_label(card, "FPS terendah terakhir: %s  ·  RAM puncak terakhir: %s" % [
+		str(int(lows.back())) if not lows.is_empty() else "belum ada", "%d MB" % int(peaks.back()) if not peaks.is_empty() else "belum ada"], 18, false)
+	var copy := _box(card, false, 10)
+	_button(copy, "Salin CSV", copy_telemetry.bind(true), "info", "main")
+	_button(copy, "Salin JSON", copy_telemetry.bind(false), "info", "blue")
+	Panduan.section(self, list, "Langkah uji", ["Nyalakan Tampilkan FPS dan jaringan di Suara & Tampilan.",
+		"Mainkan Babak 5, Perburuan peta 4, dan Ekspedisi zona 1, masing-masing beberapa kali.",
+		"Catat bila terasa patah-patah, panas, atau tombol sulit ditekan.", "Kembali ke sini, salin CSV, lalu tempel ke pesan."])
+
+
 const GFX_NOTES := ["Mulai dari tampilan penuh, lalu turun sendiri bila HP kewalahan.", "Paling ringan: untuk HP lama atau cepat panas.",
-	"Seimbang antara cantik dan hemat.", "Paling cantik, termasuk bayangan musuh. Untuk HP kencang."]
+	"Seimbang antara cantik dan hemat.", "Paling cantik, termasuk bayangan MUSUH. Untuk HP kencang."]
 
 
 func _group_card(list: Node, title: String, hint: String) -> VBoxContainer:
@@ -3305,7 +3333,7 @@ func _choice(box: Node, title: String, names: Array, picked: int, choose: Callab
 func show_sound() -> void:
 	var v := popup("Suara & Tampilan", 900)
 	var list := _scroll(v, 520)
-	var sound := _group_card(list, "Suara", "Musik, efek, dan getar.")
+	var sound := _group_card(list, "SUARA", "Musik, efek, dan getar.")
 	_toggles(sound, [["mute", "Senyapkan semua"], ["music", "Musik latar"], ["sfx", "Efek suara"], ["vibe", "Getar"]])
 	for part in [["music_vol", "Volume musik"], ["sfx_vol", "Volume efek"]]:
 		var line := _box(sound, false)
@@ -3314,13 +3342,28 @@ func show_sound() -> void:
 		s.max_value = 1.0
 		s.step = 0.05
 		s.value = Sfx.opt[part[0]]
-		s.custom_minimum_size = Vector2(380, 40)
-		s.value_changed.connect(func(x): Sfx.set_opt(part[0], x))
+		s.custom_minimum_size = Vector2(320, 40)
+		var track := _flat(Color(0, 0, 0, 0.45), 6)
+		track.set_content_margin_all(5)
+		var filled := _flat(GOLD, 6)
+		filled.set_content_margin_all(5)
+		s.add_theme_stylebox_override("slider", track)
+		for state in ["grabber_area", "grabber_area_highlight"]:
+			s.add_theme_stylebox_override(state, filled)
+		var percent := Label.new()
+		percent.text = "%d%%" % roundi(s.value * 100.0)
+		percent.custom_minimum_size.x = 60
+		percent.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		percent.add_theme_color_override("font_color", GOLD)
+		s.value_changed.connect(func(x):
+			Sfx.set_opt(part[0], x)
+			percent.text = "%d%%" % roundi(x * 100.0))
 		s.drag_ended.connect(func(_changed): Sfx.play("chop"))
 		line.add_child(s)
-	var screen := _group_card(list, "Grafis & Layar", "Atur agar game lancar di HP-mu.")
+		line.add_child(percent)
+	var screen := _group_card(list, "GRAFIS & LAYAR", "Atur agar game lancar di HP-mu.")
 	var note := Label.new()
-	_choice(screen, "Grafis", ["Otomatis", "Hemat", "Normal", "Tinggi"], Sfx.opt.gfx, func(i):
+	_choice(screen, "GRAFIS", ["Otomatis", "Hemat", "Normal", "Tinggi"], Sfx.opt.gfx, func(i):
 		Sfx.set_opt("gfx", i)
 		Sfx.set_opt("lite", false)  # memilih lagi = mencoba dari grafis penuh
 		note.text = GFX_NOTES[i]
@@ -3332,7 +3375,7 @@ func show_sound() -> void:
 	screen.add_child(note)
 	_toggles(screen, [["cap30", "Batasi 30 FPS (lebih adem dan hemat baterai)"], ["assist", "Bantu kamera saat menyerang"],
 		["meter", "Tampilkan FPS dan jaringan (ms)"], ["fps", "Tampilkan juga pemakaian RAM"]])
-	var mood := _group_card(list, "Suasana Dunia", "Cuaca dan waktu di dalam permainan.")
+	var mood := _group_card(list, "SUASANA DUNIA", "Cuaca dan waktu di dalam permainan.")
 	_toggles(mood, [["weather", "Efek cuaca (kabut, hujan, salju, pasir)"]])
 	_choice(mood, "Siang-malam", ["Ikut jam HP", "Bergulir (4 menit)", "Selalu siang"], Sfx.opt.sky, func(i):
 		Sfx.set_opt("sky", i)
