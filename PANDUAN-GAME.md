@@ -1,7 +1,7 @@
-# Rimba Tycoon: Panduan Lengkap (v5.13.0)
+# Rimba Tycoon: Panduan Lengkap (v5.14.0)
 
 Dokumen ini menjelaskan cara bermain, fitur, dan cara kerja sistem. Tujuannya sebagai bahan diskusi dengan kolaborator dan AI.
-Terakhir diubah: Sabtu, 19/12/2026 14:00 WIB. © 2026 Riyan.
+Terakhir diubah: Sabtu, 19/12/2026 18:30 WIB. © 2026 Riyan.
 
 ## 1. Ringkasan
 
@@ -30,12 +30,12 @@ Main, kumpulkan koin dan hasil hutan, beli upgrade, karakter, atau senjata, bang
 ### Menu utama
 | Letak | Isi |
 |---|---|
-| Kiri atas | Pengaturan, Tampilan, Bagikan. Di bawahnya info FPS dan ping (RAM bila dinyalakan). Judul dan pita berada rata tengah satu sama lain |
-| Tengah atas | Gudang: koin, kayu, batu bara, emas, kristal. Tombol **+** membuka Toko |
+| Kiri atas | Pengaturan, Tampilan, Bagikan. Judul dan pita berada rata tengah satu sama lain |
+| Tengah atas | Gudang: koin, kayu, batu bara, emas, kristal. Tombol **+** membuka Toko. Di bawahnya pita **Langkah Berikutnya** |
 | Kanan atas | Kartu profil: wajah karakter, nama, babak terbuka, Edit Profil. Di bawahnya jam, hari, dan tanggal |
 | Kiri | Logo, lalu MARKAS, BEKAL, SOSIAL, PRESTASI |
 | Kanan bawah | Tombol MAIN |
-| Tengah bawah | Versi, tanggal dan jam pembaruan, hak cipta |
+| Tengah bawah | Info FPS dan ping (RAM bila dinyalakan), di atas strip Ambil semua. Versi, tanggal dan jam pembaruan, hak cipta |
 
 **Lencana merah** menunjukkan hal yang bisa dilakukan sekarang, dan angka yang sama muncul lagi di dalamnya:
 
@@ -52,7 +52,7 @@ Angka di atas 9 ditulis "9+".
 Popup yang dibuka dari tombol di dalam popup lain menumpuk di atasnya, dan menutupnya (tombol x atau tombol kembali HP) **kembali ke popup asal**, bukan ke permainan kosong. Contoh: layar hasil babak, Toko, tutup, kembali ke layar hasil (dulu permainan macet tanpa tombol). Popup yang hanya digambar ulang (judulnya beda angka saja, seperti "Toko Desa · 50 koin" sesudah beli) tidak menumpuk. Tombol yang menutup semuanya (Lanjut, Menu, Mulai) tetap menutup seluruh tumpukan. Bila sebuah jenis popup dibuka lagi padahal sudah ada di bawah, tumpukan dipotong sampai situ supaya tidak menumpuk tanpa henti.
 
 ### Atur halaman utama (Pengaturan, Atur halaman utama)
-Setiap bagian bisa dipindah, diperbesar atau diperkecil (50% sampai 150%), dan disembunyikan: Pengaturan, Tampilan, Bagikan, Jam & tanggal, Info FPS, Gudang, Kartu profil, Judul, Papan tombol, MAIN, dan Versi. Pengaturan dan MAIN tidak bisa disembunyikan supaya pemain tidak terkunci.
+Setiap bagian bisa dipindah, diperbesar atau diperkecil (50% sampai 150%), dan disembunyikan: Pengaturan, Tampilan, Bagikan, Jam & tanggal, Info FPS, Langkah berikutnya, Gudang, Kartu profil, Judul, Papan tombol, MAIN, dan Versi. Pengaturan dan MAIN tidak bisa disembunyikan supaya pemain tidak terkunci.
 - Ketuk sebuah bagian (semuanya berbingkai tipis), lalu seret untuk memindah. Bingkai emas berdenyut menandai yang dipilih.
 - Panel di tengah layar: Kecilkan, Besarkan, saklar Tampilkan, Pindahkan panel ini (atas atau bawah), Kembalikan bawaan, Selesai.
 - Bagian yang disembunyikan tetap terlihat samar selama mengatur, supaya bisa ditampilkan lagi. Bagian tidak bisa digeser keluar layar.
@@ -257,10 +257,12 @@ Tutorial memberi Pos Penebang Lv 1. Misi **Pemula: selesaikan babak** memberi 60
 ### Markas Rimba (tombol Markas di menu utama)
 | Bangunan | Level | Biaya level 1 (dikali level berikutnya) | Manfaat |
 |---|---|---|---|
-| Pos Penebang | 10 | 30 kayu, 8 bara, 120 koin | 12 koin per jam per level, tersimpan sampai 8 jam, ambil dengan Kumpulkan |
+| Pos Penebang | 10 | 30 kayu, 8 bara, 120 koin | Per jam per level: 12 koin, 2 kayu, 0,5 bara. Tersimpan sampai 8 jam, ambil dengan Kumpulkan |
 | Dapur Rimba | 5 | 60 kayu, 12 bara, 200 koin | Masak bekal untuk permainan berikutnya |
 | Altar Relik | 5 | 10 emas, 3 kristal, 300 koin | Jimat permanen: 1 slot, 2 slot mulai level 3 |
 | Kandang Rimba | 3 | 50 kayu, 10 bara, 250 koin | Membuka pet pendamping, satu per level |
+| Bengkel | 3 | 80 kayu, 20 bara, 300 koin | Ramuan, Batu Asah (25 bara, 6 emas, 1 taring), Jimat Taring; tiap level membuka resep |
+| Kebun Rimba | 3 | 40 kayu, 150 koin | Bibit Pohon 2 jam (30 kayu), Pohon Arang 4 jam (14 bara), Tanaman Obat 6 jam (1 obat) |
 
 Bekal: **Sup Jamur** (Dapur Lv1; 15 kayu, 40 koin) memulihkan 1 nyawa tiap 30 detik di Lv1, makin cepat tiap level. **Kopi Rimba** (Dapur Lv2; 25 kayu, 60 koin) membuat JURUS 25% lebih cepat penuh, +5% tiap level.
 Jimat: **Magnet** (15 emas, 2 kristal), **Kritis** (25 emas, 6 kristal; kadang serangan 2 kali), **Tebang Cepat** (20 emas, 4 kristal). Efeknya menguat mengikuti level Altar.
@@ -733,6 +735,38 @@ Ini hasil bot sederhana, **bukan** bukti game terlalu sulit atau sudah seimbang.
 - **Jaringan**: lencana hijau (di bawah 80 ms), kuning (80 sampai 180 ms), merah (di atas 180 ms atau putus), di info FPS dan layar Mabar.
 - **Data uji HP** (Pengaturan): jumlah sesi (maksimal 50), FPS terendah dan RAM puncak terakhir, salin CSV/JSON, dan langkah uji. Tidak ada data yang dikirim sendiri.
 
+## 4.30 Versi 5.14.0
+
+**Halaman utama**
+- Info FPS dan ping kini bawaan di **bawah tengah**, di atas strip Ambil semua atau di atas versi, pada semua ukuran HP dan tablet. Yang sudah mengatur sendiri lewat Atur halaman utama tidak berubah.
+- **Langkah Berikutnya**: satu saran di bawah Gudang, ketuk untuk langsung menuju. Urutannya: hadiah Login, Pos penuh, Kebun siap, poin Skill, Pickaxe, World Boss minggu ini, lalu Babak berikutnya. Bisa disembunyikan atau dipindah.
+- Diorama Markas: jalan setapak, atap bertingkat dan cerobong di Pos, atap kayu dan pagar di Kandang, papan ikon melayang di tiap bangunan.
+
+**Tampilan**
+- Saklar baru: hijau dengan tombol di kanan = nyala, abu dengan tombol di kiri = mati.
+- Saklar **Guncangan layar & kilat** (Suara & Tampilan, bawaan nyala).
+- Daftar yang masih punya isi di bawah menampilkan panah kecil.
+- Kartu mode: **Pemula 1 / 2 / 3** di samping Lanjutkan; bintang dan "i" berlingkaran gelap berbingkai. Pemula hilang bila Lv 5 ke atas dan Babak 3 sudah tamat.
+- **Tingkatkan** menandai kartu tujuan dengan bingkai emas sekitar 2 detik. Ikon bangunan Markas beralas terang.
+
+**Karakter dan Senjata**
+- Saring **Semua / Dimiliki / Terkunci**, urut (Harga, Nyawa, Lari, Jurus; atau Harga, Damage, Cepat, Jangkauan).
+- Selisih terhadap yang sedang dipakai ditulis hijau (lebih baik) atau merah. Keterangan: Centang = dipakai, Biru = dimiliki, Gembok = belum dibeli.
+
+**Sebelum melawan bos** (Perburuan Bos, Ekspedisi, Gua Rahasia, World Boss): ganti Preset 1/2/3 sekali ketuk, lihat SERANG, bekal, jimat, pet, dan hadiahnya.
+
+**Catatan Rimba** (Prestasi): 20 peristiwa terakhir: Pos, Kebun, bos tumbang dan taring, World Boss, naik level, misi, Login, gelar. Disimpan di berkas sendiri (`user://catatan.json`), simpanan permainan tidak berubah.
+
+**Mabar**: **Salin Undangan** menyalin nama host, IP atau kode room, dan syarat jaringan. Saat host Wi-Fi hilang tampil "Menghubungkan ke host baru..." dengan hitungan detik.
+
+**Perbaikan**
+- Kode room yang ditempel dengan spasi diterima. Pesan saat tidak ada internet lebih jelas.
+- Jam HP yang pernah dimajukan lalu dikembalikan tidak lagi membuat Pos dan Kebun macet. Menu menyegar sendiri saat lewat 00:00.
+- Misi harian masih mengikuti tanggal HP: memundurkan jam bisa membuat misi hari itu muncul lagi (game tanpa server waktu tidak bisa memeriksanya).
+- Info Game: redaksi Jimat Taring dirapikan, Bengkel menulis bahan tiap resep, Tentang menulis "10 kartu mode".
+- Cara main, MUSUH: pilihan tetap terlihat di daftar, ada jarak di bawah keterangan.
+- **Data uji HP**: tombol mati saat 0 sesi; **Hapus data uji** dengan konfirmasi.
+
 ## 5. Sosial
 
 - **Profil**: nama, semboyan, provinsi, kota, kode teman 6 huruf, statistik, serta koin, kayu, batu bara, emas, dan kristal yang dimiliki. Provinsi dan kota bisa diisi otomatis dari lokasi HP (izin lokasi Android; koordinat tidak disimpan atau dikirim) dengan animasi radar selama mencari, atau lewat **Pilih dari daftar** (38 provinsi, 514 kabupaten/kota).
@@ -865,6 +899,7 @@ Sudah selesai: simpanan aman, level dan skill, bos bertahap, Bengkel, Gua Rahasi
 | 5.11.0 | Ringkasan kekuatan, pin mode favorit, rekor di kartu mode (selesai) |
 | 5.12.0 | Animasi popup, Markas lega, Info Game, musuh bergerak di Cara main, jam, Suara & Tampilan (selesai) |
 | 5.13.0 | Teks MUSUH/GRAFIS kapital, pencarian Info Game, kartu mode lebih terbaca, lencana jaringan, Data uji ringkas (selesai) |
+| 5.14.0 | Tata letak info FPS, Langkah Berikutnya, saklar terang, saring/urut/banding, persiapan bos, Catatan Rimba, Salin Undangan (selesai) |
 
 Belum dijadwalkan: penyeimbangan karakter dan senjata (perlu data dari main sungguhan), matchmaking, server pemegang aturan.
 
