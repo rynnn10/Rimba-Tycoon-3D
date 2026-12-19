@@ -1,5 +1,16 @@
 # Riwayat versi
 
+## 5.12.0 (2026-12-19)
+- Latar biru polos => Langit senja, hutan, kunang-kunang, dan tips
+- Tombol Suara, tanpa jam => Tombol Tampilan dan jam, hari, tanggal setempat
+- Popup muncul dan hilang tiba-tiba => Membal masuk, memudar keluar, berbunyi lembut
+- Saklar bercampur => Tiga kelompok: Suara, Grafis, Suasana Dunia
+- Tombol Markas sempit => Tombol lebar dan Kumpulkan Semua
+- Penjelasan game tersebar => Info Game bertab dengan pencarian
+- Musuh di Cara main diam => Diam, jalan, serang, bisa diputar
+- Baris polos dan 0.40 dtk => Ikon, angka berkoma, tombol Tingkatkan
+- Rekor tertutup tulisan Bisa dilanjutkan => Rekor dan Lanjutkan tampil bersama
+
 ## 5.11.0 (2026-12-19)
 - Kekuatan tidak terlihat => Ringkasan di Bekal
 - Mode sulit dicari => Pin favorit

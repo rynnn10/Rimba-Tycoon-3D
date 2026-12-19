@@ -1,4 +1,4 @@
-# Update terakhir: Sabtu, 19/12/2026 06:34 WIB
+# Update terakhir: Sabtu, 19/12/2026 12:39 WIB
 # Popup di luar babak: toko, misi, karakter, rekor. `m` = main.gd (pembantu tombol/label ada di sana).
 extends RefCounted
 
@@ -387,8 +387,8 @@ static func weapons(m, chosen := -1) -> void:
 	_picker(m, "Senjata " + hero.name, chosen, Data.WEAPONS, p.arms + [hero.start], used,
 		func(i): weapons(m, i), func(i): return Meta.pick_weapon(p, i), p.char, chosen,
 		[["Damage", w.damage / 2.0, Color("f43f5e"), "%d%%" % roundi(w.damage * 100)],
-		["Cepat", 0.2 / w.wait, Color("facc15"), "%.2f dtk" % w.wait],
-		["Jangkauan", w.reach / 6.5, Color("38bdf8"), "%.1f" % w.reach]], shown)
+		["Cepat", 0.2 / w.wait, Color("facc15"), Meta.koma(w.wait) + " dtk"],
+		["Jangkauan", w.reach / 6.5, Color("38bdf8"), Meta.koma(w.reach, 1)]], shown)
 
 
 # Karakter berjurus tidak memakai senjata: tampilkan kemampuannya.
@@ -403,7 +403,7 @@ static func _skill_card(m) -> void:
 	var right: VBoxContainer = m._box(row, true, 8)
 	m._label(right, hero.power.jurus_name, 34, true, Color(hero.power.color))
 	m._label(right, hero.info, 20, true)
-	m._label(right, "Damage %d  ·  jangkauan %.1f  ·  jeda %.2f dtk" % [Data.num(Meta.axe_damage(p)), hero.power.reach, hero.power.wait], 18, true, m.DIM)
+	m._label(right, "Damage %d  ·  jangkauan %s  ·  jeda %s dtk" % [Data.num(Meta.axe_damage(p)), Meta.koma(hero.power.reach, 1), Meta.koma(hero.power.wait)], 18, true, m.DIM)
 	m._label(right, "Karakter ini tidak memakai senjata. Perkuat lewat Toko: Serangan dan Tenaga Jurus.", 17, true, m.DIM)
 	m._button(right, "Buka Toko", shop.bind(m), "cart", "gold")
 	m._button(right, "Ganti karakter", characters.bind(m), "user", "blue")
@@ -423,7 +423,15 @@ static func _side_button(m, row: Node, text: String, action: Callable, on: bool,
 	b.disabled = not on
 	b.size_flags_horizontal = Control.SIZE_SHRINK_END
 	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	b.custom_minimum_size.x = 190
+	b.custom_minimum_size = Vector2(190, 56)
+
+
+# Tombol di baris aksi kartu Markas: lebar rata, cukup tinggi untuk jari.
+static func _wide(m, row: Node, text: String, action: Callable, on: bool, kind := "main") -> Button:
+	var b: Button = m._button(row, text, action, "", kind)
+	b.disabled = not on
+	b.custom_minimum_size.y = 56
+	return b
 
 
 static func week() -> int:
@@ -510,15 +518,52 @@ static func _tabs(m, v: Node, names: Array, active: int, pick: Callable) -> void
 		m._button(row, names[i], pick.bind(i), "", "main" if i == active else "soft")
 
 
+static var camp_open := ""  # bangunan yang daftar isinya sedang dibuka
+
+
+static func _inline(m, row: Node, text: String) -> void:
+	var l: Label = m._label(row, text, 16, false, m.GOLD)
+	l.autowrap_mode = TextServer.AUTOWRAP_OFF
+	l.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+
+
+# Hasil Markas yang sudah bisa diambil: Pos minimal satu jam, Kebun siap panen.
+static func camp_ready(p: Dictionary, now: int) -> Array:
+	var out := []
+	var pos := Meta.camp_level(p, "pos")
+	if pos > 0 and Meta.pos_pending(p, now) >= Data.POS_RATE * pos:
+		out.append("Pos")
+	if Meta.camp_level(p, "kebun") > 0 and Meta.garden_left(p, now) == 0:
+		out.append("Kebun")
+	return out
+
+
 static func camp(m) -> void:
 	var p: Dictionary = m.profile
 	var now := int(Time.get_unix_time_from_system())
-	var v: VBoxContainer = m.popup("Markas Rimba  ·  %d koin" % p.coins, 1000)
+	var v: VBoxContainer = m.popup("Markas Rimba  ·  %d koin" % p.coins, 1120)
 	var store := Hias.chips(["coins", "wood", "coal", "gold", "kristal", "taring"].map(func(k): return [k, str(p[k])]))
 	store.alignment = FlowContainer.ALIGNMENT_CENTER
 	v.add_child(store)
+	_tabs(m, v, ["Bangunan", "Hiasan"], camp_tab, func(i):
+		camp_tab = i
+		camp(m))
+	var ready := camp_ready(p, now)
+	if camp_tab == 0 and not ready.is_empty():  # bar tetap di atas daftar: tidak perlu mencari tombol kecil
+		var strip: BoxContainer = m._box(m._card(v, Color("7c4a12")), false, 14)
+		m._label(strip, "%s siap diambil" % " & ".join(ready), 21, false, m.GOLD)
+		var all := _wide(m, strip, "Kumpulkan Semua", func():
+			var at := int(Time.get_unix_time_from_system())
+			Meta.collect(p, at)
+			Meta.harvest(p, at)
+			Sfx.play("win")
+			m.save_profile()
+			camp(m), true, "gold")
+		all.custom_minimum_size.x = 320
+		all.size_flags_horizontal = Control.SIZE_SHRINK_END
+	var list: VBoxContainer = m._scroll(v, 250)
 	var diorama: Node3D = m.World.make_markas(Meta.markas_levels(p), p.decor)
-	var view: SubViewport = stage(m, v, Vector2(900, 230))  # pratinjau markas: tumbuh sesuai level bangunan
+	var view: SubViewport = stage(m, list, Vector2(900, 96))  # pratinjau markas: tumbuh sesuai level bangunan
 	var holder := Node3D.new()
 	view.add_child(holder)
 	holder.add_child(diorama)
@@ -528,33 +573,76 @@ static func camp(m) -> void:
 	var sway := holder.create_tween().set_loops()
 	sway.tween_property(holder, "rotation:y", 0.25, 3.0).from(-0.25).set_trans(Tween.TRANS_SINE)
 	sway.tween_property(holder, "rotation:y", -0.25, 3.0).set_trans(Tween.TRANS_SINE)
-	_tabs(m, v, ["Bangunan", "Hiasan"], camp_tab, func(i):
-		camp_tab = i
-		camp(m))
-	var list: VBoxContainer = m._scroll(v, 250)
 	for key in (Data.CAMP if camp_tab == 0 else {}):
 		var info: Dictionary = Data.CAMP[key]
 		var level := Meta.camp_level(p, key)
 		var card: VBoxContainer = m._card(list, m.CARD)
-		var row: BoxContainer = m._box(card, false)
+		var row: BoxContainer = m._box(card, false, 14)
 		var maxed: bool = level >= info.max
-		row.add_child(Hias.icon(CAMP_ICON[key], 56))
-		var about: VBoxContainer = m._box(row, true, 3)
-		m._label(about, "%s  (Lv %d/%d)" % [info.name, level, info.max], 19, false)
+		var picture := Hias.icon(CAMP_ICON[key], 64)
+		picture.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		row.add_child(picture)
+		var about: VBoxContainer = m._box(row, true, 4)
+		m._label(about, "%s  (Lv %d/%d)" % [info.name, level, info.max], 21, false)
 		var rank: ProgressBar = m._progress(about, m.GOLD if maxed else Color("4ade80"), 10)
 		rank.max_value = info.max
 		rank.value = level
-		m._label(about, info.info, 16, false, m.DIM)
+		if key != "pos" or level == 0:  # Pos sudah dijelaskan oleh baris hasilnya
+			m._label(about, info.info, 16, false, m.DIM)
+		var waiting := 0
+		var full := false
+		if key == "pos" and level > 0:
+			waiting = Meta.pos_pending(p, now)
+			var goods := Meta.pos_goods(p, now)
+			var hours := clampf((now - int(p.pos_at)) / 3600.0, 0.0, Data.POS_HOURS)
+			full = hours >= Data.POS_HOURS
+			var rate: BoxContainer = m._box(about, false, 8)
+			_inline(m, rate, "Hasil per jam:")
+			rate.add_child(Hias.costs({"coins": Data.POS_RATE * level, "wood": int(Data.WORKER.wood * level), "coal": str(Data.WORKER.coal * level).trim_suffix(".0").replace(".", ",")}))
+			var store_bar: ProgressBar = m._progress(about, m.GOLD if full else Color("38bdf8"), 12)
+			store_bar.max_value = Data.POS_HOURS
+			store_bar.value = hours
+			var got: BoxContainer = m._box(about, false, 8)
+			_inline(m, got, "Terkumpul (penuh %d/%d jam):" % [Data.POS_HOURS, Data.POS_HOURS] if full else "Terkumpul (%d/%d jam):" % [int(hours), Data.POS_HOURS])
+			got.add_child(Hias.costs({"coins": waiting, "wood": goods.wood, "coal": goods.coal}))
+		var left := Meta.garden_left(p, now) if key == "kebun" and level > 0 else -1
+		if left >= 0:
+			var crop: Dictionary = Data.CROPS[p.garden.crop]
+			m._label(about, "%s: %s" % [crop.name, "siap dipanen" if left == 0 else "panen %d jam %d menit lagi" % [left / 3600, ceili(left % 3600 / 60.0)]], 18, false, m.GOLD)
 		if maxed:
 			m._label(about, "Sudah penuh", 16, false, m.GOLD)
 		else:
-			about.add_child(Hias.costs(Meta.camp_cost(p, key), p))
-		_side_button(m, row, "Penuh" if maxed else ("Bangun" if level == 0 else "Naikkan"), func():
+			var price: BoxContainer = m._box(about, false, 8)
+			_inline(m, price, "Biaya %s:" % ("bangun" if level == 0 else "naik"))
+			price.add_child(Hias.costs(Meta.camp_cost(p, key), p))
+		# baris tombol sendiri: aksi bangunan di kiri, Naikkan di kanan
+		var acts: BoxContainer = m._box(card, false, 16)
+		if key == "pos" and level > 0:
+			var take := _wide(m, acts, "Kumpulkan" + ("  ·  PENUH" if full else ""), func():
+				if Meta.collect(p, int(Time.get_unix_time_from_system())) > 0:
+					Sfx.play("win")
+				m.save_profile()
+				camp(m), waiting > 0, "gold")
+			if waiting >= Data.POS_RATE * level:  # sama dengan lencana di menu
+				Hias.badge(take, "1")
+				take.create_tween().set_loops().tween_property(take, "modulate", Color.WHITE, 1.1).from(Color(1.35, 1.25, 0.9))
+		elif left == 0:
+			var reap := _wide(m, acts, "Panen", func():
+				if not Meta.harvest(p, int(Time.get_unix_time_from_system())).is_empty():
+					Sfx.play("win")
+				m.save_profile()
+				camp(m), true, "gold")
+			Hias.badge(reap, "1")
+		elif level > 0 and left < 0:
+			_wide(m, acts, "Tutup" if camp_open == key else ("Tanam" if key == "kebun" else "Buka / Kelola"), func():
+				camp_open = "" if camp_open == key else key
+				camp(m), true, "blue")
+		_wide(m, acts, "Penuh" if maxed else ("Bangun" if level == 0 else "Naikkan"), func():
 			if Meta.build(p, key, int(Time.get_unix_time_from_system())):
 				Sfx.play("power")
 			m.save_profile()
 			camp(m), not maxed and Meta.can_pay(p, Meta.camp_cost(p, key)))
-		if level == 0:
+		if level == 0 or camp_open != key or left >= 0:
 			continue
 		if key == "kandang":
 			for id in Data.PETS:
@@ -567,56 +655,22 @@ static func camp(m) -> void:
 						Sfx.play("power")
 					m.save_profile()
 					camp(m), open, "blue" if p.pet == id else "gold")
-		elif key == "pos":
-			var waiting := Meta.pos_pending(p, now)
-			var line: BoxContainer = m._box(card, false)
-			var goods := Meta.pos_goods(p, now)
-			var hours := clampf((now - int(p.pos_at)) / 3600.0, 0.0, Data.POS_HOURS)
-			var full := hours >= Data.POS_HOURS
-			var yields: VBoxContainer = m._box(line, true, 4)
-			m._label(yields, "Hasil saat ini (Lv %d), per jam:" % level, 17, false, m.GOLD)
-			yields.add_child(Hias.costs({"coins": Data.POS_RATE * level, "wood": int(Data.WORKER.wood * level), "coal": str(Data.WORKER.coal * level).trim_suffix(".0").replace(".", ",")}))
-			m._label(yields, "PENUH (%d/%d jam)" % [Data.POS_HOURS, Data.POS_HOURS] if full else "Terisi %d/%d jam" % [int(hours), Data.POS_HOURS], 17, false, m.GOLD if full else m.INK)
-			var store_bar: ProgressBar = m._progress(yields, m.GOLD if full else Color("38bdf8"), 12)
-			store_bar.max_value = Data.POS_HOURS
-			store_bar.value = hours
-			m._label(yields, "Terkumpul:", 16, false, m.DIM)
-			yields.add_child(Hias.costs({"coins": waiting, "wood": goods.wood, "coal": goods.coal}))
-			_side_button(m, line, "Kumpulkan", func():
-				if Meta.collect(p, int(Time.get_unix_time_from_system())) > 0:
-					Sfx.play("win")
-				m.save_profile()
-				camp(m), waiting > 0, "gold")
-			if waiting >= Data.POS_RATE * level:  # sama dengan lencana di menu
-				Hias.badge(line.get_child(line.get_child_count() - 1), "1")
 		elif key == "kebun":
-			var left := Meta.garden_left(p, now)
-			if left >= 0:
+			for id in Data.CROPS:
+				var crop: Dictionary = Data.CROPS[id]
 				var line: BoxContainer = m._box(card, false)
-				var crop: Dictionary = Data.CROPS[p.garden.crop]
-				m._label(line, "%s: %s" % [crop.name, "siap dipanen" if left == 0 else "panen %d jam %d menit lagi" % [left / 3600, ceili(left % 3600 / 60.0)]], 18, false, m.GOLD)
-				_side_button(m, line, "Panen", func():
-					if not Meta.harvest(p, int(Time.get_unix_time_from_system())).is_empty():
-						Sfx.play("win")
+				var need: String = "" if level >= crop.need else "  (butuh Lv %d)" % crop.need
+				var words: VBoxContainer = m._box(line, true, 3)
+				m._label(words, "%s: panen dalam %d jam%s" % [crop.name, crop.hours, need], 17, false, m.GOLD)
+				var trade: BoxContainer = m._box(words, false, 6)
+				trade.add_child(Hias.costs(crop.cost, p))
+				trade.add_child(Hias.costs({"obat": 1} if id == "obat" else crop.gain))
+				_side_button(m, line, "Tanam", func():
+					if Meta.plant(p, id, int(Time.get_unix_time_from_system())):
+						Sfx.play("power")
+						camp_open = ""
 					m.save_profile()
-					camp(m), left == 0, "gold")
-				if left == 0:
-					Hias.badge(line.get_child(line.get_child_count() - 1), "1")
-			else:
-				for id in Data.CROPS:
-					var crop: Dictionary = Data.CROPS[id]
-					var line: BoxContainer = m._box(card, false)
-					var need: String = "" if level >= crop.need else "  (butuh Lv %d)" % crop.need
-					var words: VBoxContainer = m._box(line, true, 3)
-					m._label(words, "%s: panen dalam %d jam%s" % [crop.name, crop.hours, need], 17, false, m.GOLD)
-					var trade: BoxContainer = m._box(words, false, 6)
-					trade.add_child(Hias.costs(crop.cost, p))
-					trade.add_child(Hias.costs({"obat": 1} if id == "obat" else crop.gain))
-					_side_button(m, line, "Tanam", func():
-						if Meta.plant(p, id, int(Time.get_unix_time_from_system())):
-							Sfx.play("power")
-						m.save_profile()
-						camp(m), level >= crop.need and Meta.can_pay(p, crop.cost), "gold")
+					camp(m), level >= crop.need and Meta.can_pay(p, crop.cost), "gold")
 		elif key == "dapur":
 			for id in Data.MEALS:
 				var meal: Dictionary = Data.MEALS[id]
@@ -857,20 +911,44 @@ static func _attack_fx(m, view: Node, kind: String) -> void:
 
 
 # Pratinjau hidup: makhluk rakitan berjalan lalu diam bergantian (napas, kedip, ayunan); model berkerangka memutar animasinya.
-static func _animate_preview(m, holder: Node, shape: Node3D, entry: Array) -> void:
+static func _animate_preview(m, holder: Node, shape: Node3D, entry: Array, move := "auto") -> void:
+	var window: Node = holder.get_child(holder.get_child_count() - 1)
+	var view: Node = window.get_child(0)
+	var warn := Label3D.new()  # tanda aba-aba seperti di permainan
+	warn.text = "!"
+	warn.font_size = 120
+	warn.outline_size = 24
+	warn.modulate = Color("fde047")
+	warn.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	warn.position = Vector3(1.3, 2.3, 0)
+	warn.visible = false
+	view.add_child(warn)
+	var effects := Node3D.new()  # efek jurus butuh induk 3D
+	view.add_child(effects)
+	var warning := func(on: bool) -> void:
+		if is_instance_valid(warn):
+			warn.visible = on
+		for mat in shape.get_meta("trim", []):
+			mat.emission_energy_multiplier = 2.2 if on else 0.35
 	if shape.has_meta("crit"):
 		var tw := shape.create_tween().set_loops()  # terikat ke bentuknya: ikut mati saat pratinjau diganti
 		var fx := {"hit": false}
 		tw.tween_method(func(v: float):
 			var t := fposmod(v, 4.0)
+			if move == "serang":
+				t = 1.6 + fposmod(v, 2.4)
+			elif move != "auto":
+				t = 0.0 if move == "jalan" else 1.2
 			m.world.animate_critter(shape, v, t < 1.0)
+			warning.call(t >= 1.6 and t < 3.2)
 			if t >= 1.6:  # jurus andalan
 				var k := (t - 1.6) / 2.4
 				m.world.attack_critter(shape, k)
 				if k > 0.66 and not fx.hit and is_instance_valid(shape.get_parent()):
 					var colors := {"golem": "a8a29e", "root": "65a30d", "cactus": "fef3c7", "snow": "ffffff", "ape": "fbbf24", "bat": "f43f5e", "bee": "facc15"}
-					m.World.burst_on(shape.get_parent().get_parent(), Vector2.ZERO, Color(colors.get(shape.get_meta("crit").kind, "ffffff")), 22, 0.6)
-					_attack_fx(m, shape.get_parent().get_parent(), shape.get_meta("crit").kind)
+					m.World.burst_on(effects, Vector2.ZERO, Color(colors.get(shape.get_meta("crit").kind, "ffffff")), 22, 0.6)
+					_attack_fx(m, effects, shape.get_meta("crit").kind)
+					Sfx.play("hit_batu", 0.5)
 				fx.hit = k > 0.66
 			else:
 				fx.hit = false, 0.0, 12.0, 12.0)
@@ -885,7 +963,7 @@ static func _animate_preview(m, holder: Node, shape: Node3D, entry: Array) -> vo
 		"zombie": "attack-melee-left", "hantu": "attack-kick-right", "vampir": "attack-kick-right", "bos": "2H_Melee_Attack_Spinning"}.get(entry[2], names.windup)
 	if not anim.has_animation(special):
 		special = names.windup
-	var seq := [names.idle, special, special, names.run, special]  # jurus andalan paling sering diperagakan
+	var seq: Array = {"diam": [names.idle], "jalan": [names.run], "serang": [special]}.get(move, [names.idle, special, special, names.run, special])
 	var step := {"i": 0}
 	var play := func():
 		if not is_instance_valid(anim):
@@ -895,9 +973,11 @@ static func _animate_preview(m, holder: Node, shape: Node3D, entry: Array) -> vo
 		if anim.has_animation(label):
 			anim.get_animation(label).loop_mode = Animation.LOOP_LINEAR if label in [names.idle, names.run] else Animation.LOOP_NONE
 			anim.play(label, 0.15)
+			anim.seek(0.0)
+			warning.call(label == special)
 			if label == special:  # efek jurus keluar di tengah ayunan
-				var fx: String = m.Data.THEMES[entry[3]].boss if entry[2] == "bos" else entry[2]
-				anim.create_tween().tween_callback(_attack_fx.bind(m, anim.get_parent().get_parent().get_parent(), fx)).set_delay(0.45)
+				var fx: String = Data.THEMES[entry[3]].boss if entry[2] == "bos" else entry[2]
+				anim.create_tween().tween_callback(_attack_fx.bind(m, effects, fx)).set_delay(0.45)
 	var tw := anim.create_tween().set_loops()
 	tw.tween_callback(play)
 	tw.tween_interval(2.2)
@@ -1104,21 +1184,39 @@ static func play_menu(m) -> void:
 					shown += 1
 
 
-# Ringkasan kekuatan susunan yang sedang dipakai (hanya tampilan).
+# Ikon, warna, dan tempat menaikkan tiap angka.
+const STAT_LOOK := {"SERANG": ["swords", "f87171", "shop"], "Laju tebang": ["timer", "fbbf24", "weapons"], "Kritis": ["eye", "c084fc", "skills"],
+	"Nyawa": ["heart", "fb7185", "shop"], "Lari": ["footprints", "4ade80", "shop"], "Isi JURUS": ["flame", "fb923c", "shop"], "Muatan tas": ["cart", "38bdf8", "shop"]}
+
+
+# Ringkasan kekuatan susunan yang sedang dipakai (angkanya sama dengan di permainan).
 static func stats(m) -> void:
 	var p: Dictionary = m.profile
-	var v: VBoxContainer = m.popup("Kekuatanmu  ·  %s" % Data.CHARS[p.char].name, 820)
-	var list: VBoxContainer = m._scroll(v, 440)
+	var v: VBoxContainer = m.popup("Kekuatanmu  ·  %s" % Data.CHARS[p.char].name, 940)
+	var list: VBoxContainer = m._scroll(v, 500)
 	for row in Game.build_stats(p):
-		var line: HBoxContainer = m._box(m._card(list, Color(0.09, 0.1, 0.26)), false, 12)
-		var title: Label = m._label(line, row[0], 20)
-		title.custom_minimum_size.x = 150
-		var value: Label = m._label(line, row[1], 24, false, m.GOLD)
-		value.custom_minimum_size.x = 120
-		var from: Label = m._label(line, row[2], 16)
-		from.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		from.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	m._label(list, "Tantangan, berkah Gua, dan hadiah NPC Ekspedisi belum dihitung.", 15)
+		var look: Array = STAT_LOOK[row[0]]
+		var card: VBoxContainer = m._card(list, Color(0.09, 0.1, 0.26))
+		var box: StyleBoxFlat = card.get_parent().get_theme_stylebox("panel")
+		box.set_content_margin_all(7)
+		var line: BoxContainer = m._box(card, false, 12)
+		var picture := TextureRect.new()
+		picture.texture = load("res://icons/%s.svg" % look[0])
+		picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		picture.custom_minimum_size = Vector2(34, 34)
+		picture.self_modulate = Color(look[1])
+		line.add_child(picture)
+		for cell in [[row[0], 20, m.INK, 140], [row[1], 24, m.GOLD, 110]]:
+			var text: Label = m._label(line, cell[0], cell[1], false, cell[2])
+			text.custom_minimum_size.x = cell[3]
+			text.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		m._label(line, row[2], 16, false, m.DIM)
+		var go: Button = m._button(line, "Tingkatkan", {"shop": shop.bind(m), "weapons": weapons.bind(m), "skills": skills.bind(m)}[look[2]], "", "blue")
+		go.size_flags_horizontal = Control.SIZE_SHRINK_END
+		go.custom_minimum_size = Vector2(150, 48)
+		go.add_theme_font_size_override("font_size", 17)
+	m._label(list, "Tantangan, berkah Gua, dan hadiah NPC Ekspedisi belum dihitung.", 15, true, m.DIM)
 
 
 # Gua Rahasia: pilih tingkat kesulitan. Terbuka sesudah Ekspedisi pertama tamat.
@@ -1453,6 +1551,7 @@ static func _mode_card(m, parent: Node, card: Array, index: int) -> void:
 	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	picture.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	clip.add_child(picture)
+	picture.material = _vivid()
 	# gerak pelan mendekat dan bergeser, bergantian antar kartu
 	picture.resized.connect(func(): picture.pivot_offset = picture.size * Vector2(0.3 + 0.4 * (index % 2), 0.5))
 	var tw := picture.create_tween().set_loops()
@@ -1469,23 +1568,16 @@ static func _mode_card(m, parent: Node, card: Array, index: int) -> void:
 	var waiting: bool = card.size() > 5 and not m.saved(card[5]).is_empty()
 	var lock := Meta.mode_lock(m.profile, card[0])
 	var best := Meta.mode_best(m.profile, card[0], Sfx.opt.stars)
-	var note: Label = m._label(words, "Terkunci: " + lock if lock != "" else ("▶ Bisa dilanjutkan" if waiting else (best if best != "" else card[2])), 16, true, m.GOLD if waiting or lock != "" else m.INK)
+	var note: Label = m._label(words, "Terkunci: " + lock if lock != "" else (best if best != "" else card[2]), 16, true, m.GOLD if best != "" or lock != "" else m.INK)
 	note.autowrap_mode = TextServer.AUTOWRAP_OFF
 	note.clip_text = true
+	var tag := "▶ Lanjutkan" if waiting and lock == "" else ("Target berikutnya" if lock != "" and card[0] in m.profile.pins else "")
+	if tag != "":
+		_mode_tag(b, tag, Color("bbf7d0") if waiting else Color("fde68a"), Vector2(14, 14))
 	var need: int = Data.SUGGEST.get(card[0], 0)
 	if need > 0 and lock == "" and (card[0] != "babak" or Sfx.opt.unlocked >= 4):
 		var mine := Meta.serang(m.profile)
-		var chip := Label.new()  # Label biasa: ukurannya pas sepanjang teks
-		chip.text = " Saran SERANG %d · kamu %d " % [need, mine]
-		chip.add_theme_font_size_override("font_size", 14)
-		chip.add_theme_color_override("font_color", Color("bbf7d0") if mine >= need else Color("fed7aa"))
-		b.add_child(chip)
-		var back := StyleBoxFlat.new()
-		back.bg_color = Color(0.05, 0.08, 0.05, 0.82)
-		back.set_corner_radius_all(8)
-		chip.add_theme_stylebox_override("normal", back)
-		chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		chip.position = Vector2(14, 14)
+		_mode_tag(b, "Saran SERANG %d · kamu %d" % [need, mine], Color("bbf7d0") if mine >= need else Color("fed7aa"), Vector2(14, 128))
 	var info: Button = m._button(b, "", mode_info.bind(m, card[0], card[1]), "info", "blue")
 	info.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	info.offset_left = -58
@@ -1495,6 +1587,7 @@ static func _mode_card(m, parent: Node, card: Array, index: int) -> void:
 	var pinned: bool = card[0] in m.profile.pins
 	var pin: Button = m._button(b, "★" if pinned else "☆", func():
 		Meta.toggle_pin(m.profile, card[0])
+		Sfx.play("bintang")
 		m.save_profile()
 		play_menu(m), "", "gold" if pinned else "soft")
 	pin.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
@@ -1502,6 +1595,34 @@ static func _mode_card(m, parent: Node, card: Array, index: int) -> void:
 	pin.offset_right = -64
 	pin.offset_top = 10
 	pin.offset_bottom = 54
+
+
+# Gambar kartu mode: kontras dan warna diperkuat supaya tema tidak tertutup kabut.
+static var _vivid_mat: ShaderMaterial
+
+
+static func _vivid() -> ShaderMaterial:
+	if not _vivid_mat:
+		var code := Shader.new()
+		code.code = "shader_type canvas_item;\nvoid fragment(){ vec4 c = texture(TEXTURE, UV) * COLOR; float g = dot(c.rgb, vec3(0.3,0.59,0.11)); c.rgb = mix(vec3(g), c.rgb, 1.18); c.rgb = (c.rgb - 0.5) * 1.08 + 0.55; COLOR = c; }"
+		_vivid_mat = ShaderMaterial.new()
+		_vivid_mat.shader = code
+	return _vivid_mat
+
+
+# Label kecil di atas gambar kartu mode.
+static func _mode_tag(b: Button, text: String, color: Color, at: Vector2) -> void:
+	var chip := Label.new()  # Label biasa: ukurannya pas sepanjang teks
+	chip.text = " %s " % text
+	chip.add_theme_font_size_override("font_size", 14)
+	chip.add_theme_color_override("font_color", color)
+	var back := StyleBoxFlat.new()
+	back.bg_color = Color(0.05, 0.08, 0.05, 0.85)
+	back.set_corner_radius_all(8)
+	chip.add_theme_stylebox_override("normal", back)
+	chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	chip.position = at
+	b.add_child(chip)
 
 
 # Menu utama dikelompokkan: tiap kelompok punya popup sendiri.

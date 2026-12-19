@@ -1,4 +1,4 @@
-# Update terakhir: Sabtu, 19/12/2026 06:34 WIB
+# Update terakhir: Sabtu, 19/12/2026 12:34 WIB
 # Menu, HUD, kontrol sentuh, popup. Aturan di game.gd, tampilan 3D di world.gd.
 extends Node
 
@@ -11,7 +11,7 @@ const Lapor := preload("res://lapor.gd")
 const Hias := preload("res://hias.gd")
 const Panduan := preload("res://panduan.gd")
 const BASE_FONT := preload("res://font/fredoka.ttf")
-const UPDATED := "Sabtu, 19/12/2026 06:39 WIB"  # diisi otomatis oleh rilis.py
+const UPDATED := "Sabtu, 19/12/2026 12:45 WIB"  # diisi otomatis oleh rilis.py
 const INK := Color("f8fafc")
 const DIM := Color("a5b4cf")
 const GOLD := Color("ffd166")
@@ -200,9 +200,8 @@ func _intro() -> void:
 	var layer := CanvasLayer.new()
 	layer.layer = 20
 	add_child(layer)
-	var back := ColorRect.new()
+	var back := Hias.Night.new()
 	back.theme = theme
-	back.color = Color("1b1f4b")
 	back.set_anchors_preset(Control.PRESET_FULL_RECT)
 	layer.add_child(back)
 	var center := CenterContainer.new()
@@ -229,7 +228,18 @@ func _intro() -> void:
 		tw.tween_property(l, "modulate:a", 1.0, 0.1)
 		tw.parallel().tween_property(l, "scale", Vector2.ONE, 0.35).from(Vector2.ONE * 2.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		i += 1
-	_label(column, "Tebang. Lawan. Bertualang.", 22, true, DIM)
+	_label(column, "Tebang. Lawan. Bertualang.", 22, true, INK)
+	var load_bar := ProgressBar.new()  # bar muat ramping dengan tips pemula
+	load_bar.custom_minimum_size = Vector2(420, 10)
+	load_bar.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	load_bar.show_percentage = false
+	column.add_child(load_bar)
+	load_bar.create_tween().tween_property(load_bar, "value", 100.0, 2.9).from(0.0)
+	var tips := ["Tekan HINDAR tepat sebelum pukulan: JURUS terisi.", "Ketuk bintang di kartu mode untuk menyematkannya.",
+		"Pos Penebang tetap bekerja walau game ditutup.", "Butuh Pickaxe sebelum bisa menambang.", "Ambil hadiah Login tiap hari."]
+	var tip := _label(column, "Tips: " + tips[randi() % tips.size()], 17, true, Color("fde68a"))
+	tip.add_theme_constant_override("outline_size", 8)
+	tip.add_theme_color_override("font_outline_color", Color("10172f"))
 	var close := func():
 		if not is_instance_valid(back) or back.has_meta("tutup"):
 			return
@@ -269,7 +279,7 @@ func _fps_overlay() -> void:
 	layer.layer = 0  # di bawah HUD (lapisan 1) dan popup
 	add_child(layer)
 	fps_label = _label(layer, "", 16, false, Color.WHITE)
-	fps_label.add_theme_constant_override("outline_size", 6)
+	fps_label.add_theme_constant_override("outline_size", 9)
 	fps_label.add_theme_color_override("font_outline_color", Color.BLACK)
 	fps_label.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	fps_label.offset_top = -28
@@ -1790,19 +1800,21 @@ func show_menu() -> void:
 	menu_refs = {}
 	menu_groups = {}
 	_in_group("atur", _corner_button.bind(20, 154, "Pengaturan", show_settings, "settings"))
-	_in_group("suara", _corner_button.bind(182, 106, "Suara", show_sound, "volume-x" if Sfx.opt.mute else "volume-2"))
-	_in_group("bagi", _corner_button.bind(296, 118, "Bagikan", Update.share_app, "share-2"))
+	_in_group("suara", _corner_button.bind(182, 132, "Tampilan", show_sound, "tampilan"))
+	_in_group("bagi", _corner_button.bind(322, 118, "Bagikan", Update.share_app, "share-2"))
 	_in_group("gudang", _menu_stock.bind(view))
 	_in_group("profil", _menu_card.bind(view))
 	_in_group("judul", _menu_logo)
 	_in_group("papan", _menu_board.bind(view))
 	_in_group("main", _menu_play.bind(view))
+	_in_group("jam", _menu_clock.bind(view))
 	var parts := Meta.ready_parts(profile, Screens.today(), Screens.week(), Screens.day(), int(Time.get_unix_time_from_system()))
 	var ready := 0
 	for part in parts:
 		ready += part[2]
 	if ready >= 2 or Meta.login_state(profile, Screens.day()).ready:
 		var strip := _button(root, "", Screens.claim_all.bind(self), "", "gold")
+		Hias.shine(strip)
 		strip.position = Vector2(view.x / 2.0 - 260, view.y - 104)
 		strip.size = Vector2(520, 56)
 		var inside := HBoxContainer.new()
@@ -1822,7 +1834,8 @@ func show_menu() -> void:
 		var date := UPDATED.get_slice(", ", 1).replace(" WIB", "")
 		var foot := _label(root, "v%s  ·  %s  ·  © 2026 Riyan" % [Update.version(), date], 14, true, INK)
 		foot.autowrap_mode = TextServer.AUTOWRAP_OFF
-		foot.add_theme_constant_override("outline_size", 6)
+		foot.add_theme_constant_override("outline_size", 9)
+		foot.add_theme_font_size_override("font_size", 15)
 		foot.add_theme_color_override("font_outline_color", Color.BLACK)
 		foot.position = Vector2(view.x / 2 - 200, view.y - 28)
 		foot.size = Vector2(400, 22))
@@ -1832,8 +1845,65 @@ func show_menu() -> void:
 	world.tidy()
 
 
+# Jam, hari, dan tanggal setempat. Ketuk: sapaan dan sisa waktu reset misi harian.
+func _menu_clock(view: Vector2) -> void:
+	var card := PanelContainer.new()
+	var style := _flat(Color(0.17, 0.11, 0.05, 0.8), 18)
+	style.border_color = GOLD
+	style.set_border_width_all(2)
+	style.content_margin_left = 10
+	style.content_margin_right = 14
+	style.content_margin_top = 4
+	style.content_margin_bottom = 6
+	card.add_theme_stylebox_override("panel", style)
+	card.position = Vector2(view.x - 262, 204)
+	card.custom_minimum_size = Vector2(250, 62)
+	root.add_child(card)
+	var row := _box(card, false, 10)
+	var icon := Hias.DayIcon.new()
+	icon.custom_minimum_size = Vector2(46, 46)
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(icon)
+	var words := _box(row, true, -2)
+	words.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var time := _box(words, false, 1)
+	time.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var parts := []
+	for i in 3:
+		var l := _label(time, "", 24, false, GOLD if i < 2 else INK)
+		l.autowrap_mode = TextServer.AUTOWRAP_OFF
+		l.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		l.add_theme_font_override("font", bold)
+		parts.append(l)
+	parts[1].text = ":"
+	var date := _label(words, "", 15, false, INK)
+	date.autowrap_mode = TextServer.AUTOWRAP_OFF
+	var now := func() -> Dictionary:
+		return Meta.local_time(int(Time.get_unix_time_from_system()), Time.get_time_zone_from_system().bias, str(profile.province))
+	var tick := func() -> void:
+		var d: Dictionary = now.call()
+		parts[0].text = "%02d" % d.hour
+		parts[1].modulate.a = 1.0 if d.second % 2 == 0 else 0.25
+		parts[2].text = "%02d  %s" % [d.minute, d.zona]
+		date.text = Meta.date_text(d)
+		icon.part = Meta.day_part(d.hour)
+		icon.queue_redraw()
+	tick.call()
+	var timer := Timer.new()
+	timer.wait_time = 1.0
+	timer.autostart = true
+	timer.timeout.connect(tick)
+	card.add_child(timer)
+	card.gui_input.connect(func(e: InputEvent):
+		if e is InputEventMouseButton and e.pressed:
+			var phone := Time.get_time_dict_from_system()  # misi harian mengikuti jam HP
+			var left: int = 86400 - (phone.hour * 3600 + phone.minute * 60 + phone.second)
+			Sfx.play("tap")
+			_toast("Selamat %s, %s! Misi harian baru dalam %d jam %d menit" % [Meta.day_part(now.call().hour), Social.my_name(), left / 3600, left % 3600 / 60]))
+
+
 # Bagian halaman utama yang bisa diatur pemain: kunci -> [nama, boleh disembunyikan].
-const MENU_PARTS := {"atur": ["Pengaturan", false], "suara": ["Suara", true], "bagi": ["Bagikan", true], "info": ["Info FPS", true], "gudang": ["Gudang", true],
+const MENU_PARTS := {"jam": ["Jam & tanggal", true], "atur": ["Pengaturan", false], "suara": ["Tampilan", true], "bagi": ["Bagikan", true], "info": ["Info FPS", true], "gudang": ["Gudang", true],
 	"profil": ["Kartu profil", true], "judul": ["Judul", true], "papan": ["Papan tombol", true], "main": ["MAIN", false], "versi": ["Versi", true]}
 
 
@@ -2135,6 +2205,7 @@ func _menu_board(view: Vector2) -> void:
 	for item in [["MARKAS", Screens.camp.bind(self), "markas", "blue", "markas"], ["BEKAL", _menu_gear, "bag", "gold", "bekal"],
 			["SOSIAL", _menu_social, "sosial", "red", "sosial"], ["PRESTASI", _menu_awards, "trophy", "violet", "prestasi"]]:
 		var b := _button(v, item[0], item[1], "", item[3])
+		Hias.shine(b)
 		b.icon = Hias.art(item[2])
 		b.expand_icon = true
 		b.add_theme_constant_override("icon_max_width", 46)
@@ -2146,6 +2217,7 @@ func _menu_board(view: Vector2) -> void:
 
 func _menu_play(view: Vector2) -> void:
 	var big := _button(root, "", Screens.play_menu.bind(self), "", "main")
+	Hias.shine(big)
 	var frame := _key(KINDS.main)
 	frame.border_color = GOLD
 	frame.set_border_width_all(7)
@@ -2162,10 +2234,10 @@ func _menu_play(view: Vector2) -> void:
 	word.add_theme_constant_override("outline_size", 14)
 	var tag := _art(root, Vector2(view.x - 290, view.y - 50), Vector2(228, 30), Hias.ribbon.bind(false))
 	_art(tag, Vector2(14, 3), Vector2(200, 24), func(c: Control): c.draw_style_box(_flat(Color(0.03, 0.05, 0.12, 0.85), 8), Rect2(Vector2.ZERO, c.size)))
-	var start_text: Label = _text(tag, Vector2.ZERO, Vector2(228, 30), 16, Color("fde047"))
+	var start_text: Label = _text(tag, Vector2.ZERO, Vector2(228, 30), 17, Color("fff27a"))
 	start_text.text = "MULAI PETUALANGAN"
 	start_text.add_theme_color_override("font_outline_color", Color("101a3a"))
-	start_text.add_theme_constant_override("outline_size", 7)
+	start_text.add_theme_constant_override("outline_size", 9)
 
 
 # Segarkan angka, nama, dan lencana menu (sesudah belanja, ambil hadiah, atau seiring waktu).
@@ -2665,7 +2737,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		var buttons := {"chop": chop_btn, "jump": jump_btn, "dash": dash_btn}
 		if not event.pressed:
 			if buttons.has(touches.get(event.index)):
-				_bounce(buttons[touches[event.index]], 1.0)
+				_bounce(buttons[touches[event.index]], Vector2.ONE)
 			if touches.get(event.index) == "stick":
 				stick = Vector2.ZERO
 				stick_base.position = Vector2(170, root.size.y - 170) - stick_base.size / 2
@@ -2676,18 +2748,18 @@ func _unhandled_input(event: InputEvent) -> void:
 			radar.toggle()
 		elif _inside(chop_btn, event.position):
 			touches[event.index] = "chop"
-			_bounce(chop_btn, 0.88)
+			_bounce(chop_btn, Vector2.ONE * 0.88)
 			_struggle()
 		elif _inside(dash_btn, event.position):
 			touches[event.index] = "dash"
-			_bounce(dash_btn, 0.88)
+			_bounce(dash_btn, Vector2.ONE * 0.88)
 			_dash()
 		elif _inside(skill_btn, event.position):
 			touches[event.index] = "skill"
 			_skill()
 		elif _inside(jump_btn, event.position):
 			touches[event.index] = "jump"
-			_bounce(jump_btn, 0.88)
+			_bounce(jump_btn, Vector2.ONE * 0.88)
 			_struggle()
 			_jump()
 		elif event.position.x < root.size.x * 0.45:
@@ -2877,8 +2949,8 @@ func _button(parent: Node, text: String, action: Callable, icon := "", kind := "
 		if text == "":
 			b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	# membal saat disentuh
-	b.button_down.connect(_bounce.bind(b, 0.94))
-	b.button_up.connect(_bounce.bind(b, 1.0))
+	b.button_down.connect(_bounce.bind(b, Vector2(0.98, 0.91)))  # gepeng sedikit saat ditekan
+	b.button_up.connect(_bounce.bind(b, Vector2.ONE))
 	b.draw.connect(Hias.decorate.bind(b))
 	b.pressed.connect(func():
 		Sfx.play("tap")
@@ -2894,9 +2966,9 @@ func _button(parent: Node, text: String, action: Callable, icon := "", kind := "
 	return b
 
 
-func _bounce(node: Control, to: float) -> void:
+func _bounce(node: Control, to: Vector2) -> void:
 	node.pivot_offset = node.size / 2
-	node.create_tween().tween_property(node, "scale", Vector2.ONE * to, 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	node.create_tween().tween_property(node, "scale", to, 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 func _small(parent: Node, icon: String, action: Callable) -> Button:
@@ -2942,7 +3014,8 @@ func popup(title: String, width := 760.0, closable := true) -> VBoxContainer:
 			popup_stack.append(overlay)
 			overlay.get_parent().visible = false
 			overlay = null
-	var fresh := overlay == null  # popup yang digambar ulang (mis. sesudah beli) tidak dianimasikan lagi
+	var fresh := overlay == null and not quiet  # popup yang digambar ulang (mis. sesudah beli) tidak dianimasikan lagi
+	var redrawn := overlay != null
 	_drop_top()
 	last_popup = title
 	get_tree().call_group("pesan_atas", "queue_free")  # pesan permainan tidak menimpa judul popup
@@ -2964,15 +3037,16 @@ func popup(title: String, width := 760.0, closable := true) -> VBoxContainer:
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
 	overlay.add_child(center)
 	var panel := PanelContainer.new()
+	panel.draw.connect(Hias.gloss.bind(panel))
 	var view := get_viewport().get_visible_rect().size
 	panel.custom_minimum_size = Vector2(minf(1120.0 if big_popup else width, view.x - 24), view.y - 40 if big_popup else 0.0)
 	center.add_child(panel)
 	var v := _box(panel, true, 12)
 	if fresh:
-		panel.resized.connect(func(): panel.pivot_offset = panel.size / 2)
-		var tw := overlay.create_tween().set_parallel()
-		tw.tween_property(overlay, "modulate:a", 1.0, 0.15).from(0.0)
-		tw.tween_property(panel, "scale", Vector2.ONE, 0.28).from(Vector2.ONE * 0.82).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		Hias.enter(overlay, dim, panel)
+		Hias.stagger.call_deferred(overlay)
+	else:
+		overlay.set_meta("panel", panel)
 	var head := _box(v, false)
 	var left := Control.new()  # penyeimbang tombol tutup supaya judul di tengah
 	left.custom_minimum_size.x = 64
@@ -2988,6 +3062,8 @@ func popup(title: String, width := 760.0, closable := true) -> VBoxContainer:
 		_small(head, "x", back_popup).theme_type_variation = "Button_red"
 	else:
 		head.add_child(left.duplicate())
+	if redrawn and not Hias.instant:  # angka di judul berubah: kilat halus
+		ribbon.create_tween().tween_property(ribbon, "modulate", Color.WHITE, 0.35).from(Color(1.6, 1.5, 1.1))
 	if scroll_keep.has(_scroll_key(overlay)):
 		_restore_scroll.call_deferred(overlay)
 	return v as VBoxContainer
@@ -3018,7 +3094,7 @@ func _scroll(parent: Node, height: float) -> VBoxContainer:
 
 # Tutup semua popup.
 func close_popup() -> void:
-	_drop_top()
+	_drop_top(true)
 	for old in popup_stack:
 		if is_instance_valid(old):
 			old.queue_free()
@@ -3052,16 +3128,23 @@ func _restore_scroll(box: Control) -> void:
 		lists[i].scroll_vertical = kept[i]
 
 
-func _drop_top() -> void:
+var quiet := false  # popup asal digambar ulang saat kembali: tanpa animasi buka
+
+
+func _drop_top(animate := false) -> void:
 	if overlay:
 		_remember_scroll(overlay)
-		overlay.queue_free()
+		if animate:
+			Sfx.play("tutup", 0.6)
+			Hias.leave(overlay)
+		else:
+			overlay.queue_free()
 		overlay = null
 
 
 # Tutup popup teratas dan tampilkan lagi popup tempat ia dibuka (bila ada).
 func back_popup() -> void:
-	_drop_top()
+	_drop_top(true)
 	while not popup_stack.is_empty():
 		var before: Control = popup_stack.pop_back()
 		if is_instance_valid(before):
@@ -3069,7 +3152,9 @@ func back_popup() -> void:
 			if redo is Callable and redo.is_valid():  # popup menu: gambar ulang supaya angka lencananya terbaru
 				_remember_scroll(before)
 				before.queue_free()
+				quiet = true
 				redo.call()
+				quiet = false
 				return
 			overlay = before
 			overlay.get_parent().visible = true
@@ -3099,8 +3184,9 @@ func _toast(text: String) -> void:
 		holder.offset_bottom = 215
 	else:
 		holder.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-		holder.offset_top = -62
-		holder.offset_bottom = -8
+		var lift := 108.0 if not overlay and not playing else 0.0  # di menu: di atas strip "Ambil semua"
+		holder.offset_top = -62 - lift
+		holder.offset_bottom = -8 - lift
 	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(holder)
 	var l := PanelContainer.new()  # pesan di pita emas, membal masuk
@@ -3156,8 +3242,9 @@ func show_settings() -> void:
 	g.add_theme_constant_override("v_separation", 10)
 	v.add_child(g)
 	_button(g, "Cara main", Panduan.open.bind(self), "book-open")
+	_button(g, "Info Game", Panduan.info.bind(self), "info", "blue")
 	if playing:  # dibuka dari jeda: yang mengganggu permainan tidak ditampilkan
-		_button(g, "Suara & tampilan", show_sound, "volume-2")
+		_button(g, "Suara & Tampilan", show_sound, "tampilan")
 	else:
 		_button(g, "Ulang tutorial", func():
 			close_popup()
@@ -3179,53 +3266,79 @@ func show_settings() -> void:
 		v.add_child(last)
 
 
-func show_sound() -> void:
-	var v := popup("Suara & tampilan", 700)
-	var time := _box(v, false)
-	_label(time, "Siang-malam", 17, false, DIM)
-	var sky := OptionButton.new()
-	for name in ["Ikut jam HP", "Bergulir (4 menit)", "Selalu siang"]:
-		sky.add_item(name)
-	sky.selected = Sfx.opt.sky
-	sky.custom_minimum_size = Vector2(430, 46)
-	sky.item_selected.connect(func(i):
-		Sfx.set_opt("sky", i)
-		world.night_now = -1.0  # pakai pilihan baru sekarang juga
-		world.sky_wait = 0.0
-		_graphics())
-	time.add_child(sky)
-	var pick := _box(v, false)
-	_label(pick, "Grafis", 17, false, DIM)
-	var gfx := OptionButton.new()
-	for name in ["Otomatis (turun sendiri bila patah-patah)", "Hemat", "Normal", "Tinggi"]:
-		gfx.add_item(name)
-	gfx.selected = Sfx.opt.gfx
-	gfx.custom_minimum_size = Vector2(430, 46)
-	gfx.item_selected.connect(func(i):
-		Sfx.set_opt("gfx", i)
-		Sfx.set_opt("lite", false)  # memilih lagi = mencoba dari grafis penuh
-		_graphics())
-	pick.add_child(gfx)
-	for part in [["mute", "Senyapkan semua"], ["music", "Musik latar"], ["sfx", "Efek suara"], ["vibe", "Getar"],
-			["cap30", "Batasi 30 FPS (lebih adem dan hemat baterai)"], ["weather", "Efek cuaca (kabut, hujan, salju, pasir)"], ["assist", "Bantu kamera saat menyerang"], ["meter", "Tampilkan FPS dan jaringan (ms)"], ["fps", "Tampilkan juga pemakaian RAM"]]:
+const GFX_NOTES := ["Mulai dari tampilan penuh, lalu turun sendiri bila HP kewalahan.", "Paling ringan: untuk HP lama atau cepat panas.",
+	"Seimbang antara cantik dan hemat.", "Paling cantik, termasuk bayangan musuh. Untuk HP kencang."]
+
+
+func _group_card(list: Node, title: String, hint: String) -> VBoxContainer:
+	var card := _card(list, CARD)
+	_label(card, title, 22, false, GOLD)
+	_label(card, hint, 15, false, DIM)
+	return card
+
+
+func _toggles(box: Node, parts: Array) -> void:
+	for part in parts:
 		var c := CheckButton.new()
 		c.text = part[1]
 		c.button_pressed = Sfx.opt[part[0]]
+		c.mouse_filter = Control.MOUSE_FILTER_PASS
 		c.toggled.connect(func(on):
 			Sfx.set_opt(part[0], on)
+			Sfx.play("sakelar")
 			_graphics())
-		v.add_child(c)
+		box.add_child(c)
+
+
+func _choice(box: Node, title: String, names: Array, picked: int, choose: Callable) -> void:
+	var line := _box(box, false)
+	_label(line, title, 18, false, INK)
+	var list := OptionButton.new()
+	for name in names:
+		list.add_item(name)
+	list.selected = picked
+	list.custom_minimum_size = Vector2(380, 52)
+	list.item_selected.connect(choose)
+	line.add_child(list)
+
+
+func show_sound() -> void:
+	var v := popup("Suara & Tampilan", 900)
+	var list := _scroll(v, 520)
+	var sound := _group_card(list, "Suara", "Musik, efek, dan getar.")
+	_toggles(sound, [["mute", "Senyapkan semua"], ["music", "Musik latar"], ["sfx", "Efek suara"], ["vibe", "Getar"]])
 	for part in [["music_vol", "Volume musik"], ["sfx_vol", "Volume efek"]]:
-		var line := _box(v, false)
-		_label(line, part[1], 17, false, DIM)
+		var line := _box(sound, false)
+		_label(line, part[1], 18, false, INK)
 		var s := HSlider.new()
 		s.max_value = 1.0
 		s.step = 0.05
 		s.value = Sfx.opt[part[0]]
-		s.custom_minimum_size = Vector2(300, 36)
+		s.custom_minimum_size = Vector2(380, 40)
 		s.value_changed.connect(func(x): Sfx.set_opt(part[0], x))
 		s.drag_ended.connect(func(_changed): Sfx.play("chop"))
 		line.add_child(s)
+	var screen := _group_card(list, "Grafis & Layar", "Atur agar game lancar di HP-mu.")
+	var note := Label.new()
+	_choice(screen, "Grafis", ["Otomatis", "Hemat", "Normal", "Tinggi"], Sfx.opt.gfx, func(i):
+		Sfx.set_opt("gfx", i)
+		Sfx.set_opt("lite", false)  # memilih lagi = mencoba dari grafis penuh
+		note.text = GFX_NOTES[i]
+		_graphics())
+	note.text = GFX_NOTES[Sfx.opt.gfx]
+	note.add_theme_font_size_override("font_size", 15)
+	note.add_theme_color_override("font_color", Color("7dd3fc"))
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	screen.add_child(note)
+	_toggles(screen, [["cap30", "Batasi 30 FPS (lebih adem dan hemat baterai)"], ["assist", "Bantu kamera saat menyerang"],
+		["meter", "Tampilkan FPS dan jaringan (ms)"], ["fps", "Tampilkan juga pemakaian RAM"]])
+	var mood := _group_card(list, "Suasana Dunia", "Cuaca dan waktu di dalam permainan.")
+	_toggles(mood, [["weather", "Efek cuaca (kabut, hujan, salju, pasir)"]])
+	_choice(mood, "Siang-malam", ["Ikut jam HP", "Bergulir (4 menit)", "Selalu siang"], Sfx.opt.sky, func(i):
+		Sfx.set_opt("sky", i)
+		world.night_now = -1.0  # pakai pilihan baru sekarang juga
+		world.sky_wait = 0.0
+		_graphics())
 
 
 func show_credits() -> void:

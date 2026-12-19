@@ -1,12 +1,14 @@
-"""Update terakhir: Rabu, 16/12/2026 15:45 WIB
+"""Update terakhir: Sabtu, 19/12/2026 08:30 WIB
 Rilis sekali jalan:  python rilis.py patch|minor|major|sama "catatan untuk pengguna" [--tanpa-unggah]
 
 tes -> naikkan versi -> build APK rilis -> rilis/ -> GitHub Releases (repo publik) -> push kode
 Catatan "-" = pakai catatan versi sekarang di CHANGELOG.md (hanya untuk "sama").
 Catatan: butir dipisah "; ", sebelum dan sesudah dipisah " => ", contoh "Combo cepat hilang => Combo bertahan 2 detik".
+Catatan "baru" = dari baru.json (daftar fitur yang sama dengan Info Game dan video).
 patch = perbaikan, minor = fitur baru, major = perubahan besar, sama = rilis versi yang sekarang
 """
 import datetime
+import json
 import os
 import re
 import shutil
@@ -33,6 +35,22 @@ def write(p, text):
     open(p, "w", encoding="utf-8", newline="\n").write(text)
 
 
+# Dokumentasi dalam game, panduan, dan video harus sudah membicarakan versi yang dirilis.
+def check_docs(version):
+    news = json.loads(read("baru.json"))
+    wrong = []
+    if news["versi"] != version:
+        wrong.append(f'baru.json masih versi {news["versi"]} (Info Game dan Cara main)')
+    if f"(v{version})" not in read("../PANDUAN-GAME.md").split("\n")[0]:
+        wrong.append("judul PANDUAN-GAME.md belum versi ini")
+    record = json.loads(read("build/video_segmen.json")) if os.path.exists("build/video_segmen.json") else {}
+    ids = [s["id"] for s in record.get("segmen", []) if s["detik"] > 0]
+    if record.get("versi") != version or ids != [f["id"] for f in news["fitur"]] or not ids or not os.path.exists("../VIDEO-FITUR.mp4"):
+        wrong.append("video belum lengkap untuk versi ini (jalankan: python alat/video.py)")
+    if wrong:
+        sys.exit("RILIS DIHENTIKAN:\n- " + "\n- ".join(wrong))
+
+
 def main():
     args = [a for a in sys.argv[1:] if a != "--tanpa-unggah"]
     upload = "--tanpa-unggah" not in sys.argv
@@ -48,6 +66,8 @@ def main():
         current = re.search(r'config/version="([^"]+)"', read("project.godot")).group(1)
         entry_ = read("CHANGELOG.md").split(f"## {current} ")[1].split("\n## ")[0]
         notes = "; ".join(line[2:] for line in entry_.splitlines() if line.startswith("- "))
+    if notes == "baru":
+        notes = "; ".join(f'{f["sebelum"]} => {f["sesudah"]}' for f in json.loads(read("baru.json"))["fitur"])
     key = dict(line.split("=", 1) for line in read("kunci/keystore.properties").split())
 
     test = subprocess.run([GODOT, "--headless", "--path", ".", "--script", "tests.gd"],
@@ -65,6 +85,8 @@ def main():
     a, b, c = {"major": (a + 1, 0, 0), "minor": (a, b + 1, 0), "patch": (a, b, c + 1), "sama": (a, b, c)}[level]
     version, code = f"{a}.{b}.{c}", a * 10000 + b * 100 + c  # versionCode selalu naik
     apk = f"rilis/RimbaTycoon-v{version}.apk"
+    if upload:
+        check_docs(version)
     try:
         write("project.godot", re.sub(r'config/version="[^"]+"', f'config/version="{version}"', before["project.godot"]))
         preset = re.sub(r"version/code=\d+", f"version/code={code}", before["export_presets.cfg"])

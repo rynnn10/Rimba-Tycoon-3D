@@ -1,4 +1,4 @@
-# Update terakhir: Sabtu, 19/12/2026 06:34 WIB
+# Update terakhir: Sabtu, 19/12/2026 12:24 WIB
 # Profil pemain di luar babak: koin, barang, upgrade, karakter, misi, rekor. Murni data.
 class_name Meta
 extends RefCounted
@@ -841,6 +841,55 @@ static func unpack(text: String) -> Dictionary:
 # Skor terbaik yang pernah tercatat.
 static func best(p: Dictionary) -> int:
 	return int(p.board[0].score) if not p.board.is_empty() else 0
+
+
+# ---------- angka, jam, dan tanggal ----------
+
+static func koma(x: float, digits := 2) -> String:
+	return ("%.*f" % [digits, x]).replace(".", ",")
+
+
+const DAY_NAMES := ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"]
+const MONTH_NAMES := ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"]
+const WITA := ["Bali", "Nusa Tenggara Barat", "Nusa Tenggara Timur", "Kalimantan Selatan", "Kalimantan Timur", "Kalimantan Utara",
+	"Sulawesi Utara", "Sulawesi Tengah", "Sulawesi Selatan", "Sulawesi Tenggara", "Sulawesi Barat", "Gorontalo"]
+const WIT := ["Maluku", "Maluku Utara", "Papua", "Papua Barat", "Papua Selatan", "Papua Tengah", "Papua Pegunungan", "Papua Barat Daya"]
+
+
+# Beda waktu (menit) sebuah provinsi Indonesia; 0 = provinsi belum diisi atau tidak dikenal.
+static func zone_of(province: String) -> int:
+	if province == "":
+		return 0
+	if province in WITA:
+		return 480
+	return 540 if province in WIT else 420
+
+
+static func zone_label(offset: int) -> String:
+	if offset in [420, 480, 540]:
+		return {420: "WIB", 480: "WITA", 540: "WIT"}[offset]
+	var rest := absi(offset) % 60
+	return "UTC%s%d%s" % ["+" if offset >= 0 else "-", absi(offset) / 60, ":%02d" % rest if rest else ""]
+
+
+# Jam setempat: provinsi di Profil bila diisi, kalau tidak zona waktu HP.
+static func local_time(unix: int, bias: int, province := "") -> Dictionary:
+	var offset := zone_of(province) if zone_of(province) else bias
+	var d := Time.get_datetime_dict_from_unix_time(unix + offset * 60)
+	d.zona = zone_label(offset)
+	return d
+
+
+static func date_text(d: Dictionary) -> String:
+	return "%s, %d %s %d" % [DAY_NAMES[d.weekday], d.day, MONTH_NAMES[d.month - 1], d.year]
+
+
+static func day_part(hour: int) -> String:
+	if hour >= 5 and hour < 11:
+		return "pagi"
+	if hour >= 11 and hour < 15:
+		return "siang"
+	return "sore" if hour >= 15 and hour < 18 else "malam"
 
 
 static func toggle_pin(p: Dictionary, id: String) -> void:

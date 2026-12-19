@@ -1289,5 +1289,29 @@ func _init() -> void:
 	kuat.board = [{"score": 90, "label": "Babak 1", "date": ""}, {"score": 40, "label": "Bertahan 30 dtk", "date": ""}]
 	check(Meta.mode_best(kuat, "buru", {}).begins_with("Bos kalah: 2/") and Meta.mode_best(kuat, "bertahan", {}) == "Terbaik: skor 40" and Meta.mode_best(kuat, "babak", {"1": 3}) == "★ 3  ·  skor terbaik 90", "rekor tiap mode")
 
+	check(Meta.koma(0.4) == "0,40" and Meta.koma(5.25, 1) in ["5,2", "5,3"], "angka desimal memakai koma")
+	check(Meta.zone_of("Jawa Barat") == 420 and Meta.zone_of("Bali") == 480 and Meta.zone_of("Papua") == 540 and Meta.zone_of("") == 0, "zona provinsi")
+	check(Meta.zone_label(420) == "WIB" and Meta.zone_label(480) == "WITA" and Meta.zone_label(540) == "WIT" and Meta.zone_label(330) == "UTC+5:30" and Meta.zone_label(-180) == "UTC-3", "label zona")
+	var saat := int(Time.get_unix_time_from_datetime_string("2026-12-19T05:18:00"))
+	var wib := Meta.local_time(saat, 480, "Jawa Barat")
+	check(wib.hour == 12 and wib.minute == 18 and wib.zona == "WIB" and Meta.date_text(wib) == "Sabtu, 19 Des 2026", "jam ikut provinsi")
+	check(Meta.local_time(saat, 480).zona == "WITA" and Meta.local_time(saat, 0).zona == "UTC+0", "jam ikut zona HP")
+	check([4, 5, 11, 15, 18].map(func(h): return Meta.day_part(h)) == ["malam", "pagi", "siang", "sore", "malam"], "bagian hari")
+
+	var rilis_baru = JSON.parse_string(FileAccess.get_file_as_string("res://baru.json"))
+	var angka := func(v: String) -> int: return v.split(".")[0].to_int() * 10000 + v.split(".")[1].to_int() * 100 + v.split(".")[2].to_int()
+	check(rilis_baru is Dictionary and angka.call(rilis_baru.versi) >= angka.call(ProjectSettings.get_setting("application/config/version")), "baru.json tidak tertinggal dari versi game")
+	check(("(v%s)" % rilis_baru.versi) in FileAccess.get_file_as_string("res://../PANDUAN-GAME.md").get_slice("\n", 0), "PANDUAN-GAME.md mencatat versi")
+	var rekam := FileAccess.get_file_as_string("res://alat/video.gd")
+	check(not rilis_baru.fitur.is_empty() and rilis_baru.fitur.all(func(f): return "func _seg_%s(" % f.id in rekam and f.judul != "" and f.sesudah != "" and f.durasi > 0), "tiap fitur punya adegan video")
+	check("MODE_INFO" in FileAccess.get_file_as_string("res://panduan.gd") and Data.MODE_GROUPS.all(func(g): return g[1].all(func(id): return Data.MODE_INFO.has(id))), "tiap mode dijelaskan")
+
+	var ui := []
+	var rc := OS.execute(OS.get_executable_path(), ["--headless", "--path", ProjectSettings.globalize_path("res://"), "alat/uji_ui.tscn"], ui, true)
+	var keluaran: String = ui[0]
+	check(rc == 0 and "UI GAGAL: 0" in keluaran and not "SCRIPT ERROR" in keluaran, "uji layar (popup, Info Game, Tampilan)")
+	if rc != 0 or "SCRIPT ERROR" in keluaran:
+		print(keluaran)
+
 	print("GAGAL: ", fail)
 	quit(1 if fail else 0)

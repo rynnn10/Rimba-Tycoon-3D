@@ -1,5 +1,6 @@
-# Update terakhir: Kamis, 17/12/2026 13:31 WIB
+# Update terakhir: Sabtu, 19/12/2026 12:29 WIB
 extends Node
+const Hias := preload("res://hias.gd")
 # Update dari GitHub Releases (repo publik berisi APK) dan "Bagikan aplikasi".
 
 const REPO := "rynnn10/rimba-tycoon-rilis"
@@ -113,6 +114,7 @@ func _offer(u: Dictionary) -> void:
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 14)
 	panel.add_child(v)
+	Hias.enter(center, dim, panel)
 	title_label = _text(v, "Versi baru tersedia", 36)
 	title_label.add_theme_color_override("font_color", Color("ffd66b"))
 	_text(v, "v%s  ke  v%s" % [version(), u.version], 24)
@@ -163,6 +165,7 @@ func show_changes(v: String) -> void:
 	if look:
 		box.theme = look
 	dim.add_child(box)
+	Hias.enter(dim, dim, box)
 	_text(box, "Yang berubah di v%s" % v, 28).add_theme_color_override("font_color", Color("ffd66b"))
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -171,7 +174,7 @@ func show_changes(v: String) -> void:
 	box.add_child(scroll)
 	var wait_text := _text(scroll, "Mengunduh gambar...", 22)
 	wait_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_choice(box, "Tutup", top.queue_free)
+	_choice(box, "Tutup", Hias.fade_free.bind(top))
 	var http := HTTPRequest.new()
 	http.timeout = 30.0
 	top.add_child(http)
@@ -259,7 +262,7 @@ func close() -> void:
 	if http:
 		return  # sedang mengunduh
 	if layer:
-		layer.queue_free()
+		Hias.fade_free(layer)
 		layer = null
 
 

@@ -1,0 +1,15 @@
+{
+  "versi": "5.12.0",
+  "tanggal": "19 Desember 2026",
+  "fitur": [
+    {"id": "pembuka", "judul": "Layar pembuka baru", "sebelum": "Latar biru polos", "sesudah": "Langit senja, hutan, kunang-kunang, dan tips", "durasi": 4.0},
+    {"id": "menu", "judul": "Jam dan tombol Tampilan", "sebelum": "Tombol Suara, tanpa jam", "sesudah": "Tombol Tampilan dan jam, hari, tanggal setempat", "durasi": 5.0},
+    {"id": "popup", "judul": "Popup beranimasi", "sebelum": "Popup muncul dan hilang tiba-tiba", "sesudah": "Membal masuk, memudar keluar, berbunyi lembut", "durasi": 5.0},
+    {"id": "tampilan", "judul": "Suara & Tampilan", "sebelum": "Saklar bercampur", "sesudah": "Tiga kelompok: Suara, Grafis, Suasana Dunia", "durasi": 5.0},
+    {"id": "markas", "judul": "Markas lebih lega", "sebelum": "Tombol Markas sempit", "sesudah": "Tombol lebar dan Kumpulkan Semua", "durasi": 7.0},
+    {"id": "info", "judul": "Info Game lengkap", "sebelum": "Penjelasan game tersebar", "sesudah": "Info Game bertab dengan pencarian", "durasi": 7.0},
+    {"id": "musuh", "judul": "Musuh bergerak di Cara main", "sebelum": "Musuh di Cara main diam", "sesudah": "Diam, jalan, serang, bisa diputar", "durasi": 10.0},
+    {"id": "kekuatan", "judul": "Kekuatanmu berikon", "sebelum": "Baris polos dan 0.40 dtk", "sesudah": "Ikon, angka berkoma, tombol Tingkatkan", "durasi": 5.0},
+    {"id": "mode", "judul": "Kartu mode lebih jelas", "sebelum": "Rekor tertutup tulisan Bisa dilanjutkan", "sesudah": "Rekor dan Lanjutkan tampil bersama", "durasi": 6.0}
+  ]
+}

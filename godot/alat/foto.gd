@@ -9,6 +9,7 @@ var m
 
 func _ready() -> void:
 	Sfx.opt.mute = true
+	load("res://hias.gd").instant = true  # foto diambil di keadaan akhir popup
 	load("res://social.gd").URL = ""  # alat foto tidak boleh mengirim data ke server
 	m = load("res://main.tscn").instantiate()
 	add_child(m)

@@ -1,4 +1,4 @@
-# Update terakhir: Sabtu, 19/12/2026 05:02 WIB
+# Update terakhir: Sabtu, 19/12/2026 12:29 WIB
 # Gambar 2D buatan sendiri: hiasan tombol, animasi menunggu, dan peta kecil.
 extends RefCounted
 
@@ -162,6 +162,159 @@ static func costs(cost: Dictionary, p := {}) -> HFlowContainer:
 	if p.is_empty():
 		return chips(cost.keys().map(func(k): return [k, str(cost[k])]))
 	return chips(Meta.cost_state(p, cost).map(func(c): return [c.key, str(c.need) if c.ok else "%d (kurang %d)" % [c.need, c.short], Color("bbf7d0") if c.ok else Color("fdba74")]))
+
+
+# ---------- animasi popup (satu untuk semua) ----------
+
+static var instant := false  # tangkapan layar dan tes: langsung ke keadaan akhir
+
+
+static func enter(overlay: Control, dim: Control, panel: Control) -> void:
+	overlay.set_meta("panel", panel)
+	if instant:
+		return
+	panel.resized.connect(func(): panel.pivot_offset = panel.size / 2)
+	var fade := overlay.create_tween().set_parallel()
+	fade.tween_property(dim, "modulate:a", 1.0, 0.16).from(0.0)
+	fade.tween_property(panel, "modulate:a", 1.0, 0.18).from(0.0)
+	var grow := panel.create_tween()
+	grow.tween_property(panel, "scale", Vector2.ONE * 1.03, 0.17).from(Vector2.ONE * 0.88).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	grow.tween_property(panel, "scale", Vector2.ONE, 0.08)
+
+
+# Popup sudah dilepas dari logika; ini hanya memudarkannya. Ketukan ditelan supaya tidak menekan dua kali.
+static func leave(overlay: Control) -> void:
+	var layer := overlay.get_parent() as CanvasLayer
+	if instant or not overlay.is_inside_tree() or (layer and not layer.visible):
+		overlay.queue_free()
+		return
+	if layer:
+		layer.layer = 6  # di atas popup asal yang muncul lagi
+	overlay.set_meta("pergi", true)
+	var stop := Control.new()
+	stop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	overlay.add_child(stop)
+	var tw := overlay.create_tween().set_parallel()
+	tw.tween_property(overlay, "modulate:a", 0.0, 0.15)
+	var panel: Control = overlay.get_meta("panel", null)
+	if panel:
+		panel.pivot_offset = panel.size / 2
+		tw.tween_property(panel, "scale", Vector2.ONE * 0.92, 0.15)
+	tw.chain().tween_callback(overlay.queue_free)
+
+
+# Baris pertama daftar muncul bergantian (paling banyak 8).
+static func stagger(overlay: Control) -> void:
+	if instant or not is_instance_valid(overlay):
+		return
+	var lists := overlay.find_children("*", "ScrollContainer", true, false)
+	if lists.is_empty() or lists[0].get_child_count() == 0:
+		return
+	var items: Array = lists[0].get_child(0).get_children()
+	if items.size() == 1:
+		items = items[0].get_children()
+	var at := 0
+	for item in items.slice(0, 8):
+		if item is Control:
+			item.modulate.a = 0.0
+			var tw: Tween = item.create_tween()
+			tw.tween_interval(0.08 + at * 0.025)
+			tw.tween_property(item, "modulate:a", 1.0, 0.14)
+			at += 1
+
+
+# Tombol utama: kilau yang melintas.
+static func shine(on: Control) -> void:
+	var gleam := Shine.new()
+	gleam.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	gleam.offset_left = 8
+	gleam.offset_right = -8
+	gleam.offset_top = 6
+	gleam.offset_bottom = -8
+	on.add_child(gleam)
+
+
+# Sorot atas lembut pada panel popup.
+static func gloss(panel: Control) -> void:
+	var w := panel.size.x
+	var top := PackedVector2Array([Vector2(16, 5), Vector2(w - 16, 5), Vector2(w - 16, 74), Vector2(16, 74)])
+	panel.draw_polygon(top, PackedColorArray([Color(1, 1, 1, 0.1), Color(1, 1, 1, 0.1), Color(1, 1, 1, 0.0), Color(1, 1, 1, 0.0)]))
+
+
+# Memudarkan popup berlapisan sendiri (pembaruan) lalu membuangnya.
+static func fade_free(layer: CanvasLayer) -> void:
+	if instant:
+		layer.queue_free()
+		return
+	var tw := layer.create_tween().set_parallel()
+	for child in layer.get_children():
+		if child is Control:
+			tw.tween_property(child, "modulate:a", 0.0, 0.15)
+	tw.chain().tween_callback(layer.queue_free)
+
+
+# Latar layar pembuka: langit senja, pepohonan berlapis, cahaya di belakang tokoh, kunang-kunang.
+class Night extends Control:
+	var t := 0.0
+
+	func _process(delta: float) -> void:
+		t += delta
+		queue_redraw()
+
+	func _draw() -> void:
+		var w := size.x
+		var h := size.y
+		var sky := [[0.0, Color("141a46")], [0.45, Color("43306b")], [0.7, Color("b4556a")], [0.86, Color("f59e5b")], [1.0, Color("5b3a4a")]]
+		for i in sky.size() - 1:
+			var a: float = sky[i][0] * h
+			var b: float = sky[i + 1][0] * h
+			draw_polygon(PackedVector2Array([Vector2(0, a), Vector2(w, a), Vector2(w, b), Vector2(0, b)]), PackedColorArray([sky[i][1], sky[i][1], sky[i + 1][1], sky[i + 1][1]]))
+		for i in 5:  # cahaya halo
+			draw_circle(Vector2(w / 2, h * 0.3), h * (0.3 - i * 0.04), Color(1.0, 0.86, 0.55, 0.035))
+		for layer in [[0.74, 46.0, 66.0, Color("3a2c58")], [0.84, 70.0, 100.0, Color("22264a")], [0.95, 96.0, 140.0, Color("10172f")]]:
+			var x := -20.0
+			var i := 0
+			while x < w + 40:
+				var tall: float = layer[2] * (0.7 + 0.45 * absf(sin(i * 2.7 + layer[0] * 10.0)))
+				var base: float = h * layer[0]
+				draw_colored_polygon(PackedVector2Array([Vector2(x - layer[1] * 0.6, base), Vector2(x, base - tall), Vector2(x + layer[1] * 0.6, base)]), layer[3])
+				x += layer[1]
+				i += 1
+			draw_rect(Rect2(0, h * layer[0] - 1, w, h), layer[3])
+		for i in 26:  # kunang-kunang dan daun melayang
+			var x := fposmod(i * 197.0 + t * (8.0 + i % 5 * 3.0), w)
+			var y := h * (0.3 + 0.6 * fposmod(i * 0.173, 1.0)) + sin(t * 1.3 + i) * 14.0
+			if i % 4 == 0:
+				draw_circle(Vector2(x, fposmod(y + t * 22.0, h)), 3.5, Color(0.45, 0.8, 0.4, 0.5))
+			else:
+				var glow := 0.35 + 0.5 * absf(sin(t * 2.0 + i * 1.7))
+				draw_circle(Vector2(x, y), 6.0, Color(1.0, 0.93, 0.5, glow * 0.18))
+				draw_circle(Vector2(x, y), 2.2, Color(1.0, 0.95, 0.6, glow))
+
+
+# Ikon jam: matahari terbit, matahari, senja, atau bulan berbintang.
+class DayIcon extends Control:
+	var part := "siang"
+
+	func _draw() -> void:
+		var c := size / 2
+		var r := size.y * 0.24
+		if part == "malam":
+			draw_circle(c, r * 1.25, Color("fde68a"))
+			draw_circle(c + Vector2(r * 0.6, -r * 0.4), r * 1.1, Color("2b2350"))
+			for at in [Vector2(0.82, 0.2), Vector2(0.86, 0.78), Vector2(0.14, 0.16)]:
+				draw_circle(size * at, 2.0, Color.WHITE)
+			return
+		var color := Color("fbbf24") if part == "siang" else (Color("fdba74") if part == "pagi" else Color("fb7a3c"))
+		var mid := c if part == "siang" else c + Vector2(0, r * 0.7)
+		for i in 8:
+			var dir := Vector2.from_angle(TAU * i / 8.0)
+			if part == "siang" or dir.y < 0.1:
+				draw_line(mid + dir * r * 1.45, mid + dir * r * 1.95, color, 3.0, true)
+		draw_circle(mid, r, color)
+		if part != "siang":
+			draw_rect(Rect2(0, mid.y + 1, size.x, size.y - mid.y), Color("2b2350"))
+			draw_line(Vector2(3, mid.y + 1), Vector2(size.x - 3, mid.y + 1), color, 3.0, true)
 
 
 # Kilau miring yang melintas pelan di atas sebuah kartu.

@@ -1,4 +1,4 @@
-# Update terakhir: Sabtu, 19/12/2026 05:05 WIB
+# Update terakhir: Sabtu, 19/12/2026 12:34 WIB
 # Tampilan 3D: arena per tema, pemain, musuh, sumber daya, efek. Keadaan dibaca dari Game.s.
 extends Node3D
 
@@ -327,18 +327,18 @@ func _daylight(night: float) -> void:
 	sky.sky_horizon_color = Color(look.sky[1]).darkened(0.6 * night)
 	sky.ground_horizon_color = sky.sky_horizon_color
 	sky.ground_bottom_color = Color(look.ground[0])
-	environment.ambient_light_color = Color("c8cfc0").lerp(Color("8ea0d8"), night)
-	environment.ambient_light_energy = lerpf(0.32, 0.6, night)
-	environment.fog_light_color = sky.sky_horizon_color.lerp(Color("9fc4dd"), 0.5).darkened(0.55 * night)
-	sun.light_color = Color("ffe6c0").lerp(Color("a5b4fc"), night)
-	sun.light_energy = lerpf(0.85, 0.75, night)
+	environment.ambient_light_color = Color("c6cfe2").lerp(Color("8ea0d8"), night)  # bayangan sejuk
+	environment.ambient_light_energy = lerpf(0.34, 0.6, night)
+	environment.fog_light_color = sky.sky_horizon_color.lerp(Color("9fc4dd"), 0.3).darkened(0.55 * night)
+	sun.light_color = Color("ffdc9e").lerp(Color("a5b4fc"), night)  # matahari hangat
+	sun.light_energy = lerpf(1.0, 0.75, night)
 
 
 func set_theme(id: int, arena := Vector2(Game.ARENA, Game.ARENA)) -> void:
 	theme_id = id
 	_daylight(_night())
 	var look: Dictionary = Data.THEMES[id]
-	environment.fog_density = WEATHER[id % WEATHER.size()].fog
+	environment.fog_density = WEATHER[id % WEATHER.size()].fog * 0.3  # warna tema tidak tenggelam kabut
 	_weather(id)
 
 	if ground.get_meta("theme", -1) != id:  # tekstur tanah hanya dibuat ulang bila tema berganti
@@ -607,11 +607,47 @@ func _batch(name: String, spots: Array) -> void:
 
 
 # Tokoh beserta senjatanya. Dipakai juga oleh preview di layar Karakter dan Senjata.
+# Bayangan bulat lembut di bawah kaki: satu gambar dan satu bahan dipakai bersama.
+static var _blob_mesh: QuadMesh
+
+
+static func blob(radius: float) -> MeshInstance3D:
+	if not _blob_mesh:
+		var fade := Gradient.new()
+		fade.colors = PackedColorArray([Color(0, 0, 0, 0.5), Color(0, 0, 0, 0.32), Color(0, 0, 0, 0.0)])
+		fade.offsets = PackedFloat32Array([0.0, 0.55, 1.0])
+		var picture := GradientTexture2D.new()
+		picture.gradient = fade
+		picture.fill = GradientTexture2D.FILL_RADIAL
+		picture.fill_from = Vector2(0.5, 0.5)
+		picture.fill_to = Vector2(1.0, 0.5)
+		picture.width = 64
+		picture.height = 64
+		var mat := StandardMaterial3D.new()
+		mat.albedo_texture = picture
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_blob_mesh = QuadMesh.new()
+		_blob_mesh.size = Vector2(2, 2)
+		_blob_mesh.orientation = PlaneMesh.FACE_Y
+		_blob_mesh.material = mat
+	var shade := MeshInstance3D.new()
+	shade.name = "bayangan"
+	shade.mesh = _blob_mesh
+	shade.scale = Vector3(radius, 1.0, radius)
+	shade.position.y = 0.03
+	shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return shade
+
+
 static func build_hero(i: int, weapon: int) -> Node3D:
 	var look: Dictionary = Data.CHARS[i]
 	weapon = Meta.usable(i, weapon)
 	var mini: bool = look.rig == "mini"
 	var node := model(look.model, 3.0 if mini else 0.95)
+	var shade := blob(0.62 / node.scale.x)
+	shade.position.y /= node.scale.y
+	node.add_child(shade)
 	for part in node.find_children("*", "MeshInstance3D", true, false):
 		if WEAPON_NODES.any(func(word): return word in String(part.name)):
 			part.visible = false
@@ -865,6 +901,34 @@ static func make_markas(levels: Dictionary, decor := []) -> Node3D:
 		bush.scale = Vector3(1.0, 0.65 if stone else 0.85, 1.0)
 		bush.position = Vector3(cos(turn) * 4.35, 0.12, -0.25 + sin(turn) * 2.9)
 		root.add_child(bush)
+	for i in 14:  # bunga dan rumput kecil di dekat tepi
+		var turn := TAU * i / 14.0 + 0.55
+		var bloom := _ball(0.07, [Color("f9a8d4"), Color("fde047"), Color("f8fafc")][i % 3], 0.25)
+		bloom.position = Vector3(cos(turn) * (3.6 + 0.3 * (i % 2)), 0.13, -0.25 + sin(turn) * (2.35 + 0.25 * (i % 3)))
+		root.add_child(bloom)
+		var blade := _cyl(0.0, 0.07, 0.24, Color("4ade80"))
+		blade.position = bloom.position + Vector3(0.14, -0.02, 0.05)
+		root.add_child(blade)
+	var fly := CPUParticles3D.new()
+	var dot := SphereMesh.new()
+	dot.radius = 0.035
+	dot.height = 0.07
+	dot.radial_segments = 6
+	dot.rings = 3
+	dot.material = _paint(Color("fef08a"), 3.0)
+	fly.mesh = dot
+	fly.amount = 14
+	fly.lifetime = 5.0
+	fly.preprocess = 5.0
+	fly.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	fly.emission_box_extents = Vector3(4.2, 0.5, 2.7)
+	fly.position = Vector3(0, 0.8, -0.25)
+	fly.gravity = Vector3.ZERO
+	fly.direction = Vector3(0, 1, 0)
+	fly.spread = 180.0
+	fly.initial_velocity_min = 0.1
+	fly.initial_velocity_max = 0.3
+	root.add_child(fly)
 	if "obor" in decor:
 		for x in [-2.2, 2.3]:
 			var pole := _cyl(0.05, 0.07, 0.9, Color("92400e"))
@@ -1258,6 +1322,9 @@ func move(input: Vector2, delta: float, speed: float) -> void:
 			p = c + (p - c).normalized() * 0.9
 	p = Game.clamp_in(half, p)
 	player.position = Vector3(p.x, height, p.y)
+	var shade: Node3D = body.find_child("bayangan", false, false) if body else null
+	if shade:  # melompat: bayangan tetap di tanah
+		shade.position.y = (0.03 - height) / body.scale.y
 	var moving := dir.length() > 0.1
 	if moving and busy <= 0.0:
 		player.rotation.y = lerp_angle(player.rotation.y, atan2(dir.x, dir.y), minf(delta * 14.0, 1.0))
@@ -2116,6 +2183,7 @@ func _make_foe(f: Dictionary) -> Node3D:
 			shape.create_tween().tween_property(shape, "scale", Vector3.ONE * look[1], 1.0).set_trans(Tween.TRANS_BACK)
 	if f.kind == "bos":
 		_crown(root, f.theme)
+	root.add_child(blob(1.7 if f.kind == "bos" else 0.65))
 	root.position = Vector3(f.pos.x, 0, f.pos.y)
 	root.set_meta("rig", look[2])
 	root.set_meta("state", "wake")
@@ -2260,6 +2328,7 @@ func _make_tree(t: Dictionary) -> Node3D:
 	root.set_meta("radius", Game.solid_radius(t))
 	var shape := model("tree_detailed_fall" if t.rare else TREE_MODELS[theme_id][t.kind], size)
 	root.add_child(shape)
+	root.add_child(blob(0.45 * size))
 	if t.rare:
 		_label(root, "★ x3", size * 1.6 + 0.6, Color("ffd166"), 30).no_depth_test = false
 	if t.has("until"):
@@ -2443,6 +2512,7 @@ func _make_npc(n: Dictionary) -> Node3D:
 	man.rotation.y = PI
 	root.add_child(man)
 	_animator(man).play("idle")
+	root.add_child(blob(0.6))
 	var tag := _label(root, "PENDUDUK\n!", 3.4, Color("fde047"), 40)
 	tag.no_depth_test = false
 	root.set_meta("tag", tag)
@@ -2576,6 +2646,7 @@ func _sync_pet(s: Dictionary) -> void:
 		if want != "":
 			pet = _make_pet(want)
 			pet.position = player.position
+			pet.add_child(blob(0.38))
 			add_child(pet)
 	if pet:
 		var back := Vector3(sin(player.rotation.y), 0, cos(player.rotation.y))
