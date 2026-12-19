@@ -1,7 +1,7 @@
-# Rimba Tycoon: Panduan Lengkap (v5.11.0)
+# Rimba Tycoon: Panduan Lengkap (v5.12.0)
 
 Dokumen ini menjelaskan cara bermain, fitur, dan cara kerja sistem. Tujuannya sebagai bahan diskusi dengan kolaborator dan AI.
-Terakhir diubah: Sabtu, 19/12/2026 07:15 WIB. © 2026 Riyan.
+Terakhir diubah: Sabtu, 19/12/2026 08:45 WIB. © 2026 Riyan.
 
 ## 1. Ringkasan
 
@@ -30,9 +30,9 @@ Main, kumpulkan koin dan hasil hutan, beli upgrade, karakter, atau senjata, bang
 ### Menu utama
 | Letak | Isi |
 |---|---|
-| Kiri atas | Pengaturan, Suara, Bagikan. Di bawahnya info FPS dan ping (RAM bila dinyalakan). Judul dan pita berada rata tengah satu sama lain |
+| Kiri atas | Pengaturan, Tampilan, Bagikan. Di bawahnya info FPS dan ping (RAM bila dinyalakan). Judul dan pita berada rata tengah satu sama lain |
 | Tengah atas | Gudang: koin, kayu, batu bara, emas, kristal. Tombol **+** membuka Toko |
-| Kanan atas | Kartu profil: wajah karakter, nama, babak terbuka, Edit Profil |
+| Kanan atas | Kartu profil: wajah karakter, nama, babak terbuka, Edit Profil. Di bawahnya jam, hari, dan tanggal |
 | Kiri | Logo, lalu MARKAS, BEKAL, SOSIAL, PRESTASI |
 | Kanan bawah | Tombol MAIN |
 | Tengah bawah | Versi, tanggal dan jam pembaruan, hak cipta |
@@ -52,12 +52,12 @@ Angka di atas 9 ditulis "9+".
 Popup yang dibuka dari tombol di dalam popup lain menumpuk di atasnya, dan menutupnya (tombol x atau tombol kembali HP) **kembali ke popup asal**, bukan ke permainan kosong. Contoh: layar hasil babak, Toko, tutup, kembali ke layar hasil (dulu permainan macet tanpa tombol). Popup yang hanya digambar ulang (judulnya beda angka saja, seperti "Toko Desa · 50 koin" sesudah beli) tidak menumpuk. Tombol yang menutup semuanya (Lanjut, Menu, Mulai) tetap menutup seluruh tumpukan. Bila sebuah jenis popup dibuka lagi padahal sudah ada di bawah, tumpukan dipotong sampai situ supaya tidak menumpuk tanpa henti.
 
 ### Atur halaman utama (Pengaturan, Atur halaman utama)
-Setiap bagian bisa dipindah, diperbesar atau diperkecil (50% sampai 150%), dan disembunyikan: Pengaturan, Suara, Bagikan, Info FPS, Gudang, Kartu profil, Judul, Papan tombol, MAIN, dan Versi. Pengaturan dan MAIN tidak bisa disembunyikan supaya pemain tidak terkunci.
+Setiap bagian bisa dipindah, diperbesar atau diperkecil (50% sampai 150%), dan disembunyikan: Pengaturan, Tampilan, Bagikan, Jam & tanggal, Info FPS, Gudang, Kartu profil, Judul, Papan tombol, MAIN, dan Versi. Pengaturan dan MAIN tidak bisa disembunyikan supaya pemain tidak terkunci.
 - Ketuk sebuah bagian (semuanya berbingkai tipis), lalu seret untuk memindah. Bingkai emas berdenyut menandai yang dipilih.
 - Panel di tengah layar: Kecilkan, Besarkan, saklar Tampilkan, Pindahkan panel ini (atas atau bawah), Kembalikan bawaan, Selesai.
 - Bagian yang disembunyikan tetap terlihat samar selama mengatur, supaya bisa ditampilkan lagi. Bagian tidak bisa digeser keluar layar.
 - Disimpan di `Sfx.opt.menu` sebagai `{kunci: [geser x, geser y, besar, tampil]}`. Info FPS hanya mengikuti geser dan besar di menu; saat main tetap di kiri bawah.
-- Tombol Suara dan Bagikan tidak lagi ada di Pengaturan, karena sudah ada di halaman utama.
+- Tombol Tampilan dan Bagikan tidak ada di Pengaturan, karena sudah ada di halaman utama (dari menu jeda, "Suara & Tampilan" ada di Pengaturan).
 - Di Pengaturan, tombol disusun dua kolom. Bila jumlahnya ganjil, tombol terakhir melebar selebar dua kolom. Popup menu (Bekal, Sosial, Prestasi) digambar ulang saat kita kembali ke sana, jadi angka lencananya selalu terbaru sesudah belanja atau menjawab permintaan (dulu harus ditutup dan dibuka lagi). Semua pesan kecil kini membal masuk, dan hasil penting (permintaan terkirim, teman diterima, pemain masuk room) memakai kartu perayaan dengan percikan warna.
 
 Angka gudang, nama, dan lencana disegarkan sendiri sesudah belanja atau mengambil hadiah.
@@ -345,7 +345,7 @@ Di Babak Tebang kedua musuh belum keluar, karena daftar musuh babak hanya memaka
 - **Golem Batu:** jari batu kini ikut lengan, bukan ikut kaki.
 - **Kaktus** bergetar saat menyerang, tidak lagi berputar membelakangi.
 - **Cuaca lebih nyata:** dua lapis kabut berserat, hujan miring dengan percikan dan kilat, salju bulat lembut dua ukuran, badai pasir dengan debu, kunang-kunang di Hutan dan butiran arwah di Kuburan dan Gua.
-- **Saklar cuaca:** Suara & tampilan, "Efek cuaca". Grafis hemat juga mematikannya.
+- **Saklar cuaca:** Suara & Tampilan, "Efek cuaca". Grafis hemat juga mematikannya.
 - **Teka-teki:** tombol INFO pindah ke kiri tombol Jeda, papan petunjuk pindah ke samping supaya tidak tertimpa batang nyawa.
 
 ## 4.5 Perbaikan v4.4.1
@@ -476,7 +476,7 @@ Nyawa dan JURUS dibawa antar ruang. Hasil yang dipungut masuk gudang tiap pindah
 
 ## 4.13 Grafis, FPS, dan simpanan (v5.1.0)
 
-Buka tombol **Suara** di menu utama.
+Buka tombol **Tampilan** di menu utama.
 
 | Grafis | Bayangan | Pendar | Resolusi 3D | Daun dan cuaca |
 |---|---|---|---|---|
@@ -514,7 +514,7 @@ Tombol Markas diberi angka bila tanaman siap dipanen.
 
 **Pekerja**: tampak bekerja di Pos, Dapur, dan Bengkel. Pekerja Pos sekarang juga membawa **2 kayu dan setengah bara per jam per level**, diambil bersama koin lewat "Kumpulkan", maksimal 8 jam. Pos level 10 yang penuh: 160 kayu dan 40 bara.
 
-**Siang-malam** (tombol Suara): Ikut jam HP (malam pukul 18 sampai 6), Bergulir (satu putaran 4 menit), atau Selalu siang. Langit berubah pelan juga saat sedang bermain.
+**Siang-malam** (tombol Tampilan): Ikut jam HP (malam pukul 18 sampai 6), Bergulir (satu putaran 4 menit), atau Selalu siang. Langit berubah pelan juga saat sedang bermain.
 
 ## 4.16 Desa Rimba (v5.4.0)
 
@@ -545,7 +545,7 @@ Buka **MAIN**, kartu **World Boss**. Terbuka di **level 10**.
 
 - **Teman**: yang sudah berteman tidak lagi diminta konfirmasi.
 - **Tombol i** di tiap kartu "Mau main apa?": tujuan, cara main, dan hadiah mode itu dalam bahasa sehari-hari.
-- **Jeda, Pengaturan**: saat bermain isinya Cara main, Suara & tampilan, Atur tombol, Pengaduan, Riwayat versi, Video cara update, Kredit. Ulang tutorial, Atur halaman utama, dan Cek versi hanya dari menu utama.
+- **Jeda, Pengaturan**: saat bermain isinya Cara main, Info Game, Suara & Tampilan, Atur tombol, Pengaduan, Riwayat versi, Video cara update, Kredit. Ulang tutorial, Atur halaman utama, dan Cek versi hanya dari menu utama.
 - **Pekerja Markas**: penebang menebang batang di samping Pos, juru masak mengaduk kuali, pandai besi memukul paron.
 - **Daftar tidak melompat**: sesudah menekan tombol di Markas, Toko, Misi, dan popup berdaftar lain, posisi gulir tetap. Menutup semua popup mengembalikan ke atas.
 - **Mabar online**: menu Mabar, **Buat room online**, bagikan kode 6 angka, teman mengetik kode lalu **Gabung**. Butuh internet di kedua HP, maksimal 4 orang.
@@ -572,7 +572,7 @@ Dari `alat/simulasi.gd`: bot sederhana, 6 permainan per baris, tiga tipe pemain.
 - **Titik lemah**: begitu bos selesai mengeluarkan jurus, lingkar emas menyala **2,5 detik** dan muncul "TITIK LEMAH!". Semua kerusakan pada bos saat itu **2 kali**. Nyawa bos tidak dinaikkan.
 - **Ringkasan hasil**: kerusakan, jumlah pukulan titik lemah, Hindar Sempurna, dan waktu.
 - **Rekor tercepat**: waktu tercepat menumbangkan bos, tampil di layar World Boss. Hanya dihitung bila bos tumbang.
-- **Musik**: World Boss punya musik sendiri (buatan sendiri), ikut saklar dan volume musik di Suara & tampilan.
+- **Musik**: World Boss punya musik sendiri (buatan sendiri), ikut saklar dan volume musik di Suara & Tampilan.
 - Angka 2,5 detik dan 2 kali belum diuji pemain sungguhan.
 
 ## 4.21 Perbaikan v5.7.1
@@ -710,6 +710,18 @@ Ini hasil bot sederhana, **bukan** bukti game terlalu sulit atau sudah seimbang.
 - **Pin mode favorit**: tombol bintang di kartu "Mau main apa?". Mode berbintang pindah ke kelompok **Favorit** paling atas. Ketuk lagi untuk melepas. Tersimpan di profil.
 - **Rekor di kartu mode**: keterangan kartu diganti catatan terbaikmu (bintang dan skor Babak, bos kalah, peta teka-teki, Ekspedisi dan Gua tamat, skor Bertahan, waktu atau persen World Boss). Bila belum ada catatan, keterangan lama tetap dipakai.
 
+## 4.28 Versi 5.12.0
+
+- **Animasi popup**: semua popup membal masuk dan memudar keluar dengan bunyi lembut. Popup yang hanya berganti angka tidak memutar ulang, judulnya berkilat sekali.
+- **Markas Rimba**: tiap bangunan punya baris tombol sendiri. Pos: **Kumpulkan** dan **Naikkan**. Kebun: **Panen** atau **Tanam**. Dapur, Bengkel, Altar, Kandang: **Buka / Kelola** dan **Naikkan**. Bila ada hasil siap, bar **Kumpulkan Semua** tetap di atas daftar.
+- **Info Game** (Pengaturan): tujuh tab (Tentang, Mode, Perlengkapan, Markas & Hadiah, Teman & Progres, Tanya Jawab, Yang Baru) dan kolom cari.
+- **Cara main, tab Musuh**: semua musuh dan bos tiap peta bergerak. Pilih Otomatis, Diam, Jalan, atau Serang, dan geser untuk memutar. Ada bahan, nyawa, kecepatan, pola serang, cara melawan, dan jarahan.
+- **Suara & Tampilan** (tombol **Tampilan**): tiga kelompok, yaitu Suara, Grafis & Layar (tiap preset dijelaskan), dan Suasana Dunia (cuaca, siang-malam).
+- **Jam, hari, tanggal** di halaman utama. Jam mengikuti provinsi di Profil; bila kosong, zona waktu HP (WIB, WITA, WIT, atau UTC). Ketuk untuk sapaan dan sisa waktu misi harian (mengikuti jam HP). Bisa dipindah atau disembunyikan lewat Atur halaman utama. Tidak meminta izin GPS.
+- **Kekuatanmu**: ikon tiap angka, desimal memakai koma, sumber angka lebih jelas, tombol **Tingkatkan**.
+- **Mau main apa?**: rekor tetap tampil; **Lanjutkan** jadi label sendiri; saran SERANG pindah ke bawah gambar; mode terkunci yang disematkan ditandai **Target berikutnya**.
+- **Grafis**: layar pembuka berlangit senja dengan kunang-kunang dan tips, bayangan bulat di kaki tokoh, matahari lebih hangat, kabut lebih tipis, bunga dan kunang-kunang di pulau Markas, kilau di tombol utama.
+
 ## 5. Sosial
 
 - **Profil**: nama, semboyan, provinsi, kota, kode teman 6 huruf, statistik, serta koin, kayu, batu bara, emas, dan kristal yang dimiliki. Provinsi dan kota bisa diisi otomatis dari lokasi HP (izin lokasi Android; koordinat tidak disimpan atau dikirim) dengan animasi radar selama mencari, atau lewat **Pilih dari daftar** (38 provinsi, 514 kabupaten/kota).
@@ -734,7 +746,7 @@ social.gd    profil, teman, lobi, panggilan server
 lokasi.gd    provinsi dan kota dari GPS (LocationManager + Geocoder Android)
 hias.gd      hiasan tombol, animasi menunggu, peta kecil
 fx.gd        efek 3D: peluru, cakaran, animasi jurus
-panduan.gd   popup Cara main bergambar
+panduan.gd   popup Cara main bergambar dan Info Game
 lapor.gd     sebab aplikasi tertutup sendiri
 barang.gd    bentuk 3D item dan koin
 mabar.gd     lomba dan co-op: daftar kursi dipegang host
@@ -742,7 +754,9 @@ net.gd       jaringan LAN (ENet); fire.gd untuk online (aktif bila server.txt ik
 sfx.gd       suara dan simpanan pengaturan
 update.gd    update otomatis, bagikan APK, pengaduan
 gas/Code.gs  server profil (Google Apps Script)
-tests.gd     tes aturan
+tests.gd     tes aturan (memanggil alat/uji_ui.tscn untuk tes layar)
+baru.json    daftar fitur versi ini: dibaca Info Game, Cara main, video, dan rilis.py
+alat/video.py rekam video fitur dari baru.json; rilis.py menolak bila belum lengkap
 rilis.py     bangun APK dan terbitkan
 ```
 
@@ -751,7 +765,7 @@ rilis.py     bangun APK dan terbitkan
 `main.gd` mengubah kejadian menjadi suara dan efek, lalu `world.sync(s)` menyamakan tampilan 3D dengan keadaan.
 Karena aturan tidak bergantung pada tampilan, aturan bisa dites tanpa layar.
 
-Mode dalam `game.gd`: `babak`, `bertahan`, `buru`, `jelajah`, `tualang`, `ekspedisi` (zona panjang, v4.0.0), `latih` (coba karakter), `ajar` (tutorial). Co-op adalah `buru` dengan `s.coop` = jumlah pemain.
+Mode dalam `game.gd`: `babak`, `bertahan`, `buru`, `jelajah`, `tualang`, `ekspedisi` (zona panjang, v4.0.0), `gua` (Gua Rahasia), `raya` (World Boss), `desa` (Desa Rimba), `latih` (coba karakter), `ajar` (tutorial). Co-op adalah `buru` dengan `s.coop` = jumlah pemain.
 Co-op tidak punya "server permainan": tiap HP melaporkan total kerusakannya ke bos lewat data kursi yang dikirim berkala, lalu nyawa bos = maksimum dikurangi jumlah semua.
 
 ### Alur data
@@ -815,7 +829,7 @@ python rilis.py patch "sebelum => sesudah"       # bangun dan terbitkan
 - Mabar online: host keluar tetap menutup room (pindah host hanya di Wi-Fi).
 - Keseimbangan angka (harga, tantangan, pasif, pet, jurus bos) belum diuji oleh pemain.
 - Model musuh baru (kelelawar, boneka salju, kaktus, golem, Golem Akar, Kera) dan pet, serta pakaian Pawana dan Togar, dirakit dari bentuk dasar dan belum semirip gambar rancangan.
-- Bos memakai model yang sama per tema; bedanya nama dan kekuatan.
+- Model bos per tema dipakai ulang dari musuh biasa, dibedakan ukuran, hiasan (tanduk, mahkota, batu melayang), dan senjata.
 - Mabar online diuji dengan dua salinan game di satu PC, belum di dua HP lewat jaringan seluler.
 - Pencarian lokasi dan laporan tertutup sendiri diperbaiki (v4.4.0 dan v4.4.1) tetapi belum dibuktikan di HP asli.
 - Progres tersimpan di HP; cadangan server hanya untuk pemain yang sudah mengisi nama.
@@ -838,6 +852,7 @@ Sudah selesai: simpanan aman, level dan skill, bos bertahap, Bengkel, Gua Rahasi
 | 5.9.0 | Room hangus otomatis, efek suara baru, siap/kick/chat di lobi, Login 7 hari, preset, berkah Gua (selesai) |
 | 5.10.0 | Tampilan Login, profil teman, senjata musuh, Markas, Desa (selesai) |
 | 5.11.0 | Ringkasan kekuatan, pin mode favorit, rekor di kartu mode (selesai) |
+| 5.12.0 | Animasi popup, Markas lega, Info Game, musuh bergerak di Cara main, jam, Suara & Tampilan (selesai) |
 
 Belum dijadwalkan: penyeimbangan karakter dan senjata (perlu data dari main sungguhan), matchmaking, server pemegang aturan.
 

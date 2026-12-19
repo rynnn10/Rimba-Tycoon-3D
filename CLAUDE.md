@@ -36,7 +36,7 @@ Godot is at `~/Godot472/bin/Godot_v4.7.2-stable_win64_console.exe`.
 - `sfx.gd` — sound, music, saved options and records. `alat/tutorial.gd` — records `media/cara-update.ogv`.
 - `CHANGELOG.md` — read by the in-game history popup; `before => after` bullets show as two columns.
 - `riwayat/berikut.jpg` — before/after picture, required for each published release.
-- `alat/video.gd` — short feature video: rewrite `_adegan()` for each release, run `python alat/video.py` before `rilis.py`, which uploads it with the APK. The one file `VIDEO-FITUR.mp4` sits in the project root next to `PANDUAN-GAME.md`, is overwritten each update and is gitignored.
+- `baru.json` — this release's feature list (read by Info Game, Cara main, video and `rilis.py`); update it and add one `_seg_<id>()` per feature in `alat/video.gd`, run `python alat/video.py`, then `rilis.py minor baru` (it refuses if docs or video lag behind). The one file `VIDEO-FITUR.mp4` sits in the project root next to `PANDUAN-GAME.md`, is overwritten each update and is gitignored.
 - `alat/ukur.tscn` — measures FPS, draw calls, memory per screen on PC (`godot --disable-vsync --path . alat/ukur.tscn`, `-- hemat` for the low preset). `../CHECKLIST-UJI-HP.md` — manual phone test sheet.
 - `alat/simulasi.gd` — old vs smart bot play `game.gd` headless and print a markdown table (`-- ekonomi` for coin numbers); not a substitute for human playtests.
 - Online rooms share one Firebase database with other apps: keep `Net.ROOM_VER`.
