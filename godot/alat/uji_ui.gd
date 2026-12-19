@@ -36,6 +36,25 @@ func _ready() -> void:
 	m.show_menu()
 	await wait()
 
+	Sfx.set_opt("notif", true)
+	m.show_sound()
+	await wait()
+	m._permission_result(m.Pengingat.IZIN, false)
+	await wait()
+	check(not Sfx.opt.notif and not m.notif_box.button_pressed and not m.notif_test.visible, "izin ditolak: saklar kembali mati")
+	m.close_popup()
+	var gelar := str(m.profile.title)
+	var tata: Dictionary = Sfx.opt.menu
+	Sfx.opt.menu = {}
+	m.profile.title = "Penguasa Rimba"
+	m.show_menu()
+	await wait()
+	check(m._menu_rect("jam").position.y >= m._menu_rect("profil").end.y, "jam tidak menimpa kartu profil")
+	m.profile.title = gelar
+	Sfx.opt.menu = tata
+	m.show_menu()
+	await wait()
+
 	m._menu_gear()
 	var first: Control = m.overlay
 	Layar.stats(m)
@@ -74,7 +93,7 @@ func _ready() -> void:
 	for key in ["atur", "suara", "bagi", "info", "gudang", "profil", "judul", "papan", "main", "versi", "jam"]:
 		check(m.MENU_PARTS.has(key), "bagian halaman utama: " + key)
 	Sfx.opt.menu = {"suara": [4.0, 0.0, 1.0, true]}  # simpanan lama tanpa "jam"
-	check(m._menu_cfg("jam") == [0.0, 0.0, 1.0, true] and m._menu_cfg("suara")[0] == 4.0, "tata letak lama tetap dipakai")
+	check(m._menu_cfg("jam")[0] == 0.0 and m._menu_cfg("jam")[2] == 1.0 and m._menu_cfg("suara")[0] == 4.0, "tata letak lama tetap dipakai")  # jam bawaan boleh turun
 	var names: Array = m.find_children("*", "Button", true, false).map(func(b): return b.text)
 	check("Tampilan" in names and not "Suara" in names, "tombol bernama Tampilan")
 

@@ -1,4 +1,4 @@
-# Update terakhir: Sabtu, 19/12/2026 18:35 WIB
+# Update terakhir: Sabtu, 19/12/2026 20:08 WIB
 # Profil pemain di luar babak: koin, barang, upgrade, karakter, misi, rekor. Murni data.
 class_name Meta
 extends RefCounted
@@ -563,6 +563,12 @@ static func title_of(p: Dictionary) -> String:
 
 
 # ---------- penanda di layar ----------
+
+# Waktu per bingkai (bukan jaringan): hijau sekitar 50 FPS ke atas, merah di bawah 28.
+static func frame_level(fps: float) -> Array:
+	var ms := roundi(1000.0 / maxf(fps, 1.0))
+	return ["%d ms/frame" % ms, "4ade80" if ms <= 20 else ("facc15" if ms <= 35 else "f87171")]
+
 
 # Kualitas jaringan dari jeda (ms): [tulisan, warna]. Di bawah 0 = putus.
 static func ping_level(ms: int) -> Array:

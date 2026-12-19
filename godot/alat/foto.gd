@@ -538,7 +538,7 @@ func _shot(name: String) -> void:
 
 # "-- <folder> tata": hanya layar yang tata letaknya sering berubah (cepat, untuk banyak ukuran layar).
 func _layout() -> void:
-	m.profile = Meta.load_from({"key": "0123456789abcdef", "coins": 9000, "wood": 90, "coal": 40, "gold": 30, "kristal": 20, "xp": 46500,
+	m.profile = Meta.load_from({"key": "0123456789abcdef", "coins": 9000, "wood": 90, "coal": 40, "gold": 30, "kristal": 20, "xp": 46500, "title": "Penguasa Rimba",
 		"owned": [0, 1, 2], "arms": [0, 1, 2], "char": 1, "weapon": 2, "camp": {"pos": 2, "dapur": 2, "altar": 1, "kandang": 1, "bengkel": 1, "kebun": 2},
 		"up": {"pickaxe": 1}, "stats": {"kills": 400}, "pos_at": 1})
 	Sfx.opt.unlocked = 5

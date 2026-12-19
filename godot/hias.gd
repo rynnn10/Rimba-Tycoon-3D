@@ -1,4 +1,4 @@
-# Update terakhir: Sabtu, 19/12/2026 17:36 WIB
+# Update terakhir: Sabtu, 19/12/2026 20:08 WIB
 # Gambar 2D buatan sendiri: hiasan tombol, animasi menunggu, dan peta kecil.
 extends RefCounted
 
@@ -135,7 +135,7 @@ static func icon(key: String, size := 28.0) -> TextureRect:
 
 
 # Lencana jaringan berwarna; memperbarui diri dari `ms` (jeda ke server atau host).
-static func ping_badge(ms: Callable) -> Label:
+static func ping_badge(read: Callable) -> Label:
 	var badge := Label.new()
 	badge.name = "Ping"
 	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -150,7 +150,7 @@ static func ping_badge(ms: Callable) -> Label:
 	back.content_margin_right = 8
 	badge.add_theme_stylebox_override("normal", back)
 	var show := func():
-		var level: Array = Meta.ping_level(ms.call())
+		var level: Array = read.call()  # [tulisan, warna]
 		badge.text = "● " + level[0]
 		badge.add_theme_color_override("font_color", Color(level[1]))
 		back.border_color = Color(level[1])

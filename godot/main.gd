@@ -1,4 +1,4 @@
-# Update terakhir: Sabtu, 19/12/2026 18:35 WIB
+# Update terakhir: Sabtu, 19/12/2026 20:08 WIB
 # Menu, HUD, kontrol sentuh, popup. Aturan di game.gd, tampilan 3D di world.gd.
 extends Node
 
@@ -12,7 +12,7 @@ const Pengingat := preload("res://pengingat.gd")
 const Hias := preload("res://hias.gd")
 const Panduan := preload("res://panduan.gd")
 const BASE_FONT := preload("res://font/fredoka.ttf")
-const UPDATED := "Sabtu, 19/12/2026 19:31 WIB"  # diisi otomatis oleh rilis.py
+const UPDATED := "Sabtu, 19/12/2026 20:22 WIB"  # diisi otomatis oleh rilis.py
 const INK := Color("f8fafc")
 const DIM := Color("a5b4cf")
 const GOLD := Color("ffd166")
@@ -114,6 +114,7 @@ var big_popup := false
 
 func _ready() -> void:
 	get_tree().quit_on_go_back = false
+	get_tree().on_request_permissions_result.connect(_permission_result)
 	theme = _make_theme()
 	profile = Meta.load_from(Sfx.opt.profile)
 	known_level = Meta.level_of(profile)
@@ -288,7 +289,7 @@ func _fps_overlay() -> void:
 	fps_label.offset_top = -28
 	fps_label.offset_left = 10
 	fps_label.add_theme_font_size_override("font_size", 14)
-	fps_label.add_child(Hias.ping_badge(func(): return ping))
+	fps_label.add_child(Hias.ping_badge(func(): return Meta.ping_level(ping) if mabar.in_room() else Meta.frame_level(Engine.get_frames_per_second())))
 	var timer := Timer.new()
 	timer.wait_time = 0.5
 	timer.autostart = true
@@ -1841,7 +1842,7 @@ func show_menu() -> void:
 	world.reset()
 	var demo := Game.new()
 	demo.setup(level, 11)
-	var kinds: Array = Data.THEMES[demo.s.theme].foes
+	var kinds: Array = Data.THEMES[demo.s.theme].foes.filter(func(k): return k != "hantu")  # di latar menu hantu tampak seperti bola polos
 	for spot in [Vector2(4, 1), Vector2(6, -3), Vector2(2.5, -5)]:
 		demo.spawn_foe(kinds[int(spot.x) % kinds.size()], spot).wake = 0.0
 	world.sync(demo.s)
@@ -1971,14 +1972,25 @@ const MENU_PARTS := {"saran": ["Langkah berikutnya", true], "jam": ["Jam & tangg
 func _menu_cfg(key: String) -> Array:
 	if key == "info" and not Sfx.opt.menu.has("info"):
 		return _meter_home()
+	if key == "jam" and not Sfx.opt.menu.has("jam"):
+		return _clock_home()
 	return Sfx.opt.menu.get(key, [0.0, 0.0, 1.0, true])
+
+
+# Jam bawaan turun mengikuti tinggi kartu profil (lebih tinggi bila ada gelar atau bingkai).
+func _clock_home() -> Array:
+	var down := 0.0
+	var card = menu_groups.get("profil")  # tanpa tipe: bisa sudah dibuang
+	if is_instance_valid(card) and card.has_meta("bounds") and _menu_cfg("profil")[3]:
+		down = maxf(_menu_rect("profil").end.y + 8.0 - 204.0, 0.0)
+	return [0.0, down, 1.0, true]
 
 
 # Tempat bawaan info FPS/ms: bawah tengah, di atas versi (dan di atas strip "Ambil semua" bila ada).
 # Disimpan sebagai geseran dari (22, 74) supaya tata letak yang pernah diatur pemain tetap di tempatnya.
 func _meter_home() -> Array:
 	var view := get_viewport().get_visible_rect().size
-	var width := fps_label.get_theme_font("font").get_string_size(fps_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 80.0
+	var width := fps_label.get_theme_font("font").get_string_size(fps_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 120.0
 	var bottom := 132.0 if menu_refs.has("strip") and is_instance_valid(menu_refs.strip) else 54.0
 	return [roundf((view.x - width) / 2.0) - 22.0, view.y - bottom - 74.0, 1.0, true]
 
@@ -2003,6 +2015,8 @@ func _menu_next(view: Vector2) -> void:
 # Catatan Rimba: berkas tersendiri, simpanan pemain tidak disentuh.
 var note_file := "user://catatan.json"
 var menu_day := 0
+var notif_box: CheckButton
+var notif_test: Button
 
 
 func notes() -> Array:
@@ -2062,6 +2076,8 @@ func _menu_settle() -> void:
 		wrap.set_meta("bounds", box)
 		wrap.pivot_offset = box.get_center()
 		_menu_apply(key)
+	if menu_groups.has("jam"):
+		_menu_apply("jam")  # butuh ukuran kartu profil, yang dibangun sesudahnya
 
 
 func _menu_apply(key: String) -> void:
@@ -2245,6 +2261,7 @@ func _menu_stock(view: Vector2) -> void:
 		number.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		menu_refs[key] = number
 	var more := _button(row, "+", Screens.shop.bind(self), "", "gold")
+	more.add_theme_font_size_override("font_size", 30)
 	more.custom_minimum_size = Vector2(46, 40)
 	more.size_flags_horizontal = Control.SIZE_SHRINK_END
 	# di tengah celah antara tombol kiri dan kartu profil
@@ -3450,12 +3467,10 @@ func _toggles(box: Node, parts: Array) -> void:
 		c.add_child(knob)
 		c.custom_minimum_size.y = 40
 		c.toggled.connect(knob.flip)
-		if part[0] == "notif":
-			c.toggled.connect(func(value: bool):
-				if value and OS.has_feature("android"):
-					OS.request_permission(Pengingat.IZIN)
-				Pengingat.schedule(profile, value))
 		c.button_pressed = Sfx.opt[part[0]]
+		if part[0] == "notif":  # sesudah nilai awal: membuka layar tidak meminta izin lagi
+			notif_box = c
+			c.toggled.connect(_notif_toggled)
 		c.mouse_filter = Control.MOUSE_FILTER_PASS
 		c.toggled.connect(func(on):
 			Sfx.set_opt(part[0], on)
@@ -3476,11 +3491,34 @@ func _choice(box: Node, title: String, names: Array, picked: int, choose: Callab
 	line.add_child(list)
 
 
+func _notif_toggled(on: bool) -> void:
+	# izin notifikasi baru ada sejak Android 13; di bawah itu memintanya selalu dijawab "ditolak"
+	if on and OS.has_feature("android") and OS.get_version().get_slice(".", 0).to_int() >= 13:
+		OS.request_permission(Pengingat.IZIN)
+	Pengingat.schedule(profile, on)
+	if is_instance_valid(notif_test):
+		notif_test.visible = on
+
+
+func _permission_result(permission: String, granted: bool) -> void:
+	if permission != Pengingat.IZIN or granted:
+		return
+	if is_instance_valid(notif_box):
+		notif_box.button_pressed = false
+	Sfx.set_opt("notif", false)
+	Pengingat.schedule(profile, false)
+	_toast("Izin notifikasi ditolak — aktifkan di Pengaturan HP jika perlu.")
+
+
+func _test_notif() -> void:
+	_toast("Notifikasi contoh datang beberapa detik lagi. Boleh keluar dari game." if Pengingat.test() else "Uji notifikasi hanya berjalan di HP Android.")
+
+
 func show_sound() -> void:
 	var v := popup("Suara & Tampilan", 900)
 	var list := _scroll(v, 520)
 	var sound := _group_card(list, "SUARA", "Musik, efek, dan getar.")
-	_toggles(sound, [["mute", "Senyapkan semua"], ["music", "Musik latar"], ["sfx", "Efek suara"], ["vibe", "Getar"], ["notif", "Notifikasi Pos penuh & Kebun siap"]])
+	_toggles(sound, [["mute", "Senyapkan semua"], ["music", "Musik latar"], ["sfx", "Efek suara"], ["vibe", "Getar"]])
 	for part in [["music_vol", "Volume musik"], ["sfx_vol", "Volume efek"]]:
 		var line := _box(sound, false)
 		_label(line, part[1], 18, false, INK)
@@ -3507,6 +3545,12 @@ func show_sound() -> void:
 		s.drag_ended.connect(func(_changed): Sfx.play("chop"))
 		line.add_child(s)
 		line.add_child(percent)
+	var remind := _group_card(list, "PENGINGAT", "Pengingat lokal · tanpa internet")
+	_toggles(remind, [["notif", "Notifikasi Pos penuh & Kebun siap"]])
+	_label(remind, "Pos penuh (8 jam) & Kebun matang. Android 13+ meminta izin notifikasi.", 15, true, DIM)
+	_label(remind, "Sesudah HP dinyalakan ulang, buka game sekali supaya jadwal terpasang lagi.", 15, true, DIM)
+	notif_test = _button(remind, "Uji Notifikasi", _test_notif, "info", "blue")
+	notif_test.visible = Sfx.opt.notif
 	var screen := _group_card(list, "GRAFIS & LAYAR", "Atur agar game lancar di HP-mu.")
 	var note := Label.new()
 	_choice(screen, "GRAFIS", ["Otomatis", "Hemat", "Normal", "Tinggi"], Sfx.opt.gfx, func(i):

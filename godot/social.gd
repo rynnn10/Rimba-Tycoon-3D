@@ -1,4 +1,4 @@
-# Update terakhir: Sabtu, 19/12/2026 17:23 WIB
+# Update terakhir: Sabtu, 19/12/2026 20:08 WIB
 # Profil, teman, dan lobi mabar. `m` = main.gd.
 extends RefCounted
 
@@ -589,7 +589,7 @@ static func lobby(m) -> void:
 	var label: Label = m._label(signal_row, "Jaringan:", 16, false, m.DIM)
 	label.autowrap_mode = TextServer.AUTOWRAP_OFF
 	label.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	signal_row.add_child(Hias.ping_badge(func(): return m.ping))
+	signal_row.add_child(Hias.ping_badge(func(): return Meta.ping_level(m.ping)))
 	if m.searching and not mabar.busy():
 		_scan(m, v)
 		return

@@ -1,7 +1,9 @@
 {
-  "versi": "5.16.0",
+  "versi": "5.16.1",
   "tanggal": "19 Desember 2026",
   "fitur": [
-    {"id": "notif", "judul": "Notifikasi Markas", "sebelum": "Harus buka game untuk tahu Pos penuh", "sesudah": "Saklar di Tampilan: HP memberi tahu Pos penuh dan Kebun siap", "durasi": 8.0}
+    {"id": "pengingat", "judul": "Pengingat Markas", "sebelum": "Saklar notifikasi bercampur di SUARA, tanpa tombol uji", "sesudah": "Grup PENGINGAT: saklar, keterangan, dan Uji Notifikasi", "durasi": 8.0},
+    {"id": "bingkai", "judul": "ms per frame", "sebelum": "Angka ms di menu ternyata ping internet", "sesudah": "Menu: waktu per frame. Ping hanya saat Mabar", "durasi": 5.0},
+    {"id": "jamprofil", "judul": "Jam di bawah profil", "sebelum": "Jam menimpa kartu profil bergelar", "sesudah": "Jam turun sendiri di bawah kartu profil", "durasi": 5.0}
   ]
 }

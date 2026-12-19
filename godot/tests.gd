@@ -1,4 +1,4 @@
-# Update terakhir: Sabtu, 19/12/2026 18:35 WIB
+# Update terakhir: Sabtu, 19/12/2026 20:08 WIB
 # godot --headless --path . --script tests.gd
 extends SceneTree
 
@@ -1366,6 +1366,15 @@ func _init() -> void:
 	var daftar: Array = Meta13.reminders(ingat, 2000)
 	check(daftar.map(func(r): return [r[0], r[1]]) == [[1, 1000 + 8 * 3600], [2, 1000 + 2 * 3600]], "jadwal notifikasi Pos dan Kebun")
 	check(Meta13.reminders(ingat, 1000 + 9 * 3600).is_empty() and Meta13.reminders(Meta13.fresh(), 0).is_empty(), "yang sudah lewat tidak dijadwalkan")
+	var sebelum: Array = Meta13.reminders(ingat, 40000)
+	var ambil: Dictionary = ingat.duplicate(true)
+	Meta13.claim_all(ambil, "2026-12-19", 51, 20806, 40000)
+	var sesudah: Array = Meta13.reminders(ambil, 40000)
+	check(sebelum.is_empty() and sesudah.size() == 1 and sesudah[0][1] == 40000 + 8 * 3600, "Ambil semua mengulang jadwal Pos")
+	check(Meta13.frame_level(50.0)[1] == "4ade80" and Meta13.frame_level(30.0)[1] == "facc15" and Meta13.frame_level(18.0) == ["56 ms/frame", "f87171"], "warna waktu bingkai")
+	var berita: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://baru.json"))
+	var adegan := FileAccess.get_file_as_string("res://alat/video.gd")
+	check(berita.fitur.all(func(f): return f.has_all(["id", "judul", "sebelum", "sesudah", "durasi"]) and ("func _seg_%s(" % f.id) in adegan), "baru.json lengkap dan punya adegan video")
 
 	var ui := []
 	var rc := OS.execute(OS.get_executable_path(), ["--headless", "--path", ProjectSettings.globalize_path("res://"), "alat/uji_ui.tscn"], ui, true)

@@ -1,5 +1,10 @@
 # Riwayat versi
 
+## 5.16.1 (2026-12-19)
+- Saklar notifikasi bercampur di SUARA, tanpa tombol uji => Grup PENGINGAT: saklar, keterangan, dan Uji Notifikasi
+- Angka ms di menu ternyata ping internet => Menu: waktu per frame. Ping hanya saat Mabar
+- Jam menimpa kartu profil bergelar => Jam turun sendiri di bawah kartu profil
+
 ## 5.16.0 (2026-12-19)
 - Harus buka game untuk tahu Pos penuh => Saklar di Tampilan: HP memberi tahu Pos penuh dan Kebun siap
 

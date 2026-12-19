@@ -15,6 +15,8 @@ var keep := {}  # simpanan pemain dikembalikan sesudah merekam
 var news: Dictionary
 var Layar = load("res://screens.gd")
 var Buku = load("res://panduan.gd")
+var top: CanvasLayer
+var lines: Array = []  # subtitle yang tampil di segmen berjalan, untuk laporan
 
 
 func wait(s: float) -> void:
@@ -38,9 +40,7 @@ func _ready() -> void:
 	add_child(m)
 	_strip()
 	_card("%d hal baru" % news.fitur.size())
-	await wait(0.5)
 	await _prepare()
-	await wait(2.0)
 	var fade := card.create_tween()
 	fade.tween_property(card, "modulate:a", 0.0, 0.4)
 	await fade.finished
@@ -51,17 +51,20 @@ func _ready() -> void:
 		at += 1
 		_say("  %d/%d  %s  " % [at, news.fitur.size(), f.judul], f.sesudah)
 		var start := Engine.get_process_frames()
+		lines = [f.sesudah]
 		await call("_seg_" + f.id)
 		var used := (Engine.get_process_frames() - start) / FPS
 		if used < float(f.durasi):
 			await wait(float(f.durasi) - used)
-		done.append({"id": f.id, "detik": snappedf(maxf(used, float(f.durasi)), 0.1)})
+		done.append({"id": f.id, "judul": f.judul, "mulai": snappedf(start / FPS, 0.1), "detik": snappedf(maxf(used, float(f.durasi)), 0.1), "teks": lines})
 		print("segmen ", f.id, " ", done.back().detik, " dtk")
+	_lift(false)
 	_say("", "")
+	var akhir := Engine.get_process_frames() / FPS
 	_card("Yang baru di versi ini")
 	await wait(2.5)
 	var out := FileAccess.open("res://build/video_segmen.json", FileAccess.WRITE)
-	out.store_string(JSON.stringify({"versi": news.versi, "segmen": done}))
+	out.store_string(JSON.stringify({"versi": news.versi, "segmen": done, "outro": snappedf(akhir, 0.1)}))
 	out.close()
 	for path: String in keep:
 		if keep[path] == null:
@@ -125,7 +128,9 @@ func _card(note: String) -> void:
 		item.custom_minimum_size = Vector2(390, 40)
 		item.add_theme_stylebox_override("normal", _plate(Color("26306e")))
 	card.visible = true
-	card.create_tween().tween_property(card, "modulate:a", 1.0, 0.4).from(0.0)
+	card.modulate.a = 1.0
+	if Engine.get_process_frames() > 10:  # kartu pertama harus penuh sejak bingkai pertama
+		card.create_tween().tween_property(card, "modulate:a", 1.0, 0.4).from(0.0)
 
 
 func _line(parent: Node, text: String, size: int, color: Color) -> Label:
@@ -154,7 +159,7 @@ func _say(title: String, text: String) -> void:
 
 
 func _strip() -> void:
-	var top := CanvasLayer.new()
+	top = CanvasLayer.new()
 	top.layer = 30
 	add_child(top)
 	card = ColorRect.new()
@@ -184,6 +189,22 @@ func _strip() -> void:
 	_say("", "")
 
 
+# Ganti subtitle saja ("" = bar disembunyikan).
+func _sub(text: String) -> void:
+	caption.text = text
+	caption.visible = text != ""
+	if text != "":
+		lines.append(text)
+
+
+# Di halaman utama: tampilan game dinaikkan sedikit supaya footer tidak tertutup bar subtitle.
+func _lift(on: bool) -> void:
+	var k := 690.0 / 720.0 if on else 1.0
+	var fit := Transform2D(0.0, Vector2(k, k), 0.0, Vector2(640.0 * (1.0 - k), 0.0))
+	get_viewport().global_canvas_transform = fit
+	top.transform = fit.affine_inverse()
+
+
 func _buttons(text: String) -> Array:
 	return m.find_children("*", "Button", true, false).filter(func(b): return b.text == text and b.is_visible_in_tree() and not b.is_queued_for_deletion())
 
@@ -195,6 +216,14 @@ func _tap(text: String, after := 1.0, index := 0) -> void:
 		push_error("tombol tidak ada: " + text)
 		return
 	var b: Button = found[index]
+	_ripple(b.get_global_rect().get_center())
+	await wait(0.25)
+	if is_instance_valid(b):
+		b.pressed.emit()
+	await wait(after)
+
+
+func _ripple(at: Vector2) -> void:
 	var dot := Panel.new()
 	var ring := StyleBoxFlat.new()
 	ring.bg_color = Color(1, 1, 1, 0.35)
@@ -203,7 +232,7 @@ func _tap(text: String, after := 1.0, index := 0) -> void:
 	ring.set_corner_radius_all(30)
 	dot.add_theme_stylebox_override("panel", ring)
 	dot.size = Vector2(60, 60)
-	dot.position = b.get_global_rect().get_center() - dot.size / 2
+	dot.position = get_viewport().global_canvas_transform * at - dot.size / 2
 	dot.pivot_offset = dot.size / 2
 	var layer := CanvasLayer.new()
 	layer.layer = 29
@@ -213,10 +242,6 @@ func _tap(text: String, after := 1.0, index := 0) -> void:
 	tw.tween_property(dot, "scale", Vector2.ONE * 0.6, 0.2).from(Vector2.ONE * 1.4)
 	tw.tween_property(dot, "modulate:a", 0.0, 0.25)
 	tw.tween_callback(layer.queue_free)
-	await wait(0.25)
-	if is_instance_valid(b):
-		b.pressed.emit()
-	await wait(after)
 
 
 func _slide(to: int, seconds := 1.2, which := 0) -> void:
@@ -243,14 +268,47 @@ func _seg_latihbos() -> void:
 	m.show_menu()
 
 
-func _seg_notif() -> void:
-	await _tap("Tampilan", 1.0)
-	var box: CheckButton = m.overlay.find_children("*", "CheckButton", true, false).filter(func(c): return c.text.begins_with("Notifikasi"))[0]
-	box.button_pressed = false
-	await wait(1.5)
-	box.button_pressed = true
-	await wait(3.0)
+func _seg_pengingat() -> void:
+	_lift(true)  # pesan kecil tidak boleh tertutup bar subtitle
+	_sub("")
+	await _tap("Tampilan", 0.5)
+	var scroll: ScrollContainer = m.overlay.find_children("*", "ScrollContainer", true, false)[0]
+	_sub("Grup baru PENGINGAT, saklar notifikasi masih mati")
+	await _slide(int(m.notif_box.get_parent().get_parent().position.y), 0.6)
+	await wait(0.6)
+	_ripple(m.notif_box.get_global_rect().get_center() + Vector2(m.notif_box.size.x / 2 - 40, 0))
+	await wait(0.25)
+	m.notif_box.button_pressed = true
+	scroll.ensure_control_visible(m.notif_test)
+	_sub("Saklar nyala: tombol Uji Notifikasi muncul (izin diminta di HP)")
+	await wait(1.6)
+	await _tap("Uji Notifikasi", 0.2)
+	_sub("Di HP notifikasi contoh datang; di rekaman PC hanya pesan ini")
+	await wait(2.0)
+	_sub("Simulasi izin ditolak: saklar kembali mati")
+	m._permission_result(m.Pengingat.IZIN, false)
+	await wait(2.2)
+	_sub("")
 	await _close()
+
+
+func _seg_bingkai() -> void:
+	m.show_menu()
+	_lift(true)
+	await wait(0.8)
+	var badge: Control = m.fps_label.get_node("Ping")
+	_ripple(badge.get_global_rect().get_center())
+	_sub("Menu: angka kini waktu per frame (FPS rekaman PC, bukan HP)")
+
+
+func _seg_jamprofil() -> void:
+	m.profile.title = "Penguasa Rimba"
+	m.show_menu()
+	_lift(true)
+	_sub("Kartu profil bergelar lebih tinggi")
+	await wait(1.5)
+	_ripple(m._menu_rect("jam").get_center())
+	_sub("Jam & tanggal turun sendiri, tidak menimpa profil")
 
 
 func _close(pause := 0.3) -> void:

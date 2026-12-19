@@ -17,7 +17,8 @@ import sys
 
 REPO = re.search(r'const REPO := "([^"]+)"', open("update.gd", encoding="utf-8").read()).group(1)
 GODOT = os.path.expanduser(r"~\Godot472\bin\Godot_v4.7.2-stable_win64_console.exe")
-FILES = ("project.godot", "export_presets.cfg", "CHANGELOG.md", "main.gd")
+GUIDE = "../PANDUAN-GAME.md"
+FILES = ("project.godot", "export_presets.cfg", "CHANGELOG.md", "main.gd", GUIDE)
 
 
 PICTURE = "riwayat/berikut.jpg"
@@ -110,6 +111,8 @@ def main():
         now = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=7)))
         stamp = f"{days[now.weekday()]}, {now:%d/%m/%Y %H:%M} WIB"  # footer versi di menu
         write("main.gd", re.sub(r'const UPDATED := "[^"]*"', f'const UPDATED := "{stamp}"', before["main.gd"]))
+        if upload:  # tanggal panduan sama dengan footer menu
+            write(GUIDE, re.sub(r"Terakhir diubah: [^\n]*?WIB", f"Terakhir diubah: {stamp}", before[GUIDE], count=1))
         run(sys.executable, "alat/siapkan_android.py")  # cetakan Gradle + kode notifikasi
         run(GODOT, "--headless", "--path", ".", "--export-release", "Android", apk,
             env=env, timeout=1200)
@@ -134,7 +137,7 @@ def main():
         run("gh", "release", "create", f"v{version}", apk, "rilis/RimbaTycoon.apk", "rilis/sebelum-sesudah.jpg", *extra, "--repo", REPO,
             "--title", f"Rimba Tycoon {version}", "--notes", notes)
         os.replace(PICTURE, f"riwayat/v{version}.jpg")
-        run("git", "add", "-A", ".")  # hanya folder godot/
+        run("git", "add", "-A", ".", GUIDE)  # folder godot/ dan panduan
         if subprocess.run(["git", "diff", "--cached", "--quiet"]).returncode:
             run("git", "commit", "-q", "-m",
                 f"release: v{version} - {notes}" + os.environ.get("COMMIT_TRAILER", ""))

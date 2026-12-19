@@ -1,7 +1,7 @@
-# Rimba Tycoon: Panduan Lengkap (v5.16.0)
+# Rimba Tycoon: Panduan Lengkap (v5.16.1)
 
 Dokumen ini menjelaskan cara bermain, fitur, dan cara kerja sistem. Tujuannya sebagai bahan diskusi dengan kolaborator dan AI.
-Terakhir diubah: Sabtu, 19/12/2026 19:45 WIB. © 2026 Riyan.
+Terakhir diubah: Sabtu, 19/12/2026 20:22 WIB. © 2026 Riyan.
 
 ## 1. Ringkasan
 
@@ -32,10 +32,10 @@ Main, kumpulkan koin dan hasil hutan, beli upgrade, karakter, atau senjata, bang
 |---|---|
 | Kiri atas | Pengaturan, Tampilan, Bagikan. Judul dan pita berada rata tengah satu sama lain |
 | Tengah atas | Gudang: koin, kayu, batu bara, emas, kristal. Tombol **+** membuka Toko. Di bawahnya pita **Langkah Berikutnya** |
-| Kanan atas | Kartu profil: wajah karakter, nama, babak terbuka, Edit Profil. Di bawahnya jam, hari, dan tanggal |
+| Kanan atas | Kartu profil: wajah karakter, nama, babak terbuka, Edit Profil. Di bawahnya jam, hari, dan tanggal (turun sendiri bila kartunya lebih tinggi karena gelar) |
 | Kiri | Logo, lalu MARKAS, BEKAL, SOSIAL, PRESTASI |
 | Kanan bawah | Tombol MAIN |
-| Tengah bawah | Info FPS dan ping (RAM bila dinyalakan), di atas strip Ambil semua. Versi, tanggal dan jam pembaruan, hak cipta |
+| Tengah bawah | Info FPS dan `ms/frame` (RAM bila dinyalakan), di atas strip Ambil semua. Ping hanya saat Mabar. Versi, tanggal dan jam pembaruan, hak cipta |
 
 **Lencana merah** menunjukkan hal yang bisa dilakukan sekarang, dan angka yang sama muncul lagi di dalamnya:
 
@@ -778,7 +778,7 @@ Di Desa Rimba ada warga baru, **Pelatih Bos** (di lapangan, dekat titik mulai). 
 
 ## 4.32 Versi 5.16.0: notifikasi Pos penuh dan Kebun siap
 
-Saklar **Notifikasi Pos penuh & Kebun siap** ada di Tampilan, bagian SUARA. Bawaannya mati.
+Saklar **Notifikasi Pos penuh & Kebun siap** ada di Tampilan, grup **PENGINGAT** (v5.16.1; di v5.16.0 ada di SUARA). Bawaannya mati.
 - Saat dinyalakan, Android 13 ke atas meminta izin notifikasi.
 - **Pos Penebang penuh**: 8 jam sesudah terakhir dikumpulkan. **Kebun Rimba siap panen**: saat tanaman matang.
 - Jadwal dipasang ulang setiap game dibawa ke latar belakang. Mengetuk notifikasi membuka game.
@@ -787,6 +787,33 @@ Saklar **Notifikasi Pos penuh & Kebun siap** ada di Tampilan, bagian SUARA. Bawa
 - Sudah diuji di Infinix Note 30 Pro (Android 14): notifikasi muncul saat game sudah dimatikan dari latar belakang.
 
 Mulai versi ini APK dibangun dengan Gradle (`alat/siapkan_android.py` menyiapkan cetakannya, `rilis.py` menjalankannya sendiri).
+
+## 4.33 Perbaikan v5.16.1: pengingat, ms per frame, jam
+
+**Pengingat (Tampilan, grup PENGINGAT)**
+- Di bawah saklar ada keterangan isi pengingat dan izin, serta catatan: sesudah HP dinyalakan ulang, buka game sekali supaya jadwal terpasang lagi.
+- Saat saklar nyala ada tombol **Uji Notifikasi**: notifikasi contoh datang beberapa detik kemudian. Kalau tidak muncul saat game ditutup, periksa hemat baterai atau autostart HP.
+- Bila izin ditolak, saklar kembali mati dan muncul pesan "Izin notifikasi ditolak — aktifkan di Pengaturan HP jika perlu."
+- Jadwal lama selalu dibatalkan sebelum dipasang lagi. Pos yang sudah penuh atau Kebun yang sudah matang tidak dijadwalkan. Sesudah **Ambil semua**, jadwal dihitung dari waktu pengambilan.
+
+**Angka di samping FPS**
+- Dulu angka `ms` itu ping internet (lama menyambung ke 1.1.1.1), dan membesar saat FPS rendah.
+- Sekarang di menu dan main sendiri: **waktu per frame** (`ms/frame` = 1000 dibagi FPS). Hijau sampai 20, kuning 21 sampai 35, merah di atas 35.
+- **Ping** (hijau di bawah 80 ms, kuning 80 sampai 180, merah di atasnya atau putus) hanya saat berada di room Mabar dan di layar Mabar.
+
+**Menu utama**: jam tidak lagi menimpa kartu profil, tombol **+** Gudang dibesarkan, dan monster Hantu tidak dipakai di latar menu (dari jauh tampak seperti bola ungu polos).
+
+**Lama pasang, sebelum dan sesudah Gradle**: lihat tabel di bawah.
+
+| Diukur di Infinix Note 30 Pro lewat debug nirkabel (19/12/2026) | Cara lama | Gradle |
+|---|---|---|
+| Pasang di HP, percobaan 1 dan 2 | 32,8 dan 31,3 detik | 28,0 dan 28,5 detik |
+| Ukuran APK | 73,7 MB | 73,4 MB |
+| Membangun APK di PC | 39 detik | sekitar 5 menit (pertama kali lebih dari 9 menit) |
+
+Jadi Gradle tidak membuat pemasangan di HP lebih lama. Yang lebih lama hanya membangun APK di PC.
+
+**Kalau sambungan debug ke HP putus**: hentikan saat itu juga semua langkah yang memakai HP, jangan menunggu. Rilis tetap dilanjutkan, karena rilis tidak butuh HP. Setiap perintah `adb` diberi batas waktu.
 
 ## 5. Sosial
 
@@ -823,7 +850,10 @@ gas/Code.gs  server profil (Google Apps Script)
 tests.gd     tes aturan (memanggil alat/uji_ui.tscn untuk tes layar)
 baru.json    daftar fitur versi ini: dibaca Info Game, Cara main, video, dan rilis.py
 alat/video.py rekam video fitur dari baru.json; rilis.py menolak bila belum lengkap
-rilis.py     bangun APK dan terbitkan
+rilis.py     bangun APK dan terbitkan (juga mengisi "Terakhir diubah" panduan ini)
+pengingat.gd pasang, batalkan, dan uji notifikasi lokal (waktunya dari Meta.reminders)
+alat/android/Pengingat.java  penerima alarm Android yang menampilkan notifikasi
+alat/siapkan_android.py      siapkan cetakan Gradle dan sisipkan Pengingat (aman diulang)
 ```
 
 ### Alur satu frame
@@ -831,7 +861,7 @@ rilis.py     bangun APK dan terbitkan
 `main.gd` mengubah kejadian menjadi suara dan efek, lalu `world.sync(s)` menyamakan tampilan 3D dengan keadaan.
 Karena aturan tidak bergantung pada tampilan, aturan bisa dites tanpa layar.
 
-Mode dalam `game.gd`: `babak`, `bertahan`, `buru`, `jelajah`, `tualang`, `ekspedisi` (zona panjang, v4.0.0), `gua` (Gua Rahasia), `raya` (World Boss), `desa` (Desa Rimba), `latih` (coba karakter), `ajar` (tutorial). Co-op adalah `buru` dengan `s.coop` = jumlah pemain.
+Mode dalam `game.gd`: `babak`, `bertahan`, `buru`, `jelajah`, `tualang`, `ekspedisi` (zona panjang, v4.0.0), `gua` (Gua Rahasia), `raya` (World Boss), `desa` (Desa Rimba), `latih` (coba karakter), `ajar` (tutorial). Co-op adalah `buru` dengan `s.coop` = jumlah pemain. Latihan bos (v5.15.0) bukan mode baru: `latih` dengan `profile.spar`.
 Co-op tidak punya "server permainan": tiap HP melaporkan total kerusakannya ke bos lewat data kursi yang dikirim berkala, lalu nyawa bos = maksimum dikurangi jumlah semua.
 
 ### Alur data
@@ -888,7 +918,7 @@ python rilis.py patch "sebelum => sesudah"       # bangun dan terbitkan
 
 ## 7. Keterbatasan saat ini
 
-- Belum diuji menyeluruh di berbagai HP (sentuh, kelancaran, rotasi).
+- Belum diuji menyeluruh di berbagai HP (sentuh, kelancaran, rotasi). Yang sudah: Infinix Note 30 Pro (Android 14): pasang, buka, izin notifikasi, notifikasi saat game dimatikan dari latar belakang. Belum: sesudah HP dinyalakan ulang, izin ditolak, tombol Uji Notifikasi, hemat baterai, dan HP lain.
 - Level, skill, fase bos, Bengkel, dan Gua Rahasia (v4.6.0 sampai v5.0.0) baru diuji di PC; angkanya belum diseimbangkan oleh pemain.
 - Perbaikan memori belum dibuktikan di HP asli. Di PC memori tetap datar dengan 30 musuh.
 - Mabar dan musuh bersama diuji dengan dua salinan game di satu PC, belum di dua HP sungguhan.
