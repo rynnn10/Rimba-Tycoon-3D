@@ -1,4 +1,4 @@
-# Update terakhir: Sabtu, 19/12/2026 15:05 WIB
+# Update terakhir: Sabtu, 19/12/2026 17:36 WIB
 # Menu, HUD, kontrol sentuh, popup. Aturan di game.gd, tampilan 3D di world.gd.
 extends Node
 
@@ -11,7 +11,7 @@ const Lapor := preload("res://lapor.gd")
 const Hias := preload("res://hias.gd")
 const Panduan := preload("res://panduan.gd")
 const BASE_FONT := preload("res://font/fredoka.ttf")
-const UPDATED := "Sabtu, 19/12/2026 15:17 WIB"  # diisi otomatis oleh rilis.py
+const UPDATED := "Sabtu, 19/12/2026 17:41 WIB"  # diisi otomatis oleh rilis.py
 const INK := Color("f8fafc")
 const DIM := Color("a5b4cf")
 const GOLD := Color("ffd166")
@@ -299,8 +299,14 @@ func _fps_overlay() -> void:
 				text += "  ·  RAM %d MB  ·  GRAFIS %d MB  ·  MUSUH %d" % [memory_mb(),
 					Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0, game.s.enemies.size() if game else 0]
 			fps_label.text = text
+			if not playing and not menu_edit and not Sfx.opt.menu.has("info") and menu_groups.has("versi"):
+				_place_meter(true)
 			var badge: Label = fps_label.get_node("Ping")
 			badge.position = Vector2(fps_label.get_theme_font("font").get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 10, -1)
+		_migration_note()
+		# lewat 00:00 saat di menu: hadiah dan saran hari baru langsung tampil
+		if not playing and not overlay and not menu_edit and menu_day > 0 and menu_day != Screens.day():
+			show_menu()
 		# HP kewalahan: turunkan grafis sendiri
 		var floor_fps := 24 if Sfx.opt.cap30 else 30  # batas 30 FPS tidak boleh dianggap patah-patah
 		slow = slow + 0.5 if playing and not overlay and Engine.get_frames_per_second() < floor_fps else 0.0
@@ -309,6 +315,31 @@ func _fps_overlay() -> void:
 			_graphics()
 			_toast("GRAFIS hemat dinyalakan agar tidak patah-patah"))
 	add_child(timer)
+
+
+var migrate_label: Label
+var migrate_from := 0
+
+
+# Host Wi-Fi hilang: keterangan menenangkan dengan hitungan detik selama mencari penggantinya.
+func _migration_note() -> void:
+	if not is_instance_valid(mabar) or not mabar.migrating:
+		if is_instance_valid(migrate_label):
+			migrate_label.get_parent().queue_free()
+		migrate_label = null
+		return
+	if not is_instance_valid(migrate_label):
+		var layer := CanvasLayer.new()
+		layer.layer = 15
+		add_child(layer)
+		migrate_label = _label(layer, "", 24, true, GOLD)
+		migrate_label.add_theme_constant_override("outline_size", 12)
+		migrate_label.add_theme_color_override("font_outline_color", Color.BLACK)
+		migrate_label.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+		migrate_label.offset_top = 120
+		migrate_label.offset_bottom = 160
+		migrate_from = Time.get_ticks_msec()
+	migrate_label.text = "Menghubungkan ke host baru... %d dtk" % ((Time.get_ticks_msec() - migrate_from) / 1000)
 
 
 # Jeda jaringan. Tamu mabar Wi-Fi: ke host. Selain itu: waktu menyambung ke 1.1.1.1 (tanpa mengirim data).
@@ -343,6 +374,7 @@ func _graphics() -> void:
 	var normal: bool = Sfx.opt.gfx == 2  # Normal: ada bayangan, tanpa pendar, resolusi 3D 85%
 	Engine.max_fps = 30 if Sfx.opt.cap30 else 60
 	world.sky_mode = Sfx.opt.sky
+	world.shake_on = Sfx.opt.shake
 	world.sun.directional_shadow_max_distance = 60.0 if Sfx.opt.gfx == 3 else 45.0
 	world.sun.shadow_enabled = not lite
 	world.foe_shadow = Sfx.opt.gfx == 3
@@ -747,7 +779,7 @@ func saved(how: String) -> Dictionary:
 		return {}
 	# simpanan tetap dipakai sesudah update selama bentuknya sama (lihat Game.SAVE_FMT)
 	var fmt: int = data.get("fmt", 1 if str(data.get("v")).begins_with("5.") else 0)
-	return data if fmt == Game.SAVE_FMT else {}
+	return data if fmt == Game.SAVE_FMT and data.get("game") is Dictionary else {}
 
 
 func forget(how: String) -> void:
@@ -799,6 +831,7 @@ func _announce_level() -> void:
 	if news != "":
 		Sfx.play("win", 1.0, 1.3)
 		Hias.celebrate(self, news, Color("a78bfa"))
+		note("Naik ke level %d" % lv)
 	if news != "" or known_level == 0:
 		known_level = lv
 
@@ -1466,7 +1499,7 @@ func _tutor_done(skipped := false) -> void:
 
 
 func _flash(color: Color) -> void:
-	if not is_instance_valid(flash):
+	if not is_instance_valid(flash) or not Sfx.opt.shake:
 		return
 	flash.color = color
 	flash.create_tween().tween_property(flash, "color:a", 0.0, 0.4)
@@ -1636,6 +1669,7 @@ func _results(stars: int, fainted: bool) -> void:
 func _hunt_results(stars: int) -> void:
 	var i: int = game.s.hunt.map
 	var won: bool = game.s.hunt.won and (stars > 0 or racing)
+	var taring := int(game.s.get("taring", 0))
 	Meta.bank(profile, game.s, stars, Screens.today())
 	var bonus := 0
 	if won:  # hadiah penuh hanya untuk kemenangan pertama
@@ -1648,6 +1682,7 @@ func _hunt_results(stars: int) -> void:
 	Sfx.play("fanfare_bos" if won else "lose")
 	var v := popup("%s tumbang!" % Data.HUNTS[i].boss if won else "Kamu pingsan", 820, false)
 	if won:
+		note("%s tumbang" % Data.HUNTS[i].boss + (", dapat %d taring" % taring if taring > 0 else ""))
 		_label(v, "★".repeat(stars) + "☆".repeat(3 - stars), 64, true, GOLD)
 	_label(v, "MUSUH kalah %d  ·  hadiah %d koin" % [game.s.kills, bonus + int(game.s.bag.coins)], 24, true, GOLD)
 	var row := _box(v, false)
@@ -1675,6 +1710,7 @@ func _raya_results() -> void:
 	var v := popup("%s tumbang!" % Data.raya_name(theme) if won else "Waktu habis" if game.s.hearts > 0 else "Kamu pingsan", 820, false)
 	var percent := Meta.raya_percent(game.s.raya.part)
 	_label(v, "%d%% kerusakan (sisa %d%%)" % percent, 46, true, GOLD)
+	note("World Boss: %d koin, %d taring, %d kristal" % [got.coins, got.taring, got.kristal])
 	_label(v, "Hadiah: %d koin, %d taring, %d kristal%s" % [got.coins, got.taring, got.kristal, "" if got.full else "  (jatah penuh hari ini sudah diambil)"], 22, true, INK)
 	_label(v, "Kerusakan %d  ·  titik lemah %d  ·  Hindar Sempurna %d  ·  waktu %d dtk" % [int(game.s.raya.dmg * 10), game.s.raya.weak, game.s.raya.dodge, int(game.s.elapsed)], 20, true, INK)
 	if got.record:
@@ -1788,7 +1824,10 @@ func show_menu() -> void:
 	game = null
 	_announce_level.call_deferred()
 	world.set_hero(profile.char, profile.weapon)
+	var owned_before: int = profile.cos.size()
 	Meta.unlock_cosmetics(profile)
+	if profile.cos.size() > owned_before:
+		note("Gelar atau hiasan baru terbuka (%d)" % (profile.cos.size() - owned_before))
 	world.set_aura(Meta.worn(profile, "aura"))
 	var level: int = Sfx.opt.unlocked
 	world.set_theme(Data.theme_of(level))
@@ -1800,6 +1839,8 @@ func show_menu() -> void:
 		demo.spawn_foe(kinds[int(spot.x) % kinds.size()], spot).wake = 0.0
 	world.sync(demo.s)
 	world.show_markas(Meta.markas_levels(profile))
+	Meta.fix_clock(profile, int(Time.get_unix_time_from_system()))
+	menu_day = Screens.day()
 	_screen()
 	var view := root.get_viewport_rect().size
 	menu_refs = {}
@@ -1813,12 +1854,14 @@ func show_menu() -> void:
 	_in_group("papan", _menu_board.bind(view))
 	_in_group("main", _menu_play.bind(view))
 	_in_group("jam", _menu_clock.bind(view))
+	_in_group("saran", _menu_next.bind(view))
 	var parts := Meta.ready_parts(profile, Screens.today(), Screens.week(), Screens.day(), int(Time.get_unix_time_from_system()))
 	var ready := 0
 	for part in parts:
 		ready += part[2]
 	if ready >= 2 or Meta.login_state(profile, Screens.day()).ready:
 		var strip := _button(root, "", Screens.claim_all.bind(self), "", "gold")
+		menu_refs.strip = strip
 		Hias.shine(strip)
 		strip.position = Vector2(view.x / 2.0 - 260, view.y - 104)
 		strip.size = Vector2(520, 56)
@@ -1913,13 +1956,73 @@ func _menu_clock(view: Vector2) -> void:
 
 
 # Bagian halaman utama yang bisa diatur pemain: kunci -> [nama, boleh disembunyikan].
-const MENU_PARTS := {"jam": ["Jam & tanggal", true], "atur": ["Pengaturan", false], "suara": ["Tampilan", true], "bagi": ["Bagikan", true], "info": ["Info FPS", true], "gudang": ["Gudang", true],
+const MENU_PARTS := {"saran": ["Langkah berikutnya", true], "jam": ["Jam & tanggal", true], "atur": ["Pengaturan", false], "suara": ["Tampilan", true], "bagi": ["Bagikan", true], "info": ["Info FPS", true], "gudang": ["Gudang", true],
 	"profil": ["Kartu profil", true], "judul": ["Judul", true], "papan": ["Papan tombol", true], "main": ["MAIN", false], "versi": ["Versi", true]}
 
 
 # [geser x, geser y, besar, tampil] sebuah bagian; bawaan bila belum pernah diatur.
 func _menu_cfg(key: String) -> Array:
+	if key == "info" and not Sfx.opt.menu.has("info"):
+		return _meter_home()
 	return Sfx.opt.menu.get(key, [0.0, 0.0, 1.0, true])
+
+
+# Tempat bawaan info FPS/ms: bawah tengah, di atas versi (dan di atas strip "Ambil semua" bila ada).
+# Disimpan sebagai geseran dari (22, 74) supaya tata letak yang pernah diatur pemain tetap di tempatnya.
+func _meter_home() -> Array:
+	var view := get_viewport().get_visible_rect().size
+	var width := fps_label.get_theme_font("font").get_string_size(fps_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 80.0
+	var bottom := 132.0 if menu_refs.has("strip") and is_instance_valid(menu_refs.strip) else 54.0
+	return [roundf((view.x - width) / 2.0) - 22.0, view.y - bottom - 74.0, 1.0, true]
+
+
+# Saran satu langkah berikutnya, pita kecil di bawah Gudang.
+func _menu_next(view: Vector2) -> void:
+	var step := Meta.next_step(profile, int(Time.get_unix_time_from_system()), Screens.day(), Sfx.opt.unlocked)
+	var go: Callable = {"login": Screens.login.bind(self), "camp": Screens.camp.bind(self), "skills": Screens.skills.bind(self),
+		"shop": Screens.shop.bind(self), "raya": Screens.raya.bind(self), "babak": enter.bind("babak", show_levels)}[step[1]]
+	var pill := _button(root, "▶  " + step[0], go, "", "violet")
+	pill.name = "Saran"
+	pill.add_theme_font_size_override("font_size", 16)
+	pill.custom_minimum_size = Vector2(0, 40)
+	var middle := (450.0 + view.x - 290.0) / 2.0
+	var place := func():
+		pill.position = Vector2(middle - pill.size.x / 2, 84)
+	pill.resized.connect(place)
+	pill.size = Vector2(maxf(pill.get_combined_minimum_size().x, 320.0), 40)
+	place.call()
+
+
+# Catatan Rimba: berkas tersendiri, simpanan pemain tidak disentuh.
+var note_file := "user://catatan.json"
+var menu_day := 0
+
+
+func notes() -> Array:
+	var rows = JSON.parse_string(FileAccess.get_file_as_string(note_file)) if FileAccess.file_exists(note_file) else null
+	return rows if rows is Array else []
+
+
+func note(text: String) -> void:
+	var t := Time.get_datetime_dict_from_system()
+	var rows := Meta.add_note(notes(), text, "%02d/%02d %02d:%02d" % [t.day, t.month, t.hour, t.minute])  # dibaca dulu: membuka untuk tulis mengosongkan berkas
+	var file := FileAccess.open(note_file, FileAccess.WRITE)
+	if file:
+		file.store_string(JSON.stringify(rows))
+
+
+func show_notes() -> void:
+	var v := popup("Catatan Rimba", 900)
+	var list := _scroll(v, 420)
+	var rows := notes()
+	if rows.is_empty():
+		_label(list, "Belum ada catatan. Kumpulkan Pos, panen Kebun, kalahkan bos, atau ambil hadiah.", 19, true, DIM)
+	for row in rows:
+		var line := _box(_card(list, CARD), false, 12)
+		var when := _label(line, str(row[0]), 16, false, DIM)
+		when.autowrap_mode = TextServer.AUTOWRAP_OFF
+		when.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		_label(line, str(row[1]), 18, false)
 
 
 # Bangun satu bagian ke dalam wadahnya sendiri (supaya mudah digeser dan diperbesar).
@@ -2313,7 +2416,8 @@ func _menu_awards() -> void:
 		["Misi", "Ambil hadiah koin", "book-open", "violet", Screens.missions.bind(self), Meta.notices(profile, Screens.today(), 0).prestasi],
 		["Login 7 hari", "Hadiah harian berurutan", "check", "gold", Screens.login.bind(self), 1 if Meta.login_state(profile, Screens.day()).ready else 0],
 		["Koleksi", "MUSUH dan bos yang pernah dikalahkan", "swords", "red", Screens.bestiary.bind(self)],
-		["Rekor", "Bandingkan dengan teman dan semua pemain", "trophy", "gold", Screens.records.bind(self)]], _menu_awards)
+		["Rekor", "Bandingkan dengan teman dan semua pemain", "trophy", "gold", Screens.records.bind(self)],
+		["Catatan Rimba", "Yang terjadi belakangan ini", "book-open", "blue", show_notes]], _menu_awards)
 
 
 # Kotak tak terlihat dengan gambar sendiri.
@@ -3001,6 +3105,8 @@ func _card(parent: Node, color: Color) -> VBoxContainer:
 	p.mouse_filter = Control.MOUSE_FILTER_PASS
 	var s := _flat(color, 16)
 	s.set_content_margin_all(14)
+	s.set_border_width_all(2)
+	s.border_color = Color(1, 1, 1, 0.08)
 	p.add_theme_stylebox_override("panel", s)
 	p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	parent.add_child(p)
@@ -3099,6 +3205,7 @@ func _scroll(parent: Node, height: float) -> VBoxContainer:
 		s.get_v_scroll_bar().add_theme_stylebox_override(state, thumb)
 	s.get_v_scroll_bar().add_theme_stylebox_override("scroll", _flat(Color(0, 0, 0, 0.35), 4))
 	parent.add_child(s)
+	Hias.more_below(s)
 	return _box(s) as VBoxContainer
 
 
@@ -3287,11 +3394,25 @@ func show_test_data() -> void:
 	_label(card, "FPS terendah terakhir: %s  ·  RAM puncak terakhir: %s" % [
 		str(int(lows.back())) if not lows.is_empty() else "belum ada", "%d MB" % int(peaks.back()) if not peaks.is_empty() else "belum ada"], 18, false)
 	var copy := _box(card, false, 10)
-	_button(copy, "Salin CSV", copy_telemetry.bind(true), "info", "main")
-	_button(copy, "Salin JSON", copy_telemetry.bind(false), "info", "blue")
+	for b in [_button(copy, "Salin CSV", copy_telemetry.bind(true), "info", "main"), _button(copy, "Salin JSON", copy_telemetry.bind(false), "info", "blue"),
+			_button(copy, "Hapus data uji", _confirm_wipe, "x", "red")]:
+		b.disabled = rows.is_empty()
+	if rows.is_empty():
+		_label(card, "Belum ada sesi terekam.", 16, false, Color("fda4af"))
+	_label(card, "Disimpan hanya di HP, tanpa nama/lokasi, tidak dikirim otomatis.", 16, false, DIM)
 	Panduan.section(self, list, "Langkah uji", ["Nyalakan Tampilkan FPS dan jaringan di Suara & Tampilan.",
 		"Mainkan Babak 5, Perburuan peta 4, dan Ekspedisi zona 1, masing-masing beberapa kali.",
 		"Catat bila terasa patah-patah, panas, atau tombol sulit ditekan.", "Kembali ke sini, salin CSV, lalu tempel ke pesan."])
+
+
+func _confirm_wipe() -> void:
+	var v := popup("Hapus data uji?", 620)
+	_label(v, "Semua rekaman sesi di HP ini dibuang. Simpanan permainan tidak berubah.", 20)
+	_button(v, "Ya, hapus", func():
+		DirAccess.remove_absolute(TELEMETRY_FILE)
+		back_popup()
+		show_test_data(), "check", "red")
+	_button(v, "Batal", back_popup, "arrow-left")
 
 
 const GFX_NOTES := ["Mulai dari tampilan penuh, lalu turun sendiri bila HP kewalahan.", "Paling ringan: untuk HP lama atau cepat panas.",
@@ -3309,6 +3430,19 @@ func _toggles(box: Node, parts: Array) -> void:
 	for part in parts:
 		var c := CheckButton.new()
 		c.text = part[1]
+		var clear := Image.create(68, 32, false, Image.FORMAT_RGBA8)  # ikon bawaan disembunyikan, diganti saklar terang
+		var blank := ImageTexture.create_from_image(clear)
+		for state in ["checked", "unchecked", "checked_disabled", "unchecked_disabled", "checked_mirrored", "unchecked_mirrored"]:
+			c.add_theme_icon_override(state, blank)
+		var knob := Hias.Switch.new(Sfx.opt[part[0]])
+		knob.set_anchors_preset(Control.PRESET_CENTER_RIGHT)
+		knob.offset_left = -70
+		knob.offset_right = -6
+		knob.offset_top = -16
+		knob.offset_bottom = 16
+		c.add_child(knob)
+		c.custom_minimum_size.y = 40
+		c.toggled.connect(knob.flip)
 		c.button_pressed = Sfx.opt[part[0]]
 		c.mouse_filter = Control.MOUSE_FILTER_PASS
 		c.toggled.connect(func(on):
@@ -3373,7 +3507,7 @@ func show_sound() -> void:
 	note.add_theme_color_override("font_color", Color("7dd3fc"))
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	screen.add_child(note)
-	_toggles(screen, [["cap30", "Batasi 30 FPS (lebih adem dan hemat baterai)"], ["assist", "Bantu kamera saat menyerang"],
+	_toggles(screen, [["cap30", "Batasi 30 FPS (lebih adem dan hemat baterai)"], ["shake", "Guncangan layar & kilat"], ["assist", "Bantu kamera saat menyerang"],
 		["meter", "Tampilkan FPS dan jaringan (ms)"], ["fps", "Tampilkan juga pemakaian RAM"]])
 	var mood := _group_card(list, "SUASANA DUNIA", "Cuaca dan waktu di dalam permainan.")
 	_toggles(mood, [["weather", "Efek cuaca (kabut, hujan, salju, pasir)"]])

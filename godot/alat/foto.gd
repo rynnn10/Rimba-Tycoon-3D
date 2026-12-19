@@ -13,6 +13,10 @@ func _ready() -> void:
 	load("res://social.gd").URL = ""  # alat foto tidak boleh mengirim data ke server
 	m = load("res://main.tscn").instantiate()
 	add_child(m)
+	if "tata" in OS.get_cmdline_user_args():
+		await _layout()
+		get_tree().quit()
+		return
 	await _shot("menu")
 	m.profile = Meta.load_from({"key": "0123456789abcdef", "coins": 900, "wood": 40, "gold": 5, "up": {"pickaxe": 1}, "stats": {"kills": 40}})
 	m.show_menu()
@@ -530,3 +534,22 @@ func _shot(name: String) -> void:
 		await get_tree().process_frame
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(OS.get_cmdline_user_args()[0].path_join(name + ".png"))
+
+
+# "-- <folder> tata": hanya layar yang tata letaknya sering berubah (cepat, untuk banyak ukuran layar).
+func _layout() -> void:
+	m.profile = Meta.load_from({"key": "0123456789abcdef", "coins": 9000, "wood": 90, "coal": 40, "gold": 30, "kristal": 20, "xp": 46500,
+		"owned": [0, 1, 2], "arms": [0, 1, 2], "char": 1, "weapon": 2, "camp": {"pos": 2, "dapur": 2, "altar": 1, "kandang": 1, "bengkel": 1, "kebun": 2},
+		"up": {"pickaxe": 1}, "stats": {"kills": 400}, "pos_at": 1})
+	Sfx.opt.unlocked = 5
+	Sfx.opt.stars = {"1": 3, "2": 3, "3": 3, "4": 2}
+	m.show_menu()
+	await get_tree().create_timer(1.2).timeout
+	await _shot("menu")
+	for shot in [["mode", Screens.play_menu.bind(m)], ["karakter", Screens.characters.bind(m, 2)], ["senjata", Screens.weapons.bind(m, 4)],
+			["markas", Screens.camp.bind(m)], ["suara", m.show_sound], ["datauji", m.show_test_data], ["buru", Screens.hunts.bind(m)],
+			["raya", Screens.raya.bind(m)], ["catatan", m.show_notes]]:
+		m.show_menu()
+		shot[1].call()
+		await get_tree().create_timer(0.8).timeout
+		await _shot(shot[0])

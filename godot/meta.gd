@@ -1,4 +1,4 @@
-# Update terakhir: Sabtu, 19/12/2026 15:05 WIB
+# Update terakhir: Sabtu, 19/12/2026 17:30 WIB
 # Profil pemain di luar babak: koin, barang, upgrade, karakter, misi, rekor. Murni data.
 class_name Meta
 extends RefCounted
@@ -577,10 +577,70 @@ static func suggest_mine(need: int, mine: int) -> Array:
 
 
 # Urutan saran untuk pemain baru (belum Lv 5 atau belum menamatkan Babak 3); 0 = tanpa penanda.
-static func beginner_step(level: int, unlocked: int, mode: String) -> int:
-	if level >= 5 and unlocked > 3:
+static func beginner_step(level: int, unlocked: int, mode: String, stars := {}) -> int:
+	var tamat3 := unlocked >= 4 or ["1", "2", "3"].all(func(k): return int(stars.get(k, 0)) > 0)
+	if level >= 5 and tamat3:
 		return 0
 	return ["babak", "buru", "jelajah"].find(mode) + 1
+
+
+# Jam HP pernah dimajukan lalu dikembalikan: waktu mulai di masa depan ditarik ke sekarang,
+# supaya Pos dan Kebun tidak macet menunggu jam "masa depan" itu.
+static func fix_clock(p: Dictionary, now: int) -> void:
+	p.pos_at = mini(int(p.pos_at), now)
+	if not p.garden.is_empty():
+		p.garden.at = mini(int(p.garden.at), now)
+
+
+# Satu saran paling bernilai untuk halaman utama: [tulisan, tujuan].
+static func next_step(p: Dictionary, now: int, day: int, unlocked: int) -> Array:
+	if login_state(p, day).ready:
+		return ["Hadiah Login siap diambil", "login"]
+	if camp_level(p, "pos") > 0 and now - int(p.pos_at) >= Data.POS_HOURS * 3600:
+		return ["Pos Penebang penuh: kumpulkan", "camp"]
+	if garden_left(p, now) == 0:
+		return ["Kebun Rimba siap dipanen", "camp"]
+	if points(p) > 0:
+		return ["Ada %d poin Skill belum dipakai" % points(p), "skills"]
+	if level(p, "pickaxe") == 0 and p.coins >= price(p, "pickaxe"):
+		return ["Beli Pickaxe supaya bisa menambang", "shop"]
+	if level_of(p) >= Data.RAYA_LEVEL and not _raya_this_week(p, day):
+		return ["Coba World Boss minggu ini", "raya"]
+	return ["Lanjut ke Babak %d" % unlocked, "babak"]
+
+
+static func _raya_this_week(p: Dictionary, day: int) -> bool:
+	var last := str(p.raya.get("day", ""))
+	return last != "" and week_of(int(Time.get_unix_time_from_datetime_string(last))) == week_of(day * 86400)
+
+
+# Catatan Rimba: terbaru di atas, paling banyak 20.
+static func add_note(rows: Array, text: String, stamp: String) -> Array:
+	return ([[stamp, text]] + rows).slice(0, 20)
+
+
+# Urutan kartu di layar Karakter / Senjata. filter: semua, punya, kunci. Urut naik harga, turun untuk angka lain.
+static func pick_list(items: Array, owned: Array, shown: Array, filter: String, sort: String) -> Array:
+	var out := shown.filter(func(i): return filter == "semua" or (i in owned) == (filter == "punya"))
+	if sort != "":
+		var value := func(i) -> float:
+			var it: Dictionary = items[i]
+			return float(it.get(sort, {"hearts": 0.0, "speed": 1.0, "rage": 1.0}.get(sort, 0.0)))
+		out.sort_custom(func(a, b):
+			var x: float = value.call(a)
+			var y: float = value.call(b)
+			if x == y:
+				return a < b
+			return x < y if sort in ["price", "wait"] else x > y)
+	return out
+
+
+# Selisih terhadap yang dipakai: [" +1", warna] atau ["", ""] bila sama. better = 1 bila lebih besar lebih baik.
+static func diff_text(value: float, used: float, better := 1, unit := "") -> Array:
+	var d := value - used
+	if is_zero_approx(d):
+		return ["", ""]
+	return ["%s%s%s" % ["+" if d > 0 else "-", koma(absf(d), 0 if absf(d - roundf(d)) < 0.001 else 2), unit], "4ade80" if d * better > 0 else "f87171"]
 
 
 # ---------- mode, hiasan, data uji ----------

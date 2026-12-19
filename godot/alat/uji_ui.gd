@@ -106,6 +106,65 @@ func _ready() -> void:
 	check(m.overlay.find_children("Gembok", "", true, false).size() == Data.CHARS.size() - m.profile.owned.size(), "gembok di tiap karakter terkunci")
 	m.close_popup()
 
+	# v5.14.0
+	m.note_file = "user://catatan_uji.json"
+	DirAccess.remove_absolute(m.note_file)
+	m.show_menu()
+	await wait(0.2)
+	check(m.find_children("*", "Button", true, false).any(func(b): return b.text == "+" and b.is_visible_in_tree()), "tombol + Gudang tampil")
+	check(not m.find_children("Saran", "Button", true, false).is_empty(), "pita Langkah Berikutnya tampil")
+	m.note("uji")
+	m.note("uji 2")
+	check(m.notes().size() == 2 and m.notes()[0][1] == "uji 2" and m.notes()[1][1] == "uji", "Catatan Rimba menumpuk di berkas sendiri")
+	DirAccess.remove_absolute(m.note_file)
+	var telemetri: String = m.TELEMETRY_FILE
+	var lama_data = FileAccess.get_file_as_bytes(telemetri) if FileAccess.file_exists(telemetri) else null
+	DirAccess.remove_absolute(telemetri)
+	m.show_test_data()
+	await wait()
+	var salin: Array = m.overlay.find_children("*", "Button", true, false).filter(func(b): return b.text in ["Salin CSV", "Salin JSON", "Hapus data uji"])
+	check(salin.size() == 3 and salin.all(func(b): return b.disabled), "tombol data uji mati saat 0 sesi")
+	m.close_popup()
+	if lama_data != null:
+		FileAccess.open(telemetri, FileAccess.WRITE).store_buffer(lama_data)
+	Buku.info(m, 6)
+	cari = m.overlay.find_children("*", "LineEdit", true, false)[0]
+	cari.text = "taring"
+	cari.text_changed.emit("taring")
+	await wait()
+	var isi: Array = m.overlay.find_children("*", "RichTextLabel", true, false).filter(func(r): return "Jimat Taring" in r.get_parsed_text())
+	check(not isi.is_empty() and isi.all(func(r): return r.text.to_lower().count("taring") == r.text.to_lower().count("[color=#1e1b4b]taring")), "semua kata taring disorot")
+	m.close_popup()
+	for mode in [Layar.hunts, Layar.expeditions, Layar.gua, Layar.raya]:
+		mode.call(m)
+		await wait()
+		check(not m.overlay.find_children("Persiapan", "", true, false).is_empty(), "panel Persiapan sebelum bertarung")
+		m.close_popup()
+		await wait(0.2)
+	Layar.pick_filter = "kunci"
+	Layar.characters(m)
+	await wait()
+	check(m.overlay.find_children("Gembok", "", true, false).size() == Data.CHARS.size() - m.profile.owned.size(), "saringan Terkunci")
+	Layar.pick_filter = "semua"
+	m.close_popup()
+	m.profile.presets = {"0": {"tag": "", "char": 0, "weapon": 0, "pet": "", "slots": []}}
+	m.profile.char = 0
+	m.profile.weapon = 0
+	var awal := 0
+	for putaran in 3:
+		for buka in [Layar.camp.bind(m), Layar.characters.bind(m), Layar.shop.bind(m), Layar.cosmetics.bind(m), Buku.info.bind(m, 0), Buku.open.bind(m, 5), m.show_test_data, m.show_notes, m.show_sound]:
+			buka.call()
+			await wait(0.2)
+			m.close_popup()
+			await wait(0.2)
+		await wait(1.0)
+		var sekarang := int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT))
+		if putaran == 0:
+			awal = sekarang
+		elif putaran == 2:
+			print("node: ", awal, " -> ", sekarang, ", yatim: ", Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+			check(sekarang <= awal + 15 and m.find_children("*", "SubViewport", true, false).size() <= 2, "buka-tutup popup tidak menumpuk node atau viewport")
+
 	if saved != null:
 		var file := FileAccess.open(path, FileAccess.WRITE)
 		file.store_buffer(saved)

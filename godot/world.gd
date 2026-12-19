@@ -1,4 +1,4 @@
-# Update terakhir: Sabtu, 19/12/2026 12:34 WIB
+# Update terakhir: Sabtu, 19/12/2026 17:24 WIB
 # Tampilan 3D: arena per tema, pemain, musuh, sumber daya, efek. Keadaan dibaca dari Game.s.
 extends Node3D
 
@@ -89,6 +89,7 @@ var height := 0.0
 var fall_speed := 0.0
 var busy := 0.0  # sisa animasi serang
 var shake := 0.0
+var shake_on := true  # saklar "Guncangan layar & kilat"
 var velocity := Vector2.ZERO
 var swing_count := 0
 var trees := {}  # id -> Node3D
@@ -886,6 +887,21 @@ func airborne() -> bool:
 
 
 # Markas Rimba 3D: pos penebang, dapur, kandang, dan altar tumbuh sesuai level bangunan (0 = belum ada, tampil sebagai tapak kosong).
+# Papan ikon kecil yang melayang pelan di atas bangunan.
+static func _sign(parent: Node3D, art: String, height: float) -> void:
+	var icon := Sprite3D.new()
+	icon.name = "Papan"
+	icon.texture = load("res://assets/ui/%s.png" % art)
+	icon.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	icon.pixel_size = 0.62 / maxf(icon.texture.get_width(), 1.0)
+	icon.position.y = height
+	parent.add_child(icon)
+	icon.tree_entered.connect(func():
+		var bob := icon.create_tween().set_loops()
+		bob.tween_property(icon, "position:y", height + 0.14, 1.1).set_trans(Tween.TRANS_SINE)
+		bob.tween_property(icon, "position:y", height, 1.1).set_trans(Tween.TRANS_SINE))
+
+
 static func make_markas(levels: Dictionary, decor := []) -> Node3D:
 	var root := Node3D.new()
 	for layer in [[1.0, 0.72, 0.6, "5b3a24", -0.34], [1.01, 1.03, 0.1, "3f8f4a", -0.02]]:  # pulau rimba: rumput di atas tanah
@@ -950,6 +966,14 @@ static func make_markas(levels: Dictionary, decor := []) -> Node3D:
 		var pad := _cyl(0.95, 1.05, 0.12, Color("8a6f4d") if level > 0 else Color("6b5a41"))  # tanah rimba, bukan batu abu-abu
 		pad.position.y = 0.06
 		piece.add_child(pad)
+		var path := _mesh(BoxMesh.new(), Color("b08d5f"))  # jalan setapak ke tengah pulau
+		var reach: float = Vector2(spots[key].x, spots[key].z + 0.3).length()
+		path.scale = Vector3(0.3, 0.02, maxf(reach - 0.7, 0.3))
+		path.position = Vector3(spots[key].x * 0.5, 0.05, (spots[key].z - 0.3) * 0.5)
+		path.rotation.y = atan2(spots[key].x, spots[key].z + 0.3)
+		root.add_child(path)
+		if level > 0:
+			_sign(piece, {"pos": "kapak", "dapur": "masak", "kandang": "jejak", "bengkel": "bengkel", "kebun": "bibit", "altar": "altar"}[key], 1.9 + (0.25 if key in ["pos", "bengkel"] else 0.0))
 		if level == 0:
 			var stake := _cyl(0.04, 0.04, 0.7, Color("a16207"))  # patok penanda lahan kosong
 			stake.position = Vector3(0, 0.4, 0)
@@ -999,6 +1023,14 @@ static func make_markas(levels: Dictionary, decor := []) -> Node3D:
 				cap.position.y = 1.25 * grow
 				cap.rotation.y = PI / 4
 				piece.add_child(cap)
+				var eave := _mesh(BoxMesh.new(), Color("b91c1c"))  # lis atap bertingkat
+				eave.scale = Vector3(1.55, 0.09, 1.35) * grow
+				eave.position.y = 0.95 * grow
+				piece.add_child(eave)
+				var flue := _mesh(BoxMesh.new(), Color("78716c"))  # cerobong batu
+				flue.scale = Vector3(0.22, 0.55, 0.22) * grow
+				flue.position = Vector3(0.38, 1.3, -0.2) * grow
+				piece.add_child(flue)
 				var door := _mesh(BoxMesh.new(), Color("451a03"))
 				door.scale = Vector3(0.3, 0.55, 0.02)
 				door.position = Vector3(0, 0.3 * grow, 0.57 * grow)
@@ -1046,15 +1078,16 @@ static func make_markas(levels: Dictionary, decor := []) -> Node3D:
 				pen.scale = Vector3(1.4, 0.6, 1.0) * grow
 				pen.position.y = 0.35 * grow
 				piece.add_child(pen)
-				var gable := CylinderMesh.new()
-				gable.top_radius = 0.0
-				gable.bottom_radius = 0.95 * grow
-				gable.height = 0.5 * grow
-				gable.radial_segments = 4
-				var lid := _mesh(gable, Color("65a30d"))
-				lid.position.y = 0.95 * grow
-				lid.rotation.y = PI / 4
-				piece.add_child(lid)
+				for tier in 2:  # atap kayu pelana bertingkat
+					var plank := PrismMesh.new()
+					plank.size = Vector3(1.65 - 0.35 * tier, 0.34, 1.25 - 0.2 * tier) * grow
+					var lid := _mesh(plank, Color("b45309") if tier == 0 else Color("92400e"))
+					lid.position.y = (0.82 + 0.22 * tier) * grow
+					piece.add_child(lid)
+				for i in 5:  # pagar
+					var post := _cyl(0.035, 0.04, 0.34, Color("d6a56a"))
+					post.position = Vector3(-0.7 + 0.35 * i, 0.27, 0.8)
+					piece.add_child(post)
 				var pet := _ball(0.2, Color("fde68a"))
 				pet.position = Vector3(0.35, 0.18, 0.62)
 				piece.add_child(pet)
@@ -1348,8 +1381,8 @@ func _follow(weight: float, delta := 0.0) -> void:
 		weather.position = flat
 	camera.look_at(flat + Vector3(0, 2.4 if raid else 1.3, 0) - back * (3.0 if raid else 2.0))
 	shake = maxf(shake - delta * 1.6, 0.0)
-	camera.h_offset = randf_range(-shake, shake) * 0.5
-	camera.v_offset = randf_range(-shake, shake) * 0.5
+	camera.h_offset = randf_range(-shake, shake) * (0.5 if shake_on else 0.0)
+	camera.v_offset = randf_range(-shake, shake) * (0.5 if shake_on else 0.0)
 	leaves.position = flat + Vector3(0, 7, 0)
 
 

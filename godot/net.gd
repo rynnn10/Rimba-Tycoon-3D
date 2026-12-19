@@ -299,7 +299,7 @@ func _begin() -> void:
 func _ok(http_code: int) -> bool:
 	if http_code == 200:
 		return true
-	_fail("Server online (Firebase) menolak, kode %d." % http_code)
+	_fail("Tidak bisa terhubung. Periksa internet, lalu coba lagi." if http_code == 0 else "Server online (Firebase) menolak, kode %d." % http_code)
 	return false
 
 

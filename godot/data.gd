@@ -1,4 +1,4 @@
-# Update terakhir: Sabtu, 19/12/2026 05:11 WIB
+# Update terakhir: Sabtu, 19/12/2026 17:23 WIB
 # Semua angka dan daftar game. Ubah keseimbangan permainan di sini.
 class_name Data
 extends RefCounted
@@ -249,7 +249,7 @@ const RECIPES := {
 	"asah": {"name": "Batu Asah", "info": "Upgrade Serangan berikutnya 30% lebih murah", "need": 1, "show": "coal", "cost": {"coal": 25, "gold": 6, "taring": 1}},
 	"bom": {"name": "Bom Racikan", "info": "bom area (stok untuk Cari Sumber Daya)", "need": 2, "show": "bom", "cost": {"coal": 20, "kristal": 1}},
 	"kapak": {"name": "Minyak Kapak Emas", "info": "kapak emas 8 detik (stok untuk Cari Sumber Daya)", "need": 2, "show": "tenaga", "cost": {"gold": 8, "kristal": 2}},
-	"taring": {"name": "Jimat Taring", "info": "Jimat permanen: serangan ke bos +15% (pasang di Altar)", "need": 3, "show": "kristal", "cost": {"taring": 6, "gold": 15, "kristal": 4}},
+	"taring": {"name": "Jimat Taring", "info": "jimat permanen, serangan ke bos +15% (pasang di Altar)", "need": 3, "show": "kristal", "cost": {"taring": 6, "gold": 15, "kristal": 4}},
 }
 
 # Gua Rahasia: 4 ruang acak lalu ruang bos. Angka per tingkat: nyawa/jumlah musuh, lalu hadiah.
@@ -381,7 +381,7 @@ const UPGRADES := {
 	"hearts": {"name": "Nyawa maksimum", "info": "+1 nyawa", "max": 3, "base": 600},
 	"boots": {"name": "Sepatu", "info": "Lari lebih cepat", "max": 4, "base": 300},
 	"bag": {"name": "Tas", "info": "Muat hasil lebih banyak di Cari Sumber Daya", "max": 4, "base": 240},
-	"jurus": {"name": "Tenaga jurus", "info": "JURUS lebih cepat penuh", "max": 4, "base": 360},
+	"jurus": {"name": "Tenaga JURUS", "info": "JURUS lebih cepat penuh", "max": 4, "base": 360},
 }
 
 # rig "mini" = karakter versi lama (2.3.0), "kaykit" = karakter baru.

@@ -23,7 +23,7 @@ func wait(s: float) -> void:
 
 func _ready() -> void:
 	news = Buku.news()
-	for path in [Sfx.CONFIG, "user://telemetri.json", "user://lanjut_jelajah.save"]:
+	for path in [Sfx.CONFIG, "user://telemetri.json", "user://lanjut_jelajah.save", "user://telemetri.json.bak"]:
 		keep[path] = FileAccess.get_file_as_bytes(path) if FileAccess.file_exists(path) else null
 	ProjectSettings.set_setting("application/config/version", news.versi)  # footer menampilkan versi yang akan dirilis
 	Update.auto_tutorial = false
@@ -32,6 +32,8 @@ func _ready() -> void:
 		Sfx.opt[key] = true
 	Sfx.opt.mute = false
 	Sfx.opt.menu = {}
+	Sfx.opt.music_vol = 0.4  # efek ketukan dan popup tetap terdengar di atas musik
+	Sfx.opt.sfx_vol = 1.0
 	m = load("res://main.tscn").instantiate()
 	add_child(m)
 	_strip()
@@ -68,6 +70,7 @@ func _ready() -> void:
 			var file := FileAccess.open(path, FileAccess.WRITE)
 			file.store_buffer(keep[path])
 			file.close()
+	DirAccess.remove_absolute("user://catatan_video.json")
 	get_tree().quit()
 
 
@@ -80,6 +83,12 @@ func _data() -> void:
 		"board": [{"score": 4200, "label": "Babak 3", "date": ""}, {"score": 1800, "label": "Bertahan 95 dtk", "date": ""}],
 		"raya": {"best": 0.62}, "stats": {"wood": 1240}})
 	m.known_level = 99
+	m.note_file = "user://catatan_video.json"
+	while Meta.serang(m.profile) < 18 and m.profile.up.axe < 10:  # saran hijau dan jingga sama-sama tampil
+		m.profile.up.axe += 1
+	m.profile.login = {"day": Layar.day(), "next": 1}
+	m.profile.presets = {"0": {"tag": "Tani", "char": 0, "weapon": 0, "pet": "", "slots": []}, "1": {"tag": "Bos", "char": 0, "weapon": 1, "pet": "", "slots": []}}
+	m.profile.arms = [0, 1]
 	Sfx.opt.stars = {"1": 3, "2": 3, "3": 2}
 	Sfx.opt.unlocked = 5
 
@@ -104,15 +113,16 @@ func _card(note: String) -> void:
 	badge.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	badge.add_theme_stylebox_override("normal", _plate(Color("4ade80")))
 	_line(card_box, note, 24, Color("e2e8f0"))
-	var grid := GridContainer.new()
-	grid.columns = 2
+	var grid := HFlowContainer.new()  # baris terakhir yang ganjil tetap di tengah
+	grid.alignment = FlowContainer.ALIGNMENT_CENTER
+	grid.custom_minimum_size.x = 1220
 	grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	grid.add_theme_constant_override("h_separation", 14)
 	grid.add_theme_constant_override("v_separation", 10)
 	card_box.add_child(grid)
 	for f in news.fitur:
 		var item := _line(grid, "  " + f.judul + "  ", 21, Color("f8fafc"))
-		item.custom_minimum_size = Vector2(440, 40)
+		item.custom_minimum_size = Vector2(390, 40)
 		item.add_theme_stylebox_override("normal", _plate(Color("26306e")))
 	card.visible = true
 	card.create_tween().tween_property(card, "modulate:a", 1.0, 0.4).from(0.0)
@@ -216,102 +226,153 @@ func _slide(to: int, seconds := 1.2, which := 0) -> void:
 	await wait(seconds + 0.3)
 
 
-func _seg_kapital() -> void:
-	Buku.foe_move = "auto"
-	Buku.open(m, 5)
-	await wait(2.0)
+func _close(pause := 0.3) -> void:
 	m.close_popup()
-	await wait(0.3)
+	await wait(pause)
+
+
+func _seg_tata() -> void:
+	m.show_menu()
+	await wait(4.0)
+
+
+func _seg_saklar() -> void:
 	await _tap("Tampilan", 1.0)
-	await _slide(260, 0.8)
-	await wait(0.6)
-	m.close_popup()
-	await wait(0.4)
-
-
-func _seg_bos() -> void:
-	Buku.open(m, 5)
+	var boxes: Array = m.overlay.find_children("*", "CheckButton", true, false)
+	for i in [1, 2]:
+		boxes[i].button_pressed = false
+		await wait(0.6)
+		boxes[i].button_pressed = true
+		await wait(0.6)
+	await _slide(330, 1.0)
 	await wait(0.8)
-	await _tap("Bos " + Data.THEMES[0].name, 0.5)
-	await _tap("Serang !", 3.0)
-	await _slide(400, 1.2, 1)
-	await wait(0.8)
-	m.close_popup()
-	await wait(0.4)
+	await _close()
 
 
-func _seg_barang() -> void:
-	Layar.shop(m)
-	await wait(3.0)
-	m.close_popup()
-	await wait(0.3)
-	await _tap("MARKAS", 1.0)
-	await _slide(140, 0.8)
-	await wait(1.5)
-	m.close_popup()
-	await wait(0.4)
+func _seg_mode() -> void:
+	Layar.play_menu(m)
+	await wait(2.5)
+	await _close()
+	var keep_profile: Dictionary = m.profile
+	var keep_unlocked: int = Sfx.opt.unlocked
+	var keep_stars: Dictionary = Sfx.opt.stars
+	m.profile = Meta.load_from({})  # akun baru: penanda pemula tampil
+	Sfx.opt.unlocked = 1
+	Sfx.opt.stars = {}
+	Layar.play_menu(m)
+	await wait(2.0)
+	await _slide(330, 1.0)
+	m.profile = keep_profile
+	Sfx.opt.unlocked = keep_unlocked
+	Sfx.opt.stars = keep_stars
+	await _close()
 
 
-func _seg_cari() -> void:
+func _seg_taring() -> void:
 	Buku.info(m)
-	await wait(1.8)
+	await wait(0.8)
 	var search: LineEdit = m.overlay.find_children("*", "LineEdit", true, false)[0]
 	for n in range(1, 7):
 		search.text = "taring".left(n)
 		search.text_changed.emit(search.text)
 		await wait(0.12)
-	await wait(1.5)
-	await _slide(300, 1.0)
-	await _tap("×", 1.2)
-	m.close_popup()
-	await wait(0.4)
+	await wait(1.0)
+	for r in m.overlay.find_children("*", "RichTextLabel", true, false):
+		if "Jimat Taring" in r.get_parsed_text():
+			var list: Node = r
+			while not list is ScrollContainer:
+				list = list.get_parent()
+			list.ensure_control_visible(r)
+			break
+	await wait(3.0)
+	await _close()
 
 
-func _seg_mode() -> void:
-	var unlocked: int = Sfx.opt.unlocked
-	Sfx.opt.unlocked = 2  # pemain baru: penanda pemula tampil
-	Layar.play_menu(m)
-	await wait(2.5)
-	await _slide(330, 1.2)
-	m.close_popup()
-	Sfx.opt.unlocked = unlocked
-	await wait(0.3)
+func _seg_musuh() -> void:
+	Buku.foe_move = "auto"
+	Buku.open(m, 5)
+	await wait(0.8)
+	await _tap("Bos " + Data.THEMES[0].name, 1.2)
+	await _tap("Serang !", 1.5)
+	await _slide(600, 1.2, 1)
+	await wait(1.0)
+	await _close()
 
 
-func _seg_tampilan() -> void:
-	await _tap("Tampilan", 1.0)
-	var sliders: Array = m.overlay.find_children("*", "HSlider", true, false)
-	for s in sliders:
-		var tw: Tween = s.create_tween()
-		tw.tween_property(s, "value", 0.3, 0.6)
-		tw.tween_property(s, "value", 0.8, 0.6)
-		await wait(1.3)
-	m.close_popup()
-	await wait(0.3)
+func _seg_karakter() -> void:
+	Layar.characters(m)
+	await wait(1.0)
+	await _tap("Terkunci", 1.0)
+	await _tap("Urut: Bawaan", 1.0)
+	await _tap("Semua", 0.6)
+	Layar.characters(m, 3)
+	await wait(1.8)
+	await _slide(300, 0.8)
+	await _close()
+	Layar.weapons(m, 4)
+	await wait(2.0)
+	await _close()
 
 
 func _seg_kekuatan() -> void:
 	Layar.stats(m)
 	await wait(1.5)
-	await _tap("Tingkatkan", 2.5, 4)  # baris Lari: digulir ke Sepatu di Toko
-	m.close_popup()
-	await wait(0.3)
+	await _tap("Tingkatkan", 2.5, 4)  # baris Lari: Sepatu di Toko
+	await _close(0.2)
+	await _close()
 
 
-func _seg_karakter() -> void:
-	Layar.characters(m)
-	await wait(3.0)
-	m.close_popup()
-	await wait(0.3)
-
-
-func _seg_jaringan() -> void:
-	await wait(1.8)  # lencana ping di sudut kiri bawah
-	m.Social.lobby(m)
-	await wait(2.0)
-	m.close_popup()
-	await wait(0.3)
-	m.show_test_data()
+func _seg_markas() -> void:
+	m.show_menu()
 	await wait(2.5)
-	m.close_popup()
-	await wait(0.3)
+	await _tap("MARKAS", 1.5)
+	await _slide(260, 1.2)
+	await _close()
+
+
+func _seg_langkah() -> void:
+	m.profile.pos_at = int(Time.get_unix_time_from_system()) - 9 * 3600
+	m.show_menu()
+	await wait(1.5)
+	await _tap("▶  Pos Penebang penuh: kumpulkan", 1.5)
+	await _tap("Kumpulkan Semua", 1.5)
+	await _close()
+
+
+func _seg_preset() -> void:
+	Layar.hunts(m)
+	await wait(2.0)
+	await _tap("Preset 2 Bos", 2.0)
+	await wait(1.0)
+	await _close(0.2)
+	await _close()
+
+
+func _seg_catatan() -> void:
+	m.show_notes()
+	await wait(3.0)
+	await _close()
+
+
+func _seg_datauji() -> void:
+	m.show_test_data()
+	await wait(1.5)
+	await _tap("Hapus data uji", 1.5)
+	await _tap("Ya, hapus", 2.0)
+	await _close(0.2)
+	await _close()
+
+
+func _seg_undangan() -> void:
+	var clip := DisplayServer.clipboard_get()
+	m.Social.lobby(m)
+	await wait(1.0)
+	await _tap("Buat room Wi-Fi / hotspot", 0.0)
+	for l in m.overlay.find_children("*", "Label", true, false):  # video ini publik: alamat jaringan asli disamarkan
+		if "IP:" in l.text:
+			l.text = "Teman gabung dengan IP: 192.168.x.x"
+	await wait(1.5)
+	await _tap("Salin Undangan", 2.0)
+	DisplayServer.clipboard_set(clip)
+	await _tap("Keluar room", 0.8)
+	await _close()

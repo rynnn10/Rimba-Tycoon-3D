@@ -1,4 +1,4 @@
-# Update terakhir: Sabtu, 19/12/2026 12:24 WIB
+# Update terakhir: Sabtu, 19/12/2026 17:23 WIB
 # Aturan "Rimba Rush": seluruh keadaan satu Dictionary `s`, semua perubahan lewat apply(). Tanpa node.
 class_name Game
 extends RefCounted
@@ -222,10 +222,10 @@ static func build_stats(profile: Dictionary) -> Array:
 		["SERANG", str(Data.num(s.damage)), src.call([[true, str(gear.name)], [lv.call("axe") > 0, "Upgrade Serangan Lv %d" % lv.call("axe")], [sk.call("kuat") > 0, "Lengan Kuat %d" % sk.call("kuat")]])],
 		["Laju tebang", Meta.koma(s.wait) + " dtk", src.call([[true, str(gear.name)], ["tebang" in p.slots, "Jimat Tebang"]])],
 		["Kritis", "%d%%" % roundi(s.crit * 100), src.call([["kritis" in p.slots, "Jimat Kritis"], [sk.call("kritis") > 0, "Mata Elang %d" % sk.call("kritis")]])],
-		["Nyawa", str(s.max_hearts), src.call([[true, "dasar %d" % HEARTS], [lv.call("hearts") > 0, "Upgrade Nyawa +%d" % lv.call("hearts")], [int(hero.get("hearts", 0)) != 0, "%s %+d" % [hero.name, int(hero.get("hearts", 0))]]])],
+		["Nyawa", str(s.max_hearts), src.call([[true, "dasar"], [lv.call("hearts") > 0, "Upgrade Nyawa +%d" % lv.call("hearts")], [int(hero.get("hearts", 0)) != 0, "%s %+d" % [hero.name, int(hero.get("hearts", 0))]]])],
 		["Lari", "%d%%" % roundi(s.speed * 100), src.call([[lv.call("boots") > 0, "Upgrade Sepatu Lv %d" % lv.call("boots")], [float(hero.get("speed", 1.0)) != 1.0, str(hero.name)], [sk.call("lari") > 0, "Langkah Ringan %d" % sk.call("lari")]])],
 		["Isi JURUS", "%d%%" % roundi(s.rage_mult * 100), src.call([[lv.call("jurus") > 0, "Upgrade Jurus Lv %d" % lv.call("jurus")], [float(hero.get("rage", 1.0)) != 1.0, str(hero.name)], [sk.call("semangat") > 0, "Semangat %d" % sk.call("semangat")], [s.meal == "kopi", "Kopi"]])],
-		["Muatan tas", str(s.bag_max), src.call([[true, "dasar %d" % Data.BAG], [lv.call("bag") > 0, "Upgrade Tas +%d" % (Data.BAG_UP * lv.call("bag"))], [s.perk == "tambang", "%s +15" % hero.name], [sk.call("tas") > 0, "Tas Lebar +%d" % (5 * sk.call("tas"))]])]]
+		["Muatan tas", str(s.bag_max), src.call([[true, "dasar"], [lv.call("bag") > 0, "Upgrade Tas +%d" % (Data.BAG_UP * lv.call("bag"))], [s.perk == "tambang", "%s +15" % hero.name], [sk.call("tas") > 0, "Tas Lebar +%d" % (5 * sk.call("tas"))]])]]
 
 
 # Belanja di toko keliling (koinnya diurus layar).

@@ -1,4 +1,4 @@
-# Update terakhir: Sabtu, 19/12/2026 15:05 WIB
+# Update terakhir: Sabtu, 19/12/2026 17:36 WIB
 # Gambar 2D buatan sendiri: hiasan tombol, animasi menunggu, dan peta kecil.
 extends RefCounted
 
@@ -202,6 +202,82 @@ static func costs(cost: Dictionary, p := {}) -> HFlowContainer:
 	if p.is_empty():
 		return chips(cost.keys().map(func(k): return [k, str(cost[k])]))
 	return chips(Meta.cost_state(p, cost).map(func(c): return [c.key, str(c.need) if c.ok else "%d (kurang %d)" % [c.need, c.short], Color("bbf7d0") if c.ok else Color("fdba74")]))
+
+
+# Saklar terang: hijau = nyala (tombol di kanan), abu = mati (di kiri). Digambar di atas CheckButton.
+class Switch extends Control:
+	var on := false
+	var knob := 0.0
+
+	func _init(start: bool) -> void:
+		on = start
+		knob = 1.0 if start else 0.0
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		custom_minimum_size = Vector2(64, 32)
+
+	func flip(value: bool) -> void:
+		on = value
+		var tw := create_tween()
+		tw.tween_method(func(v: float):
+			knob = v
+			queue_redraw(), knob, 1.0 if value else 0.0, 0.12)
+
+	func _draw() -> void:
+		var box := StyleBoxFlat.new()
+		box.set_corner_radius_all(16)
+		box.bg_color = Color("374151").lerp(Color("10b981"), knob)
+		box.border_color = Color("6b7280").lerp(Color("bbf7d0"), knob)
+		box.set_border_width_all(2)
+		draw_style_box(box, Rect2(0, 0, 64, 32))
+		var at := Vector2(16.0 + 32.0 * knob, 16)
+		draw_circle(at + Vector2(0, 2), 12.0, Color(0, 0, 0, 0.35))
+		draw_circle(at, 12.0, Color("d1d5db").lerp(Color.WHITE, knob))
+
+
+# Panah kecil di bawah daftar selama masih ada isi di bawahnya.
+static func more_below(scroll: ScrollContainer) -> void:
+	var cue := Control.new()
+	cue.name = "Lanjut"
+	cue.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cue.visible = false
+	cue.draw.connect(func():
+		var c := Vector2(cue.size.x - 20, cue.size.y - 14)  # di tepi kanan supaya tidak menutupi tulisan
+		cue.draw_circle(c, 13.0, Color(0.05, 0.07, 0.2, 0.85))
+		cue.draw_polyline([c + Vector2(-7, -3), c + Vector2(0, 4), c + Vector2(7, -3)], Color("fde047"), 3.0, true))
+	scroll.add_child(cue, false, Node.INTERNAL_MODE_BACK)
+	var timer := Timer.new()
+	timer.wait_time = 0.3
+	timer.autostart = true
+	timer.timeout.connect(func():
+		var bar := scroll.get_v_scroll_bar()
+		cue.visible = bar.max_value - bar.page - bar.value > 8.0
+		if cue.visible:
+			cue.top_level = true
+			cue.global_position = scroll.global_position
+			cue.size = scroll.size
+			cue.queue_redraw())
+	cue.add_child(timer)
+
+
+# Bingkai emas berdenyut sekitar 1,8 detik di sekeliling kartu tujuan.
+static func spotlight(card: Control) -> void:
+	var frame := Panel.new()
+	frame.name = "Sorot"
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var edge := StyleBoxFlat.new()
+	edge.bg_color = Color(1.0, 0.85, 0.3, 0.14)
+	edge.border_color = Color("fde047")
+	edge.set_border_width_all(5)
+	edge.set_corner_radius_all(16)
+	edge.shadow_color = Color(1.0, 0.8, 0.2, 0.55)
+	edge.shadow_size = 10
+	frame.add_theme_stylebox_override("panel", edge)
+	card.add_child(frame)
+	var tw := frame.create_tween()
+	for i in 3:
+		tw.tween_property(frame, "modulate:a", 0.35, 0.3)
+		tw.tween_property(frame, "modulate:a", 1.0, 0.3)
+	tw.tween_callback(frame.queue_free)
 
 
 # ---------- animasi popup (satu untuk semua) ----------

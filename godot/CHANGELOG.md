@@ -1,5 +1,20 @@
 # Riwayat versi
 
+## 5.14.0 (2026-12-19)
+- Info FPS dan ms di atas, tombol berhimpit => FPS dan ms di bawah tengah, semua layar
+- Nyala dan mati susah dibedakan => Hijau nyala, abu mati, ada Guncangan layar
+- Label menumpuk, bintang pudar => Pemula ringkas, bintang berbingkai, penanda gulir
+- Titik dua ganda di Jimat Taring => Redaksi rapi, semua kata taring disorot
+- Daftar dan teks bawah mepet => Pilihan selalu terlihat, ada jarak bawah
+- Cari karakter satu per satu => Semua, Dimiliki, Terkunci, urut, selisih warna
+- Tujuan hanya berkedip => Bingkai emas menandai kartunya
+- Bangunan polos => Atap, cerobong, papan ikon, jalan setapak
+- Bingung mulai dari mana => Satu saran, ketuk langsung menuju
+- Preset jauh di menu lain => Ganti preset, lihat bekal dan hadiah
+- Tidak ada riwayat => 20 peristiwa terakhir di Prestasi
+- Salin aktif walau kosong => Tombol mati saat kosong, hapus dengan konfirmasi
+- Hanya salin kode => Pesan lengkap siap tempel di WhatsApp
+
 ## 5.13.0 (2026-12-19)
 - Tulisan Musuh dan Grafis kecil => MUSUH dan GRAFIS huruf kapital
 - Lingkaran kuning datar, keterangan terpotong => Hentakan berlapis, tipe bos, keterangan terbaca

@@ -1,4 +1,4 @@
-# Update terakhir: Sabtu, 19/12/2026 15:05 WIB
+# Update terakhir: Sabtu, 19/12/2026 17:23 WIB
 # Profil, teman, dan lobi mabar. `m` = main.gd.
 extends RefCounted
 
@@ -573,6 +573,12 @@ static func _scan(m, v: VBoxContainer) -> void:
 		lobby(m), "x", "red")
 
 
+# Pesan siap kirim: siapa, cara gabung, dan syarat jaringannya.
+static func invite_text(who: String, code: String, wifi: bool) -> String:
+	return "%s mengajakmu Mabar di Rimba Tycoon (Lomba Tebang / Lawan Bos).\nBuka Sosial, Mabar, isi %s: %s\n%s" % [who, "IP" if wifi else "kode room", code,
+		"Harus di Wi-Fi atau hotspot yang sama." if wifi else "Lewat internet, boleh beda jaringan."]
+
+
 static func lobby(m) -> void:
 	var mabar: Node = m.mabar
 	var net: Node = mabar.net
@@ -605,7 +611,7 @@ static func lobby(m) -> void:
 		target.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		join.add_child(target)
 		var go: Button = m._button(join, "Gabung", func():
-			var text := target.text.strip_edges()
+			var text := target.text.replace(" ", "").strip_edges()  # kode ditempel dengan spasi tetap diterima
 			if text == "" or (Fire.HOST == "" and not "." in text):
 				m._toast("Isi dulu IP host")
 				return
@@ -639,6 +645,9 @@ static func lobby(m) -> void:
 		m._button(v, "Salin IP" if ips.size() else "Salin kode", func():
 			DisplayServer.clipboard_set(share)
 			m._toast("%s disalin" % share), "", "blue")
+		m._button(v, "Salin Undangan", func():
+			DisplayServer.clipboard_set(invite_text(my_name(), share, not ips.is_empty()))
+			m._toast("Undangan disalin, tempel di WhatsApp"), "share-2", "main")
 	for id in mabar.seats:
 		var seat: Dictionary = mabar.seats[id]
 		var row: BoxContainer = m._box(m._card(v, m.CARD), false)

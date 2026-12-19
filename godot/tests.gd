@@ -1,4 +1,4 @@
-# Update terakhir: Sabtu, 19/12/2026 15:05 WIB
+# Update terakhir: Sabtu, 19/12/2026 17:30 WIB
 # godot --headless --path . --script tests.gd
 extends SceneTree
 
@@ -1315,6 +1315,37 @@ func _init() -> void:
 	check("caption.visible = text != \"\"" in FileAccess.get_file_as_string("res://alat/video.gd"), "bar subtitle kosong tidak digambar")
 	check(not rilis_baru.fitur.is_empty() and rilis_baru.fitur.all(func(f): return "func _seg_%s(" % f.id in rekam and f.judul != "" and f.sesudah != "" and f.durasi > 0), "tiap fitur punya adegan video")
 	check("MODE_INFO" in FileAccess.get_file_as_string("res://panduan.gd") and Data.MODE_GROUPS.all(func(g): return g[1].all(func(id): return Data.MODE_INFO.has(id))), "tiap mode dijelaskan")
+
+	# v5.14.0
+	var baru_main: Dictionary = Meta13.fresh()
+	var akun_lama: Dictionary = Meta13.load_from({"xp": 999999})
+	check(Meta13.beginner_step(Meta13.level_of(baru_main), 1, "babak") == 1, "pemula tampil di akun Lv 1 Babak 1")
+	check(Meta13.level_of(akun_lama) == 30 and Meta13.beginner_step(30, 5, "babak") == 0 and Meta13.beginner_step(30, 2, "babak", {"1": 3, "2": 2, "3": 1}) == 0, "pemula hilang di Lv 30 (babak 5 atau bintang 1-3 terisi)")
+	var jam: Dictionary = Meta13.fresh()
+	jam.pos_at = 5000
+	jam.garden = {"crop": Data.CROPS.keys()[0], "at": 5000}
+	Meta13.fix_clock(jam, 1000)
+	check(jam.pos_at == 1000 and jam.garden.at == 1000, "jam HP dimundurkan tidak membuat Pos dan Kebun macet")
+	var saran: Dictionary = Meta13.fresh()
+	check(Meta13.next_step(saran, 100000, 1, 1)[1] == "login", "langkah berikutnya: login dulu")
+	saran.login = {"day": 1, "next": 1}
+	saran.camp = {"pos": 1}
+	saran.pos_at = 1
+	check(Meta13.next_step(saran, 100000, 1, 1) == ["Pos Penebang penuh: kumpulkan", "camp"], "langkah berikutnya: Pos penuh")
+	saran.pos_at = 100000
+	saran.xp = Meta13.xp_for(1)
+	check(Meta13.next_step(saran, 100000, 1, 1)[1] == "skills", "langkah berikutnya: poin skill")
+	var catat := []
+	for i in 25:
+		catat = Meta13.add_note(catat, "peristiwa %d" % i, "01/01 00:00")
+	check(catat.size() == 20 and catat[0][1] == "peristiwa 24", "Catatan Rimba paling banyak 20, terbaru di atas")
+	var dipunya: Array = Meta13.pick_list(Data.CHARS, [0, 1], range(Data.CHARS.size()), "punya", "")
+	check(dipunya == [0, 1] and Meta13.pick_list(Data.CHARS, [0, 1], range(Data.CHARS.size()), "kunci", "").size() == Data.CHARS.size() - 2, "saringan Dimiliki dan Terkunci")
+	var harga: Array = Meta13.pick_list(Data.CHARS, [], range(Data.CHARS.size()), "semua", "price")
+	check(range(harga.size() - 1).all(func(i): return Data.CHARS[harga[i]].price <= Data.CHARS[harga[i + 1]].price), "urut harga naik")
+	check(Meta13.diff_text(6, 5) == ["+1", "4ade80"] and Meta13.diff_text(95, 100, 1, "%") == ["-5%", "f87171"] and Meta13.diff_text(0.3, 0.45, -1)[1] == "4ade80" and Meta13.diff_text(1, 1) == ["", ""], "selisih hijau dan merah")
+	check(Data.SUGGEST.keys().all(func(k): return Data.MODE_GROUPS.any(func(g): return k in g[1])), "tiap saran SERANG punya kartu mode")
+	check(not Data.RECIPES.values().any(func(r): return ": " in r.info), "keterangan resep tanpa titik dua ganda")
 
 	var ui := []
 	var rc := OS.execute(OS.get_executable_path(), ["--headless", "--path", ProjectSettings.globalize_path("res://"), "alat/uji_ui.tscn"], ui, true)

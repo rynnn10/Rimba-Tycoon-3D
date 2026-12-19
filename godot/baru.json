@@ -1,15 +1,19 @@
 {
-  "versi": "5.13.0",
+  "versi": "5.14.0",
   "tanggal": "19 Desember 2026",
   "fitur": [
-    {"id": "kapital", "judul": "MUSUH dan GRAFIS lebih tegas", "sebelum": "Tulisan Musuh dan Grafis kecil", "sesudah": "MUSUH dan GRAFIS huruf kapital", "durasi": 5.0},
-    {"id": "bos", "judul": "Jurus bos di Cara main", "sebelum": "Lingkaran kuning datar, keterangan terpotong", "sesudah": "Hentakan berlapis, tipe bos, keterangan terbaca", "durasi": 7.0},
-    {"id": "barang", "judul": "Ikon hasil hutan", "sebelum": "Emas dan kristal polos, batu bara gelap", "sesudah": "Emas batangan, kristal bersisi, batu bara beralas terang", "durasi": 7.0},
-    {"id": "cari", "judul": "Cari di Info Game", "sebelum": "Tab tetap menyala saat mencari", "sesudah": "Jumlah hasil, sorotan kata, tombol hapus, ringkasan isi", "durasi": 7.0},
-    {"id": "mode", "judul": "Kartu mode terbaca", "sebelum": "Rekor pucat di kartu terang", "sesudah": "Pita gelap, saran SERANG berwarna, penanda pemula", "durasi": 5.0},
-    {"id": "tampilan", "judul": "Volume berpersen", "sebelum": "Geser tanpa angka", "sesudah": "Isi berwarna dan persen volume", "durasi": 4.0},
-    {"id": "kekuatan", "judul": "Tingkatkan langsung ke tujuan", "sebelum": "Cari sendiri dari atas", "sesudah": "Digulir ke kartunya dan berkilat", "durasi": 5.0},
-    {"id": "karakter", "judul": "Gembok karakter", "sebelum": "Karakter terkunci kurang jelas", "sesudah": "Gembok dan bingkai per keadaan", "durasi": 4.0},
-    {"id": "jaringan", "judul": "Jaringan dan data uji", "sebelum": "Angka ms tanpa warna", "sesudah": "Lencana berwarna di layar dan Mabar, Data uji ringkas", "durasi": 7.0}
+    {"id": "tata", "judul": "Halaman utama rapi", "sebelum": "Info FPS dan ms di atas, tombol berhimpit", "sesudah": "FPS dan ms di bawah tengah, semua layar", "durasi": 4.0},
+    {"id": "saklar", "judul": "Saklar terang", "sebelum": "Nyala dan mati susah dibedakan", "sesudah": "Hijau nyala, abu mati, ada Guncangan layar", "durasi": 5.0},
+    {"id": "mode", "judul": "Kartu mode lega", "sebelum": "Label menumpuk, bintang pudar", "sesudah": "Pemula ringkas, bintang berbingkai, penanda gulir", "durasi": 7.0},
+    {"id": "taring", "judul": "Info Game lebih teliti", "sebelum": "Titik dua ganda di Jimat Taring", "sesudah": "Redaksi rapi, semua kata taring disorot", "durasi": 6.0},
+    {"id": "musuh", "judul": "Cara main MUSUH", "sebelum": "Daftar dan teks bawah mepet", "sesudah": "Pilihan selalu terlihat, ada jarak bawah", "durasi": 6.0},
+    {"id": "karakter", "judul": "Saring, urut, banding", "sebelum": "Cari karakter satu per satu", "sesudah": "Semua, Dimiliki, Terkunci, urut, selisih warna", "durasi": 9.0},
+    {"id": "kekuatan", "judul": "Sorotan emas", "sebelum": "Tujuan hanya berkedip", "sesudah": "Bingkai emas menandai kartunya", "durasi": 5.0},
+    {"id": "markas", "judul": "Markas lebih hidup", "sebelum": "Bangunan polos", "sesudah": "Atap, cerobong, papan ikon, jalan setapak", "durasi": 6.0},
+    {"id": "langkah", "judul": "Langkah Berikutnya", "sebelum": "Bingung mulai dari mana", "sesudah": "Satu saran, ketuk langsung menuju", "durasi": 6.0},
+    {"id": "preset", "judul": "Persiapan sebelum bos", "sebelum": "Preset jauh di menu lain", "sesudah": "Ganti preset, lihat bekal dan hadiah", "durasi": 6.0},
+    {"id": "catatan", "judul": "Catatan Rimba", "sebelum": "Tidak ada riwayat", "sesudah": "20 peristiwa terakhir di Prestasi", "durasi": 4.0},
+    {"id": "datauji", "judul": "Data uji aman", "sebelum": "Salin aktif walau kosong", "sesudah": "Tombol mati saat kosong, hapus dengan konfirmasi", "durasi": 7.0},
+    {"id": "undangan", "judul": "Salin Undangan Mabar", "sebelum": "Hanya salin kode", "sesudah": "Pesan lengkap siap tempel di WhatsApp", "durasi": 5.0}
   ]
 }

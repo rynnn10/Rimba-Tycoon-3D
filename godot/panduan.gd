@@ -1,4 +1,4 @@
-# Update terakhir: Sabtu, 19/12/2026 15:12 WIB
+# Update terakhir: Sabtu, 19/12/2026 17:23 WIB
 # Popup "Cara main": penjelasan bergambar 3D untuk karakter, senjata, sumber daya, musuh, dan item.
 extends RefCounted
 
@@ -42,7 +42,7 @@ static func info_cards() -> Array:
 		[2, "Jimat dan Altar", ["Bangun Altar di Markas untuk meracik dan memasang jimat.", "Naikkan Altar untuk jimat lebih kuat dan slot tambahan."]],
 		[2, "Pet", ["Bangun Kandang di Markas lalu ajak satu peliharaan."] + Data.PETS.values().map(func(x): return "%s: %s" % [x.name, x.info])],
 		[2, "Masakan Dapur", ["Masak satu bekal untuk permainan berikutnya."] + Data.MEALS.values().map(func(x): return "%s: %s" % [x.name, x.info])],
-		[2, "Bengkel", ["Buat barang dari bahan, termasuk taring bos."] + Data.RECIPES.values().map(func(x): return "%s: %s" % [x.name, x.info])],
+		[2, "Bengkel", ["Buat barang dari bahan, termasuk taring bos."] + Data.RECIPES.values().map(func(x): return "%s: %s. Bahan: %s." % [x.name, x.info, Screens._cost_text(x.cost)])],
 		[3, "Pos Penebang", ["Mengumpulkan koin, kayu, dan bara walau game ditutup, paling lama %d jam." % Data.POS_HOURS, "Ambil dengan tombol Kumpulkan."]],
 		[3, "Kebun", ["Tanam, tunggu beberapa jam, lalu Panen."]],
 		[3, "Misi", ["Harian berganti tiap pukul 00:00, mingguan tiap Senin, misi panjang terus bertambah.", "Tombol Main di tiap misi membawa ke mode yang cocok."]],
@@ -110,7 +110,7 @@ static func counts() -> Array:
 	var modes := 0
 	for group in Data.MODE_GROUPS:
 		modes += group[1].size()
-	return [["flag", "%d mode" % modes], ["sosial", "%d karakter" % Data.CHARS.size()], ["pedang", "%d senjata" % Data.WEAPONS.size()],
+	return [["flag", "%d kartu mode" % modes], ["sosial", "%d karakter" % Data.CHARS.size()], ["pedang", "%d senjata" % Data.WEAPONS.size()],
 		["kill", "%d MUSUH" % (Data.FOES.size() - 1)], ["mahkota", "%d bos" % Data.THEMES.size()]]
 
 
@@ -456,6 +456,12 @@ static func open(m, tab := 0, chosen := 0) -> void:
 			foe_view(m, right, entry[1])
 			for n in buttons.size():
 				buttons[n].theme_type_variation = "Button_main" if n == pick else &""
+			var space := Control.new()  # jarak supaya baris terakhir tidak menempel tepi
+			space.custom_minimum_size.y = 26
+			right.add_child(space)
+			(func():
+				if is_instance_valid(left) and is_instance_valid(buttons[pick]):
+					left.get_parent().ensure_control_visible(buttons[pick])).call_deferred()
 			return
 		if tab == 1:
 			Screens.preview(m, right, entry[1], m.profile.weapon, Vector2(330, 250))
