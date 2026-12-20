@@ -32,6 +32,7 @@ Godot is at `~/Godot472/bin/Godot_v4.7.2-stable_win64_console.exe`.
 - Popups: always build with `main.popup()` (fixed header, scrolling body, `_footer()` for action buttons); add new ones to `alat/uji_popup.gd` (5 screen sizes, run by `tests.gd`).
 - `link.gd` — Mabar invite links (build, parse, read the incoming intent). `../web/` — landing page (live in the releases repo's Pages) + our assetlinks entry (merged into `rynnn10.github.io`, which also serves another app: never overwrite it).
 - `lokasi.gd` — province/city from Android GPS via JavaClassWrapper.
+- Server test (no network): `node godot/alat/uji_server.js`, must print SERVER GAGAL: 0.
 - Server changes: `cd gas; clasp push -f; clasp deploy -i <existing deployment id>` (keeps the URL).
 - `world.gd` — 3D view only. `main.gd` — menu, HUD, touch controls, popups (settings, complaint, history).
 - `update.gd` — auto update from GitHub Releases (`rynnn10/rimba-tycoon-rilis`), share APK, WhatsApp complaint.
