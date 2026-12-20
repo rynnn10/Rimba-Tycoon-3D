@@ -1,7 +1,7 @@
-# Rimba Tycoon: Panduan Lengkap (v5.25.0)
+# Rimba Tycoon: Panduan Lengkap (v5.26.0)
 
 Dokumen ini menjelaskan cara bermain, fitur, dan cara kerja sistem. Tujuannya sebagai bahan diskusi dengan kolaborator dan AI.
-Terakhir diubah: Senin, 21/12/2026 00:32 WIB. © 2026 Riyan.
+Terakhir diubah: Senin, 21/12/2026 00:54 WIB. © 2026 Riyan.
 
 ## 1. Ringkasan
 
@@ -1048,7 +1048,15 @@ Peti Terkutuk dan Pohon Kuno tidak muncul di lomba Mabar.
 
 **Persiapan Bos** menambah satu baris pengingat bila relevan: senjata atau jurus masih +0 (Perburuan peta 4 ke atas, World Boss Keras ke atas), slot Jimat kosong, atau belum makan bekal. Tombol Bekal dan Altar membuka layarnya.
 
-**Papan rekor:** enam papan dalam dua baris; Rantai Bos ditulis menit:detik, Jaga Api "Gelombang X"; peringkatmu, potret, dan bintang Penguasaan tersemat di bawah. Potret pemain lain belum ada karena server belum mengirimnya.
+**Papan rekor:** enam papan dalam dua baris; Rantai Bos ditulis menit:detik, Jaga Api "Gelombang X"; peringkatmu, potret, dan bintang Penguasaan tersemat di bawah. Sejak v5.26.0 tiap baris pemain lain juga punya potret karakter dan bintang Penguasaan (lihat 4.45).
+
+### 4.45 Potret papan rekor dan saringan angka (v5.26.0)
+
+- Di tab **Teman** dan **Semua pemain**, tiap baris berisi potret karakter yang dipakai, nama, bintang Penguasaan karakter itu (0 sampai 5), angka, dan provinsi.
+- Pemain yang belum membuka papan atau menyimpan profil dengan v5.25.0 ke atas belum punya potret; bintang baru terkirim dari v5.26.0.
+- Server menyaring saat papan dibaca: Skor terbaik dan MUSUH kalah paling besar 1.000.000, Peta bos paling besar 30, Rantai Biasa 15 detik sampai 2 jam, Rantai Raja 30 detik sampai 2 jam, Jaga Api 1 sampai 200 gelombang. Angka di luar itu tidak ditampilkan; data tersimpannya tidak diubah.
+- Satu pemain paling banyak mengirim profil 20 kali per menit.
+- Ini hanya menyaring angka ngawur. Angka dihitung di HP, jadi bukan anti-curang penuh.
 
 **MVP Tim** (hasil Mabar): satu lencana tiap pemain, urut: Penyelamat (membangunkan teman), Pembantu Api (memasang atau menaikkan bangunan), Pemicu Reaksi, Pemukul Terberat, Penebang Cepat; sisanya Rekan Setia. Tombol + Teman ada di barisnya. Teman yang masih versi lama tampil sebagai Rekan Setia.
 
@@ -1138,7 +1146,7 @@ Android 11 ke atas mencatat sebab aplikasi berhenti (memori habis, galat mesin, 
 Game memanggil Apps Script dengan sepuluh perintah:
 - `crash`: laporan aplikasi tertutup sendiri (lembar Laporan).
 - `backup` / `restore`: simpan dan ambil cadangan progres (lembar Cadangan). Lembar Riwayat mencatat tiap perubahan profil.
-- `top`: papan peringkat; yang dikembalikan hanya nama, provinsi, dan angka.
+- `top`: papan peringkat; yang dikembalikan nama, provinsi, angka, ikon karakter, dan bintang Penguasaan (v5.26.0). Angka yang tidak masuk akal tidak ditampilkan.
 - `save`: kirim profil. Hanya setelah pemain mengisi nama. Pemilik dibuktikan dengan kunci rahasia di HP.
 - `find`: cari kode teman; yang dikembalikan hanya nama dan semboyan.
 - `request` / `inbox` / `answer`: kirim permintaan pertemanan, ambil kotak masuk, terima atau tolak.
@@ -1220,6 +1228,7 @@ Sudah selesai: simpanan aman, level dan skill, bos bertahap, Bengkel, Gua Rahasi
 | 5.23.0 | Link undangan Mabar, Tempel & Gabung, reaksi UAP!, peti suplai dan kabar teman di Jaga Api bersama, layar hasil baru, misi baru, daur ulang efek (selesai) |
 | 5.24.0 | Jaga Api online, MELEDAK! menurut level, Babak 5 / peta 4 / World Boss dilunakkan, papan rekor Rantai Bos dan Jaga Api, tautan undangan https aktif (selesai) |
 | 5.25.0 | Semua popup muat di layar, layar hasil dua kolom, sebab kalah, MVP Tim, papan rekor dirapikan, paket online lebih pendek (selesai) |
+| 5.26.0 | Potret dan bintang di papan rekor, saringan angka di server (selesai) |
 
 Belum dijadwalkan: penyeimbangan karakter dan senjata (perlu data dari main sungguhan), matchmaking, server pemegang aturan.
 

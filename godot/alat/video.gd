@@ -1,5 +1,5 @@
 extends Node
-# Update terakhir: Senin, 21/12/2026 00:30 WIB
+# Update terakhir: Senin, 21/12/2026 00:52 WIB
 # Video fitur tiap rilis. Daftar segmen = baru.json; tiap "id" wajib punya fungsi _seg_<id> di bawah.
 #   python alat/video.py
 # Hasilnya ../VIDEO-FITUR.mp4 (ditimpa tiap update), ikut diunggah rilis.py bersama APK.
@@ -1674,6 +1674,24 @@ func _seg_rekorrapi() -> void:
 		var mine: Label = m._label(bar, "Peringkatmu: #2  ·  Penebang ★★", 18, false, m.GOLD)
 		mine.custom_minimum_size.x = 420
 		await wait(2.4)
+		m.close_popup()
+
+
+func _seg_potretrekor() -> void:
+	_lift(false)
+	m.show_menu()
+	for row in [["best", "Skor terbaik: potret dan bintang tiap pemain (data contoh)", [["Rani", 5200, 2, 4], ["Penebang", 4100, 0, 2], ["Budi", 3050, 5, 1], ["Pemain lama", 900, -1, 0]]], ["fire", "Jaga Api: sama; yang belum memperbarui tanpa potret (data contoh)", [["Budi", 21, 5, 3], ["Rani", 17, 2, 5], ["Penebang", 12, 0, 2], ["Pemain lama", 9, -1, 0]]]]:
+		Layar.records(m, "all", row[0])
+		await wait(0.2)
+		var list: Node = m.overlay.find_children("*", "ScrollContainer", true, false).back().get_child(0)
+		for child in list.get_children():
+			child.queue_free()
+		_sub(row[1])
+		for i in row[2].size():
+			var p: Array = row[2][i]
+			Layar._rank_row(m, list, i + 1, p[0], p[1], "", i == 1, row[0], p[2], p[3])
+			await wait(0.6)
+		await wait(1.6)
 		m.close_popup()
 
 

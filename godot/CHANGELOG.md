@@ -1,5 +1,8 @@
 # Riwayat versi
 
+## 5.26.0 (2026-12-21)
+- Pemain lain hanya nama dan angka => Ada potret karakter dan bintang Penguasaan
+
 ## 5.25.0 (2026-12-21)
 - Popup Waktu Habis terpotong layar HP => Dua kolom, sebab kalah, pintas Tingkatkan
 - Popup panjang keluar dari layar => Judul tetap, isi digulir, tombol selalu terlihat

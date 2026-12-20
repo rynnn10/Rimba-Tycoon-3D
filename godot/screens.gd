@@ -1,4 +1,4 @@
-# Update terakhir: Senin, 21/12/2026 00:30 WIB
+# Update terakhir: Senin, 21/12/2026 00:52 WIB
 # Popup di luar babak: toko, misi, karakter, rekor. `m` = main.gd (pembantu tombol/label ada di sana).
 extends RefCounted
 
@@ -1191,7 +1191,7 @@ static func records(m, who := "me", by := "best") -> void:
 		status.text = "Peringkatmu: #%d" % place if place > 0 else "Isi nama di Profil supaya ikut peringkat."
 		for i in rows.size():
 			if rows[i] is Dictionary:
-				_rank_row(m, list, i + 1, str(rows[i].get("name", "")).left(14), int(rows[i].get("value", 0)), str(rows[i].get("province", "")).left(30), bool(rows[i].get("me", false)), by)
+				_rank_row(m, list, i + 1, str(rows[i].get("name", "")).left(14), int(rows[i].get("value", 0)), str(rows[i].get("province", "")).left(30), bool(rows[i].get("me", false)), by, int(rows[i].get("char", -1)), int(rows[i].get("stars", 0)))
 		if place > 0:  # baris sendiri tersemat di bawah daftar
 			var mine: int = Meta.board_value(p, by, Sfx.opt.unlocked)
 			status.text = "Peringkatmu: #%d  ·  %s  ·  %s %s" % [place, Meta.board_text(by, mine), Data.CHARS[p.char].name, "★".repeat(Meta.mastery_level(p, p.char))]
@@ -1204,9 +1204,11 @@ static func records(m, who := "me", by := "best") -> void:
 			bar.add_child(status))
 
 
-static func _rank_row(m, list: Node, rank: int, name: String, value: int, note: String, mine: bool, by := "") -> void:
+static func _rank_row(m, list: Node, rank: int, name: String, value: int, note: String, mine: bool, by := "", who := -1, stars := 0) -> void:
 	var row: BoxContainer = m._box(m._card(list, Color("8b5cf6", 0.45) if mine else m.CARD), false)
-	m._label(row, "#%d   %s" % [rank, name], 21, false, m.GOLD if rank <= 3 else m.INK)
+	if who >= 0:  # potret; pemain yang belum mengirim data karakter tampil tanpa potret
+		face(m, row, mini(who, Data.CHARS.size() - 1), 0, 48.0)
+	m._label(row, "#%d   %s %s" % [rank, name, "★".repeat(clampi(stars, 0, 5))], 21, false, m.GOLD if rank <= 3 else m.INK)
 	m._label(row, Meta.board_text(by, value), 24, true)
 	m._label(row, note, 16, true, m.DIM)
 
