@@ -1,4 +1,4 @@
-# Update terakhir: Minggu, 20/12/2026 16:44 WIB
+# Update terakhir: Minggu, 20/12/2026 17:52 WIB
 # godot --headless --path . --script tests.gd
 extends SceneTree
 
@@ -32,6 +32,50 @@ func _tik(g, detik: float, at: Vector2) -> Array:
 	for i in int(detik / 0.1):
 		out.append_array(g.apply({"t": "tick", "dt": 0.1, "at": at, "air": true}))
 	return out
+
+
+func _uji_522() -> void:
+	var w := Game.new()
+	w.setup(1, 0, {}, "buru")
+	w.s.enemies.clear()
+	var a: Dictionary = w.spawn_foe("golem", Vector2(2, 0))
+	var b: Dictionary = w.spawn_foe("golem", Vector2(3.5, 0))
+	w._element(a, "bakar")
+	check(a.burn > 0.0 and Game.elements(a) == 1, "unsur: bakar menempel")
+	var before: float = b.hp
+	var boom: Array = w._element(a, "akar")
+	check(boom[0].e == "reaksi" and b.hp < before and a.burn == 0.0, "unsur: bakar + akar meledak ke sekitar")
+	w._element(b, "beku")
+	before = b.hp
+	var hit: Dictionary = w._hurt_foe(b, 1.0, Vector2.ZERO, false, true)
+	check(hit.get("es", false) and is_equal_approx(before - b.hp, 2.0) and b.chill == 0.0, "unsur: beku pecah dobel sekali")
+	var plain := Game.new()
+	plain.setup(1, 0, {}, "buru")
+	var star := Game.new()
+	star.setup(1, 0, {"mastery": {"0": Data.MASTERY[-1]}}, "buru")
+	check(is_equal_approx(star.s.damage, plain.s.damage * Data.MASTERY_BONUS), "penguasaan 5: serang +5%")
+
+	# Jaga Api bersama: host pegang api, tamu kirim bahan dan perintah bangun
+	var host := Game.new()
+	host.setup(0, 77, {"coop": 2}, "api")
+	host.s.sync = true
+	var guest := Game.new()
+	guest.setup(0, 77, {"coop": 2}, "api")
+	guest.s.sync = true
+	guest.s.puppet = true
+	guest.s.bag.wood = 40
+	guest.s.bag.coal = 10
+	var pad: Vector2 = guest.s.fire.pads[0].pos
+	guest.apply({"t": "tick", "dt": 0.1, "at": pad})
+	guest.apply({"t": "bangun", "i": 0, "at": pad})
+	host.net_apply({"ev": guest.outbox.duplicate()}, "t2", "h", Vector2.ZERO, false)
+	check(host.s.fire.pads[0].lv == 1 and guest.s.bag.wood == 0, "api bersama: bahan dan bangun tamu sampai ke host")
+	host.s.fire.hp = 61.0
+	host.s.fire.wave = 3
+	var got: Array = guest.net_apply({"foes": [], "fire": host.fire_packet()}, "h", "t2", pad, false)
+	check(guest.s.fire.hp == 61.0 and guest.s.fire.pads[0].lv == 1 and got.any(func(e): return e.e == "gelombang_api"), "api bersama: tamu mengikuti host")
+	var room = load("res://mabar.gd")
+	check(room.clean({"api": true}).api and not room.clean({}).api, "api bersama: versi lama terdeteksi")
 
 
 func _uji_521() -> void:
@@ -1688,6 +1732,7 @@ func _init() -> void:
 	_uji_519()
 	_uji_520()
 	_uji_521()
+	_uji_522()
 	var berita: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://baru.json"))
 	var adegan := FileAccess.get_file_as_string("res://alat/video.gd")
 	check(berita.fitur.all(func(f): return f.has_all(["id", "judul", "sebelum", "sesudah", "durasi"]) and ("func _seg_%s(" % f.id) in adegan), "baru.json lengkap dan punya adegan video")

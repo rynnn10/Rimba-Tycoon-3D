@@ -1,4 +1,4 @@
-# Update terakhir: Minggu, 20/12/2026 17:09 WIB
+# Update terakhir: Minggu, 20/12/2026 17:52 WIB
 # Semua angka dan daftar game. Ubah keseimbangan permainan di sini.
 class_name Data
 extends RefCounted
@@ -152,6 +152,12 @@ const FIRE_WAVE := 20.0
 const FIRE_MINI := {"every": 5, "wood": 12, "coal": 6, "coins": 60, "hp": 15.0}  # bos mini tiap 5 gelombang
 const FIRE_SUPPLY := {"peti_kayu": 10, "peti_bara": 6}  # peti di tepi arena pada gelombang 4, 7, 10, ...
 const SWEEP := 1.4  # pukulan ke-3 beruntun (Sapuan Berat)
+const MASTERY_BONUS := 1.05  # penguasaan bintang 5: serang dan jurus karakter itu +5%
+const BLAST := 4.0  # reaksi MELEDAK! (Bakar + Akar): kerusakan area
+const BLAST_R := 3.0
+const BURN_TIME := 4.0
+const CHILL_TIME := 2.5  # Beku: MUSUH biasa diam selama ini
+const FIRE_ALLY_HP := 0.35  # Jaga Api bersama: nyawa gelombang +35% per teman
 const SHIELD_CUT := 0.4  # sisa kerusakan yang menembus perisai depan
 const CURSE_TIME := 15.0  # Peti Terkutuk
 const OLD_TREE_HP := 12.0  # Pohon Kuno

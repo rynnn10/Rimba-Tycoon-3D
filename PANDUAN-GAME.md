@@ -1,7 +1,7 @@
-# Rimba Tycoon: Panduan Lengkap (v5.21.0)
+# Rimba Tycoon: Panduan Lengkap (v5.22.0)
 
 Dokumen ini menjelaskan cara bermain, fitur, dan cara kerja sistem. Tujuannya sebagai bahan diskusi dengan kolaborator dan AI.
-Terakhir diubah: Minggu, 20/12/2026 17:34 WIB. © 2026 Riyan.
+Terakhir diubah: Minggu, 20/12/2026 18:05 WIB. © 2026 Riyan.
 
 ## 1. Ringkasan
 
@@ -165,6 +165,7 @@ Semua mode ada di tombol **MAIN**, masing-masing dengan kartu bergambar bergerak
 | Jaga Api Unggun | Lindungi api dari gelombang musuh | Api padam atau pingsan | MAIN |
 | Tantangan Kilat | Bertahan 90 detik dengan aturan khusus hari itu | Waktu habis atau pingsan | MAIN |
 | Mabar Lomba Tebang | Skor tertinggi di babak yang sama | Waktu habis | MAIN atau Sosial |
+| Mabar Jaga Api | Jaga api selama mungkin bareng teman (Wi-Fi) | Api padam, atau semua pingsan | Lobi Mabar |
 | Mabar Lawan Bos Bersama | Kalahkan satu bos bareng teman | Bos kalah, atau semua pingsan | MAIN atau Sosial |
 
 ### Melanjutkan permainan
@@ -954,6 +955,31 @@ Peti Terkutuk dan Pohon Kuno tidak muncul di lomba Mabar.
 
 **Penguasaan Karakter** (17 karakter, Lv 1 sampai 5): tiap pohon tumbang, musuh kalah, dan bos kalah saat memakai karakter itu dihitung 1 aksi (bos dihitung sebagai musuh dan bos, jadi 2). Ambang: 50, 150, 350, 700, 1200 aksi. Hadiah koin sekali tiap naik: 50, 80, 120, 160, 250. Bintang tampil di daftar karakter dan di wajah profil. Tidak ada bonus kekuatan. Semua mulai dari 0.
 
+## 4.41 Versi 5.22.0
+
+**Jaga Api bersama (Mabar)**
+- Cara mulai: buat room Wi-Fi atau hotspot di menu Mabar, teman bergabung, host menekan **Jaga Api**. 2 sampai 4 pemain.
+- Tombol abu-abu bila: pemain kurang dari 2, mabar online (internet), atau ada HP yang belum v5.22.0.
+- Persediaan kayu dan bara satu untuk semua. Siapa pun boleh membangun di tapak dan menekan Kirim Sekarang.
+- Pohon dan tambang tetap milik masing-masing HP; musuh, api, dan tapak dipegang host.
+- Nyawa musuh gelombang +35% per teman. Bonus koin gelombang didapat tiap pemain.
+- Pingsan: teman berdiri di dekatmu dan menahan SERANG. Semua pingsan, atau api padam, sesi selesai.
+- Peti suplai hanya muncul saat main sendiri.
+
+**Reaksi unsur (semua mode yang ada musuh)**
+
+| Unsur | Sumber | Efek |
+|---|---|---|
+| BAKAR (4 dtk) | tong peledak, bom, Sapuan Berat busur | nyawa berkurang pelan |
+| BEKU | Sapuan Berat tongkat sihir (2,5 dtk), jam beku (5 dtk) | musuh diam |
+| AKAR | jurus Akar Hutan dan Akar Penjerat | musuh terikat |
+
+- **BAKAR + AKAR = MELEDAK!**: 40 kerusakan ke semua musuh dalam jarak 3.
+- **BEKU + Sapuan Berat atau JURUS = PECAH!**: kerusakan dua kali, sekali per pembekuan. Bos tidak bisa dibuat diam, tetapi tetap bisa PECAH.
+- Nama unsur tertulis di atas kepala musuh.
+
+**Bonus Penguasaan bintang 5**: karakter itu mendapat serang dan jurus +5%, di semua mode termasuk World Boss. Pemain yang sudah bintang 5 langsung mendapatnya.
+
 ## 5. Sosial
 
 - **Profil**: nama, semboyan, provinsi, kota, kode teman 6 huruf, statistik, serta koin, kayu, batu bara, emas, dan kristal yang dimiliki. Provinsi dan kota bisa diisi otomatis dari lokasi HP (izin lokasi Android; koordinat tidak disimpan atau dikirim) dengan animasi radar selama mencari, atau lewat **Pilih dari daftar** (38 provinsi, 514 kabupaten/kota).
@@ -1103,6 +1129,7 @@ Sudah selesai: simpanan aman, level dan skill, bos bertahap, Bengkel, Gua Rahasi
 | 5.18.1 | Demam Rimba menaikkan tebang, kartu statistik World Boss (selesai) |
 | 5.18.0 | Atur HUD & tombol, Rantai Bos, Jaga Api Unggun, Tantangan Kilat, Demam Rimba, tong dan musuh elit (selesai) |
 | 5.21.0 | Sapuan Berat, Tameng Rimba, Dukun Kabut, Asah Jurus, Penguasaan, Peringkat Gaya, Peti Terkutuk, Pohon Kuno, halaman utama bersih, draw call dipangkas (selesai) |
+| 5.22.0 | Jaga Api bersama (Wi-Fi), reaksi unsur MELEDAK!/PECAH!, bonus bintang 5 (selesai) |
 
 Belum dijadwalkan: penyeimbangan karakter dan senjata (perlu data dari main sungguhan), matchmaking, server pemegang aturan.
 

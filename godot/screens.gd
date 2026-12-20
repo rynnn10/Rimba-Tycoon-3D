@@ -1,4 +1,4 @@
-# Update terakhir: Minggu, 20/12/2026 17:16 WIB
+# Update terakhir: Minggu, 20/12/2026 17:52 WIB
 # Popup di luar babak: toko, misi, karakter, rekor. `m` = main.gd (pembantu tombol/label ada di sana).
 extends RefCounted
 
@@ -355,7 +355,7 @@ static func _picker(m, title: String, chosen: int, list: Array, owned: Array, us
 		var level := Meta.mastery_level(p, chosen)
 		var done_actions := int(p.mastery.get(str(chosen), 0))
 		m._label(left, "%s%s  ·  %s%s" % ["★".repeat(level), "☆".repeat(5 - level),
-			"MAKS" if level >= 5 else "%d/%d aksi" % [done_actions, Data.MASTERY[level]],
+			"+%d%% serang" % roundi((Data.MASTERY_BONUS - 1.0) * 100) if level >= 5 else "%d/%d aksi" % [done_actions, Data.MASTERY[level]],
 			"  ·  Asah +%d" % at_forge if asah and chosen in owned else ""], 15, true, Color("c084fc"))
 	var done := at_forge >= Data.FORGE.size()
 	if forging and not asah:

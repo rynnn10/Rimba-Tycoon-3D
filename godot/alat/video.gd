@@ -1186,3 +1186,113 @@ func _seg_kuasai() -> void:
 	_sub("Naik bintang: hadiah koin sekali")
 	await wait(4.0)
 	m.show_menu()
+
+# ---------- v5.22.0 ----------
+
+func _seg_apiberdua() -> void:
+	_lift(false)
+	m.show_menu()
+	var mb = m.mabar
+	mb.net.backend = "lan"
+	mb.net.hosting = true
+	mb.net.id = "a"
+	mb.host_id = "a"
+	for row in [["a", "Penebang", 0], ["b", "Rani", 1]]:
+		mb.seats[row[0]] = mb.clean({"name": row[1], "char": row[2], "api": true, "ready": true, "hearts": 5})
+	load("res://social.gd").lobby(m)
+	_sub("Lobi Wi-Fi: tombol Jaga Api (teman disimulasikan)")
+	await wait(2.6)
+	m.close_popup()
+	mb.net.backend = ""  # tanpa jaringan sungguhan: kursi teman digerakkan video ini
+	mb.net.hosting = false
+	mb.coop = true
+	mb.api = true
+	m.start(0, "api", {}, 77)
+	m.game.s.safe = 999.0
+	m.game.s.fire.wood = 40
+	m.game.s.fire.coal = 16
+	m.game.s.fire.next = 999.0
+	var pad: Vector2 = m.game.s.fire.pads[0].pos
+	var mate: Dictionary = mb.seats.b
+	mate.x = -pad.x
+	mate.y = -pad.y + 4.0
+	_sub("Satu persediaan bahan untuk berdua")
+	var walk := create_tween()
+	walk.tween_property(m.world.player, "position", Vector3(pad.x, 0, pad.y), 1.4)
+	walk.parallel().tween_method(func(v: float): mate.x = v, mate.x, pad.x + 2.2, 1.8)
+	walk.parallel().tween_method(func(v: float): mate.y = v, mate.y, pad.y + 0.6, 1.8)
+	await wait(2.0)
+	m._build_near()
+	await wait(1.6)
+	_sub("Api dan tapak dijaga bersama")
+	m.game.s.fire.next = 0.1
+	await wait(1.0)
+	m.game.s.fire.next = 999.0
+	for f in m.game.s.enemies:
+		f.wake = 0.0
+		f.pos = f.pos.limit_length(9.0)
+	await wait(1.0)
+	await _hit(5, 0.55)
+	mb.seats.clear()
+	mb.coop = false
+	mb.api = false
+
+
+func _seg_reaksi() -> void:
+	await _arena()
+	m.profile.merge({"owned": range(Data.CHARS.size()), "char": Data.CHARS.map(func(c): return c.name).find("Pawana")}, true)
+	await _arena_tetap()
+	var at: Vector2 = m.world.pos2()
+	var a := _musuh("golem", Vector2(2.2, 0.0), 300.0)
+	var b := _musuh("golem", Vector2(2.6, 1.6), 300.0)
+	a.stun = 30.0
+	b.stun = 30.0
+	m.game.s.props.append({"id": 902, "kind": "tong", "pos": at + Vector2(1.6, -1.2), "fuse": -1.0})
+	_sub("Tong meledak: MUSUH jadi BAKAR")
+	await wait(1.0)
+	await _hit(1, 1.6)
+	_sub("Kena JURUS Akar: MELEDAK!")
+	m.game.s.rage = Game.RAGE
+	m._skill()
+	await wait(2.6)
+	_sub("Jam beku: MUSUH jadi BEKU")
+	for f in [a, b]:
+		f.hp = 300.0
+		f.root = 0.0
+		f.dot = 0.0
+		f.pos = m.world.pos2() + Vector2(-1.4 if f == a else -1.8, 0.0 if f == a else 1.0)
+	m._react(m.game._use_item("beku"))
+	a.chill = 4.0
+	await wait(1.2)
+	_sub("Sapuan Berat pada yang beku: PECAH!")
+	await _hit(2, 0.5)
+	a.pos = m.world.pos2() + Vector2(-1.4, 0.0)
+	await _hit(1, 0.8)
+	await wait(1.2)
+
+
+func _arena_tetap() -> void:
+	await _mode("buru", 0)
+	var s: Dictionary = m.game.s
+	s.enemies.clear()
+	s.hunt.rest = 999.0
+	s.safe = 999.0
+	s.wave_wait = 999.0
+	s.curse_wait = 999.0
+	s.old_wait = 999.0
+
+
+func _seg_bintang5() -> void:
+	_lift(false)
+	m.show_menu()
+	m.profile.merge({"char": 0, "mastery": {"0": 1200}}, true)
+	Layar.characters(m, 0)
+	_sub("Penguasaan bintang 5: serang dan jurus +5%")
+	await wait(3.0)
+	m.close_popup()
+	await _arena_tetap()
+	_musuh("golem", Vector2(1.8, -0.4), 300.0).stun = 30.0
+	_sub("Bonusnya ikut terhitung saat bertarung")
+	await wait(0.6)
+	await _hit(4, 0.6)
+	m.show_menu()

@@ -1,4 +1,4 @@
-# Update terakhir: Minggu, 20/12/2026 16:54 WIB
+# Update terakhir: Minggu, 20/12/2026 17:52 WIB
 # Menu, HUD, kontrol sentuh, popup. Aturan di game.gd, tampilan 3D di world.gd.
 extends Node
 
@@ -12,7 +12,7 @@ const Pengingat := preload("res://pengingat.gd")
 const Hias := preload("res://hias.gd")
 const Panduan := preload("res://panduan.gd")
 const BASE_FONT := preload("res://font/fredoka.ttf")
-const UPDATED := "Minggu, 20/12/2026 17:34 WIB"  # diisi otomatis oleh rilis.py
+const UPDATED := "Minggu, 20/12/2026 18:05 WIB"  # diisi otomatis oleh rilis.py
 const INK := Color("f8fafc")
 const DIM := Color("a5b4cf")
 const GOLD := Color("ffd166")
@@ -478,7 +478,7 @@ func start(level: int, how := "babak", carry := {}, seed_value := 0) -> void:
 	close_popup()
 	_log_session()
 	save_wait = 3.0
-	racing = how in ["babak", "buru"] and seed_value != 0
+	racing = how in ["babak", "buru", "api"] and seed_value != 0
 	online_run = racing and mabar.net.backend == "online"
 	lifting = 0.0
 	mode = how
@@ -615,7 +615,7 @@ func _watch_start(level: int, seed_value: int) -> void:
 	mabar.set_watch(true)
 	watching = true
 	follow = ""
-	start(level, "buru" if mabar.coop else "babak", {"watch": true}, seed_value)
+	start(level, mabar.how(), {"watch": true}, seed_value)
 	watching = true  # start() mereset; dinyalakan lagi sesudah dunia dibuat
 	world.player.visible = false
 	var layer := CanvasLayer.new()
@@ -677,8 +677,8 @@ func _watch_step(delta: float) -> void:
 
 
 func _race(seed_value: int, level: int) -> void:
-	start(level, "buru" if mabar.coop else "babak", {}, seed_value)
-	_toast("Kalahkan bos bersama! Teman pingsan: berdiri di dekatnya, tahan SERANG" if mabar.coop else "Lomba dimulai! Skor tertinggi menang")
+	start(level, mabar.how(), {}, seed_value)
+	_toast("Jaga api bersama! Bahan dipakai berdua. Teman pingsan: dekati, tahan SERANG" if mabar.api else ("Kalahkan bos bersama! Teman pingsan: berdiri di dekatnya, tahan SERANG" if mabar.coop else "Lomba dimulai! Skor tertinggi menang"))
 
 
 # Perbarui lobi atau papan hasil bila sedang tampil.
@@ -1113,6 +1113,8 @@ func _share_foes(delta: float) -> void:
 		msg.foes = game.foes_packet()
 		if game.s.mode == "buru":
 			msg.hunt = [game.s.hunt.wave, game.s.hunt.boss, game.s.hunt.won]
+		if game.s.mode == "api":
+			msg.fire = game.fire_packet()
 	mabar.send_sim(msg)
 
 
@@ -1305,6 +1307,10 @@ func _react(events: Array) -> void:
 					_hit_stop(0.04)
 				else:
 					world.damage_text(ev.pos, "-%d" % Data.num(ev.dmg), Color.WHITE)
+		if ev.get("es", false):
+			Sfx.play("tahan", 1.0, 1.6)
+			world.popup_text(ev.pos, "PECAH!", Color("a5f3fc"), 3.6, 64)
+			world.burst(ev.pos, Color("a5f3fc"), 24)
 		match ev.e:
 			"use":
 				Sfx.play("tap", 1.0, 0.8 + ev.id * 0.12)
@@ -1555,6 +1561,11 @@ func _react(events: Array) -> void:
 				touches.clear()
 				stick = Vector2.ZERO
 				Screens.rush_buff(self)
+			"reaksi":
+				Sfx.play("mati", 1.0, 0.6)
+				Sfx.vibrate(80)
+				world.ring(ev.pos, Data.BLAST_R, Color("fb923c"))
+				world.popup_text(ev.pos, "MELEDAK!", Color("fb923c"), 1.6, 64)
 			"panah":
 				Sfx.play("tembak", 0.4, 1.3)
 				world.arrow(ev.from, ev.to)
@@ -1948,6 +1959,11 @@ func _new_results(fainted: bool) -> void:
 	_stat_card(v)
 	var row := _box(v, false)
 	_button(row, "Kembali", show_menu, "arrow-left")
+	if racing:
+		_button(row, "Kembali ke lobi", func():
+			show_menu()
+			Social.lobby(self), "play", "main")
+		return
 	_button(row, "Main Lagi", start.bind(arg, how), "refresh-cw", "main")
 
 

@@ -1,5 +1,10 @@
 # Riwayat versi
 
+## 5.22.0 (2026-12-20)
+- Jaga Api hanya main sendiri => Berdua sampai berempat lewat Wi-Fi
+- Serangan tidak saling berkaitan => MELEDAK! dan PECAH! dari gabungan unsur
+- Bintang penguasaan hanya hiasan => Bintang 5: serang dan jurus +5%
+
 ## 5.21.0 (2026-12-20)
 - Pita Babak di bawah Gudang => Halaman utama lebih lega
 - Karakter berjurus tidak bisa ditempa => Asah Jurus untuk 8 karakter

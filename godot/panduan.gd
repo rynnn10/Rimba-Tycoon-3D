@@ -1,4 +1,4 @@
-# Update terakhir: Minggu, 20/12/2026 17:09 WIB
+# Update terakhir: Minggu, 20/12/2026 17:52 WIB
 # Popup "Cara main": penjelasan bergambar 3D untuk karakter, senjata, sumber daya, musuh, dan item.
 extends RefCounted
 
@@ -248,6 +248,8 @@ static func skills(m) -> Array:
 	return out
 
 const BASICS := [
+	["Reaksi unsur", ["BAKAR dari tong, bom, atau Sapuan Berat busur. BEKU dari jam beku atau Sapuan Berat tongkat sihir. AKAR dari jurus Akar.", "BAKAR + AKAR: MELEDAK! melukai MUSUH sekitar.", "Hantam MUSUH BEKU dengan Sapuan Berat atau JURUS: PECAH! kerusakan dobel."]],
+	["Jaga Api bersama", ["Di lobi Mabar lewat Wi-Fi: tombol Jaga Api, 2 sampai 4 pemain.", "Kayu dan bara satu persediaan, api dan tapak dipakai bersama.", "Teman pingsan: berdiri di dekatnya, tahan SERANG."]],
 	["Sapuan Berat dan MUSUH taktis", ["Pukulan ke-3 beruntun: kerusakan +40%, mendorong, dan memecahkan perisai.", "Tameng Rimba: HINDAR lalu pukul dari samping, atau pecahkan perisainya.", "Dukun Kabut: serbu lebih dulu, ia menyembuhkan teman-temannya."]],
 	["Arena dan peringkat", ["Peti Terkutuk: kalahkan 3 MUSUH dalam 15 detik untuk hadiah besar.", "Pohon Kuno: 12 kayu dan satu barang.", "Layar hasil memberi Peringkat Gaya S sampai C dari caramu bermain."]],
 	["Asah Jurus dan Penguasaan", ["Karakter tanpa senjata diasah sampai +5 di Bekal, Karakter (biaya sama dengan Tempa).", "Tiap karakter punya Penguasaan bintang 1 sampai 5 dari pohon dan MUSUH; tiap naik memberi koin sekali."]],

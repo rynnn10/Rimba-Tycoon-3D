@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 18/12/2026 23:55 WIB
+# Update terakhir: Minggu, 20/12/2026 17:52 WIB
 # Mabar "Lomba Tebang": semua pemain main babak yang sama (benih sama) serentak,
 # saling melihat posisi dan skor. Host menyimpan daftar pemain dan menyiarkannya.
 extends Node
@@ -30,6 +30,7 @@ var seed_value := 0
 var round_no := 0  # naik tiap lomba dimulai
 var playing := false
 var coop := false  # true = Lawan Bos Bersama (level = nomor peta buru)
+var api := false  # true = Jaga Api Unggun bersama (coop juga true)
 var tick := 0.0
 var known := {}  # kode pemain yang pernah di room ini (untuk pesan "kembali")
 var greeted := false  # sudah ditawari jadi penonton sesudah masuk
@@ -79,6 +80,7 @@ func busy() -> bool:
 func host(online: bool, me: Dictionary) -> void:
 	_reset()
 	mine = clean(me)
+	mine.api = true
 	net.host_label = mine.name
 	if online:
 		net.online_create()
@@ -89,6 +91,7 @@ func host(online: bool, me: Dictionary) -> void:
 func join(online: bool, target: String, me: Dictionary) -> void:
 	_reset()
 	mine = clean(me)
+	mine.api = true  # HP ini paham Jaga Api bersama (versi lama tidak mengirim tanda ini)
 	if online:
 		net.online_join(target)
 	else:
@@ -106,6 +109,7 @@ func _reset() -> void:
 	round_no = 0
 	playing = false
 	coop = false
+	api = false
 	known = {}
 	greeted = false
 	live_now = false
@@ -203,15 +207,25 @@ static func clean(d: Dictionary) -> Dictionary:
 	return {"name": str(d.get("name", "Pemain")).strip_edges().left(14), "code": str(d.get("code", "")).left(8), "motto": str(d.get("motto", "")).left(40),
 		"char": clampi(int(d.get("char", 0)), 0, Data.CHARS.size() - 1), "weapon": clampi(int(d.get("weapon", 0)), 0, Data.WEAPONS.size() - 1),
 		"x": clampf(float(d.get("x", 0)), -30, 30), "y": clampf(float(d.get("y", 0)), -30, 30), "r": float(d.get("r", 0)),
-		"score": maxi(int(d.get("score", 0)), 0), "hearts": clampi(int(d.get("hearts", 5)), 0, 20), "done": bool(d.get("done", false)), "dmg": clampf(float(d.get("dmg", 0)), 0, 100000), "since": maxi(int(d.get("since", 0)), 0), "watch": bool(d.get("watch", false)), "order": maxi(int(d.get("order", 0)), 0), "ip": str(d.get("ip", "")).left(45),
+		"score": maxi(int(d.get("score", 0)), 0), "hearts": clampi(int(d.get("hearts", 5)), 0, 20), "done": bool(d.get("done", false)), "dmg": clampf(float(d.get("dmg", 0)), 0, 100000), "since": maxi(int(d.get("since", 0)), 0), "watch": bool(d.get("watch", false)), "api": bool(d.get("api", false)), "order": maxi(int(d.get("order", 0)), 0), "ip": str(d.get("ip", "")).left(45),
 		"ready": bool(d.get("ready", false)), "say": clampi(int(d.get("say", 0)), 0, Data.QUICK_CHAT.size() - 1), "say_n": maxi(int(d.get("say_n", 0)), 0)}
 
 
-func start(at_level: int, together := false) -> void:
-	if not net.hosting:
+# Semua kursi paham Jaga Api bersama, dan lewat Wi-Fi.
+func can_fire() -> bool:
+	return net.backend == "lan" and seats.size() >= 2 and seats.values().all(func(x): return x.get("api", false))
+
+
+func how() -> String:
+	return "api" if api else ("buru" if coop else "babak")
+
+
+func start(at_level: int, together := false, fire := false) -> void:
+	if not net.hosting or (fire and not can_fire()):
 		return
 	level = at_level
-	coop = together
+	coop = together or fire
+	api = fire
 	seed_value = randi() % 1000000 + 1
 	round_no += 1
 	for id in seats:
@@ -407,7 +421,7 @@ func _diff(before: Dictionary) -> void:
 
 
 func _publish() -> void:
-	net.publish({"t": "room", "game": GAME, "kicked": kicked.keys(), "seats": seats, "level": level, "seed": seed_value, "round": round_no, "coop": coop, "live": live(), "sync": true, "host": net.id})
+	net.publish({"t": "room", "game": GAME, "kicked": kicked.keys(), "seats": seats, "level": level, "seed": seed_value, "round": round_no, "coop": coop, "api": api, "live": live(), "sync": true, "host": net.id})
 
 
 func _on_connected() -> void:
@@ -488,6 +502,7 @@ func _on_message(from: String, msg: Dictionary) -> void:
 		level = maxi(int(msg.get("level", 1)), 0)  # co-op: nomor peta mulai 0
 		seed_value = int(msg.get("seed", 1))
 		coop = bool(msg.get("coop", false))
+		api = bool(msg.get("api", false))
 		var latest := int(msg.get("round", 0))
 		live_now = bool(msg.get("live", false))
 		synced = bool(msg.get("sync", false))

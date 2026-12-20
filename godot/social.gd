@@ -1,4 +1,4 @@
-# Update terakhir: Minggu, 20/12/2026 12:46 WIB
+# Update terakhir: Minggu, 20/12/2026 17:52 WIB
 # Profil, teman, dan lobi mabar. `m` = main.gd.
 extends RefCounted
 
@@ -717,6 +717,10 @@ static func lobby(m) -> void:
 		var map: int = mini(m.profile.hunt, Data.HUNTS.size() - 1)
 		var raid: Button = m._button(buttons, "Lawan Bos: %s" % Data.HUNTS[map].boss, _start.bind(m, map, true), "swords", "red")
 		raid.disabled = mabar.seats.size() < 2
+		var camp: Button = m._button(buttons, "Jaga Api", func():
+			m.mabar.start(0, true, true), "flame", "gold")
+		camp.disabled = not mabar.can_fire()
+		camp.name = "JagaApi"
 	m._button(buttons, "Undang", invite.bind(m), "share-2", "blue")
 	m._button(buttons, "Keluar room", func():
 		mabar.leave()

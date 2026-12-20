@@ -1,4 +1,4 @@
-# Update terakhir: Minggu, 20/12/2026 16:54 WIB
+# Update terakhir: Minggu, 20/12/2026 17:52 WIB
 # Tampilan 3D: arena per tema, pemain, musuh, sumber daya, efek. Keadaan dibaca dari Game.s.
 extends Node3D
 
@@ -2387,6 +2387,22 @@ func _pose_foe(f: Dictionary) -> void:
 		var pointer: Node3D = node.get_meta("sasar")
 		pointer.visible = f.get("raider", false)
 		pointer.rotation.y = atan2(-f.pos.x, -f.pos.y) - node.rotation.y
+	var bits := (1 if float(f.get("burn", 0.0)) > 0.0 else 0) | (2 if float(f.get("chill", 0.0)) > 0.0 else 0) | (4 if float(f.get("root", 0.0)) > 0.0 else 0)
+	if bits != int(node.get_meta("unsur_bits", 0)):
+		node.set_meta("unsur_bits", bits)
+		if not node.has_meta("unsur"):
+			var tag := Label3D.new()
+			tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+			tag.no_depth_test = true
+			tag.font_size = 56
+			tag.outline_size = 14
+			tag.pixel_size = 0.007
+			tag.position.y = 2.9
+			node.add_child(tag)
+			node.set_meta("unsur", tag)
+		var tag: Label3D = node.get_meta("unsur")
+		tag.text = " ".join([[1, "BAKAR"], [2, "BEKU"], [4, "AKAR"]].filter(func(x): return bits & x[0]).map(func(x): return x[1]))
+		tag.modulate = Color("fb923c") if bits & 1 else (Color("a5f3fc") if bits & 2 else Color("86efac"))
 	var target := Vector3(f.pos.x, 0, f.pos.y)
 	node.position = node.position.lerp(target, 0.5)
 	var to: Vector2 = pos2() - f.pos
