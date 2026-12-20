@@ -1,8 +1,8 @@
 {
-  "versi": "5.20.0",
+  "versi": "5.20.1",
   "tanggal": "20 Desember 2026",
   "fitur": [
-    {"id": "tingkatraya", "judul": "Tingkat World Boss", "sebelum": "World Boss tamat terlalu cepat", "sesudah": "Ada tingkat Keras dan Mimpi Buruk", "durasi": 10.0},
-    {"id": "tempa", "judul": "Tempa Senjata", "sebelum": "Taring dan kristal menumpuk", "sesudah": "Senjata bisa ditempa sampai +5", "durasi": 8.0}
+    {"id": "latarpenuh", "judul": "Latar popup penuh", "sebelum": "Tepi atas dan bawah tetap terang", "sesudah": "Latar gelap menutupi seluruh layar", "durasi": 7.0},
+    {"id": "tempakurang", "judul": "Bahan Tempa yang kurang", "sebelum": "Tombol abu-abu tanpa alasan", "sesudah": "Tombol menulis bahan yang kurang", "durasi": 7.0}
   ]
 }

@@ -1,5 +1,9 @@
 # Riwayat versi
 
+## 5.20.1 (2026-12-20)
+- Latar gelap popup tidak menutupi tepi atas dan bawah => Latar gelap menutupi seluruh layar
+- Tombol Tempa abu-abu tanpa alasan => Tombol Tempa menulis bahan yang kurang
+
 ## 5.20.0 (2026-12-20)
 - World Boss tamat terlalu cepat => Ada tingkat Keras dan Mimpi Buruk
 - Taring dan kristal menumpuk => Senjata bisa ditempa sampai +5

@@ -107,6 +107,27 @@ func uji_519(tombol: Callable) -> void:
 	Sfx.opt.fps = meter[1]
 
 
+# 5.20.1: latar gelap menutupi layar walau popup dikecilkan ke area aman; Tempa menulis bahan yang kurang.
+func uji_520(tombol: Callable) -> void:
+	m.safe_test = Transform2D(0.0, Vector2(0.88, 0.88), 0.0, Vector2(90, 45))
+	var bekal := {"taring": m.profile.taring, "coal": m.profile.coal, "gold": m.profile.gold, "char": m.profile.char, "weapon": m.profile.weapon}
+	m.profile.char = 0
+	m.profile.weapon = 0
+	m.profile.taring = 99
+	m.profile.coal = 7
+	m.profile.gold = 99
+	load("res://screens.gd").weapons(m)
+	await wait()
+	var dim: Control = m.overlay.get_child(0)
+	var layer: CanvasLayer = m.overlay.get_parent()
+	var penuh: Rect2 = layer.transform * dim.get_global_rect()
+	check(penuh.encloses(get_viewport().get_visible_rect()), "latar gelap menutupi seluruh layar di area aman sempit")
+	check(tombol.call("Tempa +").any(func(b): return b.text.contains("Kurang 13 bara")), "tombol Tempa menulis bahan yang kurang")
+	m.close_popup()
+	m.safe_test = Transform2D.IDENTITY
+	m.profile.merge(bekal, true)
+
+
 func uji_518(tombol: Callable) -> void:
 	var simpan_hud: Dictionary = Sfx.opt.hud.duplicate(true)
 	var profil: Dictionary = m.profile.duplicate(true)
@@ -309,6 +330,7 @@ func _ready() -> void:
 	Sfx.opt.menu = menu_simpan
 	await uji_518(tombol)
 	await uji_519(tombol)
+	await uji_520(tombol)
 	m.close_popup()
 	var gelar := str(m.profile.title)
 	var tata: Dictionary = Sfx.opt.menu

@@ -1,7 +1,7 @@
-# Rimba Tycoon: Panduan Lengkap (v5.20.0)
+# Rimba Tycoon: Panduan Lengkap (v5.20.1)
 
 Dokumen ini menjelaskan cara bermain, fitur, dan cara kerja sistem. Tujuannya sebagai bahan diskusi dengan kolaborator dan AI.
-Terakhir diubah: Minggu, 20/12/2026 13:48 WIB. © 2026 Riyan.
+Terakhir diubah: Minggu, 20/12/2026 14:20 WIB. © 2026 Riyan.
 
 ## 1. Ringkasan
 
@@ -917,6 +917,11 @@ Batas waktu tetap 3 menit. Jatah hadiah penuh tetap **sekali sehari untuk semua 
 | +4 | 7 | 70 | 18 | 3 |
 | +5 | 10 | 100 | 25 | 5 |
 
+## 4.39 Perbaikan v5.20.1
+
+- **Latar gelap popup** kini menutupi seluruh layar. Sebabnya lapisan popup dikecilkan mengikuti area aman HP, sedangkan latar gelap hanya dilebarkan ke kiri dan kanan, sehingga tepi atas dan bawah tetap terang.
+- **Tombol Tempa** yang belum bisa ditekan menulis bahan yang kurang, mis. "Kurang 13 bara, 3 emas".
+
 ## 5. Sosial
 
 - **Profil**: nama, semboyan, provinsi, kota, kode teman 6 huruf, statistik, serta koin, kayu, batu bara, emas, dan kristal yang dimiliki. Provinsi dan kota bisa diisi otomatis dari lokasi HP (izin lokasi Android; koordinat tidak disimpan atau dikirim) dengan animasi radar selama mencari, atau lewat **Pilih dari daftar** (38 provinsi, 514 kabupaten/kota).
@@ -1060,6 +1065,7 @@ Sudah selesai: simpanan aman, level dan skill, bos bertahap, Bengkel, Gua Rahasi
 | 5.16.1 | Saklar notifikasi di grup PENGINGAT, ms per frame, jam tidak menimpa profil (selesai) |
 | 5.17.0 | Pintas Pengaturan HP, ms polos, pita Babak ringkas, lipatan mode, konfirmasi keluar, Uji Performa (selesai) |
 | 5.19.0 | Lobi Mabar, teks FPS, dan musuh gepeng diperbaiki; bar Demam, Api Unggun dan Rantai Bos diperdalam, progres gelar, preset HUD (selesai) |
+| 5.20.1 | Latar popup penuh, tombol Tempa menulis bahan kurang (selesai) |
 | 5.20.0 | Tingkat World Boss dan Tempa Senjata +1 sampai +5 (selesai) |
 | 5.18.1 | Demam Rimba menaikkan tebang, kartu statistik World Boss (selesai) |
 | 5.18.0 | Atur HUD & tombol, Rantai Bos, Jaga Api Unggun, Tantangan Kilat, Demam Rimba, tong dan musuh elit (selesai) |

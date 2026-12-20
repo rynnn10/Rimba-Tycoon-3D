@@ -1,4 +1,4 @@
-# Update terakhir: Minggu, 20/12/2026 13:41 WIB
+# Update terakhir: Minggu, 20/12/2026 14:14 WIB
 # Menu, HUD, kontrol sentuh, popup. Aturan di game.gd, tampilan 3D di world.gd.
 extends Node
 
@@ -12,7 +12,7 @@ const Pengingat := preload("res://pengingat.gd")
 const Hias := preload("res://hias.gd")
 const Panduan := preload("res://panduan.gd")
 const BASE_FONT := preload("res://font/fredoka.ttf")
-const UPDATED := "Minggu, 20/12/2026 13:48 WIB"  # diisi otomatis oleh rilis.py
+const UPDATED := "Minggu, 20/12/2026 14:20 WIB"  # diisi otomatis oleh rilis.py
 const INK := Color("f8fafc")
 const DIM := Color("a5b4cf")
 const GOLD := Color("ffd166")
@@ -1938,6 +1938,15 @@ func _fit(layer: CanvasLayer) -> void:
 			Rect2(DisplayServer.get_display_safe_area()), DisplayServer.screen_get_size())
 
 
+# Latar gelap popup. Lapisannya dikecilkan ke area aman HP, jadi latar dilebarkan ke semua sisi.
+func _cover(dim: Control) -> void:
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	dim.offset_left = -400
+	dim.offset_top = -400
+	dim.offset_right = 400
+	dim.offset_bottom = 400
+
+
 # Panel menempel di sisi layar. h/v: 0 awal, 1 tengah, 2 akhir.
 func _panel(h: int, v: int, width: float) -> VBoxContainer:
 	var holder := MarginContainer.new()
@@ -2970,9 +2979,7 @@ func show_layout() -> void:
 	var undo: Array = []
 	var dim := ColorRect.new()
 	dim.color = Color(0.03, 0.05, 0.12, 0.35)
-	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	dim.offset_left = -200
-	dim.offset_right = 200
+	_cover(dim)
 	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	overlay.add_child(dim)
 	var usable := func(key: String) -> bool:
@@ -3709,9 +3716,7 @@ func popup(title: String, width := 760.0, closable := true) -> VBoxContainer:
 	_fit(layer)
 	var dim := ColorRect.new()
 	dim.color = Color(0.02, 0.03, 0.09, 0.72)
-	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	dim.offset_left = -200
-	dim.offset_right = 200
+	_cover(dim)
 	overlay.add_child(dim)
 	var center := CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)

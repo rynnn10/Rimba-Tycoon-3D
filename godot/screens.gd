@@ -1,4 +1,4 @@
-# Update terakhir: Minggu, 20/12/2026 13:43 WIB
+# Update terakhir: Minggu, 20/12/2026 14:14 WIB
 # Popup di luar babak: toko, misi, karakter, rekor. `m` = main.gd (pembantu tombol/label ada di sana).
 extends RefCounted
 
@@ -351,13 +351,18 @@ static func _picker(m, title: String, chosen: int, list: Array, owned: Array, us
 	var actions: BoxContainer = m._box(left, false, 8)
 	if not m.playing:
 		m._button(actions, "Coba", m.start.bind(0, "latih", {"char": char_i, "weapon": weapon_i, "back": open.bind(chosen)}), "play", "blue")
-		if forging and not done:
-			var smith: Button = m._button(actions, "Tempa +%d" % (at_forge + 1), func():
-				if Meta.temper(p, chosen):
-					Sfx.play("power")
-					m.save_profile()
-					open.call(chosen), "", "gold")
-			smith.disabled = not Meta.can_pay(p, Data.FORGE[at_forge])
+	if forging and not done and not m.playing:
+		var lack := {}
+		for k in Data.FORGE[at_forge]:
+			if p[k] < Data.FORGE[at_forge][k]:
+				lack[k] = Data.FORGE[at_forge][k] - p[k]
+		var smith: Button = m._button(left, "Tempa +%d%s" % [at_forge + 1, "" if lack.is_empty() else "\nKurang " + _cost_text(lack)], func():
+			if Meta.temper(p, chosen):
+				Sfx.play("power")
+				m.save_profile()
+				open.call(chosen), "", "gold")
+		smith.disabled = not lack.is_empty()
+		smith.add_theme_font_size_override("font_size", 17)
 	if chosen != used:
 		var button: Button = m._button(actions, "Gunakan" if chosen in owned else "Beli %d koin" % item.price, func():
 			if take.call(chosen):

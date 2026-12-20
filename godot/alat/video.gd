@@ -933,3 +933,39 @@ func _seg_tempa() -> void:
 	await _tap("Tempa +3", 1.6)
 	_sub("")
 	m.close_popup()
+
+
+# ---------- v5.20.1 ----------
+
+func _seg_latarpenuh() -> void:
+	_lift(false)
+	m.show_menu()
+	m.safe_test = Transform2D(0.0, Vector2(0.9, 0.9), 0.0, Vector2(64, 36))
+	await wait(0.6)
+	_sub("Simulasi area aman HP: popup mengecil, latar tetap penuh")
+	await _tap("BEKAL", 1.6)
+	m.close_popup()
+	await wait(0.6)
+	Layar.play_menu(m)
+	await wait(0.8)
+	await _slide(400, 1.2)
+	_sub("")
+	m.close_popup()
+	m.safe_test = Transform2D.IDENTITY
+
+
+func _seg_tempakurang() -> void:
+	_lift(false)
+	m.show_menu()
+	m.profile.merge({"char": 0, "weapon": 0, "arms": [0, 1], "taring": 9, "coal": 7, "gold": 1, "kristal": 2, "forge": {}}, true)
+	Layar.weapons(m)
+	await wait(1.0)
+	_sub("Bahan kurang: tombol menulis jumlahnya (profil contoh)")
+	await wait(1.6)
+	m.profile.merge({"coal": 60, "gold": 20}, true)
+	Layar.weapons(m)
+	_sub("Bahan cukup: tombol Tempa aktif")
+	await wait(1.0)
+	await _tap("Tempa +1", 1.8)
+	_sub("")
+	m.close_popup()
