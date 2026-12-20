@@ -1,4 +1,4 @@
-# Update terakhir: Sabtu, 19/12/2026 18:29 WIB
+# Update terakhir: Minggu, 20/12/2026 11:23 WIB
 # Semua angka dan daftar game. Ubah keseimbangan permainan di sini.
 class_name Data
 extends RefCounted
@@ -134,6 +134,26 @@ const MAP_REWARD := 120
 
 
 # World Boss: satu bos raksasa, berganti tiap minggu (mengikuti tema).
+# Rantai Bos (Boss Rush): bos beruntun beda tema, pilih berkah di antaranya.
+const RUSH := [{"name": "Rantai Biasa", "n": 3, "coins": 200, "kristal": 1}, {"name": "Rantai Raja", "n": 5, "coins": 400, "kristal": 3}]
+const RUSH_NEED := 3  # terbuka sesudah sekian peta Perburuan Bos
+const RUSH_BUFFS := {"serang": ["Serangan +25%", "swords"], "nyawa": ["Nyawa +2", "heart"], "jurus": ["JURUS terisi 30% lebih cepat", "flame"],
+	"cepat": ["Lari +15%", "play"], "perisai": ["Perisai awal tiap bos (8 detik)", "lock"]}
+
+# Jaga Api Unggun: empat tapak pertahanan di sekeliling api. Biaya per tingkat = [kayu, batu bara] sesi.
+const FIRE_PADS := [["pagar", Vector2(0, 4.5)], ["menara", Vector2(4.5, 0)], ["lentera", Vector2(0, -4.5)], ["menara", Vector2(-4.5, 0)]]
+const FIRE_BUILD := {"pagar": ["Pagar Duri", [[6, 0], [10, 0], [14, 0]]], "menara": ["Menara Panah", [[8, 3], [12, 5], [16, 8]]], "lentera": ["Lentera Suci", [[0, 5], [0, 8], [0, 11]]]}
+const FIRE_REPAIR := 5  # kayu untuk memulihkan api 15% (tapak sudah tingkat 3)
+const FIRE_WAVE := 20.0
+const FIRE_BONUS := {6: 150, 11: 400}  # gelombang yang dimulai -> koin (bertahan 5 dan 10 gelombang)
+
+# Tantangan Kilat: berganti tiap hari menurut tanggal HP.
+const KILAT := [["Hujan Meteor", "Lingkaran bahaya jatuh acak, koin 1,5x"], ["Mode Cepat", "Kamu dan MUSUH 30% lebih cepat"], ["Raja Kecil", "MUSUH sedikit tapi besar dan tebal"]]
+const KILAT_TIME := 90.0
+const KILAT_COINS := 100  # bonus menang, sekali sehari
+const KILAT_KRISTAL := 1
+
+const FEVER_TIME := 8.0  # Demam Rimba
 const RAYA_HP := 220.0
 const RAYA_TIME := 180.0
 const RAYA_LEVEL := 10
@@ -172,6 +192,12 @@ const MODE_INFO := {
 		"Lomba Tebang: skor tertinggi menang. Lawan Bos Bersama: bangunkan teman yang pingsan.", "Hadiah: koin dari permainanmu sendiri."],
 	"raya": ["Kurangi nyawa bos raksasa sebanyak mungkin dalam 3 menit.", "Tiga fase: jurus biasa, lalu lantai berduri, lalu anak buah datang. Sesudah jurus, lingkar emas menyala: pukul saat itu, kerusakannya 2 kali.",
 		"Terbuka di level 10. Bosnya berganti tiap minggu.", "Hadiah sesuai nyawa bos yang dikurangi, penuh sekali sehari. Menumbangkan memberi gelar."],
+	"kilat": ["Bertahan 90 detik dengan aturan yang berganti tiap hari.", "Hujan Meteor, Mode Cepat, atau Raja Kecil, bergiliran menurut tanggal.", "Selalu terbuka.",
+		"Bonus menang 100 koin dan 1 kristal, sekali sehari."],
+	"rantai": ["Kalahkan bos beruntun: 3 bos (Biasa) atau 5 bos (Raja, yang terakhir mengamuk).", "Di antara bos pilih 1 dari 3 berkah. Waktu totalmu dihitung.", "Terbuka sesudah 3 peta Perburuan Bos. Tidak bisa dilanjutkan.",
+		"Hadiah: 200 koin 1 kristal (Biasa), 400 koin 3 kristal (Raja), dan taring."],
+	"api": ["Jaga Api Unggun Suci dari gelombang MUSUH yang datang dari empat arah.", "Tebang dan tambang untuk kayu dan batu bara, lalu bangun Pagar Duri, Menara Panah, dan Lentera Suci di tapak sekitar api.", "Selalu terbuka. Kalah bila api padam atau nyawamu habis.",
+		"Hadiah: koin dari MUSUH; bonus 150 koin (5 gelombang) dan 400 koin (10 gelombang)."],
 	"desa": ["Tempat aman untuk jalan-jalan.", "Dekati Pedagang (toko), Pandai Besi (Bengkel di Markas), atau Tetua Desa (papan misi).",
 		"Tidak ada MUSUH dan tidak ada batas waktu.", "Keluar lewat tombol jeda."],
 }
@@ -316,7 +342,7 @@ const TASKS := [
 # Pengelompokan layar "Mau main apa?" (hanya tampilan, syarat buka tidak berubah).
 const MODE_GROUPS := [
 	["Utama", ["babak", "buru", "jelajah"]],
-	["Petualangan & Tantangan", ["ekspedisi", "teka", "gua", "bertahan", "raya"]],
+	["Petualangan & Tantangan", ["kilat", "rantai", "api", "ekspedisi", "teka", "gua", "bertahan", "raya"]],
 	["Sosial & Santai", ["desa", "mabar"]],
 ]
 # Misi mingguan: [id, judul, target, hadiah]. Tiap Senin dipilih 3. Semua bisa diselesaikan tanpa internet.
@@ -337,8 +363,10 @@ const COSMETICS := {
 	"daun": {"kind": "frame", "name": "Bingkai Daun", "need": "eksp", "color": Color("4ade80")},
 	"penjaga": {"kind": "title", "name": "Penjaga Rimba", "need": "gua"},
 	"ungu": {"kind": "aura", "name": "Aura Relik", "need": "gua", "color": Color("c084fc")},
+	"rantai": {"kind": "title", "name": "Pemutus Rantai", "need": "rantai"},
+	"bara": {"kind": "frame", "name": "Bingkai Bara", "need": "api", "color": Color("fb923c")},
 }
-const NEEDS := {"level": "Capai level 30", "raya": "Tumbangkan World Boss", "eksp": "Tamatkan Ekspedisi ke-3", "gua": "Tamatkan Gua Rahasia tingkat Sulit"}
+const NEEDS := {"level": "Capai level 30", "raya": "Tumbangkan World Boss", "eksp": "Tamatkan Ekspedisi ke-3", "gua": "Tamatkan Gua Rahasia tingkat Sulit", "rantai": "Tamatkan Rantai Raja", "api": "Bertahan 10 gelombang di Jaga Api Unggun"}
 # Hiasan Markas: tempat menumpahkan bahan berlebih, tanpa keuntungan permainan.
 const DECOR := {
 	"obor": {"name": "Obor Rimba", "info": "Dua obor menyala di depan Markas.", "cost": {"wood": 400, "gold": 30}},

@@ -1,4 +1,4 @@
-# Update terakhir: Minggu, 20/12/2026 10:15 WIB
+# Update terakhir: Minggu, 20/12/2026 11:24 WIB
 # godot --headless --path . --script tests.gd
 extends SceneTree
 
@@ -25,6 +25,121 @@ func fell(g: Game) -> Array:
 		if not out.is_empty() and out[0].e == "fall":
 			break
 	return out
+
+
+func _tik(g, detik: float, at: Vector2) -> Array:
+	var out := []
+	for i in int(detik / 0.1):
+		out.append_array(g.apply({"t": "tick", "dt": 0.1, "at": at, "air": true}))
+	return out
+
+
+func _uji_518() -> void:
+	var Meta13 = load("res://meta.gd")
+	# Rantai Bos: bos, berkah, bos berikutnya, tamat
+	var r = Game.new()
+	r.setup(0, 3, {}, "rantai")
+	r.s.hearts = 99
+	r.s.max_hearts = 99
+	var minta := 0
+	for n in 3:
+		_tik(r, 3.0, Vector2.ZERO)
+		var bos: Array = r.s.enemies.filter(func(f): return f.kind == "bos")
+		check(bos.size() == 1, "rantai: bos ke-%d muncul" % (n + 1))
+		r.s.hearts = 99
+		for foe in r.s.enemies.duplicate():
+			r._hurt_foe(foe, 9999.0, Vector2.ZERO)
+		var ev := _tik(r, 0.2, Vector2.ZERO)
+		if ev.any(func(e): return e.e == "berkah"):
+			minta += 1
+			var serang: float = r.s.damage
+			r.apply({"t": "berkah", "id": "serang"})
+			check(r.s.damage > serang, "rantai: berkah berlaku")
+	check(minta == 2 and r.s.rush.won and r.s.over, "rantai: tamat sesudah bos terakhir")
+	var raja = Game.new()
+	raja.setup(1, 3, {}, "rantai")
+	raja.s.rush.i = 4
+	raja.s.rush.rest = 0.0
+	_tik(raja, 0.2, Vector2.ZERO)
+	check(raja.s.enemies.filter(func(f): return f.kind == "bos")[0].rage, "rantai raja: bos terakhir mengamuk")
+	# Jaga Api Unggun
+	var a = Game.new()
+	a.setup(0, 5, {}, "api")
+	var pad: Vector2 = a.s.fire.pads[1].pos
+	check(a.apply({"t": "bangun", "i": 1, "at": pad})[0].e == "kurang", "api: tanpa bahan tidak terbangun")
+	a.s.bag.wood = 60
+	a.s.bag.coal = 30
+	a.s.fire.next = 99.0
+	_tik(a, 0.1, pad)
+	check(a.s.fire.wood == 60 and a.s.bag.wood == 0, "api: bahan sesi tidak masuk gudang")
+	a.apply({"t": "bangun", "i": 1, "at": pad})
+	a.apply({"t": "bangun", "i": 0, "at": a.s.fire.pads[0].pos})
+	check(a.s.fire.pads[1].lv == 1 and a.s.fire.pads[0].lv == 1 and a.s.fire.wood == 46, "api: menara dan pagar terbangun")
+	var f: Dictionary = a.spawn_foe("golem", Vector2(8, 0))
+	f.wake = 0.0
+	var ev := _tik(a, 2.0, Vector2(-15, -15))
+	check(ev.any(func(e): return e.e == "panah") and f.hp < f.max and f.pos.x < 8.0, "api: menara menembak, musuh berjalan ke api")
+	f.pos = Vector2(1.0, 0.0)
+	f.hp = 9999.0
+	a.s.fire.hp = 0.5
+	_tik(a, 1.5, Vector2(-15, -15))
+	check(a.s.over and a.s.fire.hp <= 0.0, "api: padam berarti kalah")
+	# Demam Rimba
+	var d = Game.new()
+	d.setup(1, 7, {}, "babak")
+	d.s.combo = Game.COMBO_MAX
+	for i in 45:
+		d.s.combo_left = 1.0
+		d.apply({"t": "tick", "dt": 0.1, "at": Vector2.ZERO, "air": true})
+	check(d.s.fever > 0.0 and d.move_speed() > d.s.speed, "demam: combo x5 ditahan 4 detik")
+	_tik(d, 9.0, Vector2.ZERO)
+	check(d.s.fever == 0.0 and is_equal_approx(d.move_speed(), d.s.speed), "demam: habis bersih")
+	for i in 2:
+		var m: Dictionary = d.spawn_foe("kroco", Vector2(1, 0))
+		m.windup = 0.2
+		d.s.dash = 0.0
+		d.apply({"t": "dash", "at": Vector2.ZERO})
+	check(d.s.fever > 0.0, "demam: dua Hindar Sempurna beruntun")
+	var w = Game.new()
+	w.setup(0, 7, {}, "raya")
+	check(w._start_fever().is_empty(), "demam: tidak di World Boss")
+	# tong peledak
+	var t = Game.new()
+	t.setup(1, 9, {}, "bertahan")
+	t.s.safe = 99.0
+	var korban: Dictionary = t.spawn_foe("golem", Vector2(3, 0))
+	korban.wake = 9.0
+	t.s.props.append({"id": 999, "kind": "tong", "pos": Vector2(2, 0), "fuse": -1.0})
+	t.apply({"t": "attack", "at": Vector2(2, 2)})
+	var nyawa: int = t.s.hearts
+	t.s.safe = 0.0
+	var boom := _tik(t, 0.6, Vector2(2, 0))
+	check(boom.any(func(e): return e.e == "ledak") and korban.hp < korban.max and t.s.hearts == nyawa and t.s.props.is_empty(), "tong meledak melukai musuh, bukan pemain")
+	# simpanan lama tanpa kunci baru tetap bisa dilanjutkan
+	var lama: Dictionary = t.snapshot()
+	for key in Game.NEW_KEYS:
+		lama.s.erase(key)
+	var lanjut = Game.new()
+	lanjut.setup(1, 9, {}, "bertahan")
+	check(lanjut.resume(lama) and lanjut.s.fever == 0.0, "simpanan lama tetap bisa dilanjutkan")
+	# Tantangan Kilat
+	for kind in 3:
+		var k = Game.new()
+		k.setup(kind, 11, {}, "kilat")
+		k.s.hearts = 500
+		k.s.max_hearts = 500
+		_tik(k, 12.0, Vector2.ZERO)
+		if kind == 2:
+			check(k.s.enemies.all(func(x): return x.get("elite", false)) and not k.s.enemies.is_empty(), "kilat: Raja Kecil")
+		k.s.time = 0.05
+		_tik(k, 0.2, Vector2.ZERO)
+		check(k.s.over, "kilat %d selesai saat waktu habis" % kind)
+	var p: Dictionary = Meta13.fresh()
+	check(Meta13.kilat_win(p, "a") and not Meta13.kilat_win(p, "a") and p.coins == Data.KILAT_COINS, "kilat: bonus sekali sehari")
+	check(Meta13.mode_lock(p, "rantai") != "" and Meta13.rush_clear(p, 1, 200) and not Meta13.rush_clear(p, 1, 300) and Meta13.earned(p, "rantai"), "rantai: kunci, rekor, gelar")
+	check(Meta13.fire_record(p, 10) and Meta13.earned(p, "api") and Meta13.load_from(p).api.best == 10, "api: rekor gelombang tersimpan")
+	var csv: Array = Meta13.tidy([{"mode": "tualang", "damage_dealt": 26.16}])
+	check(csv[0].damage_dealt == 26, "data uji: kerusakan selalu bulat")
 
 
 func _init() -> void:
@@ -1125,7 +1240,7 @@ func _init() -> void:
 	var urut := []
 	for group in Data.MODE_GROUPS:
 		urut.append_array(group[1])
-	check(urut.size() == 10 and urut.all(func(id): return Data.MODE_INFO.has(id) and urut.count(id) == 1), "tiap mode ada di satu kelompok")
+	check(urut.size() == 13 and urut.all(func(id): return Data.MODE_INFO.has(id) and urut.count(id) == 1), "tiap mode ada di satu kelompok")
 	var baru := Meta.fresh()
 	check(Meta.mode_lock(baru, "gua") != "" and Meta.mode_lock(baru, "raya") != "" and Meta.mode_lock(baru, "babak") == "" and Meta.mode_lock(gaya, "raya") == "", "syarat kartu terkunci")
 	check(not Meta.buy_decor(baru, "obor"), "hiasan perlu bahan")
@@ -1387,6 +1502,7 @@ func _init() -> void:
 	lambat.fill(50.0)
 	check(Meta13.perf_report(cepat).gfx == 3 and Meta13.perf_report(lambat) == {"avg": 20, "low": 20, "gfx": 1} and Meta13.perf_report([]).gfx == 1, "saran preset uji performa")
 	check(Meta13.newcomer(Meta13.fresh(), 1) and not Meta13.newcomer(Meta13.fresh(), 4), "pemain baru")
+	_uji_518()
 	var berita: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://baru.json"))
 	var adegan := FileAccess.get_file_as_string("res://alat/video.gd")
 	check(berita.fitur.all(func(f): return f.has_all(["id", "judul", "sebelum", "sesudah", "durasi"]) and ("func _seg_%s(" % f.id) in adegan), "baru.json lengkap dan punya adegan video")

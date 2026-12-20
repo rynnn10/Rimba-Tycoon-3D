@@ -12,6 +12,101 @@ func check(ok: bool, name: String) -> void:
 		print("UI x ", name)
 
 
+# Mode baru, layar hasil, dan editor HUD.
+func uji_518(tombol: Callable) -> void:
+	var simpan_hud: Dictionary = Sfx.opt.hud.duplicate(true)
+	var profil: Dictionary = m.profile.duplicate(true)
+	m.profile.hunt = 3
+	for job in [["kilat", 0], ["rantai", 0], ["api", 0]]:
+		m.start(job[1], job[0])
+		await wait()
+		check(m.playing and m.game.s.mode == job[0], "mode %s mulai" % job[0])
+		m._leave()
+		await wait()
+		check(tombol.call("Ya, ke menu").size() == 1, "keluar dari %s minta konfirmasi" % job[0])
+		m.back_popup()
+		await wait()
+	m.start(0, "api")
+	m.game.s.fire.wood = 40
+	m.game.s.fire.coal = 10
+	m.world.player.position = Vector3(4.5, 0, 0)
+	await wait()
+	await wait()
+	check(m.build_btn.visible, "api: tombol Bangun muncul di dekat tapak")
+	m._swing()
+	m._build_near()
+	await wait()
+	check(m.game.s.fire.pads[1].lv == 1, "api: tombol Bangun memasang menara")
+	m.game.s.fire.hp = 0.0
+	m.game.s.time = 0.0
+	await get_tree().create_timer(2.0).timeout
+	check(tombol.call("Main Lagi").size() == 1, "api: layar hasil")
+	m.start(0, "rantai")
+	m.game.s.rush.ask = true
+	m._react([{"e": "berkah"}])
+	await wait()
+	check(not m.playing and m.overlay != null, "rantai: layar pilih berkah")
+	await get_tree().create_timer(5.6).timeout
+	check(m.playing and m.game.s.rush.buffs.size() == 1, "rantai: berkah terpilih sendiri sesudah 5 detik")
+	m.show_menu()
+	await wait()
+	# migrasi tata letak lama 4 tombol
+	Sfx.opt.hud = {"chop": [-300.0, -130.0, 1.2]}
+	m.start(1)
+	await wait()
+	var view: Vector2 = get_viewport().get_visible_rect().size
+	check(m.hud_spot("chop")[0].is_equal_approx(view + Vector2(-300, -130)) and is_equal_approx(m.hud_spot("chop")[2], 1.2), "tata letak lama terbawa")
+	Sfx.opt.hud = {"dash": [0.0, 0.0, 1.0, false], "peta": [-400.0, 200.0, 0.5, true], "chop": [0.0, 0.0, 1.0, false], "bos": [9999.0, 9999.0, 1.5, true]}
+	m._hud()
+	await wait()
+	check(not m.dash_btn.visible and m.chop_btn.visible, "HINDAR bisa disembunyikan, SERANG tidak")
+	check(Rect2(Vector2.ZERO, view).grow(1.0).encloses(m.hud_rect("bos")), "bagian HUD tidak keluar layar")
+	check(is_equal_approx(m.hud_groups.peta.scale.x, 0.5), "peta kecil bisa diperkecil")
+	m.show_layout()
+	await wait()
+	check(m.hud_edit and m.dash_btn.visible and tombol.call("Pratinjau: Standar").size() == 1, "editor HUD terbuka saat bermain")
+	tombol.call("Pratinjau")[0].pressed.emit()
+	await wait()
+	check(m.boss_bar.visible, "pratinjau Lawan Bos menampilkan bilah bos")
+	tombol.call("Kembalikan bawaan")[0].pressed.emit()
+	await wait()
+	check(Sfx.opt.hud.is_empty(), "Kembalikan bawaan")
+	tombol.call("Undo")[0].pressed.emit()
+	await wait()
+	check(Sfx.opt.hud.has("dash"), "Undo satu langkah")
+	Sfx.opt.hud = {}
+	m._layout_done()
+	await wait()
+	check(not m.hud_edit and m.playing, "selesai mengedit kembali ke permainan")
+	m.show_menu()
+	await wait()
+	m.show_layout()
+	await wait()
+	check(m.hud_edit, "editor HUD terbuka dari menu")
+	m._layout_done()
+	await wait()
+	check(m.game == null and not m.playing, "keluar editor dari menu bersih")
+	# bagian HUD bawaan tidak saling bertumpuk di tiga rasio
+	var ukuran: Vector2i = get_tree().root.content_scale_size
+	for lebar in [1280, 1560, 1600]:
+		get_tree().root.content_scale_size = Vector2i(lebar, 720)
+		get_tree().root.size = Vector2i(lebar, 720)
+		await wait()
+		m.start(1)
+		await wait()
+		var kunci := ["stick", "chop", "pause", "skill", "dash", "jump", "nyawa", "pita", "peta"]
+		for a in kunci.size():
+			for b in range(a + 1, kunci.size()):
+				var iris: Rect2 = m.hud_rect(kunci[a]).intersection(m.hud_rect(kunci[b]))
+				var bulat: bool = kunci[a] in m.BUTTONS and kunci[b] in m.BUTTONS
+				check(bulat or iris.size.x < 9.0 or iris.size.y < 9.0, "HUD bertumpuk %d: %s dan %s %s" % [lebar, kunci[a], kunci[b], iris.size])
+		m.show_menu()
+		await wait()
+	get_tree().root.content_scale_size = ukuran
+	Sfx.opt.hud = simpan_hud
+	m.profile = profil
+
+
 func wait(s := 0.3) -> void:
 	await get_tree().create_timer(s).timeout
 
@@ -21,7 +116,7 @@ func _popups() -> int:
 
 
 func _ready() -> void:
-	get_tree().create_timer(60.0).timeout.connect(get_tree().quit.bind(1))
+	get_tree().create_timer(90.0).timeout.connect(get_tree().quit.bind(1))
 	var path: String = Sfx.CONFIG
 	var saved = FileAccess.get_file_as_bytes(path) if FileAccess.file_exists(path) else null
 	load("res://social.gd").URL = ""
@@ -118,6 +213,7 @@ func _ready() -> void:
 	get_tree().root.content_scale_size = ukuran
 	Sfx.opt.hud = hud
 	Sfx.opt.menu = menu_simpan
+	await uji_518(tombol)
 	m.close_popup()
 	var gelar := str(m.profile.title)
 	var tata: Dictionary = Sfx.opt.menu

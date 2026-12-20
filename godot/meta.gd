@@ -1,4 +1,4 @@
-# Update terakhir: Minggu, 20/12/2026 10:15 WIB
+# Update terakhir: Minggu, 20/12/2026 11:23 WIB
 # Profil pemain di luar babak: koin, barang, upgrade, karakter, misi, rekor. Murni data.
 class_name Meta
 extends RefCounted
@@ -9,7 +9,8 @@ static func fresh() -> Dictionary:
 		"stats": {}, "claimed": {}, "daily": "", "board": [], "adv": {"solved": [], "at": 0, "seen": [0]}, "exp": {},
 		"friends": [], "motto": "", "city": "", "province": "", "code": "", "key": "", "hunt": 0,
 		"camp": {}, "meal": "", "charms": [], "slots": [], "pos_at": 0, "task": {}, "pet": "", "mined": {}, "seen": {}, "tutor": false, "garden": {}, "raya": {}, "title": "",
-		"weekly": {}, "cos": [], "wear": {}, "decor": [], "presets": {}, "login": {}, "pins": []}
+		"weekly": {}, "cos": [], "wear": {}, "decor": [], "presets": {}, "login": {}, "pins": [],
+		"rush": {}, "api": {}, "kilat": {}}
 
 
 # Lengkapi simpanan lama dengan kunci yang belum ada.
@@ -28,6 +29,9 @@ static func load_from(saved: Dictionary) -> Dictionary:
 	p.asah = int(p.asah)
 	p.kit = p.kit.duplicate() if p.kit is Dictionary else {}
 	p.gua = p.gua.duplicate() if p.gua is Dictionary else {}
+	p.rush = p.rush if p.rush is Dictionary else {}
+	p.api = p.api if p.api is Dictionary else {}
+	p.kilat = p.kilat if p.kilat is Dictionary else {}
 	p.raya = p.raya.duplicate() if p.raya is Dictionary else {}
 	p.title = str(p.title)
 	p.weekly = p.weekly if p.weekly is Dictionary and p.weekly.get("got") is Dictionary else {}
@@ -532,6 +536,10 @@ static func earned(p: Dictionary, need: String) -> bool:
 			return bool(p.exp.get("2", p.exp.get(2, {})).get("done", false))
 		"gua":
 			return int(p.gua.get("best2", 0)) > 0
+		"rantai":
+			return int(p.rush.get("best1", 0)) > 0
+		"api":
+			return int(p.api.get("best", 0)) >= 10
 	return false
 
 
@@ -687,7 +695,37 @@ static func mode_lock(p: Dictionary, id: String) -> String:
 		return "Tamatkan Ekspedisi %s" % Data.EXPEDITIONS[0].name
 	if id == "raya" and level_of(p) < Data.RAYA_LEVEL:
 		return "Capai level %d" % Data.RAYA_LEVEL
+	if id == "rantai" and p.hunt < Data.RUSH_NEED:
+		return "Tamatkan %d peta Perburuan Bos" % Data.RUSH_NEED
 	return ""
+
+
+# Hasil Rantai Bos yang tamat. Mengembalikan true bila waktu tercepat baru.
+static func rush_clear(p: Dictionary, v: int, seconds: int) -> bool:
+	var best := int(p.rush.get("best%d" % v, 0))
+	var record := best == 0 or seconds < best
+	p.rush["best%d" % v] = seconds if record else best
+	p.coins += Data.RUSH[v].coins
+	p.kristal = int(p.kristal) + Data.RUSH[v].kristal
+	return record
+
+
+# Gelombang tertinggi Jaga Api Unggun (yang berhasil dilewati).
+static func fire_record(p: Dictionary, waves: int) -> bool:
+	if waves <= int(p.api.get("best", 0)):
+		return false
+	p.api["best"] = waves
+	return true
+
+
+# Bonus Tantangan Kilat: sekali sehari. Mengembalikan true bila diberikan.
+static func kilat_win(p: Dictionary, today: String) -> bool:
+	if str(p.kilat.get("day", "")) == today:
+		return false
+	p.kilat["day"] = today
+	p.coins += Data.KILAT_COINS
+	p.kristal = int(p.kristal) + Data.KILAT_KRISTAL
+	return true
 
 
 static func buy_decor(p: Dictionary, id: String) -> bool:
@@ -707,8 +745,10 @@ static func telemetry_row(sample: Dictionary, s: Dictionary) -> Dictionary:
 	var seen: bool = sample.frames > 0
 	var boss: Array = s.get("enemies", []).filter(func(f): return f.kind == "bos")
 	return {"mode": sample.mode, "account_level": sample.get("account"), "stage_index": sample.level, "outcome": outcome(sample.get("end", {}), s),
-		"damage_dealt": snappedf(float(s.get("total", 0.0)), 0.01),
-		"boss_hp_pct": ceili(boss[0].hp / boss[0].max * 100.0) if boss.size() else (0 if int(s.get("bosses", 0)) > 0 else null), "attack_power": snappedf(float(s.damage), 0.01), "remaining_hp": maxi(int(s.hearts), 0),
+		"damage_dealt": roundi(float(s.get("total", 0.0))),
+		# bertahan: hanya bos yang masih hidup saat sesi berakhir
+		"boss_hp_pct": ceili(boss[0].hp / boss[0].max * 100.0) if boss.size() else (0 if int(s.get("bosses", 0)) > 0 and sample.mode != "bertahan" else null),
+		"attack_power": snappedf(float(s.damage), 0.01), "remaining_hp": maxi(int(s.hearts), 0),
 		"session_duration": int(s.elapsed), "fps_min": int(sample.low) if seen else null,
 		"fps_average": snappedf(sample.sum / sample.frames, 0.1) if seen else null, "ram_peak": int(sample.ram) if sample.ram > 0.0 else null}
 
@@ -728,7 +768,9 @@ static func tidy(rows: Array) -> Array:
 		var out := {}
 		for k in TELEMETRY:
 			var v = row.get(k, row.get("level") if k == "stage_index" else null)
-			if v is float:
+			if k == "damage_dealt" and v != null:
+				v = roundi(float(v))  # baris lama pecahan ikut dibulatkan
+			elif v is float:
 				v = int(v) if v == floorf(v) else snappedf(v, 0.01)
 			out[k] = v
 		return out)
@@ -1042,6 +1084,14 @@ static func mode_best(p: Dictionary, id: String, stars: Dictionary) -> String:
 			for row in p.board:  # sudah urut skor tertinggi
 				if str(row.label).begins_with("Bertahan"):
 					return "Terbaik: skor %d" % int(row.score)
+		"rantai":
+			var rows: Array = []
+			for v in Data.RUSH.size():
+				if int(p.rush.get("best%d" % v, 0)) > 0:
+					rows.append("%s %d dtk" % [Data.RUSH[v].name.get_slice(" ", 1), int(p.rush["best%d" % v])])
+			return "  ·  ".join(rows)
+		"api":
+			return "Terbaik: %d gelombang" % int(p.api.best) if int(p.api.get("best", 0)) > 0 else ""
 		"raya":
 			var fast := float(p.raya.get("fast", 0.0))
 			var part := float(p.raya.get("best", 0.0))

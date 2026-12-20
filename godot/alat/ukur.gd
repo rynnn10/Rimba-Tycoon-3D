@@ -28,9 +28,9 @@ func ukur(nama: String) -> void:
 		draws += Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)
 		things += Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME)
 	var ms: float = (last - start) / 1000.0 / frames
-	print("UKUR | %s | %.0f | %.1f | %.0f | %.0f | %.0f | %d | %.0f | %.0f |" % [nama, 1000.0 / ms, ms, worst, draws / frames, things / frames,
+	print("UKUR | %s | %.0f | %.1f | %.0f | %.0f | %.0f | %d | %.0f | %.0f | %d |" % [nama, 1000.0 / ms, ms, worst, draws / frames, things / frames,
 		Performance.get_monitor(Performance.OBJECT_NODE_COUNT), Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0,
-		Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0])
+		Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0, Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT)])
 
 
 func _ready() -> void:
@@ -42,11 +42,12 @@ func _ready() -> void:
 	add_child(m)
 	await jeda(3.5)
 	m._graphics()
+	m.world.weld_on = not "tanpa-gabung" in OS.get_cmdline_user_args()
 	if "tanpa-bayang" in OS.get_cmdline_user_args():
 		m.world.sun.shadow_enabled = false
 	m.profile = Meta.load_from({"key": "0123456789abcdef", "xp": 999999, "coins": 5000, "camp": {"pos": 3, "dapur": 2, "bengkel": 2, "altar": 1, "kandang": 1}})
 	m.known_level = 30
-	print("UKUR | layar | FPS | ms rata | ms terburuk | draw call | objek | node | RAM MB | VRAM MB |")
+	print("UKUR | layar | FPS | ms rata | ms terburuk | draw call | objek | node | RAM MB | VRAM MB | yatim |")
 	m.show_menu()
 	await ukur("menu")
 	Layar.play_menu(m)
@@ -55,16 +56,20 @@ func _ready() -> void:
 	Layar.camp(m)
 	await ukur("markas")
 	m.close_popup()
-	for job in [["babak", 4], ["bertahan", 3], ["raya", 0]]:
+	for job in [["babak", 4], ["bertahan", 3], ["raya", 0], ["desa", 0], ["api", 0]]:
 		m.start(job[1], job[0])
 		await jeda(2.0)
 		m.game.s.safe = 99.0
 		var at: Vector2 = m.world.pos2()
-		if job[0] == "bertahan":
+		if job[0] == "api":
+			m.game.s.fire.next = 999.0
+			for i in 4:
+				m.game.s.fire.pads[i].lv = 2
+		if job[0] in ["bertahan", "api"]:
 			var kinds: Array = Data.THEMES[m.game.s.theme].foes
 			for i in 20:
 				m.game.spawn_foe(kinds[i % kinds.size()], at + Vector2.from_angle(i) * 7.0).wake = 0.0
-		await ukur(job[0] if job[0] != "bertahan" else "bertahan + 20 musuh")
+		await ukur(job[0] if not job[0] in ["bertahan", "api"] else job[0] + " + 20 musuh")
 		if job[0] == "bertahan":  # bagian CPU: aturan dan penyamaan tampilan, per panggilan
 			for part in [["world.sync", func(): m.world.sync(m.game.s)], ["_refresh_hud", func(): m._refresh_hud()],
 					["game tick", func(): m.game.apply({"t": "tick", "dt": 0.016, "at": m.world.pos2()})]]:

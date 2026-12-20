@@ -1,4 +1,4 @@
-# Update terakhir: Sabtu, 19/12/2026 18:29 WIB
+# Update terakhir: Minggu, 20/12/2026 11:26 WIB
 # Tampilan 3D: arena per tema, pemain, musuh, sumber daya, efek. Keadaan dibaca dari Game.s.
 extends Node3D
 
@@ -109,6 +109,14 @@ var npcs := {}  # penduduk pemberi misi
 var casts := {}  # daerah merah jurus bos, per id bos
 var birds := {}
 var pet: Node3D
+var barrels := {}  # tong peledak dan jamur pulih
+var fire_node: Node3D  # Api Unggun Suci dan empat tapaknya
+var arena_node: Node3D  # pilar Rantai Bos
+var fever_ring: MeshInstance3D
+var trail: MeshInstance3D  # jejak tebasan, satu dipakai ulang
+var trail_color := Color("e2e8f0")
+var arrows: Array = []  # anak panah menara, dipakai ulang
+var arrow_next := 0
 var pet_kind := ""
 var pointer: Node3D  # panah Burung Hantu ke peti
 
@@ -1167,6 +1175,8 @@ func show_desa() -> void:
 		wall.position = at + Vector3(0, 0.85, -1.9)
 		if not who.get("open_air", false):  # pelatih berdiri di lapangan, tanpa rumah yang menutupi
 			root.add_child(wall)
+		else:
+			wall.free()
 		var roof := CylinderMesh.new()
 		roof.top_radius = 0.0
 		roof.bottom_radius = 2.2
@@ -1177,6 +1187,8 @@ func show_desa() -> void:
 		cap.rotation.y = PI / 4
 		if not who.get("open_air", false):
 			root.add_child(cap)
+		else:
+			cap.free()
 		var man := build_hero(who.char, Data.CHARS[who.char].get("start", 0))
 		man.name = who.id
 		var float_ := Sprite3D.new()  # balon ikon mengambang
@@ -1279,6 +1291,7 @@ func swing(at: Vector2) -> void:
 	face(at)
 	swing_count += 1
 	_once(swings[swing_count % swings.size()], 0.42)
+	_slash(at)
 
 
 # Tembakan pemain: anak panah atau bola tenaga, meledak kecil di sasaran.
@@ -1475,6 +1488,8 @@ func sync(s: Dictionary) -> void:
 	_match(foes, s.get("enemies", []), _make_foe)
 	_match(coins, s.get("coins", []), _make_coin)
 	_match(shots, s.get("shots", []), _make_shot)
+	_match(barrels, s.get("props", []), _make_barrel)
+	_sync_modes(s)
 	var trader: Dictionary = s.get("trader", {})
 	_match(traders, [] if trader.is_empty() else [trader], _make_trader)
 	var marks: Array = s.get("enemies", [])
@@ -1484,6 +1499,12 @@ func sync(s: Dictionary) -> void:
 			var trap: Dictionary = s.gua.traps[i]
 			if trap.t <= Data.TRAP_WARN:
 				marks.append({"id": -1 - i, "cast": {"type": "duri", "spots": [trap.pos], "from": trap.pos}})
+	if s.has("kilat"):  # hujan meteor
+		marks = marks.duplicate()
+		for i in s.kilat.traps.size():
+			var rock: Dictionary = s.kilat.traps[i]
+			if rock.t <= Data.TRAP_WARN:
+				marks.append({"id": -1 - i, "cast": {"type": "duri", "spots": [rock.pos], "from": rock.pos}})
 	if s.has("raya"):
 		marks = marks.duplicate()
 		for i in s.raya.traps.size():
@@ -2218,6 +2239,20 @@ func _make_foe(f: Dictionary) -> Node3D:
 			shape.create_tween().tween_property(shape, "scale", Vector3.ONE * look[1], 1.0).set_trans(Tween.TRANS_BACK)
 	if f.kind == "bos":
 		_crown(root, f.theme)
+	var alive: Array = []  # mata berkedip satu-satu: jangan digabung
+	for child in root.get_children():
+		if child.has_meta("crit"):
+			alive = child.get_meta("crit").eyes
+	_weld(root, alive)
+	if f.get("elite", false):  # musuh elit: lebih besar, bercincin ungu-emas
+		root.get_child(0).scale *= 1.3
+		for band in [[1.0, Color("c084fc")], [1.25, Color("fde047")]]:
+			var torus := TorusMesh.new()
+			torus.inner_radius = band[0] - 0.12
+			torus.outer_radius = band[0]
+			var halo := _mesh(torus, band[1], 1.6)
+			halo.position.y = 0.12
+			root.add_child(halo)
 	root.add_child(blob(1.7 if f.kind == "bos" else 0.65))
 	root.position = Vector3(f.pos.x, 0, f.pos.y)
 	root.set_meta("rig", look[2])
@@ -2332,6 +2367,298 @@ func foe_hit(id: int) -> void:
 	tw.tween_property(shape, "scale", size * Vector3(1.3, 0.75, 1.3), 0.06)
 	tw.tween_property(shape, "scale", size, 0.12).set_trans(Tween.TRANS_BACK)
 	shake = maxf(shake, 0.18)
+
+
+# Gabungkan mesh yang bergerak bersama (satu sendi, atau satu kerangka) supaya digambar sekali.
+# Hanya mesh bertulang dan bentuk buatan kode ("@..."): bagian karakter lama dianimasikan per node.
+static var weld_on := true  # alat/ukur.gd mematikannya untuk membandingkan
+static var _welded := {}  # isi mesh -> ArrayMesh, dipakai bersama semua musuh sejenis
+static var _flat_paint: StandardMaterial3D
+
+
+static func _weld(node: Node, keep: Array) -> void:
+	if not weld_on:
+		return
+	var groups := {}
+	for child in node.get_children():
+		var mi := child as MeshInstance3D
+		if mi and mi.mesh and mi.visible and mi.get_child_count() == 0 and not mi in keep and (mi.skin or str(mi.name).begins_with("@")):
+			for i in mi.mesh.get_surface_count():
+				var mat: Material = mi.get_active_material(i)
+				var plain := mat as StandardMaterial3D
+				var flat := plain != null and plain.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED and not plain.emission_enabled and plain.albedo_texture == null
+				var key := [mi.skin, mi.material_overlay, mi.cast_shadow, null if flat else mat]
+				if not groups.has(key):
+					groups[key] = []
+				groups[key].append([mi, i, plain.albedo_color if flat else Color.WHITE])
+		else:
+			_weld(child, keep)
+	var used := {}
+	for key in groups:
+		var list: Array = groups[key]
+		if list.size() < 2:
+			continue
+		var id := [key[3].get_instance_id() if key[3] else 0]
+		for part in list:
+			id.append([part[0].transform, part[0].mesh.get_aabb(), part[2]])
+		var mesh: ArrayMesh = _welded.get(id.hash())
+		if not mesh:
+			mesh = _join(list)
+			if key[3]:
+				mesh.surface_set_material(0, key[3])
+			else:
+				if not _flat_paint:
+					_flat_paint = StandardMaterial3D.new()
+					_flat_paint.vertex_color_use_as_albedo = true
+					_flat_paint.vertex_color_is_srgb = true
+				mesh.surface_set_material(0, _flat_paint)
+			_welded[id.hash()] = mesh
+		var one := MeshInstance3D.new()
+		one.name = "gabung"
+		one.mesh = mesh
+		one.material_overlay = key[1]
+		one.cast_shadow = key[2]
+		node.add_child(one)
+		if key[0]:
+			one.skin = key[0]
+			one.skeleton = list[0][0].skeleton
+		for part in list:
+			used[part[0]] = used.get(part[0], 0) + 1
+	for mi in used:
+		if used[mi] == mi.mesh.get_surface_count():
+			node.remove_child(mi)
+			mi.free()
+
+
+static func _join(list: Array) -> ArrayMesh:
+	var verts := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var uvs := PackedVector2Array()
+	var colors := PackedColorArray()
+	var bones := PackedInt32Array()
+	var weights := PackedFloat32Array()
+	var index := PackedInt32Array()
+	for part in list:
+		var mi: MeshInstance3D = part[0]
+		var from: Array = mi.mesh.surface_get_arrays(part[1])
+		var move := mi.transform
+		var turn := move.basis.inverse().transposed()
+		var base := verts.size()
+		for v in from[Mesh.ARRAY_VERTEX]:
+			verts.append(move * v)
+			colors.append(part[2])
+		for n in from[Mesh.ARRAY_NORMAL]:
+			normals.append((turn * n).normalized())
+		var uv = from[Mesh.ARRAY_TEX_UV]
+		if uv == null:
+			uv = PackedVector2Array()
+			uv.resize(verts.size() - base)
+		uvs.append_array(uv)
+		if mi.skin:
+			bones.append_array(from[Mesh.ARRAY_BONES])
+			weights.append_array(from[Mesh.ARRAY_WEIGHTS])
+		var order = from[Mesh.ARRAY_INDEX]
+		if order == null:
+			order = PackedInt32Array(range(verts.size() - base))
+		var flip := move.basis.determinant() < 0.0
+		for i in range(0, order.size(), 3):
+			index.append(base + order[i])
+			index.append(base + order[i + (2 if flip else 1)])
+			index.append(base + order[i + (1 if flip else 2)])
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = verts
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_TEX_UV] = uvs
+	arrays[Mesh.ARRAY_COLOR] = colors
+	arrays[Mesh.ARRAY_INDEX] = index
+	var flags := 0
+	if not bones.is_empty():
+		arrays[Mesh.ARRAY_BONES] = bones
+		arrays[Mesh.ARRAY_WEIGHTS] = weights
+		if bones.size() == verts.size() * 8:
+			flags = Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, flags)
+	return mesh
+
+
+# Jejak tebasan: seperempat cincin tipis menghadap sasaran, memudar cepat.
+func _slash(at: Vector2) -> void:
+	if not trail:
+		var tool := SurfaceTool.new()
+		tool.begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
+		for i in 13:
+			var a := -1.0 + i / 6.0
+			var wide := 0.55 * sin(PI * i / 12.0) + 0.05
+			for r in [1.9, 1.9 - wide]:
+				tool.add_vertex(Vector3(sin(a) * r, 0.0, cos(a) * r))
+		var mat := StandardMaterial3D.new()
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		trail = MeshInstance3D.new()
+		trail.mesh = tool.commit()
+		trail.material_override = mat
+		trail.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(trail)
+	var d := at - pos2()
+	var mat: StandardMaterial3D = trail.material_override
+	mat.albedo_color = Color(trail_color, 0.85)
+	trail.position = player.position + Vector3(0, 1.0, 0)
+	trail.visible = true
+	var tw := trail.create_tween().set_parallel()
+	var turn := atan2(d.x, d.y)
+	tw.tween_property(trail, "rotation:y", turn + 0.7, 0.14).from(turn - 0.7)
+	tw.tween_property(mat, "albedo_color:a", 0.0, 0.2)
+	tw.chain().tween_callback(func(): trail.visible = false)
+
+
+# Anak panah Menara Panah: delapan batang dipakai bergiliran.
+func arrow(from: Vector2, to: Vector2) -> void:
+	if arrows.size() < 8:
+		var box := BoxMesh.new()
+		box.size = Vector3(0.1, 0.1, 0.9)
+		var made := _mesh(box, Color("fde68a"), 1.5)
+		made.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(made)
+		arrows.append(made)
+	arrow_next = (arrow_next + 1) % arrows.size()
+	var node: MeshInstance3D = arrows[arrow_next]
+	node.visible = true
+	node.position = Vector3(from.x, 2.6, from.y)
+	var d := to - from
+	node.rotation.y = atan2(d.x, d.y)
+	var tw := node.create_tween()
+	tw.tween_property(node, "position", Vector3(to.x, 1.0, to.y), 0.18)
+	tw.tween_callback(func(): node.visible = false)
+
+
+func _make_barrel(p: Dictionary) -> Node3D:
+	var root := Node3D.new()
+	root.position = Vector3(p.pos.x, 0, p.pos.y)
+	if p.kind == "tong":
+		var barrel := _cyl(0.5, 0.5, 1.2, Color("dc2626"))
+		barrel.position.y = 0.6
+		root.add_child(barrel)
+		for y in [0.35, 0.85]:
+			var band := _cyl(0.54, 0.54, 0.12, Color("fde047"))
+			band.position.y = y
+			root.add_child(band)
+	else:
+		var stem := _cyl(0.16, 0.22, 0.5, Color("fef3c7"))
+		stem.position.y = 0.25
+		root.add_child(stem)
+		var cap := _cyl(0.05, 0.55, 0.45, Color("f472b6"), 0.8)
+		cap.position.y = 0.7
+		root.add_child(cap)
+	_weld(root, [])
+	root.add_child(blob(0.7))
+	return root
+
+
+# Api unggun, tapak pertahanan, pilar arena, dan aura Demam Rimba.
+func _sync_modes(s: Dictionary) -> void:
+	trail_color = Color("fde047") if s.get("golden", 0.0) > 0.0 or s.get("fever", 0.0) > 0.0 else Color("e2e8f0")
+	if s.get("fever", 0.0) > 0.0 and not fever_ring:
+		var torus := TorusMesh.new()
+		torus.inner_radius = 0.95
+		torus.outer_radius = 1.15
+		fever_ring = _mesh(torus, Color("fde047"), 2.0)
+		add_child(fever_ring)
+	if fever_ring:
+		fever_ring.visible = s.get("fever", 0.0) > 0.0
+		fever_ring.position = player.position + Vector3(0, 0.15, 0)
+		fever_ring.scale = Vector3.ONE * (1.0 + 0.1 * sin(Time.get_ticks_msec() * 0.012))
+	for p in s.get("props", []):
+		if p.fuse >= 0.0:
+			barrels[p.id].scale = Vector3.ONE * (1.15 + 0.15 * sin(Time.get_ticks_msec() * 0.05))
+	if arena_node and not s.has("rush"):
+		arena_node.queue_free()
+		arena_node = null
+	elif not arena_node and s.has("rush"):
+		arena_node = Node3D.new()
+		for i in 8:
+			var at: Vector2 = Vector2.from_angle(TAU * i / 8.0) * (s.half.x + 0.5)
+			var post := _cyl(0.35, 0.55, 5.0, Color("57534e"))
+			post.position = Vector3(at.x, 2.5, at.y)
+			arena_node.add_child(post)
+			var cloth := BoxMesh.new()
+			cloth.size = Vector3(1.0, 1.4, 0.1)
+			var flag := _mesh(cloth, Color("b91c1c"))
+			flag.position = Vector3(at.x, 4.2, at.y)
+			flag.rotation.y = -TAU * i / 8.0
+			arena_node.add_child(flag)
+		_weld(arena_node, [])
+		add_child(arena_node)
+	if fire_node and not s.has("fire"):
+		fire_node.queue_free()
+		fire_node = null
+	if not s.has("fire"):
+		return
+	var levels: Array = s.fire.pads.map(func(p): return p.lv)
+	if not fire_node or fire_node.get_meta("levels") != levels:
+		if fire_node:
+			fire_node.free()
+		fire_node = _make_fire(s.fire.pads)
+		fire_node.set_meta("levels", levels)
+		add_child(fire_node)
+	var flame: MeshInstance3D = fire_node.get_meta("fire")
+	flame.scale = Vector3.ONE * (0.6 + s.fire.hp / 100.0 * 1.1) * (1.0 + 0.08 * sin(Time.get_ticks_msec() * 0.02))
+
+
+func _make_fire(pads: Array) -> Node3D:
+	var root := Node3D.new()
+	var camp := _make_camp({"pos": Vector2.ZERO})
+	for child in camp.get_children():
+		if child is Label3D:
+			child.visible = false
+	root.add_child(camp)
+	root.set_meta("fire", camp.get_meta("fire"))
+	for pad in pads:
+		var spot := Node3D.new()
+		spot.position = Vector3(pad.pos.x, 0, pad.pos.y)
+		root.add_child(spot)
+		var base := _cyl(1.2, 1.3, 0.1, Color("a8a29e") if pad.lv == 0 else Color("78716c"))
+		base.position.y = 0.05
+		spot.add_child(base)
+		var lv: int = pad.lv
+		if lv > 0 and pad.type == "menara":
+			var tower := _cyl(0.35, 0.6, 1.4 + 0.5 * lv, Color("92400e"))
+			tower.position.y = (1.4 + 0.5 * lv) / 2.0
+			spot.add_child(tower)
+			var roof := _cyl(0.0, 0.85, 0.7, Color("b91c1c"))
+			roof.position.y = 1.7 + 0.5 * lv
+			spot.add_child(roof)
+		elif lv > 0 and pad.type == "lentera":
+			var post := _cyl(0.12, 0.18, 1.6, Color("57534e"))
+			post.position.y = 0.8
+			spot.add_child(post)
+			var glow := _ball(0.25 + 0.1 * lv, Color("fde68a"), 2.4)
+			glow.position.y = 1.9
+			spot.add_child(glow)
+		var sign_ := _label(spot, "%s%s" % [Data.FIRE_BUILD[pad.type][0], " Lv %d" % lv if lv else ""], 3.6 if pad.type == "menara" else 2.6, Color("fde68a"), 34)
+		sign_.no_depth_test = false
+		if lv > 0 and pad.type == "pagar":  # pagar duri melingkari api
+			var spikes := MultiMeshInstance3D.new()
+			var many := MultiMesh.new()
+			many.transform_format = MultiMesh.TRANSFORM_3D
+			var cone := CylinderMesh.new()
+			cone.top_radius = 0.0
+			cone.bottom_radius = 0.18
+			cone.height = 0.5 + 0.2 * lv
+			cone.radial_segments = 6
+			cone.material = _paint(Color("65a30d"))
+			many.mesh = cone
+			many.instance_count = 48
+			for i in 48:
+				var at := Vector2.from_angle(TAU * i / 48.0) * 6.3
+				many.set_instance_transform(i, Transform3D(Basis(), Vector3(at.x, cone.height / 2.0, at.y)))
+			spikes.multimesh = many
+			spikes.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			root.add_child(spikes)
+		_weld(spot, [])
+	return root
 
 
 # Musuh kalah: node dipisah dari daftar supaya animasi matinya selesai.

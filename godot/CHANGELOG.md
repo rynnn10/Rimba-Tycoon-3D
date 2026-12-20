@@ -1,5 +1,14 @@
 # Riwayat versi
 
+## 5.18.0 (2026-12-20)
+- Hanya 4 tombol aksi yang bisa digeser => Semua HUD bisa digeser, diubah ukuran, disembunyikan
+- Bos hanya dilawan satu-satu => Bos beruntun dengan pilihan berkah
+- Menebang dan bertarung terpisah => Tebang, bangun pertahanan, jaga api
+- Combo dan Hindar Sempurna tanpa puncak => Demam Rimba, tong peledak, dan jamur pulih
+- Musuh biasa semua setara => Musuh elit bercincin, hadiahnya lebih besar
+- Tidak ada tantangan harian cepat => Tiga tantangan 90 detik bergilir tiap hari
+- Hasil hanya daftar hadiah => Kartu statistik, tombol Main Lagi dan Kembali
+
 ## 5.17.0 (2026-12-20)
 - Tombol Uji Notifikasi
 - izin ditolak tanpa jalan keluar => Tombol Buka Pengaturan Notifikasi HP saat diblokir

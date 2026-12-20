@@ -1,4 +1,4 @@
-# Update terakhir: Minggu, 20/12/2026 10:15 WIB
+# Update terakhir: Minggu, 20/12/2026 11:27 WIB
 # Menu, HUD, kontrol sentuh, popup. Aturan di game.gd, tampilan 3D di world.gd.
 extends Node
 
@@ -12,7 +12,7 @@ const Pengingat := preload("res://pengingat.gd")
 const Hias := preload("res://hias.gd")
 const Panduan := preload("res://panduan.gd")
 const BASE_FONT := preload("res://font/fredoka.ttf")
-const UPDATED := "Minggu, 20/12/2026 10:29 WIB"  # diisi otomatis oleh rilis.py
+const UPDATED := "Minggu, 20/12/2026 11:57 WIB"  # diisi otomatis oleh rilis.py
 const INK := Color("f8fafc")
 const DIM := Color("a5b4cf")
 const GOLD := Color("ffd166")
@@ -293,7 +293,7 @@ func _fps_overlay() -> void:
 	timer.wait_time = 0.5
 	timer.autostart = true
 	timer.timeout.connect(func():
-		fps_label.visible = (Sfx.opt.meter or Sfx.opt.fps) and (playing or menu_edit or _menu_cfg("info")[3])
+		fps_label.visible = hud_edit or ((Sfx.opt.meter or Sfx.opt.fps) and (hud_cfg("fps")[3] if playing else (menu_edit or _menu_cfg("info")[3])))
 		if fps_label.visible:
 			var text := "FPS %d  ·  %s" % [Engine.get_frames_per_second(), Meta.ping_level(ping) if mabar.in_room() else Meta.frame_level(Engine.get_frames_per_second())]
 			if Sfx.opt.fps:
@@ -411,6 +411,8 @@ func _back() -> void:
 		crop_cancel.call()
 	elif Update.is_open():
 		Update.close()
+	elif overlay and overlay.has_meta("tata"):
+		_layout_done()
 	elif overlay and overlay.has_meta("keluar"):  # kembali = "Tidak"
 		_stay()
 	elif twice and not (game and game.s.over):  # layar hasil jangan sampai tertimpa
@@ -445,7 +447,7 @@ func _ask_quit() -> void:
 
 # Gua Rahasia, World Boss, dan Mabar hilang begitu ditinggalkan.
 func _unsaved() -> bool:
-	return playing and game != null and not game.s.over and (racing or mode in ["gua", "raya"])
+	return playing and game != null and not game.s.over and (racing or mode in ["gua", "raya", "rantai", "api", "kilat"])
 
 
 func _leave() -> void:
@@ -563,6 +565,12 @@ func start(level: int, how := "babak", carry := {}, seed_value := 0) -> void:
 		_toast("%s  ·  habisi anak buah, lalu bosnya" % Data.HUNTS[level].name)
 	elif how == "jelajah":
 		_toast("Bebas mencari. Tombol TOKO untuk belanja")
+	elif how == "rantai":
+		_toast("%s  ·  bos pertama datang" % Data.RUSH[level].name)
+	elif how == "api":
+		_toast("Tebang dan tambang, lalu bangun di tapak sekitar api")
+	elif how == "kilat":
+		_toast("%s  ·  %s" % [Data.KILAT[level][0], Data.KILAT[level][1]])
 	elif how == "raya":
 		_toast("%s  ·  3 menit, kurangi nyawanya sebanyak mungkin" % Data.raya_name(game.s.theme))
 	elif how == "desa":
@@ -783,11 +791,15 @@ func level_arg() -> int:
 			return game.s.hunt.map
 		"jelajah":
 			return game.s.theme
+		"rantai":
+			return game.s.rush.v
+		"kilat":
+			return game.s.kilat.kind
 	return game.s.level
 
 
 func keep() -> void:
-	if not game or not playing or racing or game.s.over or mode in ["latih", "ajar", "gua", "desa", "raya"]:  # gua dan World Boss tidak bisa dilanjutkan
+	if not game or not playing or racing or game.s.over or mode in ["latih", "ajar", "gua", "desa", "raya", "rantai", "api", "kilat"]:  # tidak bisa dilanjutkan
 		return
 	var f := FileAccess.open(save_path(mode), FileAccess.WRITE)
 	if f:
@@ -878,7 +890,8 @@ func _process(delta: float) -> void:
 		if not playing:
 			Social.poll(self)
 	var tense: bool = playing and game != null and (game.s.enemies.any(func(f): return f.kind == "bos") or (mode == "babak" and game.s.time <= 10.0))
-	Sfx.music.pitch_scale = 1.12 if tense else 1.0  # musik dipercepat saat genting
+	var fever: bool = playing and game != null and game.s.fever > 0.0 and Sfx.opt.shake
+	Sfx.music.pitch_scale = 1.15 if fever else (1.12 if tense else 1.0)  # musik dipercepat saat genting
 	save_wait -= delta
 	if save_wait <= 0.0:
 		save_wait = 3.0
@@ -942,7 +955,8 @@ func _target() -> Array:
 	var pieces: Array = []
 	if game.s.has("puzzle") and not game.s.puzzle.solved:
 		pieces = game.s.puzzle.objects
-	for group in [[["attack", game.s.enemies]], [["use", pieces]], [["chop", game.s.trees], ["mine", game.s.ores]]]:
+	var tongs: Array = game.s.props.filter(func(p): return p.kind == "tong" and p.fuse < 0.0)
+	for group in [[["attack", game.s.enemies], ["attack", tongs]], [["use", pieces]], [["chop", game.s.trees], ["mine", game.s.ores]]]:
 		for list in group:
 			for x in list[1]:
 				if at.distance_to(x.pos) <= game.s.reach and (target.is_empty() or at.distance_to(x.pos) < at.distance_to(target.pos)):
@@ -1184,7 +1198,7 @@ func _swing() -> void:
 	var kind: String = found[0] if found.size() else ""
 	var target: Dictionary = found[1] if found.size() else {}
 	cooldown = game.s.wait
-	Sfx.play(Sfx.swing_name(look, Data.WEAPONS[Meta.usable(int(profile.hero), int(profile.weapon))].kind), 0.7)
+	Sfx.play(Sfx.swing_name(Data.CHARS[look.char], Data.WEAPONS[Meta.usable(look.char, look.weapon)].kind), 0.7)
 	if target.is_empty():
 		world.swing(at + Vector2(sin(world.player.rotation.y), cos(world.player.rotation.y)))
 		return
@@ -1405,7 +1419,7 @@ func _react(events: Array) -> void:
 					_count("boss")
 				if ev.combo == Game.COMBO_MAX:
 					_send_sabotage()
-				_hit_stop(0.25 if ev.boss else 0.05)
+				_hit_stop(0.25 if ev.boss else (0.08 if ev.get("elite", false) else 0.05))
 				if ev.boss:
 					_toast("BOS TUMBANG!  Dapat taring")
 			"hurt":
@@ -1472,6 +1486,40 @@ func _react(events: Array) -> void:
 			"sabotage":
 				Sfx.play("lose", 0.8, 1.3)
 				_toast({"musuh": "Lawan mengirim MUSUH!", "kabut": "Kabut dari lawan!", "beku": "Kakimu beku! Ketuk SERANG atau LOMPAT"}[ev.kind])
+			"demam":
+				Sfx.play("power", 1.0, 1.6)
+				Sfx.vibrate(200)
+				_toast("DEMAM RIMBA!  Serangan, lari, dan tebang naik")
+				_flash(Color(1.0, 0.8, 0.2, 0.45))
+			"sumbu":
+				Sfx.play("awas", 0.8, 1.6)
+				world.ring(ev.pos, 3.5, Color("f97316"))
+			"ledak":
+				Sfx.play("barang_bom")
+				world.burst(ev.pos, Color("f97316"), 46)
+				world.ring(ev.pos, 3.5, Color("fde047"))
+				world.shake = maxf(world.shake, 0.6)
+				_hit_stop(0.07)
+			"berkah":
+				Sfx.play("win")
+				playing = false
+				touches.clear()
+				stick = Vector2.ZERO
+				Screens.rush_buff(self)
+			"panah":
+				Sfx.play("tembak", 0.4, 1.3)
+				world.arrow(ev.from, ev.to)
+			"bangun":
+				var pad: Dictionary = game.s.fire.pads[ev.i]
+				Sfx.play("power", 1.0, 1.1)
+				world.ring(pad.pos, 2.0, Color("4ade80"))
+				world.popup_text(pad.pos, "%s Lv %d" % [Data.FIRE_BUILD[pad.type][0], pad.lv], Color("86efac"))
+			"kurang":
+				Sfx.play("lose", 0.5)
+				_toast("Bahan sesi belum cukup. Tebang pohon dan tambang batu bara.")
+			"gelombang_api":
+				Sfx.play("gelombang")
+				_toast("Gelombang %d datang dari empat arah" % ev.n)
 			"weak":
 				Sfx.play("power", 1.0, 1.8)
 				_toast("TITIK LEMAH! Pukul sekarang")  # menggantikan pita jurus yang sudah lewat
@@ -1547,7 +1595,7 @@ func _finish(stars: int, fainted: bool) -> void:
 	await get_tree().create_timer(1.3).timeout  # beri waktu animasi menang/pingsan
 	if game != finished or playing:
 		return
-	if fainted and not racing and not game.s.revived and profile.coins >= Data.REVIVE_COST:
+	if fainted and not racing and not mode in ["rantai", "api", "kilat"] and not game.s.revived and profile.coins >= Data.REVIVE_COST:
 		var v := popup("Kamu pingsan", 700, false)
 		_label(v, "Hidup lagi dengan 3 nyawa? Koinmu: %d" % profile.coins, 22)
 		_button(v, "Hidup lagi (%d koin)" % Data.REVIVE_COST, _revive, "refresh-cw", "gold")
@@ -1638,6 +1686,9 @@ func _results(stars: int, fainted: bool) -> void:
 	if mode == "gua":
 		_gua_results()
 		return
+	if mode in ["rantai", "api", "kilat"]:
+		_new_results(fainted)
+		return
 	if mode == "tualang":
 		_bank_trip()
 		var box := popup("Kamu pingsan", 700, false)
@@ -1668,6 +1719,7 @@ func _results(stars: int, fainted: bool) -> void:
 		_label(v, "★".repeat(stars) + "☆".repeat(3 - stars), 72, true, GOLD)
 	_label(v, "Skor %d%s" % [game.s.score, "  ·  peringkat #%d" % rank if rank > 0 else ""], 30)
 	_label(v, "Pohon %d%s  ·  MUSUH kalah %d" % [game.s.felled, "" if endless else " dari target %d" % Game.target_for(level), game.s.kills], 22, true, DIM)
+	_stat_card(v)
 	_label(v, "Dapat: %d koin, %d kayu, %d batu bara, %d emas" % [int(game.s.bag.coins) + stars * 20, game.s.bag.wood, game.s.bag.coal, game.s.bag.gold], 22, true, GOLD)
 	_label(v, "+%d EXP  ·  Level %d" % [game.s.get("xp_gain", 0), Meta.level_of(profile)], 20, true, Color("a78bfa"))
 	if racing:
@@ -1684,9 +1736,9 @@ func _results(stars: int, fainted: bool) -> void:
 			Social.lobby(self), "play", "main")
 		return
 	var row := _box(v, false)
-	_button(row, "Menu", show_menu, "arrow-left")
+	_button(row, "Kembali", show_menu, "arrow-left")
 	_button(row, "Toko", Screens.shop.bind(self))
-	_button(row, "Ulangi", start.bind(level, mode), "refresh-cw")
+	_button(row, "Main Lagi", start.bind(level, mode), "refresh-cw")
 	if stars > 0:
 		_button(row, "Babak %d" % (level + 1), start.bind(level + 1), "play", "main")
 
@@ -1710,14 +1762,15 @@ func _hunt_results(stars: int) -> void:
 		note("%s tumbang" % Data.HUNTS[i].boss + (", dapat %d taring" % taring if taring > 0 else ""))
 		_label(v, "★".repeat(stars) + "☆".repeat(3 - stars), 64, true, GOLD)
 	_label(v, "MUSUH kalah %d  ·  hadiah %d koin" % [game.s.kills, bonus + int(game.s.bag.coins)], 24, true, GOLD)
+	_stat_card(v)
 	var row := _box(v, false)
-	_button(row, "Menu", show_menu, "arrow-left")
+	_button(row, "Kembali", show_menu, "arrow-left")
 	if racing:
 		_button(row, "Kembali ke lobi", func():
 			show_menu()
 			Social.lobby(self), "play", "main")
 		return
-	_button(row, "Ulangi", start.bind(i, "buru"), "refresh-cw")
+	_button(row, "Main Lagi", start.bind(i, "buru"), "refresh-cw")
 	if won and i + 1 < Data.HUNTS.size():
 		_button(row, "Map berikutnya", start.bind(i + 1, "buru"), "play", "main")
 	elif won:
@@ -1743,8 +1796,65 @@ func _raya_results() -> void:
 	if won:
 		_label(v, "Gelar baru: %s" % profile.title, 24, true, Color("c084fc"))
 	var row := _box(v, false)
-	_button(row, "Menu", show_menu, "arrow-left")
-	_button(row, "Coba lagi", start.bind(0, "raya"), "refresh-cw", "main")
+	_button(row, "Kembali", show_menu, "arrow-left")
+	_button(row, "Main Lagi", start.bind(0, "raya"), "refresh-cw", "main")
+
+
+# Kartu ringkas yang sama di semua layar hasil.
+func _stat_card(v: Node) -> void:
+	var row := _box(_card(v, CARD), false, 18)
+	for part in [["Waktu", "%d dtk" % int(game.s.elapsed)], ["Kerusakan", str(Data.num(float(game.s.get("total", 0.0))))],
+			["Hindar Sempurna", str(game.s.perfects)], ["Demam Rimba", "%dx" % game.s.fevers]]:
+		var cell := _box(row, true, 0)
+		cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_label(cell, part[0], 15, true, DIM)
+		_label(cell, part[1], 24, true, GOLD)
+
+
+# Hasil Rantai Bos, Jaga Api Unggun, dan Tantangan Kilat.
+func _new_results(fainted: bool) -> void:
+	var s: Dictionary = game.s
+	var how := mode
+	var arg := level_arg()
+	Meta.bank(profile, s, 0, Screens.today())
+	var title := ""
+	var lines: Array = []
+	var record := false
+	var won := false
+	match how:
+		"rantai":
+			won = s.rush.won and s.hearts > 0
+			title = "Rantai tamat!" if won else "Kamu pingsan"
+			lines.append("Bos tumbang %d dari %d" % [s.rush.i, s.rush.themes.size()])
+			if won:
+				record = Meta.rush_clear(profile, arg, int(s.elapsed))
+				lines.append("Hadiah: %d koin, %d kristal, plus taring bos" % [Data.RUSH[arg].coins, Data.RUSH[arg].kristal])
+		"api":
+			var survived: int = maxi(s.fire.wave - 1, 0)
+			won = survived >= 5
+			title = "Api Unggun padam" if s.fire.hp <= 0.0 else "Kamu pingsan"
+			record = Meta.fire_record(profile, survived)
+			lines.append("Bertahan %d gelombang  ·  bonus %d koin" % [survived, s.fire.paid])
+		"kilat":
+			won = not fainted and s.hearts > 0
+			title = "Tantangan selesai!" if won else "Kamu pingsan"
+			lines.append("%s  ·  skor %d  ·  MUSUH kalah %d" % [Data.KILAT[arg][0], s.score, s.kills])
+			if won:
+				lines.append("Bonus harian: %d koin, %d kristal" % [Data.KILAT_COINS, Data.KILAT_KRISTAL] if Meta.kilat_win(profile, Screens.today()) else "Bonus harian sudah diambil hari ini")
+	var gained := Meta.unlock_cosmetics(profile)
+	save_profile()
+	Sfx.play("win" if won else "lose")
+	var v := popup(title, 820, false)
+	for line in lines:
+		_label(v, line, 22, true, GOLD)
+	if record:
+		_label(v, "REKOR BARU!", 30, true, Color("5eead4"))
+	for id in gained:
+		_label(v, "Hadiah tampilan baru: %s" % Data.COSMETICS[id].name, 20, true, Color("c084fc"))
+	_stat_card(v)
+	var row := _box(v, false)
+	_button(row, "Kembali", show_menu, "arrow-left")
+	_button(row, "Main Lagi", start.bind(arg, how), "refresh-cw", "main")
 
 
 func show_pause() -> void:
@@ -2034,6 +2144,9 @@ var note_file := "user://catatan.json"
 var menu_day := 0
 var updated := UPDATED  # alat/video.gd mengisinya dengan waktu rekam
 var notif_box: CheckButton
+var build_btn: Button  # Jaga Api Unggun: muncul di dekat tapak
+var edge: Control  # panah tepi layar dan kilau Demam Rimba
+var toko_parts: Array = []
 var notif_warn: VBoxContainer  # peringatan "diblokir" + pintas Pengaturan HP
 var notif_state: Label
 var notif_denied := false  # izin baru saja ditolak (saklar sudah dikembalikan mati)
@@ -2132,6 +2245,13 @@ func _place_meter(top: bool) -> void:
 		fps_label.position = Vector2(22 + cfg[0], 74 + cfg[1])
 		fps_label.size = Vector2(560, 22)
 		fps_label.scale = Vector2.ONE * cfg[2]
+	elif playing or hud_edit:
+		var cfg := hud_cfg("fps")
+		var view := get_viewport().get_visible_rect().size
+		fps_label.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+		fps_label.size = Vector2(260, 22)
+		fps_label.scale = Vector2.ONE * cfg[2]
+		fps_label.position = (Vector2(10, view.y - 28) + Vector2(cfg[0], cfg[1])).clamp(Vector2.ZERO, view - Vector2(260, 24) * cfg[2])
 	else:
 		fps_label.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 		fps_label.offset_left = 10
@@ -2506,13 +2626,114 @@ func _plate(radius: int) -> StyleBoxFlat:
 	return s
 
 
+# Bagian HUD yang bisa diatur: [nama, boleh disembunyikan].
+const HUD_PARTS := {"stick": ["Joystick", false], "chop": ["SERANG", false], "pause": ["Jeda", false], "skill": ["JURUS", true], "dash": ["HINDAR", true],
+	"jump": ["LOMPAT", true], "nyawa": ["Nyawa & SERANG", true], "pita": ["Pita Tujuan & Skor", true], "bos": ["Bilah Nyawa Bos", true], "peta": ["Peta Kecil", true],
+	"fps": ["Info FPS & RAM", true], "pesan": ["Pesan Pita", true], "toko": ["TOKO / CHAT / INFO", true]}
+const HUD_CONTEXTS := ["Standar", "Lawan Bos", "Mabar & Toko"]
+var hud_groups := {}  # kunci -> wadah bagian HUD (tombol bulat dan joystick tidak pakai wadah)
+var hud_edit := false
+
+
+# [geser x, geser y, besar, tampil] dari posisi bawaan. Simpanan lama 4 tombol [x, y, besar] dibaca apa adanya.
+func hud_cfg(key: String) -> Array:
+	var saved: Array = Sfx.opt.hud.get(key, [])
+	if saved.size() == 3 and BUTTONS.has(key):
+		var base: Vector2 = BUTTONS[key][0]
+		return [saved[0] - base.x, saved[1] - base.y, clampf(saved[2], 0.5, 1.5), true]
+	if saved.size() != 4:
+		return [0.0, 0.0, 1.0, true]
+	return [float(saved[0]), float(saved[1]), clampf(saved[2], 0.5, 1.5), bool(saved[3]) or not HUD_PARTS[key][1]]
+
+
+func stick_home() -> Vector2:
+	var view := root.get_viewport_rect().size
+	var cfg := hud_cfg("stick")
+	var r: float = 107.0 * cfg[2]
+	return (Vector2(170, view.y - 170) + Vector2(cfg[0], cfg[1])).clamp(Vector2.ONE * r, view - Vector2.ONE * r)
+
+
+func _group_bounds(wrap: Control) -> Rect2:
+	var box := Rect2()
+	var first := true
+	for child in wrap.get_children():
+		if child is Control and child.name != "panel_chat":
+			var r := Rect2(child.position, child.size)
+			box = r if first else box.merge(r)
+			first = false
+	return box
+
+
+# Terapkan pengaturan pemain ke satu bagian; bagian tidak pernah keluar layar.
+func _hud_apply(key: String) -> void:
+	var cfg := hud_cfg(key)
+	var shown: bool = cfg[3] or hud_edit or mode == "ajar"
+	if BUTTONS.has(key):
+		var button: Control = {"chop": chop_btn, "skill": skill_btn, "dash": dash_btn, "jump": jump_btn}[key]
+		var spot := hud_spot(key)
+		button.pivot_offset = button.size / 2
+		button.position = spot[0] - button.size / 2
+		if hud_edit:  # di editor ukurannya diperbesar saja; dibangun ulang saat selesai
+			button.scale = Vector2.ONE * (spot[1] * 2.0 / button.size.x)
+		button.visible = shown
+		button.self_modulate.a = 1.0 if cfg[3] else 0.35
+	elif key == "stick":
+		var home := stick_home()
+		for part in [stick_base, stick_knob]:
+			part.pivot_offset = part.size / 2
+			part.scale = Vector2.ONE * cfg[2]
+			part.position = home - part.size / 2
+	elif key == "fps":
+		_place_meter(false)
+		if hud_edit:
+			fps_label.visible = true
+			fps_label.modulate.a = 1.0 if cfg[3] else 0.35
+			if fps_label.text == "":
+				fps_label.text = "FPS 60  ·  16 ms/frame"
+		else:
+			fps_label.modulate.a = 1.0
+			fps_label.visible = cfg[3] and (Sfx.opt.meter or Sfx.opt.fps)
+	elif hud_groups.has(key) and is_instance_valid(hud_groups[key]):
+		var wrap: Control = hud_groups[key]
+		var box: Rect2 = wrap.get_meta("bounds")
+		var view := root.get_viewport_rect().size
+		wrap.pivot_offset = box.get_center()
+		wrap.scale = Vector2.ONE * cfg[2]
+		var half: Vector2 = box.size * cfg[2] / 2.0
+		var centre: Vector2 = (box.get_center() + Vector2(cfg[0], cfg[1])).clamp(half, (view - half).max(half))
+		wrap.position = centre - box.get_center()
+		wrap.visible = shown
+		wrap.modulate.a = 1.0 if cfg[3] else 0.35
+
+
+# Kotak sebuah bagian di layar, untuk dipilih di editor.
+func hud_rect(key: String) -> Rect2:
+	if BUTTONS.has(key):
+		var spot := hud_spot(key)
+		return Rect2(spot[0] - Vector2.ONE * spot[1], Vector2.ONE * spot[1] * 2.0)
+	if key == "stick":
+		var r: float = 107.0 * hud_cfg(key)[2]
+		return Rect2(stick_home() - Vector2.ONE * r, Vector2.ONE * r * 2.0)
+	if key == "fps":
+		return Rect2(fps_label.position, Vector2(260, 24) * fps_label.scale)
+	if key == "pesan":
+		var cfg := hud_cfg(key)
+		var size: Vector2 = Vector2(430, 50) * cfg[2]
+		var centre := (Vector2(root.get_viewport_rect().size.x / 2, 190) + Vector2(cfg[0], cfg[1])).clamp(size / 2, root.get_viewport_rect().size - size / 2)
+		return Rect2(centre - size / 2, size)
+	var wrap: Control = hud_groups[key]
+	var box: Rect2 = wrap.get_meta("bounds")
+	var pivot := wrap.pivot_offset
+	return Rect2(wrap.position + pivot + (box.position - pivot) * wrap.scale.x, box.size * wrap.scale.x)
+
+
 func hud_spot(key: String) -> Array:
 	var base: Array = BUTTONS[key]
-	var saved: Array = Sfx.opt.hud.get(key, [base[0].x, base[0].y, 1.0])
 	var view := get_viewport().get_visible_rect().size
-	var radius: float = base[1] * clampf(saved[2], 0.7, 1.4)
-	var at := (view + Vector2(saved[0], saved[1])).clamp(Vector2.ONE * radius, view - Vector2.ONE * radius)
-	return [at, radius, float(saved[2])]
+	var cfg := hud_cfg(key)
+	var radius: float = base[1] * cfg[2]
+	var at: Vector2 = (view + base[0] + Vector2(cfg[0], cfg[1])).clamp(Vector2.ONE * radius, view - Vector2.ONE * radius)
+	return [at, radius, float(cfg[2])]
 
 
 func medal(key: String, parent: Node) -> Control:
@@ -2548,10 +2769,12 @@ func _hud() -> void:
 	var heart := Hias.Medal.make(34, KINDS.red, "heart", "", bold)
 	heart.position = Vector2(12, 8)
 	root.add_child(heart)
+	var from := root.get_child_count()
 	var badge := _art(root, Vector2(66, 62), Vector2(168, 30), func(c: Control): c.draw_style_box(_plate(8), Rect2(Vector2.ZERO, c.size)))
 	hud_combo = _text(badge, Vector2(4, 0), Vector2(160, 30), 17, GOLD)
 	_icon(root, "swords", Vector2(72, 98), 20, Color("e2e8f0"))
 	hud_attack = _text(root, Vector2(96, 96), Vector2(140, 24), 15)
+	var nyawa_parts: Array = [frame, heart] + root.get_children().slice(from - 1).filter(func(n): return n != heart)
 
 	# tengah atas: pita bersayap berisi waktu, skor, dan tujuan; di bawahnya isi kantong
 	var wide := minf(560.0, view.x - 560.0)
@@ -2600,7 +2823,7 @@ func _hud() -> void:
 		show_pause())
 	pause.add_child(Hias.Medal.make(32, KINDS.blue, "pause", "", bold))
 	root.add_child(pause)
-	if mode == "jelajah":
+	if true:  # selalu dibuat: editor HUD perlu pratinjaunya
 		var shop := _button(root, "TOKO", _field_shop, "cart", "gold")
 		var style := _key(Color("f97316"))
 		style.border_color = GOLD
@@ -2611,12 +2834,17 @@ func _hud() -> void:
 		shop.position = Vector2(view.x - 248, 20)
 		shop.size = Vector2(154, 56)
 		shop_arrow = _pointer(Vector2(view.x - 171, 86), PI)
+		shop.visible = mode == "jelajah"
+		toko_parts = [shop, shop_arrow]
 
-	if racing:  # quick-chat mabar: enam pesan siap pakai, tanpa menghentikan permainan
+	if true:  # quick-chat mabar: enam pesan siap pakai, tanpa menghentikan permainan
 		var panel := GridContainer.new()
 		panel.columns = 2
 		panel.visible = false
 		var chat := _button(root, "CHAT", func(): panel.visible = not panel.visible, "", "blue")
+		chat.visible = racing
+		panel.name = "panel_chat"
+		toko_parts.append_array([chat, panel])
 		chat.position = Vector2(view.x - 248, 20)
 		chat.size = Vector2(154, 56)
 		root.add_child(panel)
@@ -2644,6 +2872,11 @@ func _hud() -> void:
 	puzzle_btn.position = Vector2(view.x - 232, 22)  # di kiri tombol jeda, tidak menimpa peta dan tombol aksi
 	puzzle_btn.size = Vector2(140, 54)
 	puzzle_btn.visible = false
+	build_btn = _button(root, "", _build_near, "hammer", "gold")
+	build_btn.position = Vector2(view.x / 2 - 190, view.y - 150)
+	build_btn.size = Vector2(380, 62)
+	build_btn.visible = false
+	edge = _art(root, Vector2.ZERO, view, _draw_edge)
 	chop_btn = medal("chop", root)
 	skill_btn = medal("skill", root)
 	skill_label = skill_btn.get_child(0)
@@ -2658,81 +2891,175 @@ func _hud() -> void:
 	stick_knob.size = Vector2.ONE * 84
 	for part in [stick_base, stick_knob]:
 		part.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		part.position = Vector2(170, view.y - 170) - part.size / 2
 		root.add_child(part)
+	hud_groups = {}
+	for group in [["nyawa", nyawa_parts], ["pita", [banner, strip, goal_bar, hud_power]], ["bos", [boss_bar]], ["peta", [radar]],
+			["pause", [pause]], ["toko", toko_parts + [puzzle_btn]]]:
+		var wrap := Control.new()
+		wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		root.add_child(wrap)
+		for node in group[1]:
+			node.reparent(wrap, false)
+		wrap.set_meta("bounds", _group_bounds(wrap))
+		hud_groups[group[0]] = wrap
 	_refresh_hud()
+	for key in HUD_PARTS:
+		_hud_apply(key)
 
 
-# Geser dan perbesar tombol aksi.
+# Editor HUD: semua bagian bisa dipilih, digeser, diubah ukuran, dan disembunyikan (cara pakai sama dengan Atur halaman utama).
 func show_layout() -> void:
 	close_popup()
+	if not playing:  # dari menu: bangun HUD contoh sebagai latar
+		mode = "babak"
+		look = profile.duplicate(true)
+		game = Game.new()
+		game.setup(1, 1, profile, mode)
+		_hud()
+	hud_edit = true
+	get_tree().call_group("pesan", "queue_free")
+	var view := root.size
 	var layer := CanvasLayer.new()
 	layer.layer = 6
 	add_child(layer)
 	overlay = Control.new()
 	overlay.theme = theme
+	overlay.set_meta("tata", true)
 	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	overlay.tree_exited.connect(layer.queue_free)
 	layer.add_child(overlay)
 	_fit(layer)
-	var dim := ColorRect.new()
-	dim.color = Color(0.03, 0.05, 0.12, 0.9)
-	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	dim.offset_left = -200  # tepi yang digeser dari poni ikut digelapkan
-	dim.offset_right = 200
-	dim.offset_top = -100
-	dim.offset_bottom = 100
-	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	overlay.add_child(dim)
-	var medals := {}
-	for key in BUTTONS:
-		medals[key] = medal(key, overlay)
 	var picked := ["chop"]
 	var held := [false]
-	var ring := _art(overlay, Vector2.ZERO, Vector2.ZERO, func(c: Control):
-		var spot := hud_spot(picked[0])
-		c.draw_arc(spot[0], spot[1] + 12.0, 0, TAU, 64, GOLD, 7.0, true)
-		c.draw_arc(spot[0], spot[1] + 20.0, 0, TAU, 64, Color(1, 1, 1, 0.7), 2.0, true))
-	var pulse := ring.create_tween().set_loops()
-	pulse.tween_property(ring, "modulate:a", 0.35, 0.45)
-	pulse.tween_property(ring, "modulate:a", 1.0, 0.45)
-	var chosen: Array = []
-	var mark := func() -> void:
-		ring.queue_redraw()
-		ring.move_to_front()
-		chosen[0].text = "Sedang diatur: %s (%d%%)" % [BUTTONS[picked[0]][4], roundi(hud_spot(picked[0])[2] * 100)]
-	var keep_spot := func(key: String, at: Vector2, grow: float) -> void:
-		var view := overlay.size
+	var context := [0]
+	var undo: Array = []
+	var dim := ColorRect.new()
+	dim.color = Color(0.03, 0.05, 0.12, 0.35)
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	dim.offset_left = -200
+	dim.offset_right = 200
+	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	overlay.add_child(dim)
+	var usable := func(key: String) -> bool:
+		return (key != "bos" or context[0] == 1) and (key != "toko" or context[0] == 2)
+	var box := _art(overlay, Vector2.ZERO, Vector2.ZERO, func(c: Control):
+		if usable.call("pesan"):
+			var r := hud_rect("pesan")
+			c.draw_rect(r, Color(0.1, 0.12, 0.3, 0.8 if hud_cfg("pesan")[3] else 0.3))
+			c.draw_string(bold, r.position + Vector2(0, r.size.y * 0.66), "Contoh pesan pertempuran", HORIZONTAL_ALIGNMENT_CENTER, r.size.x, int(18 * hud_cfg("pesan")[2]), GOLD)
+		for key in HUD_PARTS:
+			if usable.call(key):
+				c.draw_rect(hud_rect(key), Color(1, 1, 1, 0.4), false, 2.0)
+		c.draw_rect(hud_rect(picked[0]).grow(6.0), GOLD, false, 6.0))
+	var pulse := box.create_tween().set_loops()
+	pulse.tween_property(box, "modulate:a", 0.45, 0.45)
+	pulse.tween_property(box, "modulate:a", 1.0, 0.45)
+	var sample_world := func() -> void:  # isi contoh menurut pratinjau yang dipilih
+		for key in HUD_PARTS:
+			_hud_apply(key)
+		boss_bar.visible = context[0] == 1
+		boss_bar.max_value = 100.0
+		boss_bar.value = 70.0
+		boss_title.text = "Bos contoh  700/1000"
+		toko_parts[0].visible = context[0] == 2  # TOKO, CHAT, dan INFO berbagi satu tempat
+		puzzle_btn.visible = false
+		build_btn.visible = false
+		box.queue_redraw()
+	var panel := PanelContainer.new()
+	var back := _flat(Color(0.05, 0.08, 0.2, 0.94), 18)
+	back.set_content_margin_all(10)
+	panel.add_theme_stylebox_override("panel", back)
+	panel.position = Vector2(view.x / 2 - 210, view.y * 0.2)
+	panel.custom_minimum_size.x = 420
+	overlay.add_child(panel)
+	var inner := _box(panel, true, 6)
+	_label(inner, "Ketuk bagian lalu seret untuk memindah. Bingkai emas = yang dipilih.", 15)
+	var name_label := _label(inner, "", 22, true, GOLD)
+	var show_check := CheckButton.new()
+	show_check.text = "Tampilkan"
+	inner.add_child(show_check)
+	var refresh := func() -> void:
+		var cfg := hud_cfg(picked[0])
+		name_label.text = "%s  (%d%%)" % [HUD_PARTS[picked[0]][0], roundi(cfg[2] * 100.0)]
+		show_check.set_pressed_no_signal(cfg[3])
+		show_check.disabled = not HUD_PARTS[picked[0]][1]
+		sample_world.call()
+	var remember := func() -> void:
+		undo.clear()
+		undo.append(Sfx.opt.hud.duplicate(true))
+	var change := func(dx: float, dy: float, grow: float, show_it) -> void:
+		var key: String = picked[0]
+		var cfg := hud_cfg(key)
 		var table: Dictionary = Sfx.opt.hud.duplicate(true)
-		table[key] = [at.x - view.x, at.y - view.y, clampf(grow, 0.7, 1.4)]
-		Sfx.set_opt("hud", table)
-		medals[key].queue_free()
-		medals[key] = medal(key, overlay)
-		mark.call()
+		table[key] = [cfg[0] + dx, cfg[1] + dy, clampf(cfg[2] + grow, 0.5, 1.5), cfg[3] if show_it == null else show_it]
+		Sfx.opt.hud = table
+		sample_world.call()
+		var r := hud_rect(key)  # geseran disimpan sebatas yang benar-benar terlihat
+		var want: Vector2 = r.position.clamp(Vector2.ZERO, (view - r.size).max(Vector2.ZERO))
+		if want != r.position:
+			table[key][0] += want.x - r.position.x
+			table[key][1] += want.y - r.position.y
+			sample_world.call()
+	show_check.toggled.connect(func(on):
+		remember.call()
+		change.call(0.0, 0.0, 0.0, on)
+		Sfx.set_opt("hud", Sfx.opt.hud))
+	var sizes := _box(inner, false)
+	for step in [["Kecilkan", -0.1], ["Besarkan", 0.1]]:
+		_button(sizes, step[0], func():
+			remember.call()
+			change.call(0.0, 0.0, step[1], null)
+			Sfx.set_opt("hud", Sfx.opt.hud)
+			refresh.call(), "", "blue")
+	var view_button: Button = _button(inner, "Pratinjau: Standar", func(): pass, "", "violet")
+	view_button.pressed.connect(func():
+		context[0] = (context[0] + 1) % HUD_CONTEXTS.size()
+		view_button.text = "Pratinjau: " + HUD_CONTEXTS[context[0]]
+		if not usable.call(picked[0]):
+			picked[0] = "chop"
+		refresh.call())
+	var tools := _box(inner, false)
+	_button(tools, "Pindahkan panel", func(): panel.position.y = view.y * 0.5 if panel.position.y < view.y * 0.3 else view.y * 0.02, "refresh-cw")
+	_button(tools, "Undo", func():
+		if not undo.is_empty():
+			Sfx.set_opt("hud", undo.pop_back())
+			refresh.call(), "arrow-left")
+	_button(inner, "Kembalikan bawaan", func():
+		remember.call()
+		Sfx.set_opt("hud", {})
+		refresh.call(), "refresh-cw")
+	_button(inner, "Selesai", _layout_done, "check", "main")
 	overlay.gui_input.connect(func(event: InputEvent):
 		if event is InputEventMouseButton:
 			held[0] = false
-			if event.pressed:
-				for key in medals:
-					if event.position.distance_to(hud_spot(key)[0]) <= hud_spot(key)[1]:
-						picked[0] = key
-						held[0] = true
-						mark.call()
+			if event.pressed and not panel.get_global_rect().has_point(event.position):
+				var best := ""
+				for key in HUD_PARTS:  # bagian terkecil yang terkena menang
+					if usable.call(key) and hud_rect(key).has_point(event.position) and (best == "" or hud_rect(key).get_area() < hud_rect(best).get_area()):
+						best = key
+				if best != "":
+					picked[0] = best
+					held[0] = true
+					remember.call()
+					refresh.call()
+			elif not event.pressed:
+				Sfx.set_opt("hud", Sfx.opt.hud)
 		elif event is InputEventMouseMotion and held[0]:
-			keep_spot.call(picked[0], event.position, hud_spot(picked[0])[2]))
-	var panel := _box(overlay, true, 10)
-	panel.position = Vector2(20, 20)
-	panel.size = Vector2(420, 10)
-	_label(panel, "Seret tombol ke tempat yang nyaman. Besar/kecil berlaku untuk tombol yang bercincin emas.", 18)
-	chosen.append(_label(panel, "", 24, true, GOLD))
-	mark.call()
-	var sizes := _box(panel, false)
-	for step in [["Kecilkan", -0.1], ["Besarkan", 0.1]]:
-		_button(sizes, step[0], func(): keep_spot.call(picked[0], hud_spot(picked[0])[0], hud_spot(picked[0])[2] + step[1]), "", "blue")
-	_button(panel, "Kembalikan bawaan", func():
-		Sfx.set_opt("hud", {})
-		show_layout(), "refresh-cw")
-	_button(panel, "Selesai", show_settings, "check", "main")
+			change.call(event.relative.x, event.relative.y, 0.0, null))
+	refresh.call()
+
+
+func _layout_done() -> void:
+	hud_edit = false
+	close_popup()
+	Sfx.set_opt("hud", Sfx.opt.hud)
+	if playing:
+		_hud()  # bangun ulang: cincin JURUS dan kotak sentuh langsung sinkron
+		show_pause()
+	else:
+		game = null
+		show_menu()
+		show_settings()
 
 
 # Panah kuning berkedip; spin 0 = menunjuk ke bawah, PI = ke atas.
@@ -2750,7 +3077,7 @@ func _refresh_hud() -> void:
 	var endless := mode == "bertahan"
 	var roaming := mode == "tualang"
 	var expo := mode == "ekspedisi"
-	var clock: float = s.time if mode in ["babak", "latih", "raya"] else s.elapsed
+	var clock: float = s.time if mode in ["babak", "latih", "raya", "kilat"] else s.elapsed
 	hud_time.text = str(ceili(clock))
 	hud_time.add_theme_color_override("font_color", Color("ff6b6b") if s.time < 10 else INK)
 	hud_score.text = str(s.score)
@@ -2813,6 +3140,24 @@ func _refresh_hud() -> void:
 		hud_goal.text = "Coba bebas"
 	elif not boss.is_empty():
 		hud_goal.text = "Lawan bos"
+	if mode == "rantai":
+		title = Data.RUSH[s.rush.v].name
+		hud_goal.text = "Bos %d/%d" % [mini(s.rush.i + 1, s.rush.themes.size()), s.rush.themes.size()]
+	elif mode == "kilat":
+		title = Data.KILAT[s.kilat.kind][0]
+		hud_goal.text = "Bertahan!"
+	elif mode == "api":
+		title = "Api Unggun"
+		hud_goal.text = "Gelombang %d" % s.fire.wave if s.fire.wave > 0 else "Siap %d" % ceili(s.fire.next)
+		stock = [["coins", str(s.bag.coins)], ["wood", str(s.fire.wood)], ["coal", str(s.fire.coal)]]
+		if boss.is_empty():  # tanpa bos, bilah atas menunjukkan nyawa api
+			boss_bar.visible = true
+			boss_bar.max_value = 100.0
+			boss_bar.value = s.fire.hp
+			boss_bar.position.y = 140.0
+			boss_bar.add_theme_stylebox_override("fill", _bar_style(Color("ea580c")))
+			boss_title.text = "Api Unggun Suci  %d%%" % ceili(s.fire.hp)
+			weak_bar.visible = false
 	if mode == "ajar":
 		title = "Tutorial"
 		hud_goal.text = "Langkah %d/4" % (s.step + 1)
@@ -2841,7 +3186,7 @@ func _refresh_hud() -> void:
 	hud_combo.text = "COMBO x%d" % s.combo if s.combo > 1 else title
 	fog.color.a = minf(s.fog, 1.0) * 0.72
 	var power: Array[String] = []
-	for part in [["golden", Meta.gold_name(look).capitalize()], ["boots", "Sepatu Kilat"], ["magnet", "Magnet"], ["shield", "Perisai"], ["frozen", "Beku"], ["double", "Koin x2"], ["stuck", "Kaki beku"]]:
+	for part in [["fever", "DEMAM RIMBA"], ["golden", Meta.gold_name(look).capitalize()], ["boots", "Sepatu Kilat"], ["magnet", "Magnet"], ["shield", "Perisai"], ["frozen", "Beku"], ["double", "Koin x2"], ["stuck", "Kaki beku"]]:
 		if s[part[0]] > 0:
 			power.append("%s %d" % [part[1], ceili(s[part[0]])])
 	hud_hearts.text = "%d / %d" % [maxi(s.hearts, 0), s.max_hearts]
@@ -2861,8 +3206,65 @@ func _refresh_hud() -> void:
 	hud_power.text = "  ·  ".join(power)
 	hud_power.visible = not power.is_empty()
 	dash_btn.modulate.a = 0.4 if s.dash > 0.0 else 1.0
+	var near := _near_pad()
+	build_btn.visible = near >= 0
+	if near >= 0:
+		var pad: Dictionary = s.fire.pads[near]
+		var cost: Array = [Data.FIRE_REPAIR, 0] if pad.lv >= 3 else Data.FIRE_BUILD[pad.type][1][pad.lv]
+		build_btn.text = "%s %s  (%d kayu%s)" % ["Pulihkan api" if pad.lv >= 3 else ("Bangun" if pad.lv == 0 else "Naikkan"), "" if pad.lv >= 3 else Data.FIRE_BUILD[pad.type][0], cost[0], ", %d bara" % cost[1] if cost[1] else ""]
+	edge.queue_redraw()
 	radar.queue_redraw()
 	skill_btn.queue_redraw()
+
+
+# Nomor tapak pertahanan yang terjangkau, -1 bila tidak ada.
+func _near_pad() -> int:
+	if game and game.s.has("fire"):
+		for i in game.s.fire.pads.size():
+			if world.pos2().distance_to(game.s.fire.pads[i].pos) <= 2.5:
+				return i
+	return -1
+
+
+func _build_near() -> void:
+	var i := _near_pad()
+	if i >= 0:
+		_react(game.apply({"t": "bangun", "i": i, "at": world.pos2()}))
+
+
+# Panah tipis di pinggir layar menuju hal penting di luar kamera, plus kilau emas Demam Rimba.
+func _draw_edge(c: Control) -> void:
+	if not game or not playing:
+		return
+	var s := game.s
+	if s.fever > 0.0 and Sfx.opt.shake:
+		var glow := 0.16 + 0.06 * sin(Time.get_ticks_msec() * 0.01)
+		for i in 3:
+			c.draw_rect(Rect2(Vector2.ZERO, c.size).grow(-6.0 - i * 12.0), Color(1.0, 0.82, 0.2, glow / (i + 1)), false, 12.0)
+	var marks: Array = []
+	for foe in s.enemies:
+		if foe.kind == "bos":
+			marks.append([foe.pos, Color("f87171")])
+	if not s.get("bird", {}).is_empty():
+		marks.append([s.bird.pos, Color("bae6fd")])
+	if not s.get("trader", {}).is_empty():
+		marks.append([s.trader.pos, Color("fde047")])
+	if s.has("fire"):
+		marks.append([Vector2.ZERO, Color("fb923c")])
+	var camera: Camera3D = world.camera
+	var inner := Rect2(Vector2.ZERO, c.size).grow(-46.0)
+	for mark in marks:
+		var spot := Vector3(mark[0].x, 1.0, mark[0].y)
+		var behind := camera.is_position_behind(spot)
+		var at := camera.unproject_position(spot)
+		if not behind and Rect2(Vector2.ZERO, c.size).has_point(at):
+			continue
+		var dir := (at - c.size / 2) * (-1.0 if behind else 1.0)
+		dir = dir.normalized()
+		var reach := minf(absf(inner.size.x / 2 / dir.x) if dir.x else INF, absf(inner.size.y / 2 / dir.y) if dir.y else INF)
+		var tip := c.size / 2 + dir * reach
+		var side := dir.orthogonal() * 13.0
+		c.draw_colored_polygon(PackedVector2Array([tip + dir * 18.0, tip - dir * 8.0 + side, tip - dir * 8.0 - side]), mark[1])
 
 
 # Cincin pengisian di tombol JURUS.
@@ -2874,7 +3276,7 @@ func _draw_rage(button: Control) -> void:  # gambar di tombol pengirim sinyal, b
 
 
 func _inside(p: Control, at: Vector2) -> bool:
-	return at.distance_to(p.position + p.size / 2) <= p.size.x / 2 + 12
+	return p.visible and at.distance_to(p.position + p.size / 2) <= p.size.x / 2 + 12
 
 
 # Multi-sentuh ditangani sendiri: Button biasa hanya mengikuti jari pertama.
@@ -2898,12 +3300,17 @@ func _unhandled_input(event: InputEvent) -> void:
 				_bounce(buttons[touches[event.index]], Vector2.ONE)
 			if touches.get(event.index) == "stick":
 				stick = Vector2.ZERO
-				stick_base.position = Vector2(170, root.size.y - 170) - stick_base.size / 2
-				stick_knob.position = Vector2(170, root.size.y - 170) - stick_knob.size / 2
+				stick_base.position = stick_home() - stick_base.size / 2
+				stick_knob.position = stick_home() - stick_knob.size / 2
 			touches.erase(event.index)
-		elif radar.large or Rect2(radar.position, radar.size).has_point(event.position):
+		elif radar.large or (radar.is_visible_in_tree() and (radar.get_global_transform() * Rect2(Vector2.ZERO, radar.size)).has_point(event.position)):
 			touches[event.index] = "map"
 			radar.toggle()
+			if radar.large:  # peta besar memakai posisinya sendiri, bukan tata letak kecilnya
+				hud_groups.peta.position = Vector2.ZERO
+				hud_groups.peta.scale = Vector2.ONE
+			else:
+				_hud_apply("peta")
 		elif _inside(chop_btn, event.position):
 			touches[event.index] = "chop"
 			_bounce(chop_btn, Vector2.ONE * 0.88)
@@ -2920,7 +3327,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			_bounce(jump_btn, Vector2.ONE * 0.88)
 			_struggle()
 			_jump()
-		elif event.position.x < root.size.x * 0.45:
+		elif event.position.distance_to(stick_home()) < 170.0 or (event.position.x < root.size.x * 0.45 if stick_home().x < root.size.x / 2 else event.position.x > root.size.x * 0.55):
 			touches[event.index] = "stick"
 			stick_from = event.position
 			stick_base.position = stick_from - stick_base.size / 2
@@ -3328,6 +3735,8 @@ func _toast(text: String) -> void:
 	for old in get_tree().get_nodes_in_group("pesan"):  # satu pesan saja, supaya tidak bertumpuk
 		old.remove_from_group("pesan")
 		old.queue_free()
+	if playing and not overlay and not hud_cfg("pesan")[3]:
+		return
 	var layer := CanvasLayer.new()
 	layer.layer = 8
 	layer.add_to_group("pesan")
@@ -3349,6 +3758,14 @@ func _toast(text: String) -> void:
 		var low := 26.0 if overlay else 8.0  # di popup: jangan mepet tepi bawah
 		holder.offset_top = -54 - low - lift
 		holder.offset_bottom = -low - lift
+	if playing and not overlay:
+		var cfg := hud_cfg("pesan")
+		holder.offset_left += cfg[0]
+		holder.offset_right += cfg[0]
+		holder.offset_top += cfg[1]
+		holder.offset_bottom += cfg[1]
+		holder.pivot_offset = Vector2(get_viewport().get_visible_rect().size.x / 2, 25)
+		holder.scale = Vector2.ONE * cfg[2]
 	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(holder)
 	var l := PanelContainer.new()  # pesan di pita emas, membal masuk
@@ -3411,7 +3828,7 @@ func show_settings() -> void:
 		_button(g, "Ulang tutorial", func():
 			close_popup()
 			start(1, "ajar"), "play")
-	_button(g, "Atur tombol", show_layout, "settings")
+	_button(g, "Atur HUD & tombol", show_layout, "settings")
 	if not playing:
 		_button(g, "Atur halaman utama", show_menu_editor, "settings")
 	_button(g, "Pengaduan: bug, kritik, saran", _open_complaint, "flag", "gold")

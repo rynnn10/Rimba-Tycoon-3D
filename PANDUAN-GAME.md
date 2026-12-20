@@ -1,7 +1,7 @@
-# Rimba Tycoon: Panduan Lengkap (v5.17.0)
+# Rimba Tycoon: Panduan Lengkap (v5.18.0)
 
 Dokumen ini menjelaskan cara bermain, fitur, dan cara kerja sistem. Tujuannya sebagai bahan diskusi dengan kolaborator dan AI.
-Terakhir diubah: Minggu, 20/12/2026 10:29 WIB. © 2026 Riyan.
+Terakhir diubah: Minggu, 20/12/2026 11:57 WIB. © 2026 Riyan.
 
 ## 1. Ringkasan
 
@@ -56,7 +56,7 @@ Setiap bagian bisa dipindah, diperbesar atau diperkecil (50% sampai 150%), dan d
 - Ketuk sebuah bagian (semuanya berbingkai tipis), lalu seret untuk memindah. Bingkai emas berdenyut menandai yang dipilih.
 - Panel di tengah layar: Kecilkan, Besarkan, saklar Tampilkan, Pindahkan panel ini (atas atau bawah), Kembalikan bawaan, Selesai.
 - Bagian yang disembunyikan tetap terlihat samar selama mengatur, supaya bisa ditampilkan lagi. Bagian tidak bisa digeser keluar layar.
-- Disimpan di `Sfx.opt.menu` sebagai `{kunci: [geser x, geser y, besar, tampil]}`. Info FPS hanya mengikuti geser dan besar di menu; saat main tetap di kiri bawah.
+- Disimpan di `Sfx.opt.menu` sebagai `{kunci: [geser x, geser y, besar, tampil]}`. Posisi Info FPS saat main diatur terpisah di **Atur HUD & tombol**.
 - Tombol Tampilan dan Bagikan tidak ada di Pengaturan, karena sudah ada di halaman utama (dari menu jeda, "Suara & Tampilan" ada di Pengaturan).
 - Di Pengaturan, tombol disusun dua kolom. Bila jumlahnya ganjil, tombol terakhir melebar selebar dua kolom. Popup menu (Bekal, Sosial, Prestasi) digambar ulang saat kita kembali ke sana, jadi angka lencananya selalu terbaru sesudah belanja atau menjawab permintaan (dulu harus ditutup dan dibuka lagi). Semua pesan kecil kini membal masuk, dan hasil penting (permintaan terkirim, teman diterima, pemain masuk room) memakai kartu perayaan dengan percikan warna.
 
@@ -81,7 +81,7 @@ Hadiah: **Pos Penebang Lv 1 gratis**. Di tutorial pemain tidak bisa pingsan. Bis
 | Serang / tebang / tambang | Tahan SERANG | E |
 | Jurus | JURUS (saat penuh) | Q |
 | Lompat | LOMPAT | Spasi |
-| Atur letak tombol main | Pengaturan, Atur tombol | sama |
+| Atur HUD & tombol | Pengaturan, Atur HUD & tombol | sama |
 | Hindar (meluncur, kebal sebentar, jeda 1,2 dtk) | HINDAR | Shift |
 | Jeda | Tombol jeda (dua garis) | Esc |
 | Perbesar peta kecil | Ketuk petanya | (klik) |
@@ -109,7 +109,10 @@ Saat menyerang musuh sambil diam, kamera pelan-pelan mengarah ke sasaran (bisa d
 
 ### Tampilan layar (HUD)
 Kiri atas: hati dengan batang nyawa, nama daerah atau combo, dan kekuatan serang. Tengah atas: pita emas berisi waktu, skor, tujuan, dan baris isi kantong berikon. Kanan atas: tombol TOKO (Cari Sumber Daya), jeda, dan peta berbingkai kompas (U, T, S, B). Tombol aksi bulat berbingkai emas berikon: SERANG, JURUS (dengan persen), HINDAR, LOMPAT. Pesan tampil di pita bersayap. Menu jeda berupa kartu berikon.
-**Atur tombol** (Pengaturan): seret SERANG, JURUS, HINDAR, LOMPAT ke tempat lain, perbesar atau perkecil (70% sampai 140%), atau kembalikan bawaan. Tombol yang sedang diatur diberi cincin emas berdenyut dan namanya beserta ukurannya tertulis di panel.
+**Atur HUD & tombol** (Pengaturan, juga dari menu jeda): cara pakainya sama dengan Atur halaman utama. Ketuk sebuah bagian lalu seret; bingkai emas berdenyut menandai yang dipilih. Panelnya: Kecilkan, Besarkan (50% sampai 150%), Tampilkan, Pratinjau (Standar, Lawan Bos, Mabar & Toko), Pindahkan panel, Undo (satu langkah), Kembalikan bawaan, Selesai.
+- Bagian: Joystick, SERANG, Jeda (tidak bisa disembunyikan), JURUS, HINDAR, LOMPAT, Nyawa & SERANG, Pita Tujuan & Skor, Bilah Nyawa Bos, Peta Kecil, Info FPS & RAM, Pesan Pita, TOKO / CHAT / INFO.
+- Bagian tersembunyi tampak samar saat mengatur, dan tidak bisa digeser keluar layar. Tutorial selalu menampilkan semuanya.
+- Disimpan di `Sfx.opt.hud` sebagai `{kunci: [geser x, geser y, besar, tampil]}`. Atur tombol versi lama terbawa otomatis.
 Info RAM di pojok kiri bawah diambil dari sistem Android (`Debug.getPss`). Bila pemakaian melewati 1,2 GB, mode ringan menyala sendiri.
 
 ### Warna musuh
@@ -158,6 +161,9 @@ Semua mode ada di tombol **MAIN**, masing-masing dengan kartu bergambar bergerak
 | Teka-teki Rimba | 9 peta tersambung portal, pecahkan teka-teki | Pingsan | MAIN |
 | Ekspedisi | Perjalanan RPG 7 zona panjang sampai bos, 3 ekspedisi berurutan | Bos kalah (tamat) atau pingsan | MAIN |
 | Bertahan | Hidup selama mungkin, bos tiap 60 detik | Pingsan | MAIN |
+| Rantai Bos | 3 atau 5 bos beruntun | Semua bos kalah atau pingsan | MAIN |
+| Jaga Api Unggun | Lindungi api dari gelombang musuh | Api padam atau pingsan | MAIN |
+| Tantangan Kilat | Bertahan 90 detik dengan aturan khusus hari itu | Waktu habis atau pingsan | MAIN |
 | Mabar Lomba Tebang | Skor tertinggi di babak yang sama | Waktu habis | MAIN atau Sosial |
 | Mabar Lawan Bos Bersama | Kalahkan satu bos bareng teman | Bos kalah, atau semua pingsan | MAIN atau Sosial |
 
@@ -796,10 +802,7 @@ Mulai versi ini APK dibangun dengan Gradle (`alat/siapkan_android.py` menyiapkan
 - Bila izin ditolak, saklar kembali mati dan muncul pesan "Izin notifikasi ditolak — aktifkan di Pengaturan HP jika perlu."
 - Jadwal lama selalu dibatalkan sebelum dipasang lagi. Pos yang sudah penuh atau Kebun yang sudah matang tidak dijadwalkan. Sesudah **Ambil semua**, jadwal dihitung dari waktu pengambilan.
 
-**Angka di samping FPS**
-- Dulu angka `ms` itu ping internet (lama menyambung ke 1.1.1.1), dan membesar saat FPS rendah.
-- Sekarang di menu dan main sendiri: **waktu per frame** (`ms/frame` = 1000 dibagi FPS). Hijau sampai 20, kuning 21 sampai 35, merah di atas 35.
-- **Ping** (hijau di bawah 80 ms, kuning 80 sampai 180, merah di atasnya atau putus) hanya saat berada di room Mabar dan di layar Mabar.
+**Angka di samping FPS**: waktu per frame di menu dan saat main, ping hanya saat Mabar. Tampilannya teks polos sejak v5.17.0 (lihat 4.34).
 
 **Menu utama**: jam tidak lagi menimpa kartu profil, tombol **+** Gudang dibesarkan, dan monster Hantu tidak dipakai di latar menu (dari jauh tampak seperti bola ungu polos).
 
@@ -825,6 +828,43 @@ Jadi Gradle tidak membuat pemasangan di HP lebih lama. Yang lebih lama hanya mem
 - **Latihan Bos**: angka nyawa bos disembunyikan; selama TITIK LEMAH bos tidak menyerang.
 - **Uji Performa (10 dtk)** di Pengaturan, Data uji HP: FPS rata-rata, 1% terendah, ms/frame, draw call, RAM puncak, dan saran GRAFIS. Saran: Hemat bila FPS di bawah 30 (atau terendah di bawah 15), Normal bila di bawah 50 (atau terendah di bawah 30), selain itu Tinggi. Baru berubah setelah **Terapkan**.
 - Untuk pengembang: `python alat/uji_hp.py <folder>` menangkap layar HP dan galat log dengan batas waktu; `python rilis.py sama x --tanpa-unggah` hanya menulis `build/uji.apk`.
+
+## 4.35 Versi 5.18.0: mode baru, Demam Rimba, atur HUD
+
+**Rantai Bos** (terbuka sesudah 3 peta Perburuan Bos tamat)
+- Rantai Biasa: 3 bos, hadiah 200 koin dan 1 kristal. Rantai Raja: 5 bos, bos terakhir selalu Mengamuk, hadiah 400 koin dan 3 kristal. Tema bos diacak.
+- Di antara bos, pilih 1 dari 3 berkah (5 detik, lalu terpilih sendiri): Serangan +25%, Nyawa +2, JURUS terisi 30% lebih cepat, Lari +15%, atau Perisai awal 8 detik.
+- Waktu tercepat dicatat. Gelar **Pemutus Rantai**. Tidak bisa dilanjutkan; keluar ditanya dulu.
+
+**Jaga Api Unggun**
+- Api di tengah punya nyawa 100%. Gelombang datang dari empat arah tiap 20 detik. Tebang pohon dan tambang batu bara untuk bahan sesi.
+- Dekati tapak di sekitar api, tombol **Bangun** muncul. Biaya tingkat 1, 2, 3:
+  - Pagar Duri (memperlambat dan melukai): 6, 10, 14 kayu.
+  - Menara Panah (menembak sendiri): 8 kayu 3 bara, 12 kayu 5 bara, 16 kayu 8 bara. Ada dua tapak.
+  - Lentera Suci (memulihkan kamu dan api di antara gelombang): 5, 8, 11 bara.
+- Tapak tingkat 3: 5 kayu memulihkan api 15%. Bonus 150 koin bila bertahan 5 gelombang, 400 koin bila 10. Rekor gelombang dicatat. Bingkai **Bara** untuk rekor 10. Bahan sesi tidak masuk gudang tetap.
+
+**Tantangan Kilat** (90 detik, berganti tiap hari menurut tanggal HP)
+- Hujan Meteor (lingkaran bahaya, koin 1,5x), Mode Cepat (kamu dan musuh 30% lebih cepat), Raja Kecil (musuh sedikit tapi elit).
+- Bonus menang sekali sehari: 100 koin dan 1 kristal.
+
+**Demam Rimba** (8 detik)
+- Pemicu: combo x5 bertahan 4 detik, atau 2 Hindar Sempurna beruntun. Kena pukul memutus hitungan.
+- Serangan +20%, lari +15%, tambang +25%, aura dan pinggir layar emas. Kilau dan musik cepat mati bila "Guncangan layar & kilat" dimatikan. Tidak aktif di tutorial, latihan, Desa, dan World Boss.
+
+**Tong peledak dan jamur** (Perburuan, Bertahan, Ekspedisi, Rantai Bos): pukul tong merah, 0,4 detik kemudian meledak radius 3,5 dan hanya melukai musuh. Jamur memulihkan 1 nyawa.
+
+**Musuh elit**: lebih besar, bercincin ungu dan emas, nyawa 3 kali. Hadiahnya koin 5 kali, peluang 30% kristal, peluang 30% senjata emas 6 detik. Muncul di Bertahan, Perburuan peta 4 ke atas, Rantai Bos, dan Raja Kecil.
+
+**Lain-lain**
+- Panah di tepi layar menunjuk bos, Kurir Burung, Pedagang, dan Api Unggun yang berada di luar kamera.
+- Jejak tebasan tiap ayunan (emas saat Senjata Emas atau Demam).
+- Layar hasil punya kartu Waktu, Kerusakan, Hindar Sempurna, Demam Rimba, serta tombol **Kembali** dan **Main Lagi**.
+- Diperbaiki: suara ayunan selalu memakai senjata karakter pertama (di PC bahkan SERANG macet) sejak v5.9.0.
+- Data uji HP: `damage_dealt` selalu bilangan bulat; `boss_hp_pct` di Bertahan hanya diisi bila ada bos hidup saat sesi berakhir.
+- Model musuh digabung per sendi supaya lebih sedikit beban gambar.
+
+**Catatan uji HP nyata (v5.17.0, Infinix Note 30 Pro, akun Lv 12, SERANG 40)**: FPS rata-rata 16 sampai 22 (terendah 11 sampai 18), RAM 610 sampai 719 MB, World Boss tamat dalam 34 detik dari 180. Angka World Boss belum diubah.
 
 ## 5. Sosial
 
@@ -968,6 +1008,7 @@ Sudah selesai: simpanan aman, level dan skill, bos bertahap, Bengkel, Gua Rahasi
 | 5.16.0 | Notifikasi Pos penuh dan Kebun siap (selesai) |
 | 5.16.1 | Saklar notifikasi di grup PENGINGAT, ms per frame, jam tidak menimpa profil (selesai) |
 | 5.17.0 | Pintas Pengaturan HP, ms polos, pita Babak ringkas, lipatan mode, konfirmasi keluar, Uji Performa (selesai) |
+| 5.18.0 | Atur HUD & tombol, Rantai Bos, Jaga Api Unggun, Tantangan Kilat, Demam Rimba, tong dan musuh elit (selesai) |
 
 Belum dijadwalkan: penyeimbangan karakter dan senjata (perlu data dari main sungguhan), matchmaking, server pemegang aturan.
 

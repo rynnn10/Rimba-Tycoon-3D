@@ -1,4 +1,4 @@
-# Update terakhir: Minggu, 20/12/2026 10:15 WIB
+# Update terakhir: Minggu, 20/12/2026 11:25 WIB
 # Popup di luar babak: toko, misi, karakter, rekor. `m` = main.gd (pembantu tombol/label ada di sana).
 extends RefCounted
 
@@ -1270,6 +1270,9 @@ static func play_menu(m) -> void:
 		["ekspedisi", "Ekspedisi", "%d perjalanan RPG" % Data.EXPEDITIONS.size(), "gold", m.enter.bind("ekspedisi", expeditions.bind(m)), "ekspedisi"],
 		["gua", "Gua Rahasia", "Ruang acak + bos", "violet", gua.bind(m)],
 		["bertahan", "Bertahan", "Tanpa batas waktu", "violet", m.enter.bind("bertahan", m.start.bind(1, "bertahan")), "bertahan"],
+		["kilat", "Tantangan Kilat", "Hari ini: %s" % Data.KILAT[day() % Data.KILAT.size()][0], "gold", m.start.bind(day() % Data.KILAT.size(), "kilat")],
+		["rantai", "Rantai Bos", "3 atau 5 bos beruntun", "red", rush.bind(m)],
+		["api", "Jaga Api Unggun", "Tebang, bangun, bertahan", "gold", m.start.bind(0, "api")],
 		["mabar", "Mabar", "Lomba bareng teman", "red", m.Social.lobby.bind(m)],
 		["raya", "World Boss", "Bos minggu ini", "red", raya.bind(m)],
 		["desa", "Desa Rimba", "Jalan-jalan, temui warga", "gold", m.start.bind(0, "desa")]]
@@ -1652,6 +1655,48 @@ static func gua_buff(m, next: Dictionary, diff: int) -> void:
 			m._gua_enter(next, diff), Data.GUA_BUFFS[id][1], "violet")
 
 
+const NEW_MODES := ["kilat", "rantai", "api"]
+
+
+static func rush(m) -> void:
+	var p: Dictionary = m.profile
+	var v: VBoxContainer = m.popup("Rantai Bos", 820)
+	m._label(v, "Bos beruntun, pilih 1 dari 3 berkah di antaranya. Tidak bisa dilanjutkan setelah keluar.", 19)
+	var lock := Meta.mode_lock(p, "rantai")
+	for i in Data.RUSH.size():
+		var row: Dictionary = Data.RUSH[i]
+		var best := int(p.rush.get("best%d" % i, 0))
+		var go: Button = m._button(v, "%s: %d bos  ·  %d koin, %d kristal%s" % [row.name, row.n, row.coins, row.kristal, "  ·  tercepat %d dtk" % best if best else ""], m.start.bind(i, "rantai"), "swords" if lock == "" else "lock", "red")
+		go.disabled = lock != ""
+	if lock != "":
+		m._label(v, "Terkunci: " + lock, 18, true, m.GOLD)
+
+
+# Berkah di antara bos: terpilih sendiri sesudah 5 detik.
+static func rush_buff(m) -> void:
+	var v: VBoxContainer = m.popup("Pilih berkah", 760, false)
+	m.overlay.set_meta("wajib", true)
+	var pool: Array = Data.RUSH_BUFFS.keys().filter(func(k): return not k in m.game.s.rush.buffs)
+	pool.shuffle()
+	var picks: Array = pool.slice(0, 3)
+	var take := func(id: String):
+		m.close_popup()
+		m.playing = true
+		m._react(m.game.apply({"t": "berkah", "id": id}))
+	for id in picks:
+		m._button(v, Data.RUSH_BUFFS[id][0], take.bind(id), Data.RUSH_BUFFS[id][1], "violet")
+	var count: Label = m._label(v, "Bos berikutnya: 5", 20, true, m.GOLD)
+	var timer := Timer.new()
+	timer.autostart = true
+	var left := [5]
+	timer.timeout.connect(func():
+		left[0] -= 1
+		count.text = "Bos berikutnya: %d" % left[0]
+		if left[0] <= 0:
+			take.call(picks[0]))
+	count.add_child(timer)
+
+
 # World Boss: bos minggu ini.
 static func raya(m) -> void:
 	var p: Dictionary = m.profile
@@ -1737,6 +1782,8 @@ static func _mode_card(m, parent: Node, card: Array, index: int) -> void:
 		var first := _mode_tag(b, "Saran SERANG %d" % need, Color("f8fafc"), Vector2(14, 128))
 		var said := Meta.suggest_mine(need, mine)
 		_mode_tag(b, said[0], Color(said[1]), Vector2(18 + first.get_combined_minimum_size().x, 128))
+	if card[0] in NEW_MODES and tag == "" and best == "":
+		_mode_tag(b, "BARU", Color("fde047"), Vector2(14, 14))
 	var step := Meta.beginner_step(Meta.level_of(m.profile), Sfx.opt.unlocked, card[0], Sfx.opt.stars)
 	if step > 0:
 		var after := 14.0

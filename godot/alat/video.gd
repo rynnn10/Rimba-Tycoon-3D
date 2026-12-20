@@ -518,3 +518,165 @@ func _seg_undangan() -> void:
 	DisplayServer.clipboard_set(clip)
 	await _tap("Keluar room", 0.8)
 	await _close()
+
+
+# ---------- v5.18.0 ----------
+
+func _mode(how: String, arg: int) -> void:
+	_lift(false)
+	m.profile.hunt = 4
+	m.start(arg, how)
+	await wait(0.2)
+	m.game.s.safe = 99.0
+
+
+func _hit(times: int, gap := 0.45) -> void:
+	for i in times:
+		m._swing()
+		await wait(gap)
+
+
+func _drag(from: Vector2, by: Vector2) -> void:
+	_ripple(from)
+	var press := InputEventMouseButton.new()
+	press.button_index = MOUSE_BUTTON_LEFT
+	press.pressed = true
+	press.position = from
+	m.overlay.gui_input.emit(press)
+	for i in 30:
+		var move := InputEventMouseMotion.new()
+		move.relative = by / 30.0
+		m.overlay.gui_input.emit(move)
+		await wait(1.0 / 30.0)
+	var up: InputEventMouseButton = press.duplicate()
+	up.pressed = false
+	m.overlay.gui_input.emit(up)
+
+
+func _seg_aturhud() -> void:
+	Sfx.opt.hud = {}
+	await _mode("babak", 1)
+	m.show_layout()
+	await wait(1.2)
+	_sub("Ketuk lalu seret: Peta Kecil pindah ke kiri")
+	await _drag(m.hud_rect("peta").get_center(), Vector2(-260, 40))
+	await wait(0.4)
+	_sub("Kecilkan dua kali")
+	await _tap("Kecilkan", 0.4)
+	await _tap("Kecilkan", 0.8)
+	_sub("Pratinjau Lawan Bos: bilah nyawa bos ikut diatur")
+	await _tap("Pratinjau: Standar", 1.0)
+	await _drag(m.hud_rect("bos").get_center(), Vector2(0, 60))
+	await wait(0.8)
+	_sub("Kembalikan bawaan, lalu Selesai")
+	await _tap("Kembalikan bawaan", 1.0)
+	await _tap("Selesai", 1.0)
+	m.close_popup()
+	m.playing = true
+	_sub("")
+
+
+func _seg_rantai() -> void:
+	await _mode("rantai", 0)
+	m.game.s.rush.rest = 0.1
+	_sub("Bos pertama datang dari tema acak")
+	await wait(1.4)
+	for f in m.game.s.enemies:
+		f.pos = m.world.pos2() + Vector2(0, -2.2)
+		f.hp = minf(f.hp, 24.0)
+	await _hit(4, 0.6)
+	for f in m.game.s.enemies:
+		f.hp = 1.0
+	await _hit(2, 0.6)
+	_sub("Jeda antar bos: pilih satu dari tiga berkah")
+	await wait(2.6)
+	if m.overlay and m.overlay.has_meta("wajib"):
+		var pick: Button = m.overlay.find_children("*", "Button", true, false)[0]
+		_ripple(pick.get_global_rect().get_center())
+		await wait(0.3)
+		pick.pressed.emit()
+	_sub("Berkah terpasang, bos berikutnya menyusul")
+	await wait(3.0)
+	_sub("")
+
+
+func _seg_apiunggun() -> void:
+	await _mode("api", 0)
+	m.game.s.fire.wood = 40
+	m.game.s.fire.coal = 20
+	m.game.s.fire.next = 999.0
+	m.world.player.position = Vector3(4.5, 0, 0.6)
+	_sub("Berdiri di tapak: tombol Bangun muncul (bahan contoh)")
+	await wait(2.0)
+	await _tap(m.build_btn.text, 1.2)
+	m.world.player.position = Vector3(0, 0, 4.8)
+	_sub("Pagar Duri menghambat, Menara Panah menembak")
+	await wait(0.8)
+	await _tap(m.build_btn.text, 1.0)
+	m.game.s.fire.next = 0.1
+	await wait(5.0)
+	m.world.player.position = Vector3(15, 0, 13)
+	_sub("Jauh dari api: panah di tepi layar menunjuk arahnya")
+	await wait(3.0)
+	_sub("")
+
+
+func _seg_demam() -> void:
+	await _mode("bertahan", 1)
+	var at: Vector2 = m.world.pos2()
+	m.game.s.props = [{"id": 901, "kind": "tong", "pos": at + Vector2(2.1, -1.4), "fuse": -1.0}, {"id": 902, "kind": "jamur", "pos": at + Vector2(-3.5, -1.0), "fuse": -1.0}]
+	for i in 6:
+		m.game.spawn_foe("kroco", at + Vector2(3.6 + cos(i), -2.6 + sin(i))).wake = 1.6
+	_sub("Tong merah: sekali pukul, meledak sesaat kemudian")
+	await wait(1.2)
+	await _hit(1, 2.0)
+	m.game.s.fever = 8.0
+	m._react([{"e": "demam"}])
+	_sub("Demam Rimba (dinyalakan untuk contoh): aura emas")
+	for i in 5:
+		m.game.spawn_foe("kroco", at + Vector2.from_angle(i * 1.3) * 3.0).wake = 0.0
+	await _hit(7, 0.6)
+	_sub("")
+
+
+func _seg_elit() -> void:
+	await _mode("bertahan", 1)
+	var e: Dictionary = m.game.spawn_foe("golem", m.world.pos2() + Vector2(3.4, -2.6))
+	m.game._make_elite(e)
+	e.wake = 3.0  # diam dulu supaya terlihat jelas
+	e.hp = 60.0
+	_sub("Musuh elit: lebih besar, bercincin ungu dan emas")
+	await wait(2.0)
+	await _hit(6, 0.6)
+	_sub("Kalahkan untuk koin dan peluang kristal")
+	await wait(1.0)
+	_sub("")
+
+
+func _seg_kilat() -> void:
+	m.show_menu()
+	Layar.play_menu(m)
+	await wait(0.6)
+	_sub("Kartu BARU di Mau main apa?")
+	await _slide(300, 0.8)
+	await wait(1.0)
+	m.close_popup()
+	await _mode("kilat", 0)
+	_sub("Hujan Meteor: hindari lingkaran, koin 1,5x")
+	for i in 3:
+		m.game.s.kilat.traps.append({"pos": m.world.pos2() + Vector2(i * 3.0 - 3.0, -2.0), "t": 1.4 + i * 0.4})
+	await wait(4.5)
+	_sub("")
+
+
+func _seg_hasil() -> void:
+	m.game.s.total = 640.0
+	m.game.s.perfects = 3
+	m.game.s.fevers = 1
+	m.game.s.time = 0.2
+	_sub("Waktu, kerusakan, Hindar Sempurna, dan Demam (contoh)")
+	await wait(4.0)
+	_sub("Main Lagi mengulang sekali ketuk")
+	await _tap("Main Lagi", 1.6)
+	_sub("")
+	m.show_menu()
