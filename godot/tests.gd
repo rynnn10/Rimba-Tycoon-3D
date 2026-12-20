@@ -1,4 +1,4 @@
-# Update terakhir: Minggu, 20/12/2026 11:24 WIB
+# Update terakhir: Minggu, 20/12/2026 12:04 WIB
 # godot --headless --path . --script tests.gd
 extends SceneTree
 
@@ -35,6 +35,17 @@ func _tik(g, detik: float, at: Vector2) -> Array:
 
 
 func _uji_518() -> void:
+	# Demam Rimba juga menaikkan tebang
+	var hasil := []
+	for demam in [0.0, 8.0]:
+		var t = Game.new()
+		t.setup(1, 5, {}, "babak")
+		t.rng.seed = 7
+		t.s.fever = demam
+		var pohon: Dictionary = t.s.trees[0]
+		pohon.hp = 999.0
+		hasil.append(t.apply({"t": "chop", "id": pohon.id, "at": pohon.pos})[0].dmg)
+	check(is_equal_approx(hasil[1], hasil[0] * 1.25), "demam: tebang +25%% (%s)" % str(hasil))
 	var Meta13 = load("res://meta.gd")
 	# Rantai Bos: bos, berkah, bos berikutnya, tamat
 	var r = Game.new()

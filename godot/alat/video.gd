@@ -680,3 +680,40 @@ func _seg_hasil() -> void:
 	await _tap("Main Lagi", 1.6)
 	_sub("")
 	m.show_menu()
+
+
+# ---------- v5.18.1 ----------
+
+func _seg_demamtebang() -> void:
+	await _mode("babak", 5)
+	# satu pohon contoh di lapangan kosong supaya pemain tidak tertutup daun
+	var at: Vector2 = m.world.pos2()
+	var tree: Dictionary = m.game.s.trees[0]
+	m.game.s.trees = [tree]
+	tree.pos = at + Vector2(1.6, -1.2)
+	tree.hp = 400.0
+	tree.max = 400.0
+	await wait(0.1)
+	m.world.trees[tree.id].position = Vector3(tree.pos.x, 0, tree.pos.y)
+	await wait(0.5)
+	_sub("Tanpa Demam: batang pohon berkurang biasa")
+	await _hit(3, 0.7)
+	m.game.s.fever = 8.0
+	m._react([{"e": "demam"}])
+	_sub("Demam Rimba (dinyalakan untuk contoh): tebang lebih kuat 25%")
+	await _hit(5, 0.7)
+	_sub("")
+
+
+func _seg_statraya() -> void:
+	await _mode("raya", 0)
+	m.game.s.total = 320.0
+	m.game.s.raya.dmg = 320.0
+	m.game.s.perfects = 2
+	m.game.s.time = 0.2
+	_sub("Hasil World Boss dengan kartu statistik (angka contoh)")
+	await wait(2.5)
+	_sub("Main Lagi langsung mengulang pertarungan")
+	await _tap("Main Lagi", 2.2)
+	_sub("")
+	m.show_menu()

@@ -1,5 +1,9 @@
 # Riwayat versi
 
+## 5.18.1 (2026-12-20)
+- Saat Demam Rimba tebang tidak ikut naik => Saat Demam Rimba tebang ikut naik 25%
+- Hasil World Boss tanpa kartu statistik => Hasil World Boss punya kartu statistik
+
 ## 5.18.0 (2026-12-20)
 - Hanya 4 tombol aksi yang bisa digeser => Semua HUD bisa digeser, diubah ukuran, disembunyikan
 - Bos hanya dilawan satu-satu => Bos beruntun dengan pilihan berkah

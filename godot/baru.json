@@ -1,13 +1,8 @@
 {
-  "versi": "5.18.0",
+  "versi": "5.18.1",
   "tanggal": "20 Desember 2026",
   "fitur": [
-    {"id": "aturhud", "judul": "Atur HUD & tombol", "sebelum": "Hanya 4 tombol aksi yang bisa digeser", "sesudah": "Semua HUD bisa digeser, diubah ukuran, disembunyikan", "durasi": 12.0},
-    {"id": "rantai", "judul": "Rantai Bos", "sebelum": "Bos hanya dilawan satu-satu", "sesudah": "Bos beruntun dengan pilihan berkah", "durasi": 12.0},
-    {"id": "apiunggun", "judul": "Jaga Api Unggun", "sebelum": "Menebang dan bertarung terpisah", "sesudah": "Tebang, bangun pertahanan, jaga api", "durasi": 13.0},
-    {"id": "demam", "judul": "Demam Rimba", "sebelum": "Combo dan Hindar Sempurna tanpa puncak", "sesudah": "Demam Rimba, tong peledak, dan jamur pulih", "durasi": 10.0},
-    {"id": "elit", "judul": "Musuh elit", "sebelum": "Musuh biasa semua setara", "sesudah": "Musuh elit bercincin, hadiahnya lebih besar", "durasi": 8.0},
-    {"id": "kilat", "judul": "Tantangan Kilat", "sebelum": "Tidak ada tantangan harian cepat", "sesudah": "Tiga tantangan 90 detik bergilir tiap hari", "durasi": 9.0},
-    {"id": "hasil", "judul": "Layar hasil baru", "sebelum": "Hasil hanya daftar hadiah", "sesudah": "Kartu statistik, tombol Main Lagi dan Kembali", "durasi": 7.0}
+    {"id": "demamtebang", "judul": "Demam: tebang naik", "sebelum": "Saat Demam Rimba tebang tidak ikut naik", "sesudah": "Saat Demam Rimba tebang ikut naik 25%", "durasi": 9.0},
+    {"id": "statraya", "judul": "Statistik World Boss", "sebelum": "Hasil World Boss tanpa kartu statistik", "sesudah": "Hasil World Boss punya kartu statistik", "durasi": 7.0}
   ]
 }

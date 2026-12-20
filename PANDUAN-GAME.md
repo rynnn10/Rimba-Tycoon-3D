@@ -1,7 +1,7 @@
-# Rimba Tycoon: Panduan Lengkap (v5.18.0)
+# Rimba Tycoon: Panduan Lengkap (v5.18.1)
 
 Dokumen ini menjelaskan cara bermain, fitur, dan cara kerja sistem. Tujuannya sebagai bahan diskusi dengan kolaborator dan AI.
-Terakhir diubah: Minggu, 20/12/2026 11:57 WIB. © 2026 Riyan.
+Terakhir diubah: Minggu, 20/12/2026 12:13 WIB. © 2026 Riyan.
 
 ## 1. Ringkasan
 
@@ -850,7 +850,7 @@ Jadi Gradle tidak membuat pemasangan di HP lebih lama. Yang lebih lama hanya mem
 
 **Demam Rimba** (8 detik)
 - Pemicu: combo x5 bertahan 4 detik, atau 2 Hindar Sempurna beruntun. Kena pukul memutus hitungan.
-- Serangan +20%, lari +15%, tambang +25%, aura dan pinggir layar emas. Kilau dan musik cepat mati bila "Guncangan layar & kilat" dimatikan. Tidak aktif di tutorial, latihan, Desa, dan World Boss.
+- Serangan +20%, lari +15%, tebang dan tambang +25%, aura dan pinggir layar emas. Kilau dan musik cepat mati bila "Guncangan layar & kilat" dimatikan. Tidak aktif di tutorial, latihan, Desa, dan World Boss.
 
 **Tong peledak dan jamur** (Perburuan, Bertahan, Ekspedisi, Rantai Bos): pukul tong merah, 0,4 detik kemudian meledak radius 3,5 dan hanya melukai musuh. Jamur memulihkan 1 nyawa.
 
@@ -865,6 +865,11 @@ Jadi Gradle tidak membuat pemasangan di HP lebih lama. Yang lebih lama hanya mem
 - Model musuh digabung per sendi supaya lebih sedikit beban gambar.
 
 **Catatan uji HP nyata (v5.17.0, Infinix Note 30 Pro, akun Lv 12, SERANG 40)**: FPS rata-rata 16 sampai 22 (terendah 11 sampai 18), RAM 610 sampai 719 MB, World Boss tamat dalam 34 detik dari 180. Angka World Boss belum diubah.
+
+## 4.36 Perbaikan v5.18.1
+
+- Demam Rimba sekarang juga menaikkan tebang 25% (di v5.18.0 baru tambang).
+- Layar hasil World Boss punya kartu Waktu, Kerusakan, Hindar Sempurna, dan Demam Rimba.
 
 ## 5. Sosial
 
@@ -1008,6 +1013,7 @@ Sudah selesai: simpanan aman, level dan skill, bos bertahap, Bengkel, Gua Rahasi
 | 5.16.0 | Notifikasi Pos penuh dan Kebun siap (selesai) |
 | 5.16.1 | Saklar notifikasi di grup PENGINGAT, ms per frame, jam tidak menimpa profil (selesai) |
 | 5.17.0 | Pintas Pengaturan HP, ms polos, pita Babak ringkas, lipatan mode, konfirmasi keluar, Uji Performa (selesai) |
+| 5.18.1 | Demam Rimba menaikkan tebang, kartu statistik World Boss (selesai) |
 | 5.18.0 | Atur HUD & tombol, Rantai Bos, Jaga Api Unggun, Tantangan Kilat, Demam Rimba, tong dan musuh elit (selesai) |
 
 Belum dijadwalkan: penyeimbangan karakter dan senjata (perlu data dari main sungguhan), matchmaking, server pemegang aturan.

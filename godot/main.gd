@@ -1,4 +1,4 @@
-# Update terakhir: Minggu, 20/12/2026 11:27 WIB
+# Update terakhir: Minggu, 20/12/2026 12:04 WIB
 # Menu, HUD, kontrol sentuh, popup. Aturan di game.gd, tampilan 3D di world.gd.
 extends Node
 
@@ -12,7 +12,7 @@ const Pengingat := preload("res://pengingat.gd")
 const Hias := preload("res://hias.gd")
 const Panduan := preload("res://panduan.gd")
 const BASE_FONT := preload("res://font/fredoka.ttf")
-const UPDATED := "Minggu, 20/12/2026 11:57 WIB"  # diisi otomatis oleh rilis.py
+const UPDATED := "Minggu, 20/12/2026 12:13 WIB"  # diisi otomatis oleh rilis.py
 const INK := Color("f8fafc")
 const DIM := Color("a5b4cf")
 const GOLD := Color("ffd166")
@@ -1795,6 +1795,7 @@ func _raya_results() -> void:
 		_label(v, "Rekor waktu tercepat baru!", 24, true, Color("5eead4"))
 	if won:
 		_label(v, "Gelar baru: %s" % profile.title, 24, true, Color("c084fc"))
+	_stat_card(v)
 	var row := _box(v, false)
 	_button(row, "Kembali", show_menu, "arrow-left")
 	_button(row, "Main Lagi", start.bind(0, "raya"), "refresh-cw", "main")

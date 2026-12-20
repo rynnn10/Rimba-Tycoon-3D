@@ -1,4 +1,4 @@
-# Update terakhir: Minggu, 20/12/2026 11:23 WIB
+# Update terakhir: Minggu, 20/12/2026 12:04 WIB
 # Aturan "Rimba Rush": seluruh keadaan satu Dictionary `s`, semua perubahan lewat apply(). Tanpa node.
 class_name Game
 extends RefCounted
@@ -692,7 +692,7 @@ func _chop(id: int, at: Vector2) -> Array:
 		if at.distance_to(tree.pos) > s.reach:
 			return []
 		_keep_combo()  # tiap ayunan yang kena menjaga combo
-		var dealt: float = tree.hp if s.golden > 0.0 else _crit(s.damage * (1.2 if s.perk == "tebang" else 1.0) * (1.0 + 0.06 * s.sk.kapak)) * _luck(0.05 * s.sk.tepat)
+		var dealt: float = tree.hp if s.golden > 0.0 else _crit(s.damage * (1.2 if s.perk == "tebang" else 1.0) * (1.0 + 0.06 * s.sk.kapak)) * _luck(0.05 * s.sk.tepat) * (1.25 if s.fever > 0.0 else 1.0)
 		tree.hp -= dealt
 		if tree.hp > 0.0:
 			return [{"e": "chop", "id": id, "pos": tree.pos, "dmg": dealt}]
