@@ -29,6 +29,7 @@ Godot is at `~/Godot472/bin/Godot_v4.7.2-stable_win64_console.exe`.
 - `gas/Code.gs` — profile/friend server (Apps Script, deploy with clasp); its URL is in `server_gas.txt` (gitignored, never commit). `../SIMULASI-HP.bat` opens two phone-sized windows.
 - `../PANDUAN-GAME.md` — full game design/system doc (see the working agreement below). `barang.gd` builds the 3D item shapes.
 - `hias.gd` (button decoration, loading animation, minimap), `fx.gd` (3D effects and jurus animations), `panduan.gd` (in-game illustrated guide), `lapor.gd` (why the app closed by itself). `alat/foto.gd` keeps `Social.URL` empty so screenshots never send data.
+- Popups: always build with `main.popup()` (fixed header, scrolling body, `_footer()` for action buttons); add new ones to `alat/uji_popup.gd` (5 screen sizes, run by `tests.gd`).
 - `link.gd` — Mabar invite links (build, parse, read the incoming intent). `../web/` — landing page (live in the releases repo's Pages) + our assetlinks entry (merged into `rynnn10.github.io`, which also serves another app: never overwrite it).
 - `lokasi.gd` — province/city from Android GPS via JavaClassWrapper.
 - Server changes: `cd gas; clasp push -f; clasp deploy -i <existing deployment id>` (keeps the URL).
