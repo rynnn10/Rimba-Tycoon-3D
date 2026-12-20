@@ -1,8 +1,17 @@
 {
-  "versi": "5.20.1",
+  "versi": "5.21.0",
   "tanggal": "20 Desember 2026",
   "fitur": [
-    {"id": "latarpenuh", "judul": "Latar popup penuh", "sebelum": "Tepi atas dan bawah tetap terang", "sesudah": "Latar gelap menutupi seluruh layar", "durasi": 7.0},
-    {"id": "tempakurang", "judul": "Bahan Tempa yang kurang", "sebelum": "Tombol abu-abu tanpa alasan", "sesudah": "Tombol menulis bahan yang kurang", "durasi": 7.0}
+    {"id": "bersih", "judul": "Halaman utama bersih", "sebelum": "Pita Babak di bawah Gudang", "sesudah": "Halaman utama lebih lega", "durasi": 6.0},
+    {"id": "asah", "judul": "Asah Jurus sampai +5", "sebelum": "Karakter berjurus tidak bisa ditempa", "sesudah": "Asah Jurus untuk 8 karakter", "durasi": 7.0},
+    {"id": "sapuan", "judul": "Sapuan Berat", "sebelum": "Pukulan beruntun selalu sama", "sesudah": "Pukulan ke-3 lebih berat dan mendorong", "durasi": 9.0},
+    {"id": "tameng", "judul": "Musuh Tameng Rimba", "sebelum": "Cukup diam dan menekan SERANG", "sesudah": "Perisai harus dipecahkan atau diputari", "durasi": 10.0},
+    {"id": "dukun", "judul": "Musuh Dukun Kabut", "sebelum": "Semua musuh sama penting", "sesudah": "Dukun penyembuh jadi sasaran pertama", "durasi": 9.0},
+    {"id": "pengincar", "judul": "Pengincar api", "sebelum": "Musuh hanya menunggu dipukul", "sesudah": "Musuh bergaris oranye menyerbu api", "durasi": 10.0},
+    {"id": "kirim", "judul": "Kirim Sekarang", "sebelum": "Menunggu jeda gelombang", "sesudah": "Panggil gelombang, dapat bahan", "durasi": 8.0},
+    {"id": "kutuk", "judul": "Peti Terkutuk", "sebelum": "Arena tanpa tantangan sampingan", "sesudah": "Tantangan 15 detik berhadiah", "durasi": 11.0},
+    {"id": "kuno", "judul": "Pohon Kuno", "sebelum": "Semua pohon serupa", "sesudah": "Pohon raksasa berisi kayu dan barang", "durasi": 9.0},
+    {"id": "peringkat", "judul": "Peringkat Gaya", "sebelum": "Hasil hanya angka", "sesudah": "Stempel S sampai C dan satu tips", "durasi": 7.0},
+    {"id": "kuasai", "judul": "Penguasaan Karakter", "sebelum": "Karakter tanpa kemajuan sendiri", "sesudah": "Bintang 1 sampai 5 dan koin", "durasi": 7.0}
   ]
 }

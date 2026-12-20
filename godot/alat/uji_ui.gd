@@ -108,6 +108,51 @@ func uji_519(tombol: Callable) -> void:
 
 
 # 5.20.1: latar gelap menutupi layar walau popup dikecilkan ke area aman; Tempa menulis bahan yang kurang.
+func uji_521(tombol: Callable) -> void:
+	var profil: Dictionary = m.profile.duplicate(true)
+	var togar: int = load("res://data.gd").CHARS.map(func(c): return c.name).find("Pawana")  # teks terpanjang
+	m.profile.owned = m.profile.owned + [togar]
+	m.profile.char = togar
+	m.profile.forge = {}
+	m.profile.taring = 0
+	m.profile.coal = 0
+	m.profile.gold = 0
+	load("res://screens.gd").characters(m, togar)
+	await wait()
+	var asah: Array = tombol.call("Asah Jurus +1")
+	check(asah.size() == 1 and asah[0].disabled and asah[0].text.contains("Kurang 2 taring"), "kartu karakter: Asah Jurus menulis bahan kurang")
+	check(asah.size() == 1 and get_viewport().get_visible_rect().encloses(asah[0].get_global_rect()), "tombol Asah Jurus di dalam layar")
+	m.close_popup()
+	m.profile.merge({"taring": 99, "coal": 999, "gold": 99, "kristal": 99}, true)
+	load("res://screens.gd").characters(m, togar)
+	await wait()
+	tombol.call("Asah Jurus +1")[0].pressed.emit()
+	await wait()
+	check(m.profile.forge.get("c%d" % togar) == 1 and tombol.call("Asah Jurus +2").size() == 1, "Asah Jurus naik ke +1")
+	m.close_popup()
+	m.profile.char = 0
+	m.start(0, "buru")
+	await wait()
+	m.game.s.enemies.clear()
+	m.game.s.safe = 99.0
+	var at: Vector2 = m.world.pos2()
+	for kind in ["tameng", "dukun"]:
+		m.game.spawn_foe(kind, at + Vector2(3, 0))
+	m.game.s.props.append({"id": 950, "kind": "kutuk", "pos": at + Vector2(6, 0), "fuse": -1.0})
+	await wait()
+	await wait()
+	m._react([{"e": "tabib", "from": at, "to": at + Vector2(2, 0)}, {"e": "kutuk", "pos": at}, {"e": "kirim", "wood": 1, "coal": 1}, {"e": "pohon_kuno"}])
+	await wait()
+	check(m.world.foes.size() == 2, "Tameng Rimba dan Dukun Kabut tampil di dunia")
+	m.game.s.hunt.won = true
+	m.game.s.over = true
+	m._finish(3, false)
+	await get_tree().create_timer(2.0).timeout
+	check(m.overlay.find_children("Stempel", "Label", true, false).size() == 1, "layar hasil menampilkan stempel peringkat")
+	m.show_menu()
+	m.profile.merge(profil, true)
+
+
 func uji_520(tombol: Callable) -> void:
 	m.safe_test = Transform2D(0.0, Vector2(0.88, 0.88), 0.0, Vector2(90, 45))
 	var bekal := {"taring": m.profile.taring, "coal": m.profile.coal, "gold": m.profile.gold, "char": m.profile.char, "weapon": m.profile.weapon}
@@ -332,6 +377,8 @@ func _ready() -> void:
 	await uji_519(tombol)
 	await uji_520(tombol)
 	m.close_popup()
+	await uji_521(tombol)
+	m.close_popup()
 	var gelar := str(m.profile.title)
 	var tata: Dictionary = Sfx.opt.menu
 	Sfx.opt.menu = {}
@@ -420,7 +467,12 @@ func _ready() -> void:
 	m.show_menu()
 	await wait(0.2)
 	check(m.find_children("*", "Button", true, false).any(func(b): return b.text == "+" and b.is_visible_in_tree()), "tombol + Gudang tampil")
-	check(not m.find_children("Saran", "Button", true, false).is_empty(), "pita Langkah Berikutnya tampil")
+	check(m.find_children("Saran", "Button", true, false).is_empty() and not m.MENU_PARTS.has("saran"), "pita Langkah Berikutnya sudah dihapus")
+	Sfx.opt.menu = {"saran": [0.0, 40.0, 1.2, true], "gudang": [0.0, 30.0, 1.0, true]}  # simpanan lama yang masih punya pita
+	m.show_menu()
+	await wait(0.2)
+	check(m._menu_cfg("gudang")[1] == 30.0 and m.menu_groups.has("gudang"), "simpanan lama dengan kunci pita tetap terbaca")
+	Sfx.opt.menu = {}
 	m.note("uji")
 	m.note("uji 2")
 	check(m.notes().size() == 2 and m.notes()[0][1] == "uji 2" and m.notes()[1][1] == "uji", "Catatan Rimba menumpuk di berkas sendiri")

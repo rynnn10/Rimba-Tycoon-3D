@@ -472,15 +472,6 @@ func _seg_markas() -> void:
 	await _close()
 
 
-func _seg_langkah() -> void:
-	m.profile.pos_at = int(Time.get_unix_time_from_system()) - 9 * 3600
-	m.show_menu()
-	await wait(1.5)
-	await _tap("▶  Pos Penebang penuh: kumpulkan", 1.5)
-	await _tap("Kumpulkan Semua", 1.5)
-	await _close()
-
-
 func _seg_preset() -> void:
 	Layar.hunts(m)
 	await wait(2.0)
@@ -969,3 +960,229 @@ func _seg_tempakurang() -> void:
 	await _tap("Tempa +1", 1.8)
 	_sub("")
 	m.close_popup()
+
+
+# ---------- v5.21.0 ----------
+
+func _press(prefix: String, after := 1.2) -> void:
+	for b: Button in m.find_children("*", "Button", true, false):
+		if b.text.begins_with(prefix) and b.is_visible_in_tree() and not b.is_queued_for_deletion():
+			await _tap(b.text, after)
+			return
+	push_error("tombol tidak ada: " + prefix)
+
+
+# Arena tenang: tanpa gelombang, peti, atau pohon kuno sendiri, supaya yang dibicarakan terlihat.
+func _arena(how := "buru", arg := 0) -> void:
+	m.profile.merge({"char": 0, "weapon": 0, "arms": [0, 1], "forge": {}}, true)
+	await _mode(how, arg)
+	var s: Dictionary = m.game.s
+	s.enemies.clear()
+	if s.has("hunt"):
+		s.hunt.rest = 999.0
+	s.safe = 999.0
+	s.wave_wait = 999.0
+	s.curse_wait = 999.0
+	s.old_wait = 999.0
+
+
+func _musuh(kind: String, offset: Vector2, hp := 0.0) -> Dictionary:
+	var e: Dictionary = m.game.spawn_foe(kind, m.world.pos2() + offset)
+	e.wake = 0.0
+	if hp > 0.0:
+		e.hp = hp
+		e.max = hp
+	return e
+
+
+func _dekati(to: Vector2, seconds := 1.0) -> void:
+	m.world.player.create_tween().tween_property(m.world.player, "position", Vector3(to.x, 0, to.y), seconds)
+	await wait(seconds + 0.1)
+
+
+func _seg_bersih() -> void:
+	m.show_menu()
+	_lift(true)
+	_sub("Pita Babak di bawah Gudang sudah hilang")
+	await wait(2.4)
+	_sub("Pengingat tetap lewat lencana merah")
+	_lift(false)
+	await _tap("BEKAL", 2.0)
+	m.close_popup()
+	await wait(0.8)
+
+
+func _seg_asah() -> void:
+	_lift(false)
+	var togar: int = Data.CHARS.map(func(c): return c.name).find("Togar")
+	var pawana: int = Data.CHARS.map(func(c): return c.name).find("Pawana")
+	m.show_menu()
+	m.profile.merge({"owned": range(Data.CHARS.size()), "char": togar, "taring": 1, "coal": 9, "gold": 2, "kristal": 6, "forge": {}}, true)
+	Layar.characters(m, togar)
+	_sub("Togar: bahan kurang, tombol menulis jumlahnya (contoh)")
+	await wait(2.2)
+	m.profile.merge({"taring": 20, "coal": 200, "gold": 60}, true)
+	Layar.characters(m, togar)
+	_sub("Bahan cukup: Asah Jurus, damage +5% per tingkat")
+	await _press("Asah Jurus +1", 1.6)
+	Layar.characters(m, pawana)
+	_sub("Pawana juga bisa diasah sampai +5")
+	await wait(0.8)
+	await _press("Asah Jurus +1", 1.6)
+	m.close_popup()
+
+
+func _seg_sapuan() -> void:
+	await _arena()
+	var e := _musuh("golem", Vector2(1.8, -0.6), 300.0)
+	_sub("Pukulan 1 dan 2 biasa")
+	await _hit(2, 0.55)
+	_sub("Pukulan ke-3: Sapuan Berat, +40% dan mendorong")
+	await _hit(1, 1.2)
+	for i in 2:
+		e.pos = m.world.pos2() + Vector2(1.8, -0.6)
+		await _hit(3, 0.55)
+		await wait(0.5)
+
+
+func _seg_tameng() -> void:
+	await _arena()
+	var e := _musuh("tameng", Vector2(2.0, 0.0), 120.0)
+	e.wake = 1.0
+	_sub("Tameng Rimba: perisai depan menahan 60%")
+	await wait(1.4)
+	await _hit(2, 0.6)
+	_sub("Sapuan Berat memecahkan perisainya")
+	await _hit(1, 1.6)
+	_sub("Tanpa perisai, kerusakan masuk penuh")
+	for i in 2:
+		e.pos = m.world.pos2() + Vector2(2.0, 0.0)
+		await _hit(3, 0.55)
+
+
+func _seg_dukun() -> void:
+	await _arena()
+	var friend := _musuh("golem", Vector2(2.4, -0.4), 80.0)
+	friend.hp = 30.0
+	friend.stun = 30.0
+	var healer := _musuh("dukun", Vector2(-4.5, -3.5), 40.0)
+	healer.spell = 1.2
+	_sub("Dukun Kabut menyembuhkan teman (garis hijau-ungu)")
+	await wait(2.6)
+	healer.spell = 0.2
+	await wait(1.2)
+	_sub("Serbu dukunnya lebih dulu")
+	healer.stun = 30.0
+	await _dekati(healer.pos + Vector2(1.6, 0.4), 1.2)
+	await _hit(6, 0.55)
+
+
+func _seg_pengincar() -> void:
+	await _mode("api", 0)
+	m.game.s.safe = 999.0
+	m.game.s.fire.wave = 3
+	m.game.s.fire.next = 0.1
+	await wait(0.3)
+	m.game.s.fire.next = 999.0
+	var near: Array = []
+	for f in m.game.s.enemies:
+		if f.get("raider", false):
+			f.pos = f.pos.limit_length(9.0)
+			near.append(f)
+		else:
+			f.wake = 99.0
+	_sub("Garis oranye: pengincar menyerbu api, bukan kamu")
+	await wait(3.6)
+	if near.size():
+		_sub("Sekali pukul, ia berbalik melawanmu")
+		near[0].hp = 60.0
+		near[0].max = 60.0
+		near[0].stun = 20.0
+		await _dekati(near[0].pos + Vector2(1.4, 0.6), 1.0)
+		await _hit(4, 0.6)
+	await wait(1.0)
+
+
+func _seg_kirim() -> void:
+	await _mode("api", 0)
+	m.game.s.fire.next = 14.0
+	_sub("Jeda gelombang: ada tombol Kirim Sekarang")
+	await wait(2.6)
+	await _press("Kirim Sekarang", 0.8)
+	_sub("Gelombang datang lebih cepat, bonus kayu dan bara")
+	await wait(3.6)
+
+
+func _seg_kutuk() -> void:
+	await _arena()
+	var spot: Vector2 = m.world.pos2() + Vector2(4.0, -1.0)
+	m.game.s.props.append({"id": 900, "kind": "kutuk", "pos": spot, "fuse": -1.0})
+	_sub("Peti Terkutuk: dekati untuk membukanya")
+	await wait(1.4)
+	await _dekati(spot + Vector2(-1.2, 0.4), 1.2)
+	_sub("Kalahkan 3 MUSUH (1 elit) dalam 15 detik")
+	for f in m.game.s.enemies:
+		f.stun = 20.0
+		f.hp = 3.0
+	await wait(1.2)
+	for i in 8:
+		if m.game.s.enemies.is_empty():
+			break
+		await _dekati(m.game.s.enemies[0].pos + Vector2(-1.3, 0.2), 0.4)
+		await _hit(2, 0.45)
+	_sub("Kutukan patah: koin dan kristal")
+	await wait(2.4)
+
+
+func _seg_kuno() -> void:
+	await _arena("babak", 2)
+	var spot: Vector2 = m.world.pos2() + Vector2(2.2, -0.8)
+	m.game.s.trees.assign(m.game.s.trees.filter(func(t): return t.pos.distance_to(spot) > 8.0))
+	m.game.s.trees.append({"id": 901, "pos": spot, "size": 2, "hp": Data.OLD_TREE_HP, "max": Data.OLD_TREE_HP, "rare": false, "kind": 0, "old": true})
+	_sub("Pohon Kuno: lebih besar dan lebih keras")
+	await wait(1.8)
+	for i in 16:
+		if not m.game.s.trees.any(func(t): return t.has("old")):
+			break
+		await _hit(1, 0.45)
+	_sub("Tumbang: 12 kayu dan satu barang")
+	await wait(2.6)
+
+
+func _seg_peringkat() -> void:
+	await _arena()
+	_musuh("kroco", Vector2(1.6, 0.0), 1.0)
+	await wait(0.8)
+	await _hit(1, 0.8)
+	var s: Dictionary = m.game.s
+	s.hunt.won = true
+	s.perfects = 3
+	s.fevers = 1
+	s.taken = 3
+	s.over = true
+	_sub("Layar hasil: stempel Peringkat Gaya")
+	m._finish(3, false)
+	await wait(3.0)
+	_sub("Satu tips untuk mengejar S (angka contoh)")
+	await wait(2.2)
+	await _press("Main Lagi", 1.0)
+
+
+func _seg_kuasai() -> void:
+	_lift(false)
+	m.show_menu()
+	m.profile.merge({"char": 0, "mastery": {"0": 699, "3": 180, "8": 60}}, true)
+	Layar.characters(m, 0)
+	_sub("Bintang penguasaan per karakter (contoh)")
+	await wait(1.8)
+	m.close_popup()
+	await _arena()
+	_musuh("kroco", Vector2(1.6, 0.0), 1.0)
+	await wait(0.8)
+	await _hit(1, 0.8)
+	m.game.s.hunt.won = true
+	m.game.s.over = true
+	m._finish(3, false)
+	_sub("Naik bintang: hadiah koin sekali")
+	await wait(4.0)
+	m.show_menu()

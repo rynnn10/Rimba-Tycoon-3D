@@ -1,4 +1,4 @@
-# Update terakhir: Minggu, 20/12/2026 13:41 WIB
+# Update terakhir: Minggu, 20/12/2026 16:41 WIB
 # Aturan "Rimba Rush": seluruh keadaan satu Dictionary `s`, semua perubahan lewat apply(). Tanpa node.
 class_name Game
 extends RefCounted
@@ -68,7 +68,8 @@ func setup(level: int, seed_value := 0, profile := {}, mode := "babak") -> void:
 		"rage": 0.0, "kills": 0, "bosses": 0, "revived": false, "next_id": 1, "over": false,
 		"bag": {"wood": 0, "coal": 0, "gold": 0, "kristal": 0, "coins": 0}, "half": Vector2(ARENA, ARENA), "shared": seed_value != 0, "spectator": bool(profile.get("watch", false)), "sync": false, "puppet": false, "away": false,
 		"buff": bool(profile.get("buff", false)), "secret": false, "zone_kills": {}, "foes": [], "cleared": false, "quota": 0,
-		"fever": 0.0, "hold": 0.0, "streak": 0, "fevers": 0, "perfects": 0, "props": [], "prop_wait": 12.0}
+		"fever": 0.0, "hold": 0.0, "streak": 0, "fevers": 0, "perfects": 0, "props": [], "prop_wait": 12.0,
+		"swing": 0, "swing_left": 0.0, "taken": 0, "curse": {}, "curse_wait": 35.0, "old_wait": 20.0, "jurus_forge": 1.0}
 	if "polos" in s.mods:
 		p.meal = ""
 		p.slots = []
@@ -231,6 +232,7 @@ func apply_gear(p: Dictionary) -> void:
 	s.damage = Meta.axe_damage(p) * (Data.EXP_BUFF if s.buff else 1.0)
 	s.reach = float(gear.reach)
 	s.wait = float(gear.wait)
+	s.jurus_forge = 1.0 + Data.FORGE_STEP * Meta.forge_level(p, "c%d" % int(p.char)) if hero.has("power") else 1.0
 	s.tracer = str(gear.get("color", "93c5fd"))
 	s.jurus = str(gear.get("jurus", "putar"))
 	s.pick = Meta.level(p, "pickaxe")
@@ -277,7 +279,7 @@ static func build_stats(profile: Dictionary) -> Array:
 	var lv := func(k): return Meta.level(p, k)
 	var sk := func(k): return int(s.sk[k])
 	return [
-		["SERANG", str(Data.num(s.damage)), src.call([[true, str(gear.name)], [lv.call("axe") > 0, "Upgrade Serangan Lv %d" % lv.call("axe")], [sk.call("kuat") > 0, "Lengan Kuat %d" % sk.call("kuat")]])],
+		["SERANG", str(Data.num(s.damage)), src.call([[true, str(gear.name)], [lv.call("axe") > 0, "Upgrade Serangan Lv %d" % lv.call("axe")], [sk.call("kuat") > 0, "Lengan Kuat %d" % sk.call("kuat")], [Meta.forge_level(p, Meta.forge_key(p)) > 0, "%s +%d" % ["Asah Jurus" if hero.has("power") else "Tempa", Meta.forge_level(p, Meta.forge_key(p))]]])],
 		["Laju tebang", Meta.koma(s.wait) + " dtk", src.call([[true, str(gear.name)], ["tebang" in p.slots, "Jimat Tebang"]])],
 		["Kritis", "%d%%" % roundi(s.crit * 100), src.call([["kritis" in p.slots, "Jimat Kritis"], [sk.call("kritis") > 0, "Mata Elang %d" % sk.call("kritis")]])],
 		["Nyawa", str(s.max_hearts), src.call([[true, "dasar"], [lv.call("hearts") > 0, "Upgrade Nyawa +%d" % lv.call("hearts")], [int(hero.get("hearts", 0)) != 0, "%s %+d" % [hero.name, int(hero.get("hearts", 0))]]])],
@@ -371,6 +373,10 @@ func _setup_room(level: int, carry: Dictionary) -> Dictionary:
 	var at := clampi(int(carry.get("room", 0)), 0, 4)
 	var seed_value := int(carry.get("gua_seed", rng.randi()))
 	var type: String = gua_order(seed_value)[at]
+	var style: Array = carry.get("gaya", [0, 0, 0])
+	s.taken = int(style[0])
+	s.perfects = int(style[1])
+	s.fevers = int(style[2])
 	s.half = Vector2(13, 18)
 	s.theme = 6
 	s.level = 3 + diff * 3
@@ -436,7 +442,7 @@ func _room_waves(at: Vector2) -> Array:
 	s.gua.waves -= 1
 	var kinds := _wave_kinds()
 	for i in int(round(3 * Data.GUA_HARD[s.gua.diff])):
-		var foe := spawn_foe(kinds[spawn_rng.randi() % kinds.size()], _foe_spot(at))
+		var foe := spawn_foe(_tactic(kinds[spawn_rng.randi() % kinds.size()], true), _foe_spot(at))
 		_toughen(foe)
 		out.append({"e": "spawn", "id": foe.id})
 	return out
@@ -599,10 +605,22 @@ func apply(a: Dictionary) -> Array:
 			return _build(int(a.i), a.at)
 		"berkah":
 			return _blessing(str(a.id))
+		"kirim":  # Jaga Api Unggun: panggil gelombang berikut lebih cepat, bonus menurut sisa jeda
+			if not s.has("fire") or s.fire.next <= 3.0 or not s.enemies.is_empty():
+				return []
+			var wood := ceili(s.fire.next / 3.0)
+			var coal := int(s.fire.next / 6.0)
+			s.fire.wood += wood
+			s.fire.coal += coal
+			s.fire.next = 0.0
+			return [{"e": "kirim", "wood": wood, "coal": coal}]
 		"dash":
 			if s.dash > 0.0 or s.stuck > 0.0:
 				return []
 			s.dash = DASH_WAIT
+			for foe in s.enemies:
+				if foe.has("face"):
+					foe.blind = 0.9
 			s.safe = maxf(s.safe, DASH_SAFE)
 			var at: Vector2 = a.get("at", Vector2.INF)
 			if s.enemies.any(func(f): return _about_to_hit(f, at)):
@@ -634,7 +652,7 @@ func apply(a: Dictionary) -> Array:
 # Simpanan untuk melanjutkan permainan yang terputus.
 # Naikkan bila bentuk "s" berubah (kunci baru di musuh dsb.): simpanan "Lanjutkan" lama jadi dibuang.
 const SAVE_FMT := 1
-const NEW_KEYS := ["fever", "hold", "streak", "fevers", "perfects", "props", "prop_wait"]
+const NEW_KEYS := ["fever", "hold", "streak", "fevers", "perfects", "props", "prop_wait", "swing", "swing_left", "taken", "curse", "curse_wait", "old_wait", "jurus_forge"]
 
 
 func snapshot() -> Dictionary:
@@ -705,7 +723,7 @@ func _chop(id: int, at: Vector2) -> Array:
 
 func _fell(tree: Dictionary, at: Vector2) -> Dictionary:
 	var points := _score(int(tree.max) * 10 * (3 if tree.rare else 1))
-	var wood: int = (tree.size + 1) * (3 if tree.rare else 1)
+	var wood: int = int(Data.OLD_TREE_HP) if tree.has("old") else (tree.size + 1) * (3 if tree.rare else 1)
 	if s.perk == "tebang" and rng.randf() < 0.2:
 		wood *= 2
 	wood *= int(_luck(0.08 * s.sk.rezeki))
@@ -720,6 +738,9 @@ func _fell(tree: Dictionary, at: Vector2) -> Dictionary:
 	if tree.has("until"):  # pohon emas: hadiah berlimpah, tidak tumbuh lagi
 		_drop_coins(tree.pos, 10, 4)
 		s.bag.kristal += mini(3, bag_room())
+	elif tree.has("old"):  # pohon kuno: satu barang tertinggal, tidak tumbuh lagi
+		var drop: Array = ["magnet", "kapak"] + (["jam"] if s.mode == "babak" else [])
+		s.items.append({"id": _id(), "type": drop[rng.randi() % drop.size()], "pos": tree.pos})
 	elif not s.mode in ["latih", "ajar"]:
 		_spawn_tree(at)
 	var found := false
@@ -845,20 +866,45 @@ func _drop_coins(from: Vector2, count: int, value: int) -> void:
 
 func _attack(at: Vector2) -> Array:
 	var out := []
-	for foe in s.enemies.duplicate():
-		if at.distance_to(foe.pos) <= s.reach:
-			_keep_combo()
-			var damage: float = _crit(s.damage) * (1.2 if s.fever > 0.0 else 1.0)
-			if s.golden > 0.0:
-				damage = 4.0 if foe.kind == "bos" else 99.0
-			out.append(_hurt_foe(foe, damage, at))
-			if s.perk == "jurus":
-				_add_rage(2.0)
+	var wide := 0.5 if next_heavy() and s.reach <= 3.5 else 0.0  # sapuan berat jarak dekat sedikit lebih lebar
+	var near: Array = s.enemies.filter(func(f): return at.distance_to(f.pos) <= s.reach + wide)
+	var heavy := not near.is_empty() and _swing_step()
+	if heavy and s.reach > 3.5:  # tembakan berdaya menembus: satu musuh lagi di belakang jangkauan
+		var behind: Array = s.enemies.filter(func(f): return not f in near and at.distance_to(f.pos) <= s.reach + 3.0)
+		behind.sort_custom(func(a, b): return at.distance_to(a.pos) < at.distance_to(b.pos))
+		near = near + behind.slice(0, 1)
+	for foe in near:
+		_keep_combo()
+		var damage: float = _crit(s.damage) * (1.2 if s.fever > 0.0 else 1.0) * (Data.SWEEP if heavy else 1.0)
+		if s.golden > 0.0:
+			damage = 4.0 if foe.kind == "bos" else 99.0
+		var hit := _hurt_foe(foe, damage, at, false, heavy or s.jurus == "seismik")
+		if heavy:
+			hit.sapu = true
+			if foe.hp > 0.0 and foe in s.enemies and not _heavy(foe) and not s.puppet:
+				foe.pos = fit(foe.pos + (foe.pos - at).normalized() * 1.3, 0.0)
+				hit.pos = foe.pos
+		out.append(hit)
+		if s.perk == "jurus":
+			_add_rage(2.0)
 	for prop in s.props:
 		if prop.kind == "tong" and prop.fuse < 0.0 and at.distance_to(prop.pos) <= s.reach:
 			prop.fuse = 0.4
 			out.append({"e": "sumbu", "id": prop.id, "pos": prop.pos})
 	return out
+
+
+# Kombo: pukulan yang kena MUSUH dihitung 1, 2, 3; jeda lebih dari ~0,9 dtk mengulang dari 1.
+func next_heavy() -> bool:
+	return s.swing_left > 0.0 and s.swing == 2
+
+
+func _swing_step() -> bool:
+	if s.swing_left <= 0.0:
+		s.swing = 0
+	s.swing = int(s.swing) % 3 + 1
+	s.swing_left = s.wait + 0.9
+	return s.swing == 3
 
 
 func _skill(at: Vector2) -> Array:
@@ -869,13 +915,14 @@ func _skill(at: Vector2) -> Array:
 	_keep_combo()
 	var out := [{"e": "skill"}]
 	var reach := 9.0 if s.jurus in WIDE_SKILLS else SKILL_REACH
-	var power: float = {"akar": 2.0 + s.damage * 1.5, "auman": 3.0 + s.damage, "gempa": 3.0 + s.damage, "jerat": 1.0 + s.damage, "seismik": 3.0 + s.damage}.get(s.jurus, 4.0 + s.damage * 2.0)
+	var base: float = s.damage / s.jurus_forge  # Asah Jurus dikalikan ke seluruh kerusakan jurus, bukan hanya bagian SERANG
+	var power: float = {"akar": 2.0 + base * 1.5, "auman": 3.0 + base, "gempa": 3.0 + base, "jerat": 1.0 + base, "seismik": 3.0 + base}.get(s.jurus, 4.0 + base * 2.0) * s.jurus_forge
 	var stun: float = {"akar": 3.0, "auman": 2.0, "jerat": 3.5}.get(s.jurus, 0.0)
 	var struck := 0
 	for foe in s.enemies.duplicate():
 		if at.distance_to(foe.pos) <= reach:
 			struck += 1
-			out.append(_hurt_foe(foe, power * (1.2 if s.fever > 0.0 else 1.0), at))
+			out.append(_hurt_foe(foe, power * (1.2 if s.fever > 0.0 else 1.0), at, false, true))
 			if stun > 0.0 and foe.hp > 0.0:
 				foe.stun = stun
 				if s.jurus == "jerat":
@@ -917,7 +964,18 @@ func _heavy(foe: Dictionary) -> bool:
 	return foe.kind == "bos" or Data.FOES[foe.kind].get("heavy", false)
 
 
-func _hurt_foe(foe: Dictionary, damage: float, from: Vector2, quiet := false) -> Dictionary:
+func _hurt_foe(foe: Dictionary, damage: float, from: Vector2, quiet := false, breaker := false) -> Dictionary:
+	var blocked := false
+	var broke := false
+	if not quiet:
+		foe.erase("raider")  # pengincar api berbalik ke pemain begitu dipukul
+	if foe.get("shield", false) and not quiet:
+		if breaker:
+			foe.shield = false
+			broke = true
+		elif hitter == "" and (from - foe.pos).normalized().dot(foe.face) > 0.35:  # pukulan tamu sudah dipotong di HP-nya
+			damage *= Data.SHIELD_CUT
+			blocked = true
 	if foe.kind == "bos" and hitter == "":  # Jimat Taring milik saya (pukulan tamu sudah dikali di HP-nya)
 		damage *= float(s.get("boss_mult", 1.0))
 	var weak := false
@@ -932,9 +990,9 @@ func _hurt_foe(foe: Dictionary, damage: float, from: Vector2, quiet := false) ->
 		s.raya.dmg += clampf(damage, 0.0, foe.hp)
 	s.total = float(s.get("total", 0.0)) + clampf(damage, 0.0, maxf(foe.hp, 0.0))  # untuk data uji
 	if s.puppet:  # tamu: kirim pukulan ke host; kematian menunggu kabar host
-		outbox.append({"k": "hit", "id": foe.id, "dmg": damage, "at": from})
+		outbox.append({"k": "hit", "id": foe.id, "dmg": damage, "at": from, "break": broke})
 		foe.hp = maxf(foe.hp - damage, 0.01)
-		return {"e": "foe_hit", "id": foe.id, "pos": foe.pos, "dmg": damage}
+		return {"e": "foe_hit", "id": foe.id, "pos": foe.pos, "dmg": damage, "tangkis": blocked, "pecah": broke}
 	if s.mode == "ajar" and foe.kind == "bos" and s.step < 3:
 		damage = 0.0  # tutorial: bos baru bisa kalah sesudah dihindari
 	if s.coop > 1 and foe.kind == "bos":
@@ -949,7 +1007,7 @@ func _hurt_foe(foe: Dictionary, damage: float, from: Vector2, quiet := false) ->
 			foe.windup = 0.0
 			if not _heavy(foe):  # bos dan golem tidak terdorong
 				foe.pos = fit((foe.pos + (foe.pos - from).normalized() * 1.2), 0.0)
-		return {"e": "foe_hit", "id": foe.id, "pos": foe.pos, "dmg": damage, "weak": weak}
+		return {"e": "foe_hit", "id": foe.id, "pos": foe.pos, "dmg": damage, "weak": weak, "tangkis": blocked, "pecah": broke}
 	s.enemies.erase(foe)
 	if s.sync:
 		var by: String = hitter if not quiet else str(foe.get("by", ""))
@@ -1057,7 +1115,7 @@ func host_foes(dt: float, at: Vector2) -> void:
 
 
 func foes_packet() -> Array:
-	return s.enemies.map(func(f): return [f.id, f.kind, f.pos, f.hp, f.max, f.windup, f.stun, f.wake, f.moving, f.theme, f.get("rage", false)])
+	return s.enemies.map(func(f): return [f.id, f.kind, f.pos, f.hp, f.max, f.windup, f.stun, f.wake, f.moving, f.theme, f.get("rage", false), f.get("shield", false), f.get("face", Vector2.ZERO)])
 
 
 # Pesan dari HP lain. Isinya tidak dipercaya: jenis dikenal dan angkanya dibatasi.
@@ -1081,6 +1139,8 @@ func net_apply(msg: Dictionary, from: String, me: String, at: Vector2, air: bool
 			var from_at := _clean_spot(ev.get("at"), foe.pos + Vector2.RIGHT)
 			hitter = from
 			var damage := clampf(float(ev.get("dmg", 0.0)), 0.0, 200.0)
+			if ev.get("break", false):
+				foe.shield = false
 			if damage > 0.0:
 				out.append(_hurt_foe(foe, damage, from_at))
 			if ev.has("stun") and foe in s.enemies:  # sesudah luka: pingsan biasa tidak menimpa pingsan jurus
@@ -1174,6 +1234,9 @@ func _take_foes(list: Array) -> Array:
 		if row.size() > 10 and bool(row[10]) and not foe.get("rage", false):
 			foe.rage = true
 			out.append({"e": "rage", "id": id})
+		if row.size() > 12 and Data.FOES[row[1]].get("shield", false):
+			foe.shield = bool(row[11])
+			foe.face = _clean_spot(row[12], Vector2.DOWN)
 		now.append(foe)
 	s.enemies = now
 	return out
@@ -1183,14 +1246,28 @@ func spawn_foe(kind: String, at: Vector2) -> Dictionary:
 	var hp: float = Data.FOES[kind].hp + (s.level if kind == "bos" else 0)
 	var foe := {"id": _id(), "kind": kind, "pos": at, "hp": hp, "max": hp, "windup": 0.0, "cool": 0.0, "stun": 0.0, "wake": 1.2,
 		"moving": false, "trick": 4.0, "theme": s.theme, "cast": {}, "special": 5.0}
+	if Data.FOES[kind].get("shield", false):
+		foe.shield = true
+		foe.face = (-at).normalized() if at != Vector2.ZERO else Vector2.DOWN
+	if Data.FOES[kind].get("support", false):
+		foe.spell = 4.0
 	s.enemies.append(foe)
 	return foe
+
+
+# Sesekali ganti anak buah biasa dengan musuh taktis (hanya di mode menengah ke atas).
+func _tactic(kind: String, on: bool) -> String:
+	if not on or spawn_rng.randf() >= 0.18:
+		return kind
+	var special := "tameng" if spawn_rng.randf() < 0.6 else "dukun"
+	return special if s.enemies.filter(func(f): return f.kind == special).size() < (1 if special == "dukun" else 2) else kind
 
 
 func _wave_kinds() -> Array:
 	if s.mode == "bertahan":
 		var all: Array = Data.FOES.keys()
-		all.erase("bos")
+		for special in ["bos", "tameng", "dukun"]:
+			all.erase(special)
 		return all.slice(0, mini(2 + int(s.elapsed) / 20, all.size()))
 	var list: Array = Data.THEMES[s.theme].foes
 	if s.mode == "buru":
@@ -1250,7 +1327,7 @@ func _foes(dt: float, at: Vector2, air: bool) -> Array:
 		var room: int = mini(2 + (hardness / 2 if roaming else hardness), 5 if s.mode == "jelajah" else 9) - s.enemies.size()
 		var kinds := _wave_kinds()
 		for i in mini(1 if king else 1 + (hardness + 1) / 2, room):
-			var kind: String = kinds[spawn_rng.randi() % kinds.size()]
+			var kind: String = _tactic(kinds[spawn_rng.randi() % kinds.size()], (survive and s.elapsed >= 120.0) or s.mode == "ekspedisi")
 			var foe := spawn_foe(kind, _foe_spot(at))
 			if king:
 				_make_elite(foe)
@@ -1301,7 +1378,7 @@ func _hunt_waves(dt: float, at: Vector2) -> Array:
 		h.wave += 1
 		out.append({"e": "wave", "n": h.wave})
 	for i in count:
-		var foe := spawn_foe(kinds[spawn_rng.randi() % kinds.size()], _foe_spot(at))
+		var foe := spawn_foe(_tactic(kinds[spawn_rng.randi() % kinds.size()], h.map >= 3), _foe_spot(at))
 		if h.map >= 3:
 			_maybe_elite(foe)
 		out.append({"e": "spawn", "id": foe.id})
@@ -1363,8 +1440,9 @@ func _rush(dt: float, at: Vector2) -> Array:
 		s.shield = 8.0
 	var out := [{"e": "boss"}]
 	if rng.randf() < 0.35:
-		var minion := spawn_foe(Data.THEMES[s.theme].foes[0], _foe_spot(at))
-		_make_elite(minion)
+		var minion := spawn_foe(Data.THEMES[s.theme].foes[0] if r.i == 0 else "tameng", _foe_spot(at))
+		if r.i == 0:
+			_make_elite(minion)
 		out.append({"e": "spawn", "id": minion.id})
 	return out
 
@@ -1404,11 +1482,18 @@ func _fire(dt: float, at: Vector2) -> Array:
 		var kinds: Array = Data.THEMES[f.wave / 3 % Data.THEMES.size()].foes
 		for i in mini(3 + f.wave, 16 - s.enemies.size()):
 			var from := Vector2.from_angle(PI / 2 * (i % 4)) * 15.5 + Vector2(rng.randf_range(-2, 2), rng.randf_range(-2, 2))
-			var foe := spawn_foe(kinds[spawn_rng.randi() % mini(2 + f.wave / 2, kinds.size())], fit(from, 0.5))
+			var raider: bool = f.wave >= 3 and i < 1 + f.wave / 4  # pengincar api: cepat, langsung ke api
+			var foe := spawn_foe(["kera", "kelelawar"][i % 2] if raider else _tactic(kinds[spawn_rng.randi() % mini(2 + f.wave / 2, kinds.size())], f.wave >= 3), fit(from, 0.5))
+			if raider:
+				foe.raider = true
 			foe.hp *= 1.0 + 0.12 * (f.wave - 1)
 			foe.max = foe.hp
 			out.append({"e": "spawn", "id": foe.id})
 		out.append({"e": "gelombang_api", "n": f.wave})
+		if f.wave >= 4 and f.wave % 3 == 1:
+			var kind := "peti_kayu" if f.wave % 2 == 0 else "peti_bara"
+			s.props.append({"id": _id(), "kind": kind, "pos": fit(Vector2.from_angle(rng.randf() * TAU) * 12.0, 0.5), "fuse": -1.0})
+			out.append({"e": "peti_datang"})
 		if f.wave % Data.FIRE_MINI.every == 0:  # bos mini: dari utara, di luar jatah 16
 			var mini := spawn_foe("golem", fit(Vector2(0, -15.5), 0.5))
 			_make_elite(mini)
@@ -1502,8 +1587,26 @@ func _extras(dt: float, at: Vector2, air: bool) -> Array:
 			s.prop_wait = 18.0
 			if s.props.size() < 2:
 				s.props.append({"id": _id(), "kind": "tong" if rng.randf() < 0.65 else "jamur", "pos": _free_spot(at), "fuse": -1.0})
+	if s.mode in ["buru", "bertahan", "ekspedisi", "rantai"] and not s.shared:
+		s.curse_wait -= dt
+		if s.curse_wait <= 0.0:
+			s.curse_wait = 70.0
+			if s.curse.is_empty() and not s.props.any(func(p): return p.kind == "kutuk"):
+				s.props.append({"id": _id(), "kind": "kutuk", "pos": _free_spot(at), "fuse": -1.0})
+	if not s.curse.is_empty():
+		out.append_array(_curse(dt))
 	for prop in s.props.duplicate():
-		if prop.kind == "jamur":
+		if prop.kind == "kutuk":
+			if s.curse.is_empty() and at.distance_to(prop.pos) <= 1.6:
+				s.props.erase(prop)
+				out.append_array(_open_curse(prop.pos))
+		elif Data.FIRE_SUPPLY.has(prop.kind):
+			if at.distance_to(prop.pos) <= PICK + 0.4:
+				var key := "wood" if prop.kind == "peti_kayu" else "coal"
+				s.fire[key] += Data.FIRE_SUPPLY[prop.kind]
+				s.props.erase(prop)
+				out.append({"e": "suplai", "kind": prop.kind, "value": Data.FIRE_SUPPLY[prop.kind]})
+		elif prop.kind == "jamur":
 			if at.distance_to(prop.pos) <= PICK and s.hearts < s.max_hearts and s.hearts > 0:
 				s.hearts += 1
 				s.props.erase(prop)
@@ -1515,8 +1618,48 @@ func _extras(dt: float, at: Vector2, air: bool) -> Array:
 				out.append({"e": "ledak", "pos": prop.pos})
 				for foe in s.enemies.duplicate():
 					if foe.pos.distance_to(prop.pos) <= 3.5:
-						out.append(_hurt_foe(foe, 5.0 + s.level, prop.pos))
+						out.append(_hurt_foe(foe, 5.0 + s.level, prop.pos, false, true))
+	if s.mode in ["babak", "jelajah", "ekspedisi"] and not s.shared:
+		s.old_wait -= dt
+		if s.old_wait <= 0.0:
+			s.old_wait = 75.0
+			if not s.trees.any(func(t): return t.has("old")):
+				s.trees.append({"id": _id(), "pos": _free_spot(at), "size": 2, "hp": Data.OLD_TREE_HP, "max": Data.OLD_TREE_HP, "rare": false, "kind": rng.randi() % 5, "old": true})
+				out.append({"e": "pohon_kuno"})
 	return out
+
+
+# Peti Terkutuk: tiga musuh cepat (satu elit); kalahkan semua dalam 15 detik untuk hadiah besar.
+func _open_curse(spot: Vector2) -> Array:
+	var out := [{"e": "kutuk", "pos": spot}]
+	var kinds := ["pencuri", "lebah", "kelelawar"]
+	for i in 3:
+		var foe := spawn_foe(kinds[i], fit(spot + Vector2.from_angle(TAU * i / 3.0) * 2.5, 0.5))
+		foe.curse = true
+		foe.wake = 0.8
+		if i == 0:
+			_make_elite(foe)
+		out.append({"e": "spawn", "id": foe.id})
+	s.curse = {"t": Data.CURSE_TIME, "pos": spot}
+	return out
+
+
+func _curse(dt: float) -> Array:
+	s.curse.t -= dt
+	if not s.enemies.any(func(f): return f.get("curse", false)):
+		var spot: Vector2 = s.curse.pos
+		s.curse = {}
+		_drop_coins(spot, 12, 5)
+		s.bag.kristal += mini(rng.randi_range(1, 2), bag_room())
+		if rng.randf() < 0.5:
+			s.golden = 8.0
+		return [{"e": "kutuk_menang", "pos": spot}]
+	if s.curse.t <= 0.0:
+		s.curse = {}
+		for foe in s.enemies:
+			foe.erase("curse")
+		return [{"e": "kutuk_gagal"}]
+	return []
 
 
 # Co-op: nyawa bos = maksimum dikurangi kerusakan semua pemain.
@@ -1565,13 +1708,41 @@ func _move_foes(dt: float, at: Vector2, air: bool) -> Array:
 		if foe.stun > 0.0:
 			foe.stun -= dt
 			continue
-		if s.has("fire") and (at.distance_to(foe.pos) > 4.0 or s.down > 0.0):
+		if foe.get("raider", false) and s.fire.pads.any(func(p): return p.type == "pagar" and p.lv > 0) and foe.pos.length() < 6.5:
+			foe.erase("raider")  # tersangkut Pagar Duri
+		if s.has("fire") and (foe.get("raider", false) or at.distance_to(foe.pos) > 4.0 or s.down > 0.0):
 			_siege(foe, dt)
 			continue
 		var aim := _aim_at(foe, at)
+		if foe.has("face") and aim != Vector2.INF:  # berbalik pelan: sesudah HINDAR ada celah dari samping atau belakang
+			foe.blind = maf(float(foe.get("blind", 0.0)) - dt)
+			if foe.blind <= 0.0:
+				foe.face = foe.face.rotated(clampf(foe.face.angle_to(aim - foe.pos), -1.8 * dt, 1.8 * dt))
 		if aim != Vector2.INF:
+			if Data.FOES[foe.kind].get("support", false):
+				out.append_array(_support(foe, dt, aim))
+				continue
 			out.append_array(_act(foe, dt, aim, at, air))
 	return out
+
+
+# Dukun Kabut: menjaga jarak, tiap 6 detik menyembuhkan musuh terluka terdekat.
+func _support(foe: Dictionary, dt: float, aim: Vector2) -> Array:
+	var d: float = foe.pos.distance_to(aim)
+	if d < 5.0 or d > 8.0:
+		var step: Vector2 = (foe.pos - aim).normalized() if d < 5.0 else (aim - foe.pos).normalized()
+		foe.pos = fit(foe.pos + step * Data.FOES[foe.kind].speed * dt, 0.0)
+		foe.moving = true
+	foe.spell = float(foe.get("spell", 4.0)) - dt
+	if foe.spell > 0.0:
+		return []
+	var hurt: Array = s.enemies.filter(func(f): return f != foe and f.kind != "bos" and f.hp < f.max and f.pos.distance_to(foe.pos) <= 8.0)
+	if hurt.is_empty():
+		return []
+	hurt.sort_custom(func(a, b): return a.pos.distance_to(foe.pos) < b.pos.distance_to(foe.pos))
+	foe.spell = 6.0
+	hurt[0].hp = minf(hurt[0].hp + maxf(1.5, hurt[0].max * 0.2), hurt[0].max)
+	return [{"e": "tabib", "from": foe.pos, "to": hurt[0].pos}]
 
 
 # `aim` = pemain yang dikejar, `at` = posisi saya (luka hanya dihitung untuk saya).
@@ -1797,6 +1968,7 @@ func _hurt_player(amount: int) -> Dictionary:
 		return {"e": "block"}
 	s.combo = 0
 	s.streak = 0
+	s.taken += 1
 	s.hearts -= amount
 	if s.has("spar"):
 		s.spar.hits += 1
@@ -1908,7 +2080,7 @@ func _tick(dt: float, at: Vector2, air: bool) -> Array:
 			return []
 		s.over = true
 		return [{"e": "over", "stars": 0, "fainted": true}]
-	for k in ["combo_left", "dash", "golden", "boots", "safe", "magnet", "shield", "frozen", "double", "stuck", "fog", "guard", "bite"]:
+	for k in ["combo_left", "dash", "golden", "boots", "safe", "magnet", "shield", "frozen", "double", "stuck", "fog", "guard", "bite", "swing_left"]:
 		s[k] = maf(s[k] - dt)
 	if s.combo_left <= 0.0:
 		s.combo = 0

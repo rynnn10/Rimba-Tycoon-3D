@@ -1,4 +1,4 @@
-# Update terakhir: Minggu, 20/12/2026 14:14 WIB
+# Update terakhir: Minggu, 20/12/2026 17:16 WIB
 # Popup di luar babak: toko, misi, karakter, rekor. `m` = main.gd (pembantu tombol/label ada di sana).
 extends RefCounted
 
@@ -320,11 +320,14 @@ static func _picker(m, title: String, chosen: int, list: Array, owned: Array, us
 	left.get_parent().size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	left.get_parent().custom_minimum_size.x = 360
 	var item: Dictionary = list[chosen]
-	preview(m, left, char_i, weapon_i, Vector2(330, 110 if list == Data.WEAPONS else 175))
+	preview(m, left, char_i, weapon_i, Vector2(330, 110 if list == Data.WEAPONS else (110 if item.has("power") else 150)))
 	m._label(left, item.name, 26, true, m.GOLD)
-	m._label(left, item.info, 16, true, m.DIM).custom_minimum_size.y = 48
+	var packed: bool = list == Data.CHARS and item.has("power")  # ada tombol Asah: teks dipadatkan supaya muat
+	if packed:
+		left.add_theme_constant_override("separation", 3)
+	m._label(left, item.info, 13 if packed else 16, true, m.DIM).custom_minimum_size.y = 0 if packed else 48
 	if item.has("perk"):
-		m._label(left, Data.PERKS[item.perk], 15, true, Color("5eead4"))
+		m._label(left, Data.PERKS[item.perk], 13 if packed else 15, true, Color("5eead4"))
 	for line in lines:
 		var stat: BoxContainer = m._box(left, false, 8)
 		var name: Label = m._label(stat, line[0], 16, false)
@@ -343,11 +346,20 @@ static func _picker(m, title: String, chosen: int, list: Array, owned: Array, us
 			var diff: Label = m._label(stat, line[4][0], 15, false, Color(line[4][1]))
 			diff.size_flags_horizontal = Control.SIZE_FILL
 			diff.autowrap_mode = TextServer.AUTOWRAP_OFF
-	var forging: bool = list == Data.WEAPONS and chosen in owned
-	var at_forge := Meta.forge_level(p, chosen) if forging else 0
+	var asah: bool = list == Data.CHARS and item.has("power")
+	var key: Variant = "c%d" % chosen if asah else chosen
+	var forging: bool = (list == Data.WEAPONS or asah) and chosen in owned
+	var at_forge := Meta.forge_level(p, key) if forging else 0
+	var smith_name := "Asah Jurus" if asah else "Tempa"
+	if list == Data.CHARS:
+		var level := Meta.mastery_level(p, chosen)
+		var done_actions := int(p.mastery.get(str(chosen), 0))
+		m._label(left, "%s%s  ·  %s%s" % ["★".repeat(level), "☆".repeat(5 - level),
+			"MAKS" if level >= 5 else "%d/%d aksi" % [done_actions, Data.MASTERY[level]],
+			"  ·  Asah +%d" % at_forge if asah and chosen in owned else ""], 15, true, Color("c084fc"))
 	var done := at_forge >= Data.FORGE.size()
-	if forging:
-		m._label(left, "Tempa +%d (damage +%d%%)%s" % [at_forge, roundi(at_forge * Data.FORGE_STEP * 100), "  ·  MAKSIMAL" if done else "\nBahan: " + _cost_text(Data.FORGE[at_forge])], 15, true, m.GOLD)
+	if forging and not asah:
+		m._label(left, "%s +%d (damage +%d%%)%s" % [smith_name, at_forge, roundi(at_forge * Data.FORGE_STEP * 100), "  ·  MAKSIMAL" if done else "\nBahan: " + _cost_text(Data.FORGE[at_forge])], 15, true, m.GOLD)
 	var actions: BoxContainer = m._box(left, false, 8)
 	if not m.playing:
 		m._button(actions, "Coba", m.start.bind(0, "latih", {"char": char_i, "weapon": weapon_i, "back": open.bind(chosen)}), "play", "blue")
@@ -356,8 +368,8 @@ static func _picker(m, title: String, chosen: int, list: Array, owned: Array, us
 		for k in Data.FORGE[at_forge]:
 			if p[k] < Data.FORGE[at_forge][k]:
 				lack[k] = Data.FORGE[at_forge][k] - p[k]
-		var smith: Button = m._button(left, "Tempa +%d%s" % [at_forge + 1, "" if lack.is_empty() else "\nKurang " + _cost_text(lack)], func():
-			if Meta.temper(p, chosen):
+		var smith: Button = m._button(left, "%s +%d%s" % [smith_name, at_forge + 1, "\nKurang " + _cost_text(lack) if not lack.is_empty() else ("\n" + _cost_text(Data.FORGE[at_forge]) if asah else "")], func():
+			if Meta.temper(p, key):
 				Sfx.play("power")
 				m.save_profile()
 				open.call(chosen), "", "gold")
@@ -399,6 +411,8 @@ static func _picker(m, title: String, chosen: int, list: Array, owned: Array, us
 	for i in listed:
 		var has: bool = i in owned
 		var text: String = list[i].name.replace(" ", "\n")
+		if list == Data.CHARS and Meta.mastery_level(p, i) > 0:
+			text += "\n★%d" % Meta.mastery_level(p, i)
 		var b: Button = m._button(grid, text if has else "%s\n%d koin" % [text, list[i].price], open.bind(i), "check" if i == used else "",
 			"gold" if i == chosen else ("main" if i == used else ("blue" if has else "soft")))
 		b.custom_minimum_size.y = 108
@@ -470,7 +484,8 @@ static func _skill_card(m) -> void:
 	m._label(right, hero.power.jurus_name, 34, true, Color(hero.power.color))
 	m._label(right, hero.info, 20, true)
 	m._label(right, "Damage %d  ·  jangkauan %s  ·  jeda %s dtk" % [Data.num(Meta.axe_damage(p)), Meta.koma(hero.power.reach, 1), Meta.koma(hero.power.wait)], 18, true, m.DIM)
-	m._label(right, "Karakter ini tidak memakai senjata. Perkuat lewat Toko: Serangan dan Tenaga JURUS.", 17, true, m.DIM)
+	m._label(right, "Karakter ini tidak memakai senjata. Asah Jurus +%d (maksimal +5) di layar Karakter; Toko juga menambah Serangan." % Meta.forge_level(p, Meta.forge_key(p)), 17, true, m.DIM)
+	m._button(right, "Asah Jurus", characters.bind(m, p.char), "hammer", "main")
 	m._button(right, "Buka Toko", shop.bind(m), "cart", "gold")
 	m._button(right, "Ganti karakter", characters.bind(m), "user", "blue")
 

@@ -1,4 +1,4 @@
-# Update terakhir: Minggu, 20/12/2026 13:41 WIB
+# Update terakhir: Minggu, 20/12/2026 17:09 WIB
 # Semua angka dan daftar game. Ubah keseimbangan permainan di sini.
 class_name Data
 extends RefCounted
@@ -19,6 +19,8 @@ const FOES := {
 	"golem": {"name": "Golem Batu", "hp": 10.0, "speed": 1.1, "points": 120},
 	"akar": {"name": "Golem Akar", "hp": 18.0, "speed": 0.9, "points": 200, "heavy": true},  # kebal pental, jurus Hentakan Bumi tiap 8 detik
 	"kera": {"name": "Kera Penjarah", "hp": 3.0, "speed": 4.2, "points": 60, "ranged": true, "orbit": true},  # berputar di sekitar pemain, melempar kelapa
+	"tameng": {"name": "Tameng Rimba", "hp": 8.0, "speed": 1.8, "points": 100, "shield": true},  # perisai depan: tahan 60% sampai dipecah
+	"dukun": {"name": "Dukun Kabut", "hp": 4.0, "speed": 1.7, "points": 90, "support": true},  # menyembuhkan musuh lain, tidak memukul
 	"bos": {"name": "BOS", "hp": 14.0, "speed": 1.7, "points": 300},
 }
 
@@ -148,6 +150,14 @@ const FIRE_BUILD := {"pagar": ["Pagar Duri", [[6, 0], [10, 0], [14, 0]]], "menar
 const FIRE_REPAIR := 5  # kayu untuk memulihkan api 15% (tapak sudah tingkat 3)
 const FIRE_WAVE := 20.0
 const FIRE_MINI := {"every": 5, "wood": 12, "coal": 6, "coins": 60, "hp": 15.0}  # bos mini tiap 5 gelombang
+const FIRE_SUPPLY := {"peti_kayu": 10, "peti_bara": 6}  # peti di tepi arena pada gelombang 4, 7, 10, ...
+const SWEEP := 1.4  # pukulan ke-3 beruntun (Sapuan Berat)
+const SHIELD_CUT := 0.4  # sisa kerusakan yang menembus perisai depan
+const CURSE_TIME := 15.0  # Peti Terkutuk
+const OLD_TREE_HP := 12.0  # Pohon Kuno
+# Penguasaan karakter: aksi (pohon tumbang + musuh kalah + bos kalah) untuk naik tingkat, dan koin sekali ambil per tingkat.
+const MASTERY := [50, 150, 350, 700, 1200]
+const MASTERY_COINS := [50, 80, 120, 160, 250]
 const FIRE_LOW := 30.0  # di bawah ini api diperingatkan
 const FIRE_BONUS := {6: 150, 11: 400}  # gelombang yang dimulai -> koin (bertahan 5 dan 10 gelombang)
 
@@ -206,7 +216,7 @@ const MODE_INFO := {
 		"Bonus menang 100 koin dan 1 kristal, sekali sehari."],
 	"rantai": ["Kalahkan bos beruntun: 3 bos (Biasa) atau 5 bos (Raja, yang terakhir mengamuk).", "Di antara bos pilih 1 dari 3 berkah. Waktu totalmu dihitung.", "Terbuka sesudah 3 peta Perburuan Bos. Tidak bisa dilanjutkan.",
 		"Hadiah: 200 koin 1 kristal (Biasa), 400 koin 3 kristal (Raja), dan taring."],
-	"api": ["Jaga Api Unggun Suci dari gelombang MUSUH yang datang dari empat arah.", "Tebang dan tambang untuk kayu dan batu bara, lalu bangun Pagar Duri, Menara Panah, dan Lentera Suci di tapak sekitar api.", "Selalu terbuka. Kalah bila api padam atau nyawamu habis.",
+	"api": ["Jaga Api Unggun Suci dari gelombang MUSUH yang datang dari empat arah.", "Tebang dan tambang untuk kayu dan batu bara, lalu bangun Pagar Duri, Menara Panah, dan Lentera Suci di tapak sekitar api. Mulai gelombang 3, MUSUH bergaris oranye mengincar api. Di sela gelombang, Kirim Sekarang memberi bonus bahan.", "Selalu terbuka. Kalah bila api padam atau nyawamu habis.",
 		"Hadiah: koin dari MUSUH; bonus 150 koin (5 gelombang) dan 400 koin (10 gelombang)."],
 	"desa": ["Tempat aman untuk jalan-jalan.", "Dekati Pedagang (toko), Pandai Besi (Bengkel di Markas), atau Tetua Desa (papan misi).",
 		"Tidak ada MUSUH dan tidak ada batas waktu.", "Keluar lewat tombol jeda."],

@@ -1,4 +1,4 @@
-# Update terakhir: Minggu, 20/12/2026 12:48 WIB
+# Update terakhir: Minggu, 20/12/2026 16:54 WIB
 # Tampilan 3D: arena per tema, pemain, musuh, sumber daya, efek. Keadaan dibaca dari Game.s.
 extends Node3D
 
@@ -47,6 +47,7 @@ const SKEL := {"idle": "Idle_Combat", "run": "Running_A", "windup": "1H_Melee_At
 const MINI := {"idle": "idle", "run": "walk", "windup": "attack-melee-right", "stun": "emote-no", "die": "die"}
 # [model, skala, rig]
 const FOE_MODELS := {
+	"tameng": ["Skeleton_Warrior", 0.95, "skel"], "dukun": ["Skeleton_Mage", 0.95, "skel"],
 	"kroco": ["Skeleton_Minion", 0.85, "skel"], "pencuri": ["Skeleton_Rogue", 0.85, "skel"], "pendekar": ["Skeleton_Warrior", 1.05, "skel"],
 	"penyihir": ["Skeleton_Mage", 0.85, "skel"], "zombie": ["old/chars/char-zombie", 3.0, "mini"], "hantu": ["old/chars/char-ghost", 2.7, "mini"],
 	"vampir": ["old/chars/char-vampire", 2.9, "mini"], "lebah": ["", 1.0, "bee"],
@@ -68,6 +69,7 @@ var scenery: Node3D
 var leaves: CPUParticles3D
 var weather: Node3D  # kabut, hujan, salju, pasir sesuai tema
 var lite := false
+var heavy_swing := false  # pukulan ke-3: jejak dan tembakan lebih besar
 var dust: CPUParticles3D
 var bubble: MeshInstance3D  # perisai
 var aim_ring: MeshInstance3D  # penanda sasaran di tanah
@@ -147,6 +149,12 @@ static func _mesh(mesh: PrimitiveMesh, color: Color, glow := 0.0) -> MeshInstanc
 	var n := MeshInstance3D.new()
 	n.mesh = mesh
 	return n
+
+
+static func _box_mesh(size: Vector3, color: Color, glow := 0.0) -> MeshInstance3D:
+	var box := BoxMesh.new()
+	box.size = size
+	return _mesh(box, color, glow)
 
 
 static func _cyl(top: float, bottom: float, height: float, color: Color, glow := 0.0) -> MeshInstance3D:
@@ -1151,7 +1159,43 @@ static func make_markas(levels: Dictionary, decor := []) -> Node3D:
 			var move: String = job[2]
 			a.animation_finished.connect(func(_done): a.play(move))
 			a.play(move)
+	_flatten(root)
 	return root
+
+
+# Diorama diam: semua mesh dipindah ke akar dengan material seragam, lalu digabung supaya hemat draw call.
+# Yang bergerak (kristal berputar, pekerja, partikel, papan) ditinggal.
+static func _flatten(root: Node3D) -> void:
+	if not weld_on:
+		return
+	var mats := {}
+	var keep: Array = []
+	var stack: Array = []
+	for child in root.get_children():
+		stack.append([child, Transform3D.IDENTITY])
+	while not stack.is_empty():
+		var item: Array = stack.pop_back()
+		var node: Node = item[0]
+		if node is MeshInstance3D and node.get_child_count() == 0:
+			if node.has_meta("spin"):
+				keep.append(node)
+				continue
+			var mat := node.get_active_material(0) as StandardMaterial3D
+			if mat:  # material kembar (mis. 14 bunga menyala) dijadikan satu
+				var key := [mat.albedo_color, mat.emission_enabled, mat.emission, mat.emission_energy_multiplier, mat.transparency]
+				if not mats.has(key):
+					mats[key] = mat
+				node.material_override = mats[key]
+			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if node.mesh.get_aabb().size.y * node.scale.y < 0.45 else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+			var move: Transform3D = item[1] * node.transform
+			if node.get_parent() != root:
+				node.get_parent().remove_child(node)
+				node.transform = move
+				root.add_child(node, true)
+		elif node.get_class() == "Node3D" and not node.has_meta("senjata") and node.find_children("*", "AnimationPlayer", true, false).is_empty():
+			for child in node.get_children():
+				stack.append([child, item[1] * (node as Node3D).transform])
+	_weld(root, keep)
 
 
 func show_markas(levels: Dictionary) -> void:
@@ -1218,6 +1262,7 @@ func show_desa() -> void:
 		sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		sign.position = at + Vector3(0, 3.45, -0.6)
 		root.add_child(sign)
+	_flatten(root)
 
 
 func hide_markas() -> void:
@@ -1298,12 +1343,15 @@ func swing(at: Vector2) -> void:
 
 # Tembakan pemain: anak panah atau bola tenaga, meledak kecil di sasaran.
 func tracer(at: Vector2, color := Color("93c5fd")) -> void:
+	if heavy_swing:
+		color = Color("fde047")
 	var look: Dictionary = Data.CHARS[hero]
 	var arrow: bool = not look.has("power") and Data.WEAPONS[Meta.usable(hero, arm)].kind == "busur"
 	var bolt: Node3D = Fx.bolt(self, arrow, color)
 	bolt.position = player.position + Vector3(0, 1.4, 0)
 	var d := at - pos2()
 	bolt.rotation.y = atan2(d.x, d.y)
+	bolt.scale = Vector3.ONE * (1.8 if heavy_swing else 1.0)
 	add_child(bolt)
 	var tw := bolt.create_tween()
 	tw.tween_property(bolt, "position", Vector3(at.x, 1.2, at.y), 0.18)
@@ -2255,6 +2303,35 @@ func _make_foe(f: Dictionary) -> Node3D:
 			var halo := _mesh(torus, band[1], 1.6)
 			halo.position.y = 0.12
 			root.add_child(halo)
+	if f.has("shield"):  # pivot sendiri: menghadap arah perisai, bukan arah badan
+		var guard := Node3D.new()
+		guard.add_child(shield_shape())
+		root.add_child(guard)
+		root.set_meta("perisai", guard)
+	if f.kind == "dukun":  # bola kabut dan cincin ungu: mudah dicari di kerumunan
+		var orb := _ball(0.22, Color("4ade80"), 2.5)
+		orb.position.y = 2.75
+		var ring_ := TorusMesh.new()
+		ring_.inner_radius = 0.75
+		ring_.outer_radius = 0.9
+		var halo := _mesh(ring_, Color("a855f7"), 1.6)
+		halo.position.y = 0.1
+		root.add_child(orb)
+		root.add_child(halo)
+	if f.has("curse"):
+		var circle := TorusMesh.new()
+		circle.inner_radius = 0.95
+		circle.outer_radius = 1.1
+		var mark := _mesh(circle, Color("e879f9"), 2.0)
+		mark.position.y = 0.16
+		root.add_child(mark)
+	if f.has("raider"):  # garis oranye pendek yang menunjuk ke Api Unggun
+		var line := _box_mesh(Vector3(0.14, 0.04, 1.6), Color("fb923c"), 1.8)
+		line.position = Vector3(0, 0.14, 1.5)
+		var pointer := Node3D.new()
+		pointer.add_child(line)
+		root.add_child(pointer)
+		root.set_meta("sasar", pointer)
 	var old_model: bool = look[0] != "" and look[2] != "skel"  # masih tumbuh dari tanah: skala akhirnya beda dengan sekarang
 	root.set_meta("dasar", Vector3.ONE * look[1] * (1.3 if f.get("elite", false) else 1.0) if old_model else root.get_child(0).scale)
 	root.add_child(blob(1.7 if f.kind == "bos" else 0.65))
@@ -2283,8 +2360,33 @@ func _make_foe(f: Dictionary) -> Node3D:
 	return root
 
 
+static func shield_shape() -> Node3D:
+	var root := Node3D.new()
+	var disc := _cyl(0.72, 0.72, 0.14, Color("92400e"))
+	disc.rotation.x = PI / 2
+	disc.position = Vector3(0, 1.1, 0.8)
+	root.add_child(disc)
+	var boss_ := _ball(0.2, Color("fde047"), 0.8)
+	boss_.position = Vector3(0, 1.1, 0.9)
+	root.add_child(boss_)
+	for side in [-1.0, 1.0]:
+		var band := _cyl(0.05, 0.05, 1.3, Color("cbd5e1"))
+		band.position = Vector3(side * 0.3, 1.1, 0.9)
+		root.add_child(band)
+	return root
+
+
 func _pose_foe(f: Dictionary) -> void:
 	var node: Node3D = foes[f.id]
+	if node.has_meta("perisai"):
+		var guard: Node3D = node.get_meta("perisai")
+		guard.visible = f.get("shield", false)
+		var face: Vector2 = f.get("face", Vector2.DOWN)
+		guard.rotation.y = atan2(face.x, face.y) - node.rotation.y
+	if node.has_meta("sasar"):
+		var pointer: Node3D = node.get_meta("sasar")
+		pointer.visible = f.get("raider", false)
+		pointer.rotation.y = atan2(-f.pos.x, -f.pos.y) - node.rotation.y
 	var target := Vector3(f.pos.x, 0, f.pos.y)
 	node.position = node.position.lerp(target, 0.5)
 	var to: Vector2 = pos2() - f.pos
@@ -2317,8 +2419,9 @@ func _pose_foe(f: Dictionary) -> void:
 	node.get_meta("warn").visible = state == "windup"
 	node.get_meta("zone").visible = state == "windup" and not Data.FOES[f.kind].get("ranged", false)
 	set_plate(node.get_meta("bar"), f.hp, f.max)
-	if f.kind == "bos":  # nyawa bos sudah ada di bilah besar atas layar
-		node.get_meta("bar").visible = false
+	# papan nyawa baru muncul sesudah terluka (elit selalu): 20 musuh utuh tidak lagi menambah ~60 draw call.
+	# Nyawa bos sudah ada di bilah besar atas layar.
+	node.get_meta("bar").visible = f.kind != "bos" and (f.hp < f.max or f.get("elite", false))
 	for mat in node.get_meta("trim", []):  # aksen senjata menyala merah saat aba-aba
 		mat.emission_energy_multiplier = 2.2 if state == "windup" else 0.35
 	if not node.has_meta("anim"):  # rakitan: dianimasikan sendiri (napas, langkah, ayunan, kedip)
@@ -2516,7 +2619,8 @@ func _slash(at: Vector2) -> void:
 		add_child(trail)
 	var d := at - pos2()
 	var mat: StandardMaterial3D = trail.material_override
-	mat.albedo_color = Color(trail_color, 0.85)
+	mat.albedo_color = Color(trail_color.lerp(Color("fde047"), 0.6), 1.0) if heavy_swing else Color(trail_color, 0.85)
+	trail.scale = Vector3.ONE * (1.45 if heavy_swing else 1.0)
 	trail.position = player.position + Vector3(0, 1.0, 0)
 	trail.visible = true
 	var tw := trail.create_tween().set_parallel()
@@ -2524,6 +2628,24 @@ func _slash(at: Vector2) -> void:
 	tw.tween_property(trail, "rotation:y", turn + 0.7, 0.14).from(turn - 0.7)
 	tw.tween_property(mat, "albedo_color:a", 0.0, 0.2)
 	tw.chain().tween_callback(func(): trail.visible = false)
+
+
+# Dukun Kabut menyembuhkan: garis hijau-ungu dari dukun ke sasarannya.
+func beam(from: Vector2, to: Vector2) -> void:
+	var d := to - from
+	var holder := Node3D.new()
+	holder.position = Vector3((from.x + to.x) / 2, 1.4, (from.y + to.y) / 2)
+	holder.rotation.y = atan2(d.x, d.y)
+	for part in [[0.22, Color(0.66, 0.33, 0.97, 0.6)], [0.09, Color("4ade80")]]:
+		var line := _box_mesh(Vector3(part[0], part[0], d.length()), part[1], 2.0)
+		line.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		holder.add_child(line)
+	add_child(holder)
+	var tw := holder.create_tween()
+	tw.tween_interval(0.35)
+	tw.tween_property(holder, "scale", Vector3(0.05, 0.05, 1.0), 0.25)
+	tw.tween_callback(holder.queue_free)
+	burst(to, Color("4ade80"), 14, 1.4)
 
 
 # Anak panah Menara Panah: delapan batang dipakai bergiliran.
@@ -2549,7 +2671,19 @@ func arrow(from: Vector2, to: Vector2) -> void:
 func _make_barrel(p: Dictionary) -> Node3D:
 	var root := Node3D.new()
 	root.position = Vector3(p.pos.x, 0, p.pos.y)
-	if p.kind == "tong":
+	if p.kind == "kutuk" or Data.FIRE_SUPPLY.has(p.kind):
+		var chest := model("old/pirate/chest", 1.7)
+		root.add_child(chest)
+		var text: String = {"kutuk": "PETI TERKUTUK", "peti_kayu": "PETI KAYU", "peti_bara": "BARA KAYA"}[p.kind]
+		var color := Color("e879f9") if p.kind == "kutuk" else Color("86efac")
+		_label(root, text, 2.0, color, 34)
+		var torus := TorusMesh.new()
+		torus.inner_radius = 1.35
+		torus.outer_radius = 1.5
+		var halo := _mesh(torus, color, 1.8)
+		halo.position.y = 0.1
+		root.add_child(halo)
+	elif p.kind == "tong":
 		var barrel := _cyl(0.5, 0.5, 1.2, Color("dc2626"))
 		barrel.position.y = 0.6
 		root.add_child(barrel)
@@ -2727,11 +2861,13 @@ func kill(id: int, at: Vector2, points: int, combo: int, boss: bool) -> void:
 func _make_tree(t: Dictionary) -> Node3D:
 	var root := Node3D.new()
 	root.position = Vector3(t.pos.x, 0, t.pos.y)
-	var size: float = 2.2 + t.size * 0.55
+	var size: float = (2.2 + t.size * 0.55) * (1.55 if t.has("old") else 1.0)
 	root.set_meta("radius", Game.solid_radius(t))
 	var shape := model("tree_detailed_fall" if t.rare else TREE_MODELS[theme_id][t.kind], size)
 	root.add_child(shape)
 	root.add_child(blob(0.45 * size))
+	if t.has("old"):
+		_label(root, "POHON KUNO", size * 1.6 + 0.6, Color("86efac"), 36)
 	if t.rare:
 		_label(root, "★ x3", size * 1.6 + 0.6, Color("ffd166"), 30).no_depth_test = false
 	if t.has("until"):

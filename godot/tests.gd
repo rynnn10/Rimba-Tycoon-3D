@@ -1,4 +1,4 @@
-# Update terakhir: Minggu, 20/12/2026 13:41 WIB
+# Update terakhir: Minggu, 20/12/2026 16:44 WIB
 # godot --headless --path . --script tests.gd
 extends SceneTree
 
@@ -32,6 +32,126 @@ func _tik(g, detik: float, at: Vector2) -> Array:
 	for i in int(detik / 0.1):
 		out.append_array(g.apply({"t": "tick", "dt": 0.1, "at": at, "air": true}))
 	return out
+
+
+func _uji_521() -> void:
+	var M = load("res://meta.gd")
+	# Asah Jurus
+	var skill: Array = range(Data.CHARS.size()).filter(func(i): return Data.CHARS[i].has("power"))
+	check(skill.size() == 8, "8 karakter berjurus")
+	var p: Dictionary = M.fresh()
+	for hero in skill:
+		p.owned.append(hero)
+		p.char = hero
+		for k in ["taring", "coal", "gold", "kristal"]:
+			p[k] = 0
+		var base: float = M.axe_damage(p)
+		check(M.forge_level(p, M.forge_key(p)) == 0 and not M.temper(p, M.forge_key(p)), "asah tanpa bahan ditolak %d" % hero)
+		for k in ["taring", "coal", "gold", "kristal"]:
+			p[k] = 1000
+		for i in 5:
+			M.temper(p, M.forge_key(p))
+		check(not M.temper(p, M.forge_key(p)) and is_equal_approx(M.axe_damage(p), base * 1.25), "asah +5 = +25%% karakter %d" % hero)
+	check(M.load_from(p).forge == p.forge, "asah tersimpan")
+	var h = Game.new()
+	h.setup(1, 3, p)
+	check(is_equal_approx(h.s.jurus_forge, 1.25), "asah ikut ke jurus")
+
+	# kombo 3 pukulan
+	var g = Game.new()
+	g.setup(1, 5)
+	g.s.enemies.clear()
+	g.s.trees.clear()
+	var a: Dictionary = g.spawn_foe("golem", Vector2(1, 0))
+	a.hp = 500.0
+	a.max = 500.0
+	var dmg: Array = []
+	var sweep: Array = []
+	for i in 4:
+		a.pos = Vector2(1, 0)
+		var hit: Dictionary = g.apply({"t": "attack", "at": Vector2.ZERO})[0]
+		dmg.append(hit.dmg)
+		sweep.append(hit.get("sapu", false))
+	check(sweep == [false, false, true, false] and is_equal_approx(dmg[2], dmg[0] * Data.SWEEP), "pukulan ke-3 +40%")
+	g.apply({"t": "attack", "at": Vector2.ZERO})
+	_tik(g, 3.0, Vector2(9, 9))
+	a.pos = Vector2(1, 0)
+	g.s.safe = 9.0
+	check(not g.apply({"t": "attack", "at": Vector2.ZERO})[0].get("sapu", false) and g.s.swing == 1, "jeda mengulang kombo")
+	g.s.swing = 2
+	g.s.swing_left = 1.0
+	a.pos = Vector2(1, 0)
+	g.apply({"t": "attack", "at": Vector2.ZERO})
+	check(a.pos.x > 2.2 or g._heavy(a), "sapuan mendorong musuh biasa")
+
+	# Tameng Rimba
+	g.s.enemies.clear()
+	var t: Dictionary = g.spawn_foe("tameng", Vector2(1, 0))
+	t.hp = 100.0
+	t.max = 100.0
+	t.face = Vector2.LEFT
+	var front: Dictionary = g._hurt_foe(t, 10.0, Vector2.ZERO)
+	check(front.tangkis and is_equal_approx(t.hp, 96.0), "perisai menahan 60% dari depan")
+	t.pos = Vector2(1, 0)
+	check(not g._hurt_foe(t, 10.0, Vector2(2, 0)).tangkis and is_equal_approx(t.hp, 86.0), "dari belakang tembus")
+	t.pos = Vector2(1, 0)
+	check(g._hurt_foe(t, 10.0, Vector2.ZERO, false, true).pecah and not t.shield and is_equal_approx(t.hp, 76.0), "Sapuan Berat memecahkan perisai")
+
+	# Dukun Kabut
+	g.s.enemies.clear()
+	var healer: Dictionary = g.spawn_foe("dukun", Vector2(6, 0))
+	var friend: Dictionary = g.spawn_foe("golem", Vector2(7, 0))
+	healer.wake = 0.0
+	healer.spell = 0.1
+	friend.hp = 2.0
+	var beam: Array = g._support(healer, 0.2, Vector2.ZERO)
+	check(beam.size() == 1 and beam[0].e == "tabib" and friend.hp > 2.0, "dukun menyembuhkan musuh terdekat")
+	g.s.enemies.erase(healer)
+	var before: float = friend.hp
+	g.s.safe = 99.0
+	_tik(g, 2.0, Vector2(-9, -9))
+	check(friend.hp == before, "penyembuhan berhenti saat dukun kalah")
+
+	# Peti Terkutuk, Pohon Kuno, Kirim Sekarang
+	var r = Game.new()
+	r.setup(0, 4, {}, "buru")
+	r.s.enemies.clear()
+	r._open_curse(Vector2(3, 3))
+	check(r.s.enemies.size() == 3 and r.s.enemies.any(func(f): return f.get("elite", false)), "peti terkutuk: 3 musuh, 1 elit")
+	r.s.enemies.clear()
+	check(r._curse(0.1)[0].e == "kutuk_menang" and r.s.curse.is_empty() and r.s.bag.kristal >= 1, "kutukan dipatahkan memberi hadiah")
+	r._open_curse(Vector2(3, 3))
+	r.s.curse.t = 0.05
+	check(r._curse(0.1)[0].e == "kutuk_gagal" and r.s.curse.is_empty(), "kutukan lewat waktu")
+	var w = Game.new()
+	w.setup(1)
+	w.s.old_wait = 0.0
+	w._extras(0.1, Vector2.ZERO, false)
+	var old: Array = w.s.trees.filter(func(x): return x.has("old"))
+	check(old.size() == 1 and old[0].hp == Data.OLD_TREE_HP, "pohon kuno tumbuh")
+	var items: int = w.s.items.size()
+	w._fell(old[0], Vector2.ZERO)
+	check(w.s.bag.wood >= 12 and w.s.items.size() == items + 1, "pohon kuno: kayu banyak dan barang")
+	var api = Game.new()
+	api.setup(0, 4, {}, "api")
+	api.s.fire.next = 12.0
+	check(api.apply({"t": "kirim"})[0] == {"e": "kirim", "wood": 4, "coal": 2} and api.s.fire.next == 0.0, "Kirim Sekarang memberi bonus")
+	api.s.fire.wave = 3
+	api.s.fire.next = 0.0
+	api._fire(0.1, Vector2.ZERO)
+	check(api.s.enemies.any(func(f): return f.get("raider", false)) and api.s.props.size() == 1, "gelombang 4: pengincar api dan peti suplai")
+
+	# Penguasaan dan Peringkat Gaya
+	var m: Dictionary = M.fresh()
+	M.train(m, {"mode": "babak", "felled": 30, "kills": 19, "bosses": 1})
+	check(M.mastery_level(m, 0) == 1 and m.coins == 50, "penguasaan tingkat 1")
+	var run := {"mode": "babak", "felled": 30, "kills": 19, "bosses": 1, "mastered": 50}
+	M.train(m, run)
+	check(m.coins == 50 and M.load_from(m).mastery == m.mastery and M.load_from({}).mastery == {}, "tidak dibayar dua kali; simpanan lama kosong")
+	var good := {"mode": "babak", "taken": 0, "perfects": 6, "fevers": 1, "time": 30.0}
+	var bad := {"mode": "babak", "taken": 9, "perfects": 0, "fevers": 0, "time": 0.0}
+	check(M.grade(good, true)[0] == "S" and M.grade(bad, false)[0] == "C" and M.grade(bad, false)[1] != "", "peringkat S dan C")
+	check(M.rank_save(m, "babak", "A") == "A" and M.rank_save(m, "babak", "C") == "A" and M.rank_save(m, "babak", "S") == "S", "rekor peringkat hanya naik")
 
 
 func _uji_520() -> void:
@@ -1512,15 +1632,6 @@ func _init() -> void:
 	jam.garden = {"crop": Data.CROPS.keys()[0], "at": 5000}
 	Meta13.fix_clock(jam, 1000)
 	check(jam.pos_at == 1000 and jam.garden.at == 1000, "jam HP dimundurkan tidak membuat Pos dan Kebun macet")
-	var saran: Dictionary = Meta13.fresh()
-	check(Meta13.next_step(saran, 100000, 1, 1)[1] == "login", "langkah berikutnya: login dulu")
-	saran.login = {"day": 1, "next": 1}
-	saran.camp = {"pos": 1}
-	saran.pos_at = 1
-	check(Meta13.next_step(saran, 100000, 1, 1) == ["Pos Penebang penuh: kumpulkan", "camp"], "langkah berikutnya: Pos penuh")
-	saran.pos_at = 100000
-	saran.xp = Meta13.xp_for(1)
-	check(Meta13.next_step(saran, 100000, 1, 1)[1] == "skills", "langkah berikutnya: poin skill")
 	var catat := []
 	for i in 25:
 		catat = Meta13.add_note(catat, "peristiwa %d" % i, "01/01 00:00")
@@ -1576,16 +1687,18 @@ func _init() -> void:
 	_uji_518()
 	_uji_519()
 	_uji_520()
+	_uji_521()
 	var berita: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://baru.json"))
 	var adegan := FileAccess.get_file_as_string("res://alat/video.gd")
 	check(berita.fitur.all(func(f): return f.has_all(["id", "judul", "sebelum", "sesudah", "durasi"]) and ("func _seg_%s(" % f.id) in adegan), "baru.json lengkap dan punya adegan video")
 
-	var ui := []
-	var rc := OS.execute(OS.get_executable_path(), ["--headless", "--path", ProjectSettings.globalize_path("res://"), "alat/uji_ui.tscn"], ui, true)
-	var keluaran: String = ui[0]
-	check(rc == 0 and "UI GAGAL: 0" in keluaran and not "SCRIPT ERROR" in keluaran, "uji layar (popup, Info Game, Tampilan)")
-	if rc != 0 or "SCRIPT ERROR" in keluaran:
-		print(keluaran)
+	if not "--tanpa-ui" in OS.get_cmdline_user_args():  # uji layar boleh dijalankan terpisah, bersamaan
+		var ui := []
+		var rc := OS.execute(OS.get_executable_path(), ["--headless", "--path", ProjectSettings.globalize_path("res://"), "alat/uji_ui.tscn"], ui, true)
+		var keluaran: String = ui[0]
+		check(rc == 0 and "UI GAGAL: 0" in keluaran and not "SCRIPT ERROR" in keluaran, "uji layar (popup, Info Game, Tampilan)")
+		if rc != 0 or "SCRIPT ERROR" in keluaran:
+			print(keluaran)
 
 	print("GAGAL: ", fail)
 	quit(1 if fail else 0)

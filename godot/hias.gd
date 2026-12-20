@@ -1,4 +1,4 @@
-# Update terakhir: Minggu, 20/12/2026 10:15 WIB
+# Update terakhir: Minggu, 20/12/2026 16:59 WIB
 # Gambar 2D buatan sendiri: hiasan tombol, animasi menunggu, dan peta kecil.
 extends RefCounted
 
@@ -7,10 +7,60 @@ const BRONZE := Color("8a5a1b")
 const INK := Color("101a3a")
 
 
+# Satu gambar kecil untuk semua bentuk HUD: lingkaran, cincin, garis, dan segitiga jadi satu kelompok gambar
+# (draw call), bukan satu per bentuk seperti draw_circle / draw_arc / draw_colored_polygon.
+static var _atlas: ImageTexture
+
+
+static func atlas() -> ImageTexture:
+	if not _atlas:
+		var img := Image.create(128, 64, false, Image.FORMAT_RGBA8)
+		img.fill(Color(1, 1, 1, 0))
+		for y in 64:
+			for x in 64:
+				img.set_pixel(x, y, Color(1, 1, 1, clampf(32.0 - Vector2(x + 0.5 - 32.0, y + 0.5 - 32.0).length(), 0.0, 1.0)))
+		img.fill_rect(Rect2i(72, 8, 48, 48), Color.WHITE)
+		_atlas = ImageTexture.create_from_image(img)
+	return _atlas
+
+
+static func dot(on: CanvasItem, at: Vector2, radius: float, color: Color) -> void:
+	on.draw_texture_rect_region(atlas(), Rect2(at - Vector2.ONE * radius, Vector2.ONE * radius * 2.0), Rect2(0, 0, 64, 64), color)
+
+
+static func tri(on: CanvasItem, points: PackedVector2Array, color: Color) -> void:
+	var colors := PackedColorArray()
+	var uvs := PackedVector2Array()
+	for i in points.size():
+		colors.append(color)
+		uvs.append(Vector2(0.75, 0.5))
+	on.draw_primitive(points, colors, uvs, atlas())
+
+
+# Pita bertepi halus dari a-b (tepi luar) ke c-d (tepi dalam).
+static func _strip(on: CanvasItem, a: Vector2, b: Vector2, c: Vector2, d: Vector2, color: Color) -> void:
+	on.draw_primitive(PackedVector2Array([a, b, c, d]), PackedColorArray([color, color, color, color]),
+		PackedVector2Array([Vector2(0.0, 0.5), Vector2(0.0, 0.5), Vector2(0.5, 0.5), Vector2(0.5, 0.5)]), atlas())
+
+
+static func stroke(on: CanvasItem, a: Vector2, b: Vector2, color: Color, width: float) -> void:
+	var side := (b - a).normalized().orthogonal() * (width / 2.0 + 0.5)
+	_strip(on, a + side, b + side, b - side, a - side, color)
+
+
+static func arc(on: CanvasItem, c: Vector2, radius: float, from: float, to: float, segments: int, color: Color, width: float) -> void:
+	var half := width / 2.0 + 0.5
+	for i in segments:
+		var a := Vector2.from_angle(lerpf(from, to, float(i) / segments))
+		var b := Vector2.from_angle(lerpf(from, to, float(i + 1) / segments))
+		_strip(on, c + a * (radius + half), c + b * (radius + half), c + b * (radius - half), c + a * (radius - half), color)
+
+
 static func _diamond(on: CanvasItem, at: Vector2, r: float, fill := GOLD) -> void:
 	var pts := PackedVector2Array([at + Vector2(0, -r), at + Vector2(r, 0), at + Vector2(0, r), at + Vector2(-r, 0)])
-	on.draw_colored_polygon(pts, fill)
-	on.draw_polyline(pts + PackedVector2Array([pts[0]]), BRONZE, 2.0, true)
+	tri(on, pts, fill)
+	for i in 4:
+		stroke(on, pts[i], pts[(i + 1) % 4], BRONZE, 2.0)
 
 
 # Papan kayu berpaku untuk menu utama.
@@ -460,13 +510,15 @@ static func ribbon(on: Control, wings := true) -> void:
 			for i in 3:  # bulu sayap bertingkat
 				var y := h * (0.12 + i * 0.22)
 				var feather := PackedVector2Array([Vector2(edge, y), Vector2(edge + side * (36.0 - i * 8.0), y - 8.0), Vector2(edge + side * (14.0 - i * 2.0), y + 9.0), Vector2(edge, y + 12.0)])
-				on.draw_colored_polygon(feather, GOLD.darkened(i * 0.14))
-	on.draw_colored_polygon(shape, Color(INK, 0.9))
+				tri(on, feather, GOLD.darkened(i * 0.14))
+	tri(on, PackedVector2Array([shape[0], shape[1], shape[2], shape[5]]), Color(INK, 0.9))
+	tri(on, PackedVector2Array([shape[5], shape[2], shape[3], shape[4]]), Color(INK, 0.9))
 	var inner := PackedVector2Array()
 	for p in shape:
 		inner.append(p.lerp(Vector2(w / 2, h / 2), 0.04))
-	on.draw_polyline(shape + PackedVector2Array([shape[0]]), GOLD, 3.0, true)
-	on.draw_polyline(inner + PackedVector2Array([inner[0]]), Color(BRONZE, 0.9), 1.5, true)
+	for i in shape.size():
+		stroke(on, shape[i], shape[(i + 1) % shape.size()], GOLD, 3.0)
+		stroke(on, inner[i], inner[(i + 1) % inner.size()], Color(BRONZE, 0.9), 1.5)
 	_diamond(on, Vector2(w / 2, 0), 7.0, Color("5eead4"))
 	_diamond(on, Vector2(w / 2, h), 5.0)
 
@@ -505,14 +557,14 @@ class Medal extends Control:
 	func _draw() -> void:
 		var c := size / 2
 		var r := c.x
-		draw_circle(c + Vector2(0, 6), r, Color(0, 0, 0, 0.35))
-		draw_circle(c, r, BRONZE)
-		draw_circle(c, r - 2.0, GOLD)
-		draw_circle(c, r - 7.0, INK)
-		draw_circle(c, r - 10.0, color.darkened(0.45))
-		draw_circle(c + Vector2(0, -r * 0.06), r * 0.72, color)
-		draw_circle(c + Vector2(0, -r * 0.34), r * 0.4, Color(1, 1, 1, 0.13))
-		draw_arc(c, r - 12.0, 0, TAU, 48, Color(1, 1, 1, 0.35), 1.5, true)
+		load("res://hias.gd").dot(self, c + Vector2(0, 6), r, Color(0, 0, 0, 0.35))
+		load("res://hias.gd").dot(self, c, r, BRONZE)
+		load("res://hias.gd").dot(self, c, r - 2.0, GOLD)
+		load("res://hias.gd").dot(self, c, r - 7.0, INK)
+		load("res://hias.gd").dot(self, c, r - 10.0, color.darkened(0.45))
+		load("res://hias.gd").dot(self, c + Vector2(0, -r * 0.06), r * 0.72, color)
+		load("res://hias.gd").dot(self, c + Vector2(0, -r * 0.34), r * 0.4, Color(1, 1, 1, 0.13))
+		load("res://hias.gd").arc(self, c, r - 12.0, 0, TAU, 48, Color(1, 1, 1, 0.35), 1.5)
 		for i in 4:
 			load("res://hias.gd")._diamond(self, c + Vector2.from_angle(i * PI / 2) * (r - 3.0), maxf(r * 0.1, 6.0))
 		if icon:
@@ -531,24 +583,24 @@ class Stick extends Control:
 		var r := c.x
 		var glow := Color("5eead4")
 		if knob:
-			draw_circle(c + Vector2(0, 4), r, Color(0, 0, 0, 0.35))
-			draw_circle(c, r, Color("1b2b55"))
-			draw_arc(c, r - 3.0, 0, TAU, 40, glow, 3.0, true)
-			draw_circle(c, r * 0.55, Color(glow, 0.45))
+			load("res://hias.gd").dot(self, c + Vector2(0, 4), r, Color(0, 0, 0, 0.35))
+			load("res://hias.gd").dot(self, c, r, Color("1b2b55"))
+			load("res://hias.gd").arc(self, c, r - 3.0, 0, TAU, 40, glow, 3.0)
+			load("res://hias.gd").dot(self, c, r * 0.55, Color(glow, 0.45))
 			for i in 4:
 				var d := Vector2.from_angle(i * PI / 2)
-				draw_colored_polygon(PackedVector2Array([c + d * r * 0.75, c + d * r * 0.45 + d.orthogonal() * 8.0, c + d * r * 0.45 - d.orthogonal() * 8.0]), Color.WHITE)
+				load("res://hias.gd").tri(self, PackedVector2Array([c + d * r * 0.75, c + d * r * 0.45 + d.orthogonal() * 8.0, c + d * r * 0.45 - d.orthogonal() * 8.0]), Color.WHITE)
 			return
-		draw_circle(c, r, Color(0.06, 0.1, 0.22, 0.45))
-		draw_arc(c, r, 0, TAU, 64, Color("cbd5e1", 0.75), 7.0, true)
-		draw_arc(c, r - 10.0, 0, TAU, 64, Color(glow, 0.6), 2.0, true)
-		draw_arc(c, r * 0.62, 0, TAU, 48, Color(glow, 0.3), 2.0, true)
+		load("res://hias.gd").dot(self, c, r, Color(0.06, 0.1, 0.22, 0.45))
+		load("res://hias.gd").arc(self, c, r, 0, TAU, 64, Color("cbd5e1", 0.75), 7.0)
+		load("res://hias.gd").arc(self, c, r - 10.0, 0, TAU, 64, Color(glow, 0.6), 2.0)
+		load("res://hias.gd").arc(self, c, r * 0.62, 0, TAU, 48, Color(glow, 0.3), 2.0)
 		for i in 24:
 			var d := Vector2.from_angle(i * TAU / 24.0)
-			draw_line(c + d * (r - 22.0), c + d * (r - (14.0 if i % 3 else 10.0)), Color(1, 1, 1, 0.3), 2.0)
+			load("res://hias.gd").stroke(self, c + d * (r - 22.0), c + d * (r - (14.0 if i % 3 else 10.0)), Color(1, 1, 1, 0.3), 2.0)
 		for i in 4:
 			var d := Vector2.from_angle(i * PI / 2)
-			draw_colored_polygon(PackedVector2Array([c + d * (r + 3.0), c + d * (r - 17.0) + d.orthogonal() * 11.0, c + d * (r - 17.0) - d.orthogonal() * 11.0]), glow)
+			load("res://hias.gd").tri(self, PackedVector2Array([c + d * (r + 3.0), c + d * (r - 17.0) + d.orthogonal() * 11.0, c + d * (r - 17.0) - d.orthogonal() * 11.0]), glow)
 
 
 # Baris isi kantong: ikon kecil tiap hasil.
@@ -575,12 +627,14 @@ static func decorate(b: Button) -> void:
 	if w < 40.0:
 		return
 	var dim := 0.35 if b.disabled else 1.0
-	var gloss := StyleBoxFlat.new()
-	gloss.bg_color = Color(1, 1, 1, 0.16 * dim)
-	gloss.set_corner_radius_all(int(minf(h * 0.12, 12)))
-	b.draw_style_box(gloss, Rect2(12, 6, w - 24, minf(h * 0.16, 14)))
-	b.draw_circle(Vector2(18, 11), 2.6, Color(1, 1, 1, 0.75 * dim))
-	b.draw_circle(Vector2(26, 9), 1.5, Color(1, 1, 1, 0.55 * dim))
+	# kilap atas: heksagon pipih (dua primitif) menggantikan kotak bulat supaya satu kelompok gambar
+	var tall := minf(h * 0.16, 14)
+	var cut := tall / 2.0
+	var shine := Color(1, 1, 1, 0.16 * dim)
+	tri(b, PackedVector2Array([Vector2(12, 6 + cut), Vector2(12 + cut, 6), Vector2(w - 12 - cut, 6), Vector2(w - 12, 6 + cut)]), shine)
+	tri(b, PackedVector2Array([Vector2(12, 6 + cut), Vector2(w - 12, 6 + cut), Vector2(w - 12 - cut, 6 + tall), Vector2(12 + cut, 6 + tall)]), shine)
+	dot(b, Vector2(18, 11), 2.6, Color(1, 1, 1, 0.75 * dim))
+	dot(b, Vector2(26, 9), 1.5, Color(1, 1, 1, 0.55 * dim))
 	if w < 150.0:
 		return
 	var at := Vector2(w - 24, h - 20)
@@ -589,7 +643,8 @@ static func decorate(b: Button) -> void:
 		for i in 9:
 			var t := i / 8.0
 			leaf.append(Vector2(t * 16.0, sin(t * PI) * 5.0 * side).rotated(-0.9 + side * 0.55) + at)
-		b.draw_colored_polygon(leaf, Color(1, 1, 1, 0.22 * dim))
+		for i in range(1, 8):
+			tri(b, PackedVector2Array([leaf[0], leaf[i], leaf[i + 1]]), Color(1, 1, 1, 0.22 * dim))
 
 
 # Animasi menunggu. kind "lokasi" = radar mencari, "rekor" = podium juara.
@@ -718,15 +773,15 @@ class Radar extends Control:
 			var known: bool = i in seen
 			var here: bool = i == s.zone
 			var color := Color("4ade80") if known else Color("475569")
-			draw_circle(at[i], 17.0, Color("0f172a"))
-			draw_circle(at[i], 14.0, color)
+			load("res://hias.gd").dot(self, at[i], 17.0, Color("0f172a"))
+			load("res://hias.gd").dot(self, at[i], 14.0, color)
 			var type: String = ex.zones[i].type
 			if type == "bos" and known:
-				draw_circle(at[i], 6.0, Color("a855f7"))
+				load("res://hias.gd").dot(self, at[i], 6.0, Color("a855f7"))
 			elif type == "kemah" and known:
-				draw_circle(at[i], 6.0, Color("fb923c"))
+				load("res://hias.gd").dot(self, at[i], 6.0, Color("fb923c"))
 			if here:
-				draw_arc(at[i], 22.0 + sin(Time.get_ticks_msec() * 0.008) * 2.0, 0, TAU, 28, GOLD, 4.0, true)
+				load("res://hias.gd").arc(self, at[i], 22.0 + sin(Time.get_ticks_msec() * 0.008) * 2.0, 0, TAU, 28, GOLD, 4.0)
 			var label: String = ex.zones[i].name if known else "???"
 			draw_string_outline(font, at[i] + Vector2(-48, 38), label, HORIZONTAL_ALIGNMENT_CENTER, 96.0, 14, 6, Color.BLACK)
 			draw_string(font, at[i] + Vector2(-48, 38), label, HORIZONTAL_ALIGNMENT_CENTER, 96.0, 14, Color.WHITE)
@@ -734,7 +789,7 @@ class Radar extends Control:
 
 	func disc(at: Vector2, radius: float, color: Color) -> void:
 		draw_set_transform(at, 0.0, Vector2(1, TILT))
-		draw_circle(Vector2.ZERO, radius, color)
+		load("res://hias.gd").dot(self, Vector2.ZERO, radius, color)
 		draw_set_transform(Vector2.ZERO)
 
 	func _draw() -> void:
@@ -748,16 +803,16 @@ class Radar extends Control:
 		var r := c.x
 		var k := 2.2 if large else 1.0
 		var ground: Array = Data.THEMES[s.theme].ground
-		draw_circle(c, r + 9.0, Color(INK, 0.85))  # bingkai kompas
-		draw_arc(c, r + 9.0, 0, TAU, 64, GOLD, 3.0, true)
-		draw_arc(c, r + 2.0, 0, TAU, 64, Color(BRONZE, 0.9), 2.0, true)
+		load("res://hias.gd").dot(self, c, r + 9.0, Color(INK, 0.85))  # bingkai kompas
+		load("res://hias.gd").arc(self, c, r + 9.0, 0, TAU, 64, GOLD, 3.0)
+		load("res://hias.gd").arc(self, c, r + 2.0, 0, TAU, 64, Color(BRONZE, 0.9), 2.0)
 		disc(c + Vector2(0, 9 * k), r, Color(0, 0, 0, 0.45))  # bayangan dan tebing pulau
 		disc(c + Vector2(0, 5 * k), r, Color(ground[0]).darkened(0.45))
 		disc(c, r, Color(ground[0]))
 		disc(c, r * 0.72, Color(ground[1]))
 		disc(c, r * 0.4, Color(ground[2]).darkened(0.1))
 		draw_set_transform(c, 0.0, Vector2(1, TILT))
-		draw_arc(Vector2.ZERO, r, 0, TAU, 64, GOLD, 3.0, true)
+		load("res://hias.gd").arc(self, Vector2.ZERO, r, 0, TAU, 64, GOLD, 3.0)
 		draw_set_transform(Vector2.ZERO)
 		for tree in s.trees:
 			if not near(tree.pos):
@@ -766,8 +821,8 @@ class Radar extends Control:
 			var h: float = (7.0 + tree.size * 2.0) * k * 0.7
 			disc(p + Vector2(2, 1) * k, 4.0 * k * 0.7, Color(0, 0, 0, 0.35))
 			var leaf := GOLD if tree.rare else Color("166534")
-			draw_colored_polygon(PackedVector2Array([p + Vector2(-h * 0.55, 0), p + Vector2(0, -h), p + Vector2(h * 0.55, 0)]), leaf)
-			draw_colored_polygon(PackedVector2Array([p + Vector2(-h * 0.55, 0), p + Vector2(0, -h), p]), leaf.lightened(0.25))
+			load("res://hias.gd").tri(self, PackedVector2Array([p + Vector2(-h * 0.55, 0), p + Vector2(0, -h), p + Vector2(h * 0.55, 0)]), leaf)
+			load("res://hias.gd").tri(self, PackedVector2Array([p + Vector2(-h * 0.55, 0), p + Vector2(0, -h), p]), leaf.lightened(0.25))
 		for ore in s.ores:
 			if not near(ore.pos):
 				continue
@@ -780,14 +835,15 @@ class Radar extends Control:
 				continue
 			var d := 5.0 * k * 0.7
 			var color := Color(Data.ORES[ore.type].color)
-			draw_colored_polygon(PackedVector2Array([p + Vector2(0, -d * 1.6), p + Vector2(d, -d * 0.4), p + Vector2(0, d * 0.5), p + Vector2(-d, -d * 0.4)]), color.lightened(0.2))
-			draw_polyline(PackedVector2Array([p + Vector2(0, -d * 1.6), p + Vector2(d, -d * 0.4), p + Vector2(0, d * 0.5), p + Vector2(-d, -d * 0.4), p + Vector2(0, -d * 1.6)]), Color.BLACK, 1.0, true)
+			load("res://hias.gd").tri(self, PackedVector2Array([p + Vector2(0, -d * 1.6), p + Vector2(d, -d * 0.4), p + Vector2(0, d * 0.5), p + Vector2(-d, -d * 0.4)]), color.lightened(0.2))
+			for e in [[Vector2(0, -1.6), Vector2(1, -0.4)], [Vector2(1, -0.4), Vector2(0, 0.5)], [Vector2(0, 0.5), Vector2(-1, -0.4)], [Vector2(-1, -0.4), Vector2(0, -1.6)]]:
+				load("res://hias.gd").stroke(self, p + e[0] * d, p + e[1] * d, Color.BLACK, 1.0)
 		for item in s.items:
 			var p := spot(item.pos)
 			disc(p, 5.0 * k * 0.7, Color.WHITE)
 			disc(p, 3.2 * k * 0.7, Data.ITEMS[item.type][0])
 		for gate in s.get("portals", []):
-			draw_arc(spot(gate.pos), 6.0 * k * 0.8, 0, TAU, 16, Color("4ade80") if gate.open else Color("f43f5e"), 3.0, true)
+			load("res://hias.gd").arc(self, spot(gate.pos), 6.0 * k * 0.8, 0, TAU, 16, Color("4ade80") if gate.open else Color("f43f5e"), 3.0)
 		for o in s.get("puzzle", {}).get("objects", []):
 			var q := spot(o.pos)
 			load("res://hias.gd")._diamond(self, q + Vector2(0, -4), 6.0 * k * 0.8, Color("38bdf8"))
@@ -795,8 +851,8 @@ class Radar extends Control:
 			var p := spot(foe.pos)
 			var big := 1.9 if foe.kind == "bos" else 1.0
 			disc(p + Vector2(0, 2), 4.0 * big * k * 0.8, Color(0, 0, 0, 0.4))
-			draw_circle(p + Vector2(0, -3 * k), 4.6 * big * k * 0.7, Color.WHITE)
-			draw_circle(p + Vector2(0, -3 * k), 3.4 * big * k * 0.7, Color("a855f7") if foe.kind == "bos" else Color("ef4444"))
+			load("res://hias.gd").dot(self, p + Vector2(0, -3 * k), 4.6 * big * k * 0.7, Color.WHITE)
+			load("res://hias.gd").dot(self, p + Vector2(0, -3 * k), 3.4 * big * k * 0.7, Color("a855f7") if foe.kind == "bos" else Color("ef4444"))
 		if not s.trader.is_empty():
 			load("res://hias.gd")._diamond(self, spot(s.trader.pos), 8.0 * k * 0.8, Color("f97316"))
 		if not s.get("bird", {}).is_empty():
@@ -806,19 +862,19 @@ class Radar extends Control:
 		var ahead := Vector2(sin(angle), cos(angle)).rotated(m.world.yaw)
 		var tip := 11.0 * k * 0.7
 		disc(me + Vector2(0, 2), 6.0 * k * 0.7, Color(0, 0, 0, 0.4))
-		draw_colored_polygon(PackedVector2Array([me + ahead * tip, me + ahead.rotated(2.5) * tip * 0.75, me - ahead * tip * 0.25, me + ahead.rotated(-2.5) * tip * 0.75]), Color.WHITE)
+		load("res://hias.gd").tri(self, PackedVector2Array([me + ahead * tip, me + ahead.rotated(2.5) * tip * 0.75, me - ahead * tip * 0.25, me + ahead.rotated(-2.5) * tip * 0.75]), Color.WHITE)
 		var font := get_theme_default_font()
 		var letters := ["U", "T", "S", "B"]
 		for i in 4:  # mata angin ikut berputar dengan kamera
 			var d := Vector2.from_angle(-PI / 2 + i * PI / 2 + m.world.yaw)
 			var at := c + d * (r + 9.0)
-			draw_circle(at, 10.0, Color("b91c1c") if i == 0 else INK)
-			draw_arc(at, 10.0, 0, TAU, 20, GOLD, 2.0, true)
+			load("res://hias.gd").dot(self, at, 10.0, Color("b91c1c") if i == 0 else INK)
+			load("res://hias.gd").arc(self, at, 10.0, 0, TAU, 20, GOLD, 2.0)
 			draw_string(font, at + Vector2(-5, 5), letters[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color.WHITE)
 		if large:
 			var x := 4.0
 			for part in [["kamu", Color.WHITE], ["MUSUH", Color("ef4444")], ["pohon", Color("4ade80")], ["tambang", Color("facc15")], ["teka-teki", Color("38bdf8")]]:
-				draw_circle(Vector2(x + 6, size.y + 30), 6.0, part[1])
+				load("res://hias.gd").dot(self, Vector2(x + 6, size.y + 30), 6.0, part[1])
 				draw_string_outline(font, Vector2(x + 16, size.y + 36), part[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 18, 8, Color.BLACK)
 				draw_string(font, Vector2(x + 16, size.y + 36), part[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color.WHITE)
 				x += 100.0

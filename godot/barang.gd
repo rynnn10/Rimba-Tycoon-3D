@@ -1,11 +1,11 @@
-# Update terakhir: Sabtu, 19/12/2026 15:12 WIB
+# Update terakhir: Minggu, 20/12/2026 16:41 WIB
 # Bentuk 3D tiap item: siluetnya beda, bukan cuma warnanya. Model CC0 KayKit, sisanya dirakit.
 extends RefCounted
 
 
 # ---------- senjata musuh ----------
 # Dirakit sendiri: gelap, bergerigi, berkarat. Pegangan di titik nol, bilah ke arah +Y.
-const FOE_ARMS := {"kroco": "pedang_gerigi", "pencuri": "belati_kait", "pendekar": "kapak_tanduk", "penyihir": "tongkat_retak", "bos": "kapak_duri"}
+const FOE_ARMS := {"kroco": "pedang_gerigi", "pencuri": "belati_kait", "pendekar": "kapak_tanduk", "penyihir": "tongkat_retak", "tameng": "pedang_gerigi", "dukun": "tongkat_retak", "bos": "kapak_duri"}
 const IRON := Color("3f3f46")  # besi gelap kusam
 const RUST := Color("7c4a24")  # baja berkarat
 const BONE := Color("cfc4a4")  # tulang kotor

@@ -1,4 +1,4 @@
-# Update terakhir: Minggu, 20/12/2026 13:41 WIB
+# Update terakhir: Minggu, 20/12/2026 16:41 WIB
 # Profil pemain di luar babak: koin, barang, upgrade, karakter, misi, rekor. Murni data.
 class_name Meta
 extends RefCounted
@@ -8,7 +8,7 @@ static func fresh() -> Dictionary:
 	return {"ver": 1, "gua": {}, "kit": {}, "asah": 0, "taring": 0, "xp": 0, "skills": {}, "coins": 0, "wood": 0, "coal": 0, "gold": 0, "kristal": 0, "up": {}, "owned": [0], "char": 0, "arms": [0], "weapon": 0,
 		"stats": {}, "claimed": {}, "daily": "", "board": [], "adv": {"solved": [], "at": 0, "seen": [0]}, "exp": {},
 		"friends": [], "motto": "", "city": "", "province": "", "code": "", "key": "", "hunt": 0,
-		"camp": {}, "meal": "", "charms": [], "slots": [], "pos_at": 0, "task": {}, "pet": "", "mined": {}, "seen": {}, "tutor": false, "garden": {}, "raya": {}, "forge": {}, "title": "",
+		"camp": {}, "meal": "", "charms": [], "slots": [], "pos_at": 0, "task": {}, "pet": "", "mined": {}, "seen": {}, "tutor": false, "garden": {}, "raya": {}, "forge": {}, "title": "", "mastery": {}, "rank": {},
 		"weekly": {}, "cos": [], "wear": {}, "decor": [], "presets": {}, "login": {}, "pins": [],
 		"rush": {}, "api": {}, "kilat": {}}
 
@@ -34,6 +34,8 @@ static func load_from(saved: Dictionary) -> Dictionary:
 	p.kilat = p.kilat if p.kilat is Dictionary else {}
 	p.raya = p.raya.duplicate() if p.raya is Dictionary else {}
 	p.forge = p.forge.duplicate() if p.forge is Dictionary else {}
+	p.mastery = p.mastery.duplicate() if p.mastery is Dictionary else {}
+	p.rank = p.rank.duplicate() if p.rank is Dictionary else {}
 	p.title = str(p.title)
 	p.weekly = p.weekly if p.weekly is Dictionary and p.weekly.get("got") is Dictionary else {}
 	p.cos = p.cos.filter(func(x): return Data.COSMETICS.has(x)) if p.cos is Array else []
@@ -140,21 +142,78 @@ static func level(p: Dictionary, key: String) -> int:
 
 
 static func axe_damage(p: Dictionary) -> float:
-	var forged := 0 if Data.CHARS[int(p.char)].has("power") else forge_level(p, usable(int(p.char), int(p.weapon)))
+	var forged := forge_level(p, forge_key(p))
 	return (1.0 + 0.4 * level(p, "axe")) * gear(p).damage * (1.0 + Data.FORGE_STEP * forged)
 
 
-static func forge_level(p: Dictionary, weapon: int) -> int:
-	return clampi(int(p.get("forge", {}).get(str(weapon), 0)), 0, Data.FORGE.size())
+# Yang ditempa: nomor senjata, atau "c<karakter>" untuk Asah Jurus milik karakter tanpa senjata.
+static func forge_key(p: Dictionary) -> Variant:
+	var hero := int(p.char)
+	return "c%d" % hero if Data.CHARS[hero].has("power") else usable(hero, int(p.weapon))
 
 
-# Tempa hanya senjata yang dimiliki; bahan diambil hanya bila cukup semua.
-static func temper(p: Dictionary, weapon: int) -> bool:
-	var at := forge_level(p, weapon)
-	if at >= Data.FORGE.size() or not owns_weapon(p, weapon) or not pay(p, Data.FORGE[at]):
+static func forge_level(p: Dictionary, key: Variant) -> int:
+	return clampi(int(p.get("forge", {}).get(str(key), 0)), 0, Data.FORGE.size())
+
+
+# Tempa hanya senjata atau karakter yang dimiliki; bahan diambil hanya bila cukup semua.
+static func temper(p: Dictionary, key: Variant) -> bool:
+	var at := forge_level(p, key)
+	var mine: bool = int(str(key).substr(1)) in p.owned if key is String else owns_weapon(p, key)
+	if at >= Data.FORGE.size() or not mine or not pay(p, Data.FORGE[at]):
 		return false
-	p.forge[str(weapon)] = at + 1
+	p.forge[str(key)] = at + 1
 	return true
+
+
+static func mastery_level(p: Dictionary, hero: int) -> int:
+	var done := int(p.get("mastery", {}).get(str(hero), 0))
+	return Data.MASTERY.filter(func(need): return done >= need).size()
+
+
+# Aksi nyata menambah penguasaan karakter yang dipakai; tiap tingkat baru dibayar sekali.
+static func train(p: Dictionary, s: Dictionary) -> void:
+	if s.mode in ["latih", "ajar"]:
+		return
+	var total: int = int(s.get("felled", 0)) + int(s.get("kills", 0)) + int(s.get("bosses", 0))
+	var gain: int = maxi(total - int(s.get("mastered", 0)), 0)
+	s.mastered = total
+	var hero := int(p.char)
+	var before := mastery_level(p, hero)
+	p.mastery[str(hero)] = int(p.mastery.get(str(hero), 0)) + gain
+	for level in range(before, mastery_level(p, hero)):
+		p.coins += Data.MASTERY_COINS[level]
+		s.mastery_up = level + 1
+
+
+const RANKS := "CBAS"
+
+
+# Peringkat Gaya, murni dari cara bermain. Mengembalikan [huruf, tips].
+static func grade(s: Dictionary, won: bool) -> Array:
+	var hits: int = s.get("taken", 0)
+	var dodges: int = s.get("perfects", 0)
+	var fast := false
+	match s.mode:
+		"babak", "kilat": fast = won and float(s.time) >= 15.0 or (s.mode == "kilat" and won and hits <= 1)
+		"api": fast = int(s.fire.wave) >= 8
+		_: fast = won and float(s.elapsed) <= 150.0
+	var points := (40 if won else 0) + (30 if hits == 0 else 20 if hits <= 2 else 10 if hits <= 5 else 0) \
+		+ (20 if dodges >= 5 else 12 if dodges >= 2 else 6 if dodges >= 1 else 0) + (10 if int(s.get("fevers", 0)) > 0 else 0) + (10 if fast else 0)
+	var letter := "S" if points >= 85 else "A" if points >= 65 else "B" if points >= 45 else "C"
+	var tip := "Sempurna! Pertahankan."
+	if letter != "S":
+		tip = "Selesaikan targetnya dulu untuk nilai tinggi" if not won \
+			else "Kurangi kena pukul: mundur saat tanda !" if hits > 2 \
+			else "Pakai HINDAR saat aba-aba ! untuk kejar S" if dodges < 5 \
+			else "Picu Demam Rimba untuk kejar S"
+	return [letter, tip]
+
+
+static func rank_save(p: Dictionary, how: String, letter: String) -> String:
+	if RANKS.find(letter) > RANKS.find(str(p.rank.get(how, " "))) or not p.rank.has(how):
+		p.rank[how] = letter
+	return p.rank[how]
 
 
 # Tingkat World Boss tertinggi yang boleh dipilih.
@@ -664,28 +723,6 @@ static func fix_clock(p: Dictionary, now: int) -> void:
 		p.garden.at = mini(int(p.garden.at), now)
 
 
-# Satu saran paling bernilai untuk halaman utama: [tulisan, tujuan].
-static func next_step(p: Dictionary, now: int, day: int, unlocked: int) -> Array:
-	if login_state(p, day).ready:
-		return ["Hadiah Login siap diambil", "login"]
-	if camp_level(p, "pos") > 0 and now - int(p.pos_at) >= Data.POS_HOURS * 3600:
-		return ["Pos Penebang penuh: kumpulkan", "camp"]
-	if garden_left(p, now) == 0:
-		return ["Kebun Rimba siap dipanen", "camp"]
-	if points(p) > 0:
-		return ["Ada %d poin Skill belum dipakai" % points(p), "skills"]
-	if level(p, "pickaxe") == 0 and p.coins >= price(p, "pickaxe"):
-		return ["Beli Pickaxe supaya bisa menambang", "shop"]
-	if level_of(p) >= Data.RAYA_LEVEL and not _raya_this_week(p, day):
-		return ["Coba World Boss minggu ini", "raya"]
-	return ["Babak %d" % unlocked, "babak"]
-
-
-static func _raya_this_week(p: Dictionary, day: int) -> bool:
-	var last := str(p.raya.get("day", ""))
-	return last != "" and week_of(int(Time.get_unix_time_from_datetime_string(last))) == week_of(day * 86400)
-
-
 # Notifikasi yang masih di depan: [id, waktu (detik unix), judul, pesan].
 static func reminders(p: Dictionary, now: int) -> Array:
 	var out := []
@@ -1160,6 +1197,7 @@ static func mod_bonus(mods: Array) -> float:
 # Masukkan hasil satu babak. Mengembalikan peringkat di papan rekor (0 = tidak masuk).
 static func bank(p: Dictionary, s: Dictionary, stars: int, today: String) -> int:
 	var bonus := int(stars * 20 * (1.0 + mod_bonus(s.get("mods", []))))
+	train(p, s)
 	for k in Data.GOODS:
 		p[k] += int(s.bag.get(k, 0))
 		p.stats[k] = int(p.stats.get(k, 0)) + int(s.bag.get(k, 0))

@@ -1,7 +1,7 @@
-# Rimba Tycoon: Panduan Lengkap (v5.20.1)
+# Rimba Tycoon: Panduan Lengkap (v5.21.0)
 
 Dokumen ini menjelaskan cara bermain, fitur, dan cara kerja sistem. Tujuannya sebagai bahan diskusi dengan kolaborator dan AI.
-Terakhir diubah: Minggu, 20/12/2026 14:20 WIB. © 2026 Riyan.
+Terakhir diubah: Minggu, 20/12/2026 17:34 WIB. © 2026 Riyan.
 
 ## 1. Ringkasan
 
@@ -31,7 +31,7 @@ Main, kumpulkan koin dan hasil hutan, beli upgrade, karakter, atau senjata, bang
 | Letak | Isi |
 |---|---|
 | Kiri atas | Pengaturan, Tampilan, Bagikan. Judul dan pita berada rata tengah satu sama lain |
-| Tengah atas | Gudang: koin, kayu, batu bara, emas, kristal. Tombol **+** membuka Toko. Di bawahnya pita **Langkah Berikutnya** (misalnya **Babak 12**) |
+| Tengah atas | Gudang: koin, kayu, batu bara, emas, kristal. Tombol **+** membuka Toko. |
 | Kanan atas | Kartu profil: wajah karakter, nama, babak terbuka, Edit Profil. Di bawahnya jam, hari, dan tanggal (turun sendiri bila kartunya lebih tinggi karena gelar) |
 | Kiri | Logo, lalu MARKAS, BEKAL, SOSIAL, PRESTASI |
 | Kanan bawah | Tombol MAIN |
@@ -52,11 +52,11 @@ Angka di atas 9 ditulis "9+".
 Popup yang dibuka dari tombol di dalam popup lain menumpuk di atasnya, dan menutupnya (tombol x atau tombol kembali HP) **kembali ke popup asal**, bukan ke permainan kosong. Contoh: layar hasil babak, Toko, tutup, kembali ke layar hasil (dulu permainan macet tanpa tombol). Popup yang hanya digambar ulang (judulnya beda angka saja, seperti "Toko Desa · 50 koin" sesudah beli) tidak menumpuk. Tombol yang menutup semuanya (Lanjut, Menu, Mulai) tetap menutup seluruh tumpukan. Bila sebuah jenis popup dibuka lagi padahal sudah ada di bawah, tumpukan dipotong sampai situ supaya tidak menumpuk tanpa henti.
 
 ### Atur halaman utama (Pengaturan, Atur halaman utama)
-Setiap bagian bisa dipindah, diperbesar atau diperkecil (50% sampai 150%), dan disembunyikan: Pengaturan, Tampilan, Bagikan, Jam & tanggal, Info FPS, Langkah berikutnya, Gudang, Kartu profil, Judul, Papan tombol, MAIN, dan Versi. Pengaturan dan MAIN tidak bisa disembunyikan supaya pemain tidak terkunci.
+Setiap bagian bisa dipindah, diperbesar atau diperkecil (50% sampai 150%), dan disembunyikan: Pengaturan, Tampilan, Bagikan, Jam & tanggal, Info FPS, Gudang, Kartu profil, Judul, Papan tombol, MAIN, dan Versi. Pengaturan dan MAIN tidak bisa disembunyikan supaya pemain tidak terkunci.
 - Ketuk sebuah bagian (semuanya berbingkai tipis), lalu seret untuk memindah. Bingkai emas berdenyut menandai yang dipilih.
 - Panel di tengah layar: Kecilkan, Besarkan, saklar Tampilkan, Pindahkan panel ini (atas atau bawah), Kembalikan bawaan, Selesai.
 - Bagian yang disembunyikan tetap terlihat samar selama mengatur, supaya bisa ditampilkan lagi. Bagian tidak bisa digeser keluar layar.
-- Disimpan di `Sfx.opt.menu` sebagai `{kunci: [geser x, geser y, besar, tampil]}`. Posisi Info FPS saat main diatur terpisah di **Atur HUD & tombol**.
+- Disimpan di `Sfx.opt.menu` sebagai `{kunci: [geser x, geser y, besar, tampil]}`. Kunci lama `saran` (pita Langkah Berikutnya, dihapus di v5.21.0) diabaikan saja; setelan bagian lain tetap. Posisi Info FPS saat main diatur terpisah di **Atur HUD & tombol**.
 - Tombol Tampilan dan Bagikan tidak ada di Pengaturan, karena sudah ada di halaman utama (dari menu jeda, "Suara & Tampilan" ada di Pengaturan).
 - Di Pengaturan, tombol disusun dua kolom. Bila jumlahnya ganjil, tombol terakhir melebar selebar dua kolom. Popup menu (Bekal, Sosial, Prestasi) digambar ulang saat kita kembali ke sana, jadi angka lencananya selalu terbaru sesudah belanja atau menjawab permintaan (dulu harus ditutup dan dibuka lagi). Semua pesan kecil kini membal masuk, dan hasil penting (permintaan terkirim, teman diterima, pemain masuk room) memakai kartu perayaan dengan percikan warna.
 
@@ -922,6 +922,38 @@ Batas waktu tetap 3 menit. Jatah hadiah penuh tetap **sekali sehari untuk semua 
 - **Latar gelap popup** kini menutupi seluruh layar. Sebabnya lapisan popup dikecilkan mengikuti area aman HP, sedangkan latar gelap hanya dilebarkan ke kiri dan kanan, sehingga tepi atas dan bawah tetap terang.
 - **Tombol Tempa** yang belum bisa ditekan menulis bahan yang kurang, mis. "Kurang 13 bara, 3 emas".
 
+## 4.40 Versi 5.21.0
+
+**Halaman utama** tidak lagi punya pita **Langkah Berikutnya** (mis. "Babak 12"). Pengingat tetap ada lewat lencana merah dan strip **Ambil semua**.
+
+**Asah Jurus** (Bekal, Karakter; juga tombol di layar Jurus): 8 karakter tanpa senjata (Penjaga Hutan, Karyawan Toko, Zombie Jinak, Vampir Tobat, Hantu Baik, Tengkorak Gembul, Pawana, Togar) bisa diasah sampai +5. Tiap tingkat menambah 5% kerusakan serangan dan jurus (maksimal +25%). Biayanya sama persis dengan Tempa Senjata (tabel di 4.38). Tombol menulis bahan yang kurang. Pemain lama mulai +0.
+
+**Sapuan Berat** (tanpa tombol baru): pukulan ke-3 beruntun yang mengenai musuh memberi kerusakan +40%, mendorong musuh biasa, memecahkan perisai, jejak tebasan emas lebih besar, bunyi berat, dan jeda kilat. Jarak dekat sedikit lebih lebar; jarak jauh menembus satu musuh tambahan di belakang jangkauan (sampai 3 langkah). Jeda lebih dari sekitar 0,9 detik mengulang dari pukulan pertama.
+
+**Dua musuh baru**
+
+| Musuh | Nyawa | Perilaku | Cara melawan |
+|---|---|---|---|
+| Tameng Rimba | 8 | Perisai depan menahan 60% ("TANGKIS!") dan berbalik pelan | HINDAR lalu pukul dari samping atau belakang; atau pecahkan dengan Sapuan Berat, Jurus, tong peledak, atau Togar |
+| Dukun Kabut | 4 | Menjaga jarak, tidak memukul; tiap 6 detik menyembuhkan musuh terluka terdekat (20% nyawanya, minimal 1,5) dengan garis cahaya hijau-ungu | Serbu lebih dulu |
+
+Muncul di Perburuan Bos (peta 4 ke atas), Bertahan (sesudah menit ke-2), Ekspedisi, Gua Rahasia, Jaga Api Unggun (gelombang 3 ke atas), dan Tameng di Rantai Bos (mulai bos ke-2). Keduanya ada di Koleksi dan Cara main, tab MUSUH.
+
+**Jaga Api Unggun**
+- **Pengincar api** (mulai gelombang 3): Kera atau Kelelawar bergaris oranye yang langsung menuju api dan tidak peduli padamu, sampai dipukul sekali atau tersangkut Pagar Duri.
+- **Kirim Sekarang**: di sela gelombang (musuh habis, sisa lebih dari 3 detik) tombol ini memanggil gelombang berikutnya dengan bonus 1 kayu per 3 detik dan 1 bara per 6 detik tersisa (dibulatkan: kayu ke atas, bara ke bawah).
+- **Peti suplai** di tepi arena pada gelombang 4, 7, 10, dan seterusnya tiap 3: Peti Kayu +10 kayu atau Bara Kaya +6 batu bara (bergantian).
+
+**Peti Terkutuk** (Perburuan Bos, Ekspedisi, Bertahan, Rantai Bos; pertama sesudah 35 detik, lalu tiap 70 detik): dekati untuk membuka. Keluar 3 musuh cepat, 1 elit. Kalahkan semuanya dalam 15 detik untuk 60 koin di lantai (bisa berlipat lewat bonus koin), 1 sampai 2 kristal, dan peluang 50% Senjata Emas 8 detik.
+
+**Pohon Kuno** (Babak, Cari Sumber Daya, Ekspedisi; pertama sesudah 20 detik, lalu tiap 75 detik): lebih besar, nyawa 12, menjatuhkan 12 kayu dan satu barang (Magnet, Senjata Emas, atau +10 detik di Babak).
+
+Peti Terkutuk dan Pohon Kuno tidak muncul di lomba Mabar.
+
+**Peringkat Gaya S, A, B, C** di layar hasil Babak, Perburuan Bos, Ekspedisi, Gua Rahasia, Rantai Bos, Jaga Api Unggun, dan Tantangan Kilat. Poin: target tercapai 40; kena pukul 0 kali 30, sampai 2 kali 20, sampai 5 kali 10; Hindar Sempurna 5 ke atas 20, 2 ke atas 12, 1 kali 6; pernah Demam Rimba 10; cepat 10 (Babak sisa 15 detik; Api gelombang 8; Kilat kena paling banyak 1; lainnya selesai dalam 150 detik). S mulai 85, A 65, B 45. Ada satu tips, dan rekor terbaik tiap mode disimpan. Hanya tampilan, hadiah tidak berubah. Di Ekspedisi yang dinilai zona terakhir; di Gua seluruh ruang.
+
+**Penguasaan Karakter** (17 karakter, Lv 1 sampai 5): tiap pohon tumbang, musuh kalah, dan bos kalah saat memakai karakter itu dihitung 1 aksi (bos dihitung sebagai musuh dan bos, jadi 2). Ambang: 50, 150, 350, 700, 1200 aksi. Hadiah koin sekali tiap naik: 50, 80, 120, 160, 250. Bintang tampil di daftar karakter dan di wajah profil. Tidak ada bonus kekuatan. Semua mulai dari 0.
+
 ## 5. Sosial
 
 - **Profil**: nama, semboyan, provinsi, kota, kode teman 6 huruf, statistik, serta koin, kayu, batu bara, emas, dan kristal yang dimiliki. Provinsi dan kota bisa diisi otomatis dari lokasi HP (izin lokasi Android; koordinat tidak disimpan atau dikirim) dengan animasi radar selama mencari, atau lewat **Pilih dari daftar** (38 provinsi, 514 kabupaten/kota).
@@ -1027,7 +1059,8 @@ python rilis.py patch "sebelum => sesudah"       # bangun dan terbitkan
 ## 7. Keterbatasan saat ini
 
 - Belum diuji menyeluruh di berbagai HP (sentuh, kelancaran, rotasi). Yang sudah: Infinix Note 30 Pro (Android 14): pasang, buka, izin notifikasi, notifikasi saat game dimatikan dari latar belakang. Belum: sesudah HP dinyalakan ulang, izin ditolak, tombol Buka Pengaturan Notifikasi HP, Uji Performa, hemat baterai, dan HP lain.
-- Diukur di PC (bukan HP) sesudah v5.19.0, grafis Normal: 20 musuh 1096 draw call, 25 sampai 27 FPS, 40 ms per frame; Hemat 887 draw call, 28 FPS. Desa 650 draw call. Jaga Api Unggun 20 musuh 1104 (Hemat 728). Tanpa musuh pun menu sudah 907 draw call, jadi pemandanganlah yang paling berat.
+- Diukur di PC (bukan HP) untuk v5.21.0, grafis Normal, draw call (sebelum v5.21.0 -> sesudah): menu 907 -> sekitar 400; Mau main apa 1146 -> 596; Markas 1032 -> 534; Babak 724 -> 316; Bertahan 20 musuh 1096 -> sekitar 590 sampai 660 (acak menurut jenis musuh); World Boss 469 -> 189; Desa 650 -> 239; Jaga Api Unggun 20 musuh 1104 -> 622. Hemat: menu 470 -> 320, Bertahan 20 musuh 887 -> 520. Angka FPS di PC berubah-ubah antarpengukuran, jadi belum membuktikan FPS di HP.
+- Yang dilakukan: satu peta bayangan di grafis Normal (Tinggi tetap empat irisan), diorama Markas dan Desa digabung jadi sedikit mesh, bentuk HUD (peta kecil, tombol bulat, joystick, pita) digambar dari satu gambar kecil, dan papan nyawa musuh baru muncul sesudah ia terluka (elit selalu).
 - Level, skill, fase bos, Bengkel, dan Gua Rahasia (v4.6.0 sampai v5.0.0) baru diuji di PC; angkanya belum diseimbangkan oleh pemain.
 - Perbaikan memori belum dibuktikan di HP asli. Di PC memori tetap datar dengan 30 musuh.
 - Mabar dan musuh bersama diuji dengan dua salinan game di satu PC, belum di dua HP sungguhan.
@@ -1069,6 +1102,7 @@ Sudah selesai: simpanan aman, level dan skill, bos bertahap, Bengkel, Gua Rahasi
 | 5.20.0 | Tingkat World Boss dan Tempa Senjata +1 sampai +5 (selesai) |
 | 5.18.1 | Demam Rimba menaikkan tebang, kartu statistik World Boss (selesai) |
 | 5.18.0 | Atur HUD & tombol, Rantai Bos, Jaga Api Unggun, Tantangan Kilat, Demam Rimba, tong dan musuh elit (selesai) |
+| 5.21.0 | Sapuan Berat, Tameng Rimba, Dukun Kabut, Asah Jurus, Penguasaan, Peringkat Gaya, Peti Terkutuk, Pohon Kuno, halaman utama bersih, draw call dipangkas (selesai) |
 
 Belum dijadwalkan: penyeimbangan karakter dan senjata (perlu data dari main sungguhan), matchmaking, server pemegang aturan.
 

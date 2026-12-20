@@ -1,5 +1,18 @@
 # Riwayat versi
 
+## 5.21.0 (2026-12-20)
+- Pita Babak di bawah Gudang => Halaman utama lebih lega
+- Karakter berjurus tidak bisa ditempa => Asah Jurus untuk 8 karakter
+- Pukulan beruntun selalu sama => Pukulan ke-3 lebih berat dan mendorong
+- Cukup diam dan menekan SERANG => Perisai harus dipecahkan atau diputari
+- Semua musuh sama penting => Dukun penyembuh jadi sasaran pertama
+- Musuh hanya menunggu dipukul => Musuh bergaris oranye menyerbu api
+- Menunggu jeda gelombang => Panggil gelombang, dapat bahan
+- Arena tanpa tantangan sampingan => Tantangan 15 detik berhadiah
+- Semua pohon serupa => Pohon raksasa berisi kayu dan barang
+- Hasil hanya angka => Stempel S sampai C dan satu tips
+- Karakter tanpa kemajuan sendiri => Bintang 1 sampai 5 dan koin
+
 ## 5.20.1 (2026-12-20)
 - Latar gelap popup tidak menutupi tepi atas dan bawah => Latar gelap menutupi seluruh layar
 - Tombol Tempa abu-abu tanpa alasan => Tombol Tempa menulis bahan yang kurang

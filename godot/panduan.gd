@@ -1,4 +1,4 @@
-# Update terakhir: Sabtu, 19/12/2026 17:23 WIB
+# Update terakhir: Minggu, 20/12/2026 17:09 WIB
 # Popup "Cara main": penjelasan bergambar 3D untuk karakter, senjata, sumber daya, musuh, dan item.
 extends RefCounted
 
@@ -248,6 +248,9 @@ static func skills(m) -> Array:
 	return out
 
 const BASICS := [
+	["Sapuan Berat dan MUSUH taktis", ["Pukulan ke-3 beruntun: kerusakan +40%, mendorong, dan memecahkan perisai.", "Tameng Rimba: HINDAR lalu pukul dari samping, atau pecahkan perisainya.", "Dukun Kabut: serbu lebih dulu, ia menyembuhkan teman-temannya."]],
+	["Arena dan peringkat", ["Peti Terkutuk: kalahkan 3 MUSUH dalam 15 detik untuk hadiah besar.", "Pohon Kuno: 12 kayu dan satu barang.", "Layar hasil memberi Peringkat Gaya S sampai C dari caramu bermain."]],
+	["Asah Jurus dan Penguasaan", ["Karakter tanpa senjata diasah sampai +5 di Bekal, Karakter (biaya sama dengan Tempa).", "Tiap karakter punya Penguasaan bintang 1 sampai 5 dari pohon dan MUSUH; tiap naik memberi koin sekali."]],
 	["Tujuan", ["Tebang pohon, tambang batu, dan kalahkan MUSUH.", "Mode babak: capai target pohon dalam 60 detik tanpa pingsan untuk membuka babak berikutnya."]],
 	["Tombol", ["Joystick kiri: jalan. Geser layar kanan: putar kamera.", "SERANG: otomatis memilih MUSUH, lalu benda teka-teki, lalu pohon atau batu.", "HINDAR: meluncur dan kebal sebentar. LOMPAT: lewati batang, peluru, dan gelombang bos.", "Hindar Sempurna: tekan HINDAR tepat sebelum pukulan di lingkaran merah, JURUS +20%.", "JURUS: terisi dari pohon dan MUSUH.", "Ketuk peta kecil untuk memperbesar.", "PC: WASD, E serang, Q jurus, Spasi lompat, Shift hindar."]],
 	["Tanda di layar", ["Cincin merah: sasaran MUSUH. Kuning: pohon atau batu. Biru: teka-teki.", "Tanda ! di atas MUSUH: mau memukul, menghindarlah.", "Combo: serang terus tanpa jeda 2 detik, pengali sampai x5.", "Demam Rimba: tahan combo x5 4 detik atau 2 Hindar Sempurna; bar di bawah SERANG menunjukkan kemajuannya."]],
@@ -258,12 +261,13 @@ const BASICS := [
 		"Tombol Tampilan di kiri atas: suara, GRAFIS, cuaca, siang-malam.", "Penjelasan lengkap: Pengaturan, Info Game."]],
 	["Kalau terputus", ["Keluar tidak sengaja? Buka MAIN, pilih mode yang sama, lalu Lanjutkan.", "Progres bisa dicadangkan di Edit profil, tombol Cadangan."]],
 ]
-const FOE_NOTES := {"kroco": "Pasukan dasar, lemah.", "pencuri": "Lari cepat.", "pendekar": "Lambat tapi tahan.", "lebah": "Terbang, pelurunya tidak bisa dilompati.",
+const FOE_NOTES := {"tameng": "Perisai depannya menahan 60% pukulan.", "dukun": "Menyembuhkan MUSUH lain tiap 6 detik; tidak memukul.", "kroco": "Pasukan dasar, lemah.", "pencuri": "Lari cepat.", "pendekar": "Lambat tapi tahan.", "lebah": "Terbang, pelurunya tidak bisa dilompati.",
 	"zombie": "Sangat tahan, lambat.", "hantu": "Berpindah tiba-tiba.", "vampir": "Pukulannya memulihkan dirinya.", "penyihir": "Menembak dari jauh.",
 	"kelelawar": "Terbang dan menghisap darah.", "salju": "Melempar bola salju.", "kaktus": "Berduri dan tahan.", "golem": "Paling tahan.", "akar": "Kebal terdorong. Tiap 8 detik menghentak: lingkaran merah di bawah kakimu, HINDAR atau LOMPAT. Jatuhkan kayu dan batu bara.", "kera": "Berputar di sekitarmu dan melempar kelapa. Yang kena bisa kehilangan koin di tas. Paling mudah dikalahkan dari jauh atau dengan jerat akar.", "bos": "Punya jurus sesuai tema: memanggil anak buah, menghisap darah, atau tembakan beruntun."}
 const BAHAN := {"tulang": "Tulang", "daging": "Daging", "hantu": "Gaib", "serangga": "Serangga", "batu": "Batu", "kayu": "Kayu", "salju": "Salju", "bos": "Bos"}
 # [pola serang, cara melawan, jarahan]
-const FOE_CARDS := {"kroco": ["Mendekat lalu memukul", "Pukul mundur saat tanda !", "Koin"], "pencuri": ["Lari cepat lalu menusuk", "Tunggu ia datang, jangan dikejar", "Koin"],
+const FOE_CARDS := {"tameng": ["Maju di balik perisai lalu memukul", "HINDAR lalu tebas dari samping; Sapuan Berat, JURUS, tong, atau Togar memecahkan perisai", "Koin"],
+	"dukun": ["Menjaga jarak, menyembuhkan teman (garis cahaya)", "Serbu dia lebih dulu", "Koin"], "kroco": ["Mendekat lalu memukul", "Pukul mundur saat tanda !", "Koin"], "pencuri": ["Lari cepat lalu menusuk", "Tunggu ia datang, jangan dikejar", "Koin"],
 	"pendekar": ["Tebasan berat", "HINDAR saat tanda !, lalu balas", "Koin"], "lebah": ["Menembak sambil terbang", "Peluru tidak bisa dilompati: bergerak ke samping", "Koin"],
 	"zombie": ["Pukulan lambat", "Pukul lalu mundur, ulangi", "Koin"], "hantu": ["Berpindah mendadak", "Jangan diam di satu tempat", "Koin"],
 	"vampir": ["Memukul dan memulihkan diri", "Habisi cepat, jangan kena pukul", "Koin"], "penyihir": ["Menembak dari jauh", "Dekati sambil zig-zag", "Koin"],
@@ -377,6 +381,8 @@ static func foe_model(m, kind: String, theme := 0) -> Node3D:
 	m.World.tint(shape, look[0])
 	if look[2] == "skel":
 		m.World.arm_foe(shape, kind)
+	if kind == "tameng":
+		shape.add_child(m.World.shield_shape())
 	return shape
 
 
