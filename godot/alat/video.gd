@@ -1,5 +1,5 @@
 extends Node
-# Update terakhir: Sabtu, 19/12/2026 08:30 WIB
+# Update terakhir: Senin, 21/12/2026 00:30 WIB
 # Video fitur tiap rilis. Daftar segmen = baru.json; tiap "id" wajib punya fungsi _seg_<id> di bawah.
 #   python alat/video.py
 # Hasilnya ../VIDEO-FITUR.mp4 (ditimpa tiap update), ikut diunggah rilis.py bersama APK.
@@ -1581,7 +1581,7 @@ func _seg_rekorbaru() -> void:
 			child.queue_free()
 		_sub("Papan %s (data contoh)" % row[1])
 		for i in row[2].size():
-			Layar._rank_row(m, list, i + 1, row[2][i][0], row[2][i][1], "", i == 1, Layar.BOARD_UNIT.get(row[0], ""))
+			Layar._rank_row(m, list, i + 1, row[2][i][0], row[2][i][1], "", i == 1, row[0])
 			await wait(0.5)
 		await wait(1.6)
 		m.close_popup()
@@ -1612,3 +1612,135 @@ func _seg_bintang5() -> void:
 	await wait(0.6)
 	await _hit(4, 0.6)
 	m.show_menu()
+
+
+func _seg_hasilutuh() -> void:
+	_lift(false)
+	m.profile.merge({"char": 0, "weapon": 0, "forge": {}, "mastery": {"0": 40}}, true)
+	m.start(1)
+	await wait(0.4)
+	var s: Dictionary = m.game.s
+	s.felled = 3
+	s.taken = 4
+	s.hearts = 2
+	s.mastery_gain = 6
+	s.time = 0.0
+	s.over = true
+	m._finish(0, false)
+	_sub("Waktu habis: judul, nilai, angka, dan tombol utuh di layar")
+	await wait(2.0)
+	_sorot("Angka")
+	await wait(2.2)
+	_sub("Sebab kalah ditulis, lengkap dengan pintas Tingkatkan")
+	_sorot("Diagnosis")
+	await wait(2.0)
+	await _press("Tingkatkan", 2.6)
+	_sub("Ditutup, layar hasil kembali")
+	m.back_popup()
+	await wait(2.0)
+	m.close_popup()
+
+
+func _seg_popupmuat() -> void:
+	_lift(false)
+	m.show_menu()
+	for job in [["Markas: judul tetap, isi digulir", Layar.camp.bind(m)], ["Cara main: sama, di layar pendek juga utuh", Buku.open.bind(m, 0)], ["Info Game: judul dan tombol x selalu terjangkau", Buku.info.bind(m, 0)]]:
+		job[1].call()
+		_sub(job[0])
+		await wait(0.9)
+		var lists: Array = m.overlay.find_children("*", "ScrollContainer", true, false).filter(func(x): return x.get_v_scroll_bar().max_value > x.get_v_scroll_bar().page + 8.0)
+		if not lists.is_empty():
+			lists.back().create_tween().tween_property(lists.back(), "scroll_vertical", 420, 2.4).set_trans(Tween.TRANS_SINE)
+		await wait(3.0)
+		m.close_popup()
+
+
+func _seg_rekorrapi() -> void:
+	_lift(false)
+	m.show_menu()
+	m.profile.merge({"rush": {"best0": 118, "best1": 0}, "mastery": {"0": 214}, "char": 0}, true)
+	for row in [["chain0", "Rantai Biasa: waktu menit:detik (data contoh)", [["Rani", 96], ["Penebang", 118], ["Budi", 140]]], ["fire", "Jaga Api: gelombang (data contoh)", [["Budi", 21], ["Rani", 17], ["Penebang", 12]]]]:
+		Layar.records(m, "all", row[0])
+		await wait(0.2)
+		var list: Node = m.overlay.find_children("*", "ScrollContainer", true, false).back().get_child(0)
+		for child in list.get_children():
+			child.queue_free()
+		_sub(row[1])
+		for i in row[2].size():
+			Layar._rank_row(m, list, i + 1, row[2][i][0], row[2][i][1], "", i == 1, row[0])
+			await wait(0.6)
+		var bar: BoxContainer = m._box(m._footer(), false, 8)
+		Layar.face(m, bar, 0, 0, 48.0)
+		var mine: Label = m._label(bar, "Peringkatmu: #2  ·  Penebang ★★", 18, false, m.GOLD)
+		mine.custom_minimum_size.x = 420
+		await wait(2.4)
+		m.close_popup()
+
+
+func _seg_mvptim() -> void:
+	_lift(false)
+	var mb = m.mabar
+	_kursi("lan", true)
+	mb.seats.a.jasa = [0, 2, 1, 300, 4]
+	mb.seats.b.jasa = [2, 0, 3, 900, 2]
+	mb.mine = mb.seats.a.duplicate()  # seperti room sungguhan: kursi saya sudah lengkap
+	mb.coop = true
+	mb.api = true
+	m.start(0, "api", {}, 91)
+	await wait(0.3)
+	m.racing = true
+	m.lifts = 0
+	m.deeds_built = 3
+	var s: Dictionary = m.game.s
+	s.fire.wave = 7
+	s.fire.hp = 0.0
+	s.reaksi_cnt = {"meledak": 1, "pecah": 0, "uap": 0}
+	s.over = true
+	m.playing = false
+	m._results(0, false)
+	_sub("Hasil Mabar: satu lencana jasa tiap pemain (simulasi)")
+	await wait(1.6)
+	_sorot("Tim")
+	await wait(2.0)
+	_sorot("Angka")
+	await wait(2.0)
+	_sub("Tombol + Teman ada di baris pemain")
+	for b in _buttons("+ Teman"):
+		load("res://hias.gd").spotlight(b)
+		await wait(1.4)
+	await wait(0.6)
+	m.racing = false
+	m.close_popup()
+	_lepas()
+
+
+func _seg_retak() -> void:
+	await _arena()
+	await _arena_tetap()
+	var guard := _musuh("tameng", Vector2(1.8, 0.0), 120.0)
+	guard.stun = 30.0
+	guard.shield = true
+	guard.face = Vector2.LEFT
+	var healer := _musuh("dukun", Vector2(3.6, 1.8), 60.0)
+	healer.stun = 30.0
+	_sub("Tameng Rimba di depan, Dukun Kabut di belakang")
+	await wait(2.0)
+	m.world.beam(healer.pos, guard.pos)
+	_sub("Garis sembuh Dukun lebih terang")
+	await wait(1.8)
+	guard.shield = false
+	_sub("Perisai pecah: serpihan emas dan cincin retak")
+	await wait(1.6)
+	guard.burn = 4.0
+	var other := _musuh("golem", Vector2(2.4, -1.4), 200.0)
+	other.stun = 30.0
+	other.chill = 4.0
+	_sub("Tulisan BAKAR dan BEKU lebih besar")
+	await wait(3.0)
+
+
+# Bingkai emas berdenyut pada bagian layar hasil yang sedang dibahas.
+func _sorot(nama: String) -> void:
+	var found: Node = m.overlay.find_child(nama, true, false)
+	if found:
+		load("res://hias.gd").spotlight(found)

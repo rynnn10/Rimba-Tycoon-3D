@@ -1,4 +1,4 @@
-# Update terakhir: Minggu, 20/12/2026 18:32 WIB
+# Update terakhir: Senin, 21/12/2026 00:30 WIB
 # Popup "Cara main": penjelasan bergambar 3D untuk karakter, senjata, sumber daya, musuh, dan item.
 extends RefCounted
 
@@ -67,7 +67,7 @@ static func info_cards() -> Array:
 
 static func info(m, tab := 0) -> void:
 	var v: VBoxContainer = m.popup("Info Game · " + INFO_TABS[tab], 1120)
-	var heading: Label = v.get_child(0).get_child(1).get_child(0)
+	var heading: Label = m.overlay.get_meta("pita")
 	var tabs: BoxContainer = m._box(v, false, 6)
 	for i in INFO_TABS.size():
 		var b: Button = m._button(tabs, INFO_TABS[i], info.bind(m, i), "", "gold" if i == tab else "soft")

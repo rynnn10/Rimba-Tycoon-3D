@@ -1,4 +1,4 @@
-# Update terakhir: Sabtu, 19/12/2026 12:29 WIB
+# Update terakhir: Senin, 21/12/2026 00:30 WIB
 extends Node
 const Hias := preload("res://hias.gd")
 # Update dari GitHub Releases (repo publik berisi APK) dan "Bagikan aplikasi".
@@ -119,7 +119,7 @@ func _offer(u: Dictionary) -> void:
 	title_label.add_theme_color_override("font_color", Color("ffd66b"))
 	_text(v, "v%s  ke  v%s" % [version(), u.version], 24)
 	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size.y = 230
+	scroll.custom_minimum_size.y = clampf(get_viewport().get_visible_rect().size.y - cut - 520.0, 40.0, 230.0)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.scroll_deadzone = 18
 	v.add_child(scroll)
@@ -252,6 +252,9 @@ func _choice(parent: Node, text: String, action: Callable) -> Button:
 	b.pressed.connect(action)
 	parent.add_child(b)
 	return b
+
+
+var cut := 0.0  # bar atas + bawah HP, diisi main.gd
 
 
 func is_open() -> bool:

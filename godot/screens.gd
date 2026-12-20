@@ -1,4 +1,4 @@
-# Update terakhir: Minggu, 20/12/2026 22:30 WIB
+# Update terakhir: Senin, 21/12/2026 00:30 WIB
 # Popup di luar babak: toko, misi, karakter, rekor. `m` = main.gd (pembantu tombol/label ada di sana).
 extends RefCounted
 
@@ -491,7 +491,6 @@ static func _skill_card(m) -> void:
 
 
 const BOARDS := [["best", "Skor terbaik"], ["hunt", "Peta bos"], ["kills", "MUSUH kalah"], ["chain0", "Rantai Biasa"], ["chain1", "Rantai Raja"], ["fire", "Jaga Api"]]
-const BOARD_UNIT := {"chain0": " dtk", "chain1": " dtk", "fire": " gelombang"}
 
 
 # Markas Rimba: bangun fasilitas dari hasil hutan.
@@ -542,6 +541,18 @@ static func prep(m, v: Node, mode: String, again: Callable) -> void:
 		"Pet: %s" % (Data.PETS[p.pet].name if p.pet != "" else "tidak ada")]
 	m._label(box, "  ·  ".join(carry), 15, true, m.INK)
 	m._label(box, "Hadiah: " + PREP_REWARD[mode], 15, true, m.GOLD)
+	var missing := Meta.build_hint(p, mode)
+	if missing != "":
+		var warn: BoxContainer = m._box(box, false, 8)
+		warn.name = "Ingat"
+		m._label(warn, missing, 15, false, Color("fdba74"))
+		var go: Array = [["Bekal", func(): characters(m, p.char)]]
+		if Meta.slot_count(p) > 0 and p.slots.is_empty():
+			go.append(["Altar", camp.bind(m)])
+		for pair in go:
+			var b: Button = m._button(warn, pair[0], pair[1], "", "blue")
+			b.size_flags_horizontal = Control.SIZE_SHRINK_END
+			b.custom_minimum_size = Vector2(96, 44)
 
 
 # Tombol di baris aksi kartu Markas: lebar rata, cukup tinggi untuk jari.
@@ -1145,7 +1156,13 @@ static func records(m, who := "me", by := "best") -> void:
 	for tab in [["me", "Saya"], ["friends", "Teman"], ["all", "Semua pemain"]]:
 		m._button(tabs, tab[1], records.bind(m, tab[0], by), "", "gold" if tab[0] == who else "soft")
 	if who != "me":
-		var kinds: BoxContainer = m._box(v, false)
+		var kinds := GridContainer.new()  # enam papan: dua baris tiga, tidak melebar ke samping
+		kinds.name = "Papan"
+		kinds.columns = 3
+		kinds.add_theme_constant_override("h_separation", 8)
+		kinds.add_theme_constant_override("v_separation", 8)
+		kinds.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		v.add_child(kinds)
 		for kind in BOARDS:
 			m._button(kinds, kind[1], records.bind(m, who, kind[0]), "", "blue" if kind[0] == by else "soft").custom_minimum_size.y = 46
 	var list: VBoxContainer = m._scroll(v, 360)
@@ -1170,16 +1187,27 @@ static func records(m, who := "me", by := "best") -> void:
 		if not rows is Array or rows.is_empty():
 			status.text = "Belum ada data." if who == "all" else "Belum ada teman di server. Tambah lewat kode teman."
 			return
-		status.text = "Peringkatmu: #%d" % int(data.rank) if int(data.get("rank", 0)) > 0 else "Isi nama di Profil supaya ikut peringkat."
+		var place := int(data.get("rank", 0))
+		status.text = "Peringkatmu: #%d" % place if place > 0 else "Isi nama di Profil supaya ikut peringkat."
 		for i in rows.size():
 			if rows[i] is Dictionary:
-				_rank_row(m, list, i + 1, str(rows[i].get("name", "")).left(14), int(rows[i].get("value", 0)), str(rows[i].get("province", "")).left(30), bool(rows[i].get("me", false)), BOARD_UNIT.get(by, "")))
+				_rank_row(m, list, i + 1, str(rows[i].get("name", "")).left(14), int(rows[i].get("value", 0)), str(rows[i].get("province", "")).left(30), bool(rows[i].get("me", false)), by)
+		if place > 0:  # baris sendiri tersemat di bawah daftar
+			var mine: int = Meta.board_value(p, by, Sfx.opt.unlocked)
+			status.text = "Peringkatmu: #%d  ·  %s  ·  %s %s" % [place, Meta.board_text(by, mine), Data.CHARS[p.char].name, "★".repeat(Meta.mastery_level(p, p.char))]
+			status.name = "Sendiri"
+			list.remove_child(status)
+			var foot: HFlowContainer = m._footer()
+			var bar: BoxContainer = m._box(foot, false, 8)
+			face(m, bar, p.char, p.weapon, 48.0)
+			status.custom_minimum_size.x = 420
+			bar.add_child(status))
 
 
-static func _rank_row(m, list: Node, rank: int, name: String, value: int, note: String, mine: bool, unit := "") -> void:
+static func _rank_row(m, list: Node, rank: int, name: String, value: int, note: String, mine: bool, by := "") -> void:
 	var row: BoxContainer = m._box(m._card(list, Color("8b5cf6", 0.45) if mine else m.CARD), false)
 	m._label(row, "#%d   %s" % [rank, name], 21, false, m.GOLD if rank <= 3 else m.INK)
-	m._label(row, "%d%s" % [value, unit], 24, true)
+	m._label(row, Meta.board_text(by, value), 24, true)
 	m._label(row, note, 16, true, m.DIM)
 
 

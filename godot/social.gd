@@ -1,4 +1,4 @@
-# Update terakhir: Minggu, 20/12/2026 22:13 WIB
+# Update terakhir: Senin, 21/12/2026 00:30 WIB
 # Profil, teman, dan lobi mabar. `m` = main.gd.
 extends RefCounted
 
@@ -344,7 +344,7 @@ static func profile(m) -> void:
 		friends(m), "", "violet")
 	m._button(more, "Gelar", func():
 		keep.call()
-		Screens.cosmetics(m), "star", "violet")
+		Screens.cosmetics(m), "trophy", "violet")
 	if URL != "":
 		m._button(more, "Cadangan", func():
 			keep.call()
@@ -616,9 +616,9 @@ static func lobby(m) -> void:
 	var timer := Timer.new()  # angka jaringan ikut teksnya, tanpa kotak atau warna sendiri
 	timer.wait_time = 0.5
 	timer.autostart = true
-	timer.timeout.connect(func(): label.text = "Jaringan: " + Meta.ping_level(m.ping))
+	timer.timeout.connect(func(): label.text = "Jaringan: %s  ·  %s" % [m.net_label(), Meta.ping_level(m.ping)])
 	label.add_child(timer)
-	label.text = "Jaringan: " + Meta.ping_level(m.ping)
+	label.text = "Jaringan: %s  ·  %s" % [m.net_label(), Meta.ping_level(m.ping)]
 	if net.hosting and mabar.in_room() and mabar.expiry >= 0.0:
 		var left: Label = m._label(head, expiry_text(mabar.expiry), 18, true, Color("fda4af"))
 		m.overlay.set_meta("hangus", left)

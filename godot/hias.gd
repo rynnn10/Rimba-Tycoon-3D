@@ -1,4 +1,4 @@
-# Update terakhir: Minggu, 20/12/2026 16:59 WIB
+# Update terakhir: Senin, 21/12/2026 00:30 WIB
 # Gambar 2D buatan sendiri: hiasan tombol, animasi menunggu, dan peta kecil.
 extends RefCounted
 
@@ -344,7 +344,7 @@ static func leave(overlay: Control) -> void:
 static func stagger(overlay: Control) -> void:
 	if instant or not is_instance_valid(overlay):
 		return
-	var lists := overlay.find_children("*", "ScrollContainer", true, false)
+	var lists := overlay.find_children("*", "ScrollContainer", true, false).filter(func(s): return s.name != &"Badan")
 	if lists.is_empty() or lists[0].get_child_count() == 0:
 		return
 	var items: Array = lists[0].get_child(0).get_children()

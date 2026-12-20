@@ -1,5 +1,12 @@
 # Riwayat versi
 
+## 5.25.0 (2026-12-21)
+- Popup Waktu Habis terpotong layar HP => Dua kolom, sebab kalah, pintas Tingkatkan
+- Popup panjang keluar dari layar => Judul tetap, isi digulir, tombol selalu terlihat
+- Waktu ditulis dalam detik => Menit:detik, gelombang, peringkatmu tersemat
+- Hasil Mabar tanpa jasa pemain => Satu lencana tiap pemain dan tombol + Teman
+- Perisai pecah tanpa tanda => Efek retak, garis Dukun lebih terang
+
 ## 5.24.0 (2026-12-20)
 - Jaga Api bersama hanya lewat Wi-Fi => Bisa juga lewat internet
 - Pesan undangan tanpa tautan https => Tautan https membuka halaman undangan

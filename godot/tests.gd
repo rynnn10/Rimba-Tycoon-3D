@@ -1,4 +1,4 @@
-# Update terakhir: Minggu, 20/12/2026 22:13 WIB
+# Update terakhir: Senin, 21/12/2026 00:30 WIB
 # godot --headless --path . --script tests.gd
 extends SceneTree
 
@@ -1849,13 +1849,72 @@ func _init() -> void:
 	var adegan := FileAccess.get_file_as_string("res://alat/video.gd")
 	check(berita.fitur.all(func(f): return f.has_all(["id", "judul", "sebelum", "sesudah", "durasi"]) and ("func _seg_%s(" % f.id) in adegan), "baru.json lengkap dan punya adegan video")
 
+	_uji_525()
+
 	if not "--tanpa-ui" in OS.get_cmdline_user_args():  # uji layar boleh dijalankan terpisah, bersamaan
+		var popups := _start_popups()  # lima ukuran layar, jalan bersamaan dengan uji layar lain
 		var ui := []
 		var rc := OS.execute(OS.get_executable_path(), ["--headless", "--path", ProjectSettings.globalize_path("res://"), "alat/uji_ui.tscn"], ui, true)
 		var keluaran: String = ui[0]
 		check(rc == 0 and "UI GAGAL: 0" in keluaran and not "SCRIPT ERROR" in keluaran, "uji layar (popup, Info Game, Tampilan)")
 		if rc != 0 or "SCRIPT ERROR" in keluaran:
 			print(keluaran)
+		_check_popups(popups)
 
 	print("GAGAL: ", fail)
 	quit(1 if fail else 0)
+
+
+# Uji batas popup per ukuran layar, tiap proses dengan folder data sendiri (simpanan asli tidak tersentuh).
+func _start_popups() -> Array:
+	var before := OS.get_environment("APPDATA")
+	var out := []
+	for i in 5:
+		var home := OS.get_cache_dir().path_join("rimba_uji_popup%d" % i)
+		DirAccess.make_dir_recursive_absolute(home)
+		var report := home.path_join("hasil.txt")
+		DirAccess.remove_absolute(report)
+		OS.set_environment("APPDATA", home)
+		out.append([OS.create_process(OS.get_executable_path(), ["--headless", "--log-file", report, "--path", ProjectSettings.globalize_path("res://"), "alat/uji_ui.tscn", "--", "--popup", "--layar=%d" % i]), report])
+	OS.set_environment("APPDATA", before)
+	return out
+
+
+func _check_popups(jobs: Array) -> void:
+	for job in jobs:
+		var limit := Time.get_ticks_msec() + 400000
+		while OS.is_process_running(job[0]) and Time.get_ticks_msec() < limit:
+			OS.delay_msec(500)
+		if OS.is_process_running(job[0]):
+			OS.kill(job[0])
+		var text := FileAccess.get_file_as_string(job[1])
+		var ok := "UI GAGAL: 0" in text and not "SCRIPT ERROR" in text
+		check(ok, "semua popup muat di layar (%s)" % job[1].get_base_dir().get_file())
+		if not ok:
+			print(text)
+
+
+# 5.25: sebab kalah, lencana MVP, papan rekor, pengingat build, paket online lebih pendek.
+func _uji_525() -> void:
+	var Meta = load("res://meta.gd")
+	var Net = load("res://net.gd")
+	var Mabar = load("res://mabar.gd")
+	var lose := {"mode": "babak", "level": 1, "felled": 3, "score": 0, "hearts": 2, "taken": 4}
+	check(Meta.diagnosis(lose).begins_with("Kurang %d pohon lagi" % (Game.target_for(1) - 3)), "diagnosis Babak menyebut kurang pohon")
+	check(Meta.diagnosis({"mode": "buru", "hunt": {"won": false}, "hearts": 0, "taken": 3, "enemies": [{"kind": "bos", "hp": 25.0, "max": 100.0}]}).begins_with("Bos sisa 25%"), "diagnosis bos menyebut sisa HP")
+	check(Meta.diagnosis({"mode": "raya", "raya": {"won": false, "part": 0.4}}).begins_with("Bos sisa 60%"), "diagnosis World Boss")
+	check(Meta.diagnosis({"mode": "buru", "hunt": {"won": true}, "hearts": 2}) == "", "menang: tanpa diagnosis")
+	var seats := [{"jasa": [0, 3, 0, 100, 2]}, {"jasa": [2, 1, 0, 500, 1]}, {"jasa": [0, 0, 0, 0, 0]}]
+	check(Meta.mvp(seats) == ["Pembantu Api", "Penyelamat", "Rekan Setia"], "satu lencana per pemain")
+	check(Meta.board_text("chain0", 185) == "03:05" and Meta.board_text("fire", 7) == "Gelombang 7" and Meta.board_text("best", 90) == "90", "angka papan rekor")
+	var p: Dictionary = Meta.fresh()
+	p.hunt = 4
+	check("+0" in Meta.build_hint(p, "buru") and Meta.build_hint(Meta.fresh(), "gua") == "", "pengingat build hanya bila relevan")
+	check(Mabar._jasa([1.0, -3, 2]) == [1, 0, 2, 0, 0] and Mabar._jasa("x") == [0, 0, 0, 0, 0], "jasa dari jaringan dibatasi")
+	var foes := range(20).map(func(i): return [i, "kerangka", Vector2(1.2345678 * i, -3.987654321), 3.3333333333, 10.0, 0.123456789, 0.0, 0.0, true, 2, false, false, Vector2(0.7071067, 0.7071067), false, 0])
+	var short := JSON.stringify(Net.wire(foes))
+	var back: Array = Net.unwire(JSON.parse_string(short))
+	check(back.size() == 20 and back[3][2].is_equal_approx(Vector2(3.7, -3.99)), "angka dipendekkan, posisi tetap")
+	var long := JSON.stringify(foes.map(func(f): return f.map(func(x): return {"v2": [x.x, x.y]} if x is Vector2 else x)))
+	print("paket 20 musuh: ", long.length(), " -> ", short.length(), " byte")
+	check(short.length() < long.length() * 0.8, "paket online lebih pendek")

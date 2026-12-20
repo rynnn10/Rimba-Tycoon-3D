@@ -1,4 +1,4 @@
-# Update terakhir: Minggu, 20/12/2026 22:13 WIB
+# Update terakhir: Senin, 21/12/2026 00:30 WIB
 # Tampilan 3D: arena per tema, pemain, musuh, sumber daya, efek. Keadaan dibaca dari Game.s.
 extends Node3D
 
@@ -2432,6 +2432,10 @@ func _pose_foe(f: Dictionary) -> void:
 	var node: Node3D = foes[f.id]
 	if node.has_meta("perisai"):
 		var guard: Node3D = node.get_meta("perisai")
+		if guard.visible and not f.get("shield", false):  # Tameng Rimba pecah: serpihan emas dan putih
+			burst(f.pos, Color("fde047"), 18, 2.0)
+			burst(f.pos, Color.WHITE, 10, 2.4)
+			shatter(f.pos)
 		guard.visible = f.get("shield", false)
 		var face: Vector2 = f.get("face", Vector2.DOWN)
 		guard.rotation.y = atan2(face.x, face.y) - node.rotation.y
@@ -2446,8 +2450,9 @@ func _pose_foe(f: Dictionary) -> void:
 			var tag := Label3D.new()
 			tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 			tag.no_depth_test = true
-			tag.font_size = 56
-			tag.outline_size = 14
+			tag.font_size = 68
+			tag.outline_size = 22
+			tag.outline_modulate = Color("0b1020")
 			tag.pixel_size = 0.007
 			tag.position.y = 2.9
 			node.add_child(tag)
@@ -2698,13 +2703,28 @@ func _slash(at: Vector2) -> void:
 	tw.chain().tween_callback(func(): trail.visible = false)
 
 
+# Cincin retak yang melebar lalu hilang.
+func shatter(at: Vector2) -> void:
+	var shape := TorusMesh.new()
+	shape.inner_radius = 0.55
+	shape.outer_radius = 0.75
+	var ring := _mesh(shape, Color("fff7cc"), 2.5)
+	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	ring.position = Vector3(at.x, 1.2, at.y)
+	ring.rotation.x = PI / 2
+	add_child(ring)
+	var tw := ring.create_tween()
+	tw.tween_property(ring, "scale", Vector3.ONE * 3.0, 0.3).set_ease(Tween.EASE_OUT)
+	tw.tween_callback(ring.queue_free)
+
+
 # Dukun Kabut menyembuhkan: garis hijau-ungu dari dukun ke sasarannya.
 func beam(from: Vector2, to: Vector2) -> void:
 	var d := to - from
 	var holder := Node3D.new()
 	holder.position = Vector3((from.x + to.x) / 2, 1.4, (from.y + to.y) / 2)
 	holder.rotation.y = atan2(d.x, d.y)
-	for part in [[0.22, Color(0.66, 0.33, 0.97, 0.6)], [0.09, Color("4ade80")]]:
+	for part in [[0.34, Color(0.45, 0.1, 0.75, 0.55)], [0.17, Color("22ff88")], [0.06, Color.WHITE]]:
 		var line := _box_mesh(Vector3(part[0], part[0], d.length()), part[1], 2.0)
 		line.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		holder.add_child(line)

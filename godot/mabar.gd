@@ -1,4 +1,4 @@
-# Update terakhir: Minggu, 20/12/2026 22:13 WIB
+# Update terakhir: Senin, 21/12/2026 00:30 WIB
 # Mabar "Lomba Tebang": semua pemain main babak yang sama (benih sama) serentak,
 # saling melihat posisi dan skor. Host menyimpan daftar pemain dan menyiarkannya.
 extends Node
@@ -218,7 +218,17 @@ static func clean(d: Dictionary) -> Dictionary:
 		"char": clampi(int(d.get("char", 0)), 0, Data.CHARS.size() - 1), "weapon": clampi(int(d.get("weapon", 0)), 0, Data.WEAPONS.size() - 1),
 		"x": clampf(float(d.get("x", 0)), -30, 30), "y": clampf(float(d.get("y", 0)), -30, 30), "r": float(d.get("r", 0)),
 		"score": maxi(int(d.get("score", 0)), 0), "hearts": clampi(int(d.get("hearts", 5)), 0, 20), "done": bool(d.get("done", false)), "dmg": clampf(float(d.get("dmg", 0)), 0, 100000), "since": maxi(int(d.get("since", 0)), 0), "watch": bool(d.get("watch", false)), "api": bool(d.get("api", false)), "daring": bool(d.get("daring", false)), "order": maxi(int(d.get("order", 0)), 0), "ip": str(d.get("ip", "")).left(45),
+		"jasa": _jasa(d.get("jasa")),
 		"ready": bool(d.get("ready", false)), "say": clampi(int(d.get("say", 0)), 0, Data.QUICK_CHAT.size() - 1), "say_n": maxi(int(d.get("say_n", 0)), 0)}
+
+
+# Lima angka jasa untuk lencana MVP; versi lama tidak mengirim apa pun.
+static func _jasa(v) -> Array:
+	var out := [0, 0, 0, 0, 0]
+	if v is Array:
+		for i in mini(v.size(), 5):
+			out[i] = clampi(int(v[i]), 0, 1000000)
+	return out
 
 
 # Semua kursi paham Jaga Api bersama (lewat internet: semua versi yang mendukung online).
@@ -259,6 +269,8 @@ func start(at_level: int, together := false, fire := false) -> void:
 		seats[id].dmg = 0.0
 		seats[id].hearts = 5
 		seats[id].ready = false
+		seats[id].jasa = [0, 0, 0, 0, 0]
+	mine.jasa = []
 	mine.ready = false
 	mine.dmg = 0.0
 	mine.hearts = 5
@@ -352,8 +364,8 @@ func _age(delta: float) -> bool:
 
 
 # Keadaan saya selama lomba (dikirim berkala).
-func report(pos: Vector2, facing: float, score: int, hearts: int, done := false, dmg := 0.0) -> void:
-	mine.merge({"x": pos.x, "y": pos.y, "r": facing, "score": score, "hearts": hearts, "done": done, "dmg": dmg}, true)
+func report(pos: Vector2, facing: float, score: int, hearts: int, done := false, dmg := 0.0, jasa := []) -> void:
+	mine.merge({"x": pos.x, "y": pos.y, "r": facing, "score": score, "hearts": hearts, "done": done, "dmg": dmg, "jasa": jasa}, true)
 	if net.hosting and seats.has(net.id):
 		seats[net.id] = mine.duplicate()
 
@@ -449,7 +461,7 @@ func _publish(foes := {}) -> void:
 	var msg := {"t": "room", "game": GAME, "kicked": kicked.keys(), "seats": seats, "level": level, "seed": seed_value, "round": round_no, "coop": coop, "api": api, "live": live(), "sync": true, "host": net.id}
 	if not foes.is_empty():
 		msg.sim = foes
-	net.publish(msg)
+	net.publish(Net.wire(msg) if net.backend == "online" else msg)  # angka dipendekkan: hemat kuota
 
 
 func _on_connected() -> void:

@@ -1,5 +1,5 @@
 extends Node
-# Update terakhir: Rabu, 16/12/2026 19:10 WIB
+# Update terakhir: Senin, 21/12/2026 00:30 WIB
 # Disalin dari Nusapoli (tanpa suara dan profil server).
 # Mabar. Host memegang permainan: pemain mengirim aksi lewat send(), host menyiarkan lewat publish().
 #  - LAN / hotspot: ENet langsung antar HP, tanpa internet.
@@ -94,8 +94,10 @@ func publish(msg: Dictionary, keep := true) -> void:
 
 # Lewat internet pesan menjadi JSON, yang tidak mengenal Vector2: bungkus saat kirim, buka saat terima.
 static func wire(v):
+	if v is float:
+		return snappedf(v, 0.01)  # dua angka di belakang koma cukup; paket jadi jauh lebih pendek
 	if v is Vector2:
-		return {"v2": [v.x, v.y]}
+		return {"v2": [snappedf(v.x, 0.01), snappedf(v.y, 0.01)]}
 	if v is Array:
 		return v.map(wire)
 	if v is Dictionary:

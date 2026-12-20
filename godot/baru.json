@@ -1,11 +1,11 @@
 {
-  "versi": "5.24.0",
+  "versi": "5.25.0",
   "tanggal": "20 Desember 2026",
   "fitur": [
-    {"id": "apionline", "judul": "Jaga Api online", "sebelum": "Jaga Api bersama hanya lewat Wi-Fi", "sesudah": "Bisa juga lewat internet", "durasi": 11.0},
-    {"id": "tautanweb", "judul": "Tautan bisa diketuk", "sebelum": "Pesan undangan tanpa tautan https", "sesudah": "Tautan https membuka halaman undangan", "durasi": 7.0},
-    {"id": "ledakbesar", "judul": "MELEDAK! ikut level", "sebelum": "MELEDAK! selalu 40", "sesudah": "40 sampai 80 menurut level", "durasi": 9.0},
-    {"id": "seimbang", "judul": "Sedikit dilunakkan", "sebelum": "World Boss Keras x3, Babak 5 target 14", "sesudah": "Keras x2,5, Mimpi x4, Babak 5 target 12", "durasi": 8.0},
-    {"id": "rekorbaru", "judul": "Papan rekor baru", "sebelum": "Tiga papan rekor online", "sesudah": "Rantai Bos dan Jaga Api ikut diperingkat", "durasi": 7.0}
+    {"id": "hasilutuh", "judul": "Layar hasil utuh", "sebelum": "Popup Waktu Habis terpotong layar HP", "sesudah": "Dua kolom, sebab kalah, pintas Tingkatkan", "durasi": 11.0},
+    {"id": "popupmuat", "judul": "Semua popup muat", "sebelum": "Popup panjang keluar dari layar", "sesudah": "Judul tetap, isi digulir, tombol selalu terlihat", "durasi": 12.0},
+    {"id": "rekorrapi", "judul": "Papan rekor rapi", "sebelum": "Waktu ditulis dalam detik", "sesudah": "Menit:detik, gelombang, peringkatmu tersemat", "durasi": 8.0},
+    {"id": "mvptim", "judul": "MVP Tim", "sebelum": "Hasil Mabar tanpa jasa pemain", "sesudah": "Satu lencana tiap pemain dan tombol + Teman", "durasi": 9.0},
+    {"id": "retak", "judul": "Tempur lebih jelas", "sebelum": "Perisai pecah tanpa tanda", "sesudah": "Efek retak, garis Dukun lebih terang", "durasi": 10.0}
   ]
 }

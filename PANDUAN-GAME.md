@@ -1,7 +1,7 @@
-# Rimba Tycoon: Panduan Lengkap (v5.24.0)
+# Rimba Tycoon: Panduan Lengkap (v5.25.0)
 
 Dokumen ini menjelaskan cara bermain, fitur, dan cara kerja sistem. Tujuannya sebagai bahan diskusi dengan kolaborator dan AI.
-Terakhir diubah: Minggu, 20/12/2026 22:45 WIB. © 2026 Riyan.
+Terakhir diubah: Senin, 21/12/2026 00:32 WIB. © 2026 Riyan.
 
 ## 1. Ringkasan
 
@@ -165,7 +165,7 @@ Semua mode ada di tombol **MAIN**, masing-masing dengan kartu bergambar bergerak
 | Jaga Api Unggun | Lindungi api dari gelombang musuh | Api padam atau pingsan | MAIN |
 | Tantangan Kilat | Bertahan 90 detik dengan aturan khusus hari itu | Waktu habis atau pingsan | MAIN |
 | Mabar Lomba Tebang | Skor tertinggi di babak yang sama | Waktu habis | MAIN atau Sosial |
-| Mabar Jaga Api | Jaga api selama mungkin bareng teman (Wi-Fi) | Api padam, atau semua pingsan | Lobi Mabar |
+| Mabar Jaga Api | Jaga api selama mungkin bareng teman (Wi-Fi atau online, v5.24.0) | Api padam, atau semua pingsan | Lobi Mabar |
 | Mabar Lawan Bos Bersama | Kalahkan satu bos bareng teman | Bos kalah, atau semua pingsan | MAIN atau Sosial |
 
 ### Melanjutkan permainan
@@ -959,7 +959,7 @@ Peti Terkutuk dan Pohon Kuno tidak muncul di lomba Mabar.
 
 **Jaga Api bersama (Mabar)**
 - Cara mulai: buat room Wi-Fi atau hotspot di menu Mabar, teman bergabung, host menekan **Jaga Api**. 2 sampai 4 pemain.
-- Tombol abu-abu bila: pemain kurang dari 2, mabar online (internet), atau ada HP yang belum v5.22.0.
+- Tombol abu-abu bila: pemain kurang dari 2, mabar online (internet), atau ada HP yang belum v5.22.0. Catatan: sejak v5.24.0 Jaga Api bersama juga bisa lewat internet (lihat 4.43).
 - Persediaan kayu dan bara satu untuk semua. Siapa pun boleh membangun di tapak dan menekan Kirim Sekarang.
 - Pohon dan tambang tetap milik masing-masing HP; musuh, api, dan tapak dipegang host.
 - Nyawa musuh gelombang +35% per teman. Bonus koin gelombang didapat tiap pemain.
@@ -1036,6 +1036,28 @@ Peti Terkutuk dan Pohon Kuno tidak muncul di lomba Mabar.
 
 **Perbaikan**: di Jaga Api berdua, pemain yang pingsan sekarang benar menunggu dibangunkan (dulu muncul galat).
 
+## 4.44 Versi 5.25.0
+
+**Semua popup muat di layar.** Tiap popup punya tiga bagian: judul dan tombol x (tetap), isi (digulir bila panjang, ada panah kecil), dan tombol utama di bawah (tetap). Tinggi dihitung dari area aman HP dengan jarak 14 dari tepi. Latar gelap tetap menutup seluruh layar.
+
+**Penyebab Waktu Habis terpotong:** isi popup ditaruh langsung di bingkai tanpa gulir dan tanpa batas tinggi, sehingga isi yang lebih tinggi dari layar meluap ke atas dan bawah.
+
+**Layar hasil** sekarang dua kolom: kiri nilai, Peringkat Gaya, sebab kalah, dan Penguasaan; kanan empat angka dan hadiah. Saat kalah ada tombol **Tingkatkan**: membuka layar Karakter di atas hasil; ditutup, kembali ke hasil.
+
+**Sebab kalah:** Babak menulis kurang berapa pohon dan berapa kali kena pukul; bos menulis sisa nyawa bos dalam persen; Jaga Api menulis gelombang.
+
+**Persiapan Bos** menambah satu baris pengingat bila relevan: senjata atau jurus masih +0 (Perburuan peta 4 ke atas, World Boss Keras ke atas), slot Jimat kosong, atau belum makan bekal. Tombol Bekal dan Altar membuka layarnya.
+
+**Papan rekor:** enam papan dalam dua baris; Rantai Bos ditulis menit:detik, Jaga Api "Gelombang X"; peringkatmu, potret, dan bintang Penguasaan tersemat di bawah. Potret pemain lain belum ada karena server belum mengirimnya.
+
+**MVP Tim** (hasil Mabar): satu lencana tiap pemain, urut: Penyelamat (membangunkan teman), Pembantu Api (memasang atau menaikkan bangunan), Pemicu Reaksi, Pemukul Terberat, Penebang Cepat; sisanya Rekan Setia. Tombol + Teman ada di barisnya. Teman yang masih versi lama tampil sebagai Rekan Setia.
+
+**Online:** angka dalam paket dibulatkan dua desimal (paket 20 musuh 3375 menjadi 2100 byte). Bar FPS dan lobi menulis Wi-Fi atau Online beserta jeda.
+
+**Tempur:** Tameng Rimba yang pecah memunculkan serpihan emas dan cincin retak; garis sembuh Dukun Kabut lebih terang; tulisan BAKAR, BEKU, AKAR, UAP lebih besar.
+
+**Uji otomatis:** 94 popup diperiksa pada 1280x720, 1600x720, 2340x1080 berponi, 2400x1080 berponi, dan layar mini setinggi 540.
+
 ## 5. Sosial
 
 - **Profil**: nama, semboyan, provinsi, kota, kode teman 6 huruf, statistik, serta koin, kayu, batu bara, emas, dan kristal yang dimiliki. Provinsi dan kota bisa diisi otomatis dari lokasi HP (izin lokasi Android; koordinat tidak disimpan atau dikirim) dengan animasi radar selama mencari, atau lewat **Pilih dari daftar** (38 provinsi, 514 kabupaten/kota).
@@ -1066,7 +1088,11 @@ panduan.gd   popup Cara main bergambar dan Info Game
 lapor.gd     sebab aplikasi tertutup sendiri
 barang.gd    bentuk 3D item dan koin
 mabar.gd     lomba dan co-op: daftar kursi dipegang host
-net.gd       jaringan LAN (ENet); fire.gd untuk online (aktif bila server.txt ikut dibangun)
+net.gd       jaringan LAN (ENet)
+fire.gd      sambungan online Firebase (aktif bila server.txt ikut dibangun)
+link.gd      tautan undangan Mabar: bangun, baca, periksa
+../web/      halaman undangan dan entri assetlinks
+alat/uji_popup.gd  periksa semua popup di lima ukuran layar
 sfx.gd       suara dan simpanan pengaturan
 update.gd    update otomatis, bagikan APK, pengaduan
 gas/Code.gs  server profil (Google Apps Script)
@@ -1149,6 +1175,7 @@ python rilis.py patch "sebelum => sesudah"       # bangun dan terbitkan
 - Perbaikan memori belum dibuktikan di HP asli. Di PC memori tetap datar dengan 30 musuh.
 - Mabar dan musuh bersama diuji dengan dua salinan game di satu PC, belum di dua HP sungguhan.
 - Diukur di PC untuk v5.23.0 (grafis Normal, draw call): menu 399, Mau main apa 597, Markas 535, Babak 295, Bertahan 20 musuh 586, World Boss 189, Desa 239, Jaga Api 20 musuh 639. Ganti mode 60 kali: jumlah node tetap 750 sejak putaran ke-12 sampai ke-60, node yatim 0.
+- Diukur di PC untuk v5.25.0: draw call sama dengan v5.24.0 (menu 399, Mau main apa 597, Markas 535, Babak sekitar 315, Bertahan 20 musuh sekitar 600, Jaga Api 20 musuh sekitar 640), node yatim 0. Ganti mode 24 kali dengan efek ramai: node tetap 595, di antaranya 30 node efek daur ulang. Jadi selisih node dari 487 (v5.0.1) bukan hanya daur ulang efek; sebagian besar adalah isi yang ditambah sejak itu, dan jumlahnya tidak terus naik. FPS PC sesi ini tidak dipakai karena laptop sedang sibuk.
 - Undangan lewat tautan diuji di HP (buka dari mati dan dari latar belakang); gabung room sungguhan antar dua HP belum diuji.
 - Mabar online: host keluar tetap menutup room (pindah host hanya di Wi-Fi).
 - Keseimbangan angka (harga, tantangan, pasif, pet, jurus bos) belum diuji oleh pemain.
@@ -1192,6 +1219,7 @@ Sudah selesai: simpanan aman, level dan skill, bos bertahap, Bengkel, Gua Rahasi
 | 5.22.0 | Jaga Api bersama (Wi-Fi), reaksi unsur MELEDAK!/PECAH!, bonus bintang 5 (selesai) |
 | 5.23.0 | Link undangan Mabar, Tempel & Gabung, reaksi UAP!, peti suplai dan kabar teman di Jaga Api bersama, layar hasil baru, misi baru, daur ulang efek (selesai) |
 | 5.24.0 | Jaga Api online, MELEDAK! menurut level, Babak 5 / peta 4 / World Boss dilunakkan, papan rekor Rantai Bos dan Jaga Api, tautan undangan https aktif (selesai) |
+| 5.25.0 | Semua popup muat di layar, layar hasil dua kolom, sebab kalah, MVP Tim, papan rekor dirapikan, paket online lebih pendek (selesai) |
 
 Belum dijadwalkan: penyeimbangan karakter dan senjata (perlu data dari main sungguhan), matchmaking, server pemegang aturan.
 

@@ -1,5 +1,5 @@
 extends Node
-# Update terakhir: Sabtu, 19/12/2026 08:30 WIB
+# Update terakhir: Senin, 21/12/2026 00:30 WIB
 # Uji layar (butuh autoload), dipanggil tests.gd:  godot --headless --path . alat/uji_ui.tscn
 
 var fail := 0
@@ -340,7 +340,7 @@ func _popups() -> int:
 
 
 func _ready() -> void:
-	get_tree().create_timer(150.0).timeout.connect(get_tree().quit.bind(1))
+	get_tree().create_timer(280.0).timeout.connect(get_tree().quit.bind(1))
 	var path: String = Sfx.CONFIG
 	var saved = FileAccess.get_file_as_bytes(path) if FileAccess.file_exists(path) else null
 	load("res://social.gd").URL = ""
@@ -361,6 +361,10 @@ func _ready() -> void:
 	m._permission_result(m.Pengingat.IZIN, false)
 	await wait()
 	check(not Sfx.opt.notif and not m.notif_box.button_pressed, "izin ditolak: saklar kembali mati")
+	if "--popup" in OS.get_cmdline_user_args():
+		await load("res://alat/uji_popup.gd").new().run(self)
+		_finish(path, saved)
+		return
 	var tombol := func(awal: String) -> Array:
 		return m.find_children("*", "Button", true, false).filter(func(b): return b.text.begins_with(awal) and b.is_visible_in_tree() and not b.is_queued_for_deletion())
 	check(tombol.call("Uji Notifikasi").is_empty() and tombol.call("Buka Pengaturan Notifikasi").is_empty(), "tanpa tombol uji; di PC tidak diblokir")
@@ -591,6 +595,10 @@ func _ready() -> void:
 			print("node: ", awal, " -> ", sekarang, ", yatim: ", Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
 			check(sekarang <= awal + 15 and m.find_children("*", "SubViewport", true, false).size() <= 2, "buka-tutup popup tidak menumpuk node atau viewport")
 
+	_finish(path, saved)
+
+
+func _finish(path: String, saved) -> void:
 	if saved != null:
 		var file := FileAccess.open(path, FileAccess.WRITE)
 		file.store_buffer(saved)

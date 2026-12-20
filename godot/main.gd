@@ -1,4 +1,4 @@
-# Update terakhir: Minggu, 20/12/2026 22:13 WIB
+# Update terakhir: Senin, 21/12/2026 00:30 WIB
 # Menu, HUD, kontrol sentuh, popup. Aturan di game.gd, tampilan 3D di world.gd.
 extends Node
 
@@ -13,7 +13,7 @@ const Pengingat := preload("res://pengingat.gd")
 const Hias := preload("res://hias.gd")
 const Panduan := preload("res://panduan.gd")
 const BASE_FONT := preload("res://font/fredoka.ttf")
-const UPDATED := "Minggu, 20/12/2026 22:45 WIB"  # diisi otomatis oleh rilis.py
+const UPDATED := "Senin, 21/12/2026 00:32 WIB"  # diisi otomatis oleh rilis.py
 const INK := Color("f8fafc")
 const DIM := Color("a5b4cf")
 const GOLD := Color("ffd166")
@@ -71,6 +71,8 @@ var fog: ColorRect
 var look := {}  # profil yang dipakai permainan ini (bisa karakter yang sedang dicoba)
 var trial := {}  # {"char", "weapon", "back"} saat mode latihan
 var sabotage_at := -10000
+var lifts := 0  # jasa sesi ini untuk lencana MVP Tim
+var deeds_built := 0
 var hp_bar: ProgressBar
 var goal_bar: ProgressBar
 var boss_bar: ProgressBar
@@ -298,7 +300,7 @@ func _fps_overlay() -> void:
 	timer.timeout.connect(func():
 		fps_label.visible = hud_edit or ((Sfx.opt.meter or Sfx.opt.fps) and (hud_cfg("fps")[3] if playing else (menu_edit or _menu_cfg("info")[3])))
 		if fps_label.visible:
-			var text := "FPS %d  ·  %s" % [Engine.get_frames_per_second(), Meta.ping_level(ping) if mabar.in_room() else Meta.frame_level(Engine.get_frames_per_second())]
+			var text := "FPS %d  ·  %s" % [Engine.get_frames_per_second(), net_label() + " " + Meta.ping_level(ping) if mabar.in_room() else Meta.frame_level(Engine.get_frames_per_second())]
 			if Sfx.opt.fps:
 				text += "  ·  RAM %d MB  ·  GRAFIS %d MB  ·  MUSUH %d" % [memory_mb(),
 					Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0, game.s.enemies.size() if game else 0]
@@ -347,6 +349,10 @@ func _migration_note() -> void:
 
 
 # Jeda jaringan. Tamu mabar Wi-Fi: ke host. Selain itu: waktu menyambung ke 1.1.1.1 (tanpa mengirim data).
+func net_label() -> String:
+	return "Online" if mabar.net.backend == "online" else "Wi-Fi"
+
+
 func _ping() -> void:
 	var now := Time.get_ticks_msec()
 	if mabar.net.backend == "lan" and not mabar.net.hosting and mabar.in_room():
@@ -464,8 +470,9 @@ func _leave() -> void:
 		return
 	var v := popup("Keluar dari sesi ini?", 640)
 	_label(v, "Sesi ini tidak bisa dilanjutkan; kemajuannya hilang.", 20, true, Color("fda4af"))
-	_button(v, "Ya, ke menu", show_menu, "arrow-left", "red")
-	_button(v, "Batal", back_popup, "play", "main")
+	var choice := _footer()
+	_button(choice, "Batal", back_popup, "play", "main")
+	_button(choice, "Ya, ke menu", show_menu, "arrow-left", "red")
 
 
 func _stay() -> void:
@@ -518,6 +525,8 @@ func start(level: int, how := "babak", carry := {}, seed_value := 0) -> void:
 	game.setup(level, seed_value, look, how)
 	sim_tick = 0.0
 	sim_quiet = 0.0
+	lifts = 0
+	deeds_built = 0
 	if racing and mabar.shared_foes():  # musuh dipegang host
 		game.s.sync = true
 		game.s.puppet = not mabar.net.hosting
@@ -749,8 +758,10 @@ func _mabar_changed() -> void:
 	if overlay and overlay.has_meta("lobi"):
 		if overlay.get_meta("lobi") != Social.lobby_key(self):
 			Social.lobby(self)
-	elif overlay and overlay.has_meta("juara"):
-		overlay.get_meta("juara").text = _ranking_text()
+	elif overlay and overlay.has_meta("tim"):
+		_team_fill(overlay.get_meta("tim"))
+		if overlay.has_meta("juara"):
+			overlay.get_meta("juara").text = _ranking_text()
 
 
 func _ranking_text() -> String:
@@ -759,6 +770,41 @@ func _ranking_text() -> String:
 	for i in list.size():
 		lines.append("%d. %s  %d%s" % [i + 1, list[i].name, list[i].score, "" if list[i].done else "  (masih main)"])
 	return "\n".join(lines)
+
+
+# Jasa saya di sesi ini, dikirim ke teman: [membangunkan, pasang/upgrade Api, reaksi, kerusakan, pohon].
+func _deeds() -> Array:
+	var reactions := 0
+	for n in (game.s.get("reaksi_cnt", {}) as Dictionary).values():
+		reactions += int(n)
+	return [lifts, deeds_built, reactions, int(game.s.get("total", 0.0)), int(game.s.felled)]
+
+
+# Lencana jasa tiap pemain, plus tombol berteman. Disegarkan saat kabar teman masuk.
+func _team_card(v: Node) -> void:
+	var card := _card(v, CARD)
+	card.add_theme_constant_override("separation", 6)
+	card.name = "Tim"
+	overlay.set_meta("tim", card)
+	_team_fill(card)
+
+
+func _team_fill(card: Node) -> void:
+	for old in card.get_children():
+		card.remove_child(old)
+		old.queue_free()
+	_label(card, "MVP Tim", 16, true, GOLD)
+	var badges := Meta.mvp(mabar.seats.values().filter(func(x): return not x.watch))
+	var i := 0
+	for seat in mabar.seats.values().filter(func(x): return not x.watch):
+		var row := _box(card, false, 8)
+		_label(row, "%s  ·  %s" % [seat.name, badges[i]], 16, false, INK)
+		if seat.code != profile.code and not Social.is_friend(self, seat.code):
+			var add := _button(row, "+ Teman", Social.add_by_code.bind(self, seat.code), "user", "violet")
+			add.size_flags_horizontal = Control.SIZE_SHRINK_END
+			add.custom_minimum_size.y = 44
+			add.add_theme_font_size_override("font_size", 15)
+		i += 1
 
 
 # Masukkan isi kantong perjalanan ke gudang (sekali saja).
@@ -953,6 +999,8 @@ func save_profile() -> void:
 
 
 func _process(delta: float) -> void:
+	if overlay and overlay.has_meta("kotak"):  # tiap frame: isi popup boleh berubah kapan saja, murah dihitung
+		_fit_popup(overlay)
 	_ping()
 	if overlay and overlay.has_meta("hangus") and is_instance_valid(overlay.get_meta("hangus")) and mabar.expiry >= 0.0:
 		overlay.get_meta("hangus").text = Social.expiry_text(mabar.expiry)
@@ -1013,7 +1061,7 @@ func _process(delta: float) -> void:
 	if mode == "desa":
 		_folk_near()
 	if racing:
-		mabar.report(world.pos2(), world.player.rotation.y, game.s.score, game.s.hearts, game.s.over, game.s.dealt)
+		mabar.report(world.pos2(), world.player.rotation.y, game.s.score, game.s.hearts, game.s.over, game.s.dealt, _deeds())
 		if mabar.coop:
 			_coop(delta, attacking)
 	world.sync(game.s)
@@ -1072,6 +1120,7 @@ func _coop(delta: float, holding: bool) -> void:
 	if lifting >= 3.0:
 		lifting = -2.0  # jeda supaya tidak terkirim berulang
 		mabar.lift(near.id)
+		lifts += 1
 		_toast("%s dibangunkan!" % near.name)
 	if game.s.down > 0.0 and not allies.is_empty() and allies.all(func(x): return x.hearts <= 0):
 		_react(game.apply({"t": "wipe"}))
@@ -1760,8 +1809,9 @@ func _finish(stars: int, fainted: bool) -> void:
 	if fainted and not racing and not mode in ["rantai", "api", "kilat"] and not game.s.revived and profile.coins >= Data.REVIVE_COST:
 		var v := popup("Kamu pingsan", 700, false)
 		_label(v, "Hidup lagi dengan 3 nyawa? Koinmu: %d" % profile.coins, 22)
-		_button(v, "Hidup lagi (%d koin)" % Data.REVIVE_COST, _revive, "refresh-cw", "gold")
-		_button(v, "Selesai", _results.bind(stars, fainted), "x")
+		var choice := _footer()
+		_button(choice, "Selesai", _results.bind(stars, fainted), "x")
+		_button(choice, "Hidup lagi (%d koin)" % Data.REVIVE_COST, _revive, "refresh-cw", "gold")
 		return
 	_results(stars, fainted)
 
@@ -1781,17 +1831,20 @@ func _expedition_results() -> void:
 	var carried := "Dibawa pulang: %d koin, %d kayu, %d batu bara, %d emas, %d kristal" % [game.s.bag.coins, game.s.bag.wood, game.s.bag.coal, game.s.bag.gold, game.s.bag.kristal]
 	_bank_trip()
 	save_profile()
-	var box := popup("Ekspedisi %s tamat!" % ex.name if cleared else "Kamu pingsan", 760, false)
+	var c := _result_box("Ekspedisi %s tamat!" % ex.name if cleared else "Kamu pingsan")
 	if cleared:
-		_label(box, "Hadiah tamat: %d koin. %s" % [ex.reward, "Ekspedisi berikutnya terbuka." if exp_id + 1 < Data.EXPEDITIONS.size() else "Semua ekspedisi selesai!"], 24, true, GOLD)
-		_label(box, carried, 20, true, DIM)
-	_stat_card(box)
-	if cleared:
-		_button(box, "Pilih ekspedisi", Screens.expeditions.bind(self), "flag", "main")
+		_label(c[1], "Hadiah tamat: %d koin. %s" % [ex.reward, "Ekspedisi berikutnya terbuka." if exp_id + 1 < Data.EXPEDITIONS.size() else "Semua ekspedisi selesai!"], 20, true, GOLD)
+		_label(c[1], carried, 18, true, DIM)
 	else:
-		_label(box, "Coba lagi dari kemah terakhir (%s). Kemajuan zona tetap tersimpan." % ex.zones[progress.ckpt].name, 22)
-		_button(box, "Coba lagi dari kemah", start.bind(exp_id, "ekspedisi", {"zone": progress.ckpt}), "refresh-cw", "main")
-	_button(box, "Menu", show_menu, "arrow-left")
+		_label(c[1], "Coba lagi dari kemah terakhir (%s). Kemajuan zona tetap tersimpan." % ex.zones[progress.ckpt].name, 18)
+	_stat_card(c)
+	var row := _footer()
+	_button(row, "Menu", show_menu, "arrow-left")
+	if cleared:
+		_button(row, "Pilih ekspedisi", Screens.expeditions.bind(self), "flag", "main")
+	else:
+		_button(row, "Tingkatkan", _upgrade, "hammer", "gold")
+		_button(row, "Coba lagi dari kemah", start.bind(exp_id, "ekspedisi", {"zone": progress.ckpt}), "refresh-cw", "main")
 
 
 func _gua_results() -> void:
@@ -1804,12 +1857,15 @@ func _gua_results() -> void:
 		Meta.count(profile, "trip")
 	save_profile()
 	Sfx.play("win" if cleared else "lose")
-	var box := popup("Gua Rahasia ditaklukkan!" if cleared else "Kamu pingsan", 760, false)
-	_label(box, "Tingkat %s  ·  %d detik  ·  hadiah %d koin, %d kristal, %d taring" % [Data.GUA_LEVELS[diff], seconds, coins, 2 + diff * 2, diff] if cleared
-		else "Sampai ruang %d dari 5. Hasil yang sudah dikumpulkan tetap milikmu." % (game.s.gua.room + 1), 22, true, GOLD)
-	_stat_card(box)
-	_button(box, "Masuk lagi", start.bind(diff, "gua"), "refresh-cw", "main")
-	_button(box, "Menu", show_menu, "arrow-left")
+	var c := _result_box("Gua Rahasia ditaklukkan!" if cleared else "Kamu pingsan")
+	_label(c[1], "Tingkat %s  ·  %d detik  ·  hadiah %d koin, %d kristal, %d taring" % [Data.GUA_LEVELS[diff], seconds, coins, 2 + diff * 2, diff] if cleared
+		else "Sampai ruang %d dari 5. Hasil yang sudah dikumpulkan tetap milikmu." % (game.s.gua.room + 1), 20, true, GOLD)
+	_stat_card(c)
+	var row := _footer()
+	_button(row, "Menu", show_menu, "arrow-left")
+	if not cleared:
+		_button(row, "Tingkatkan", _upgrade, "hammer", "gold")
+	_button(row, "Masuk lagi", start.bind(diff, "gua"), "refresh-cw", "main")
 
 
 func _revive() -> void:
@@ -1827,8 +1883,9 @@ func _results(stars: int, fainted: bool) -> void:
 		var done := popup("Latihan selesai", 640, false)
 		if game.s.has("spar"):
 			_label(done, "Hindar Sempurna %d  ·  pukulan titik lemah %d  ·  kena serang %d" % [game.s.spar.dodge, game.s.spar.weak, game.s.spar.hits], 22, true, GOLD)
-		_button(done, "Coba lagi", start.bind(0, "latih", trial), "refresh-cw", "main")
-		_button(done, "Kembali", _end_trial, "arrow-left")
+		var row_latih := _footer()
+		_button(row_latih, "Kembali", _end_trial, "arrow-left")
+		_button(row_latih, "Coba lagi", start.bind(0, "latih", trial), "refresh-cw", "main")
 		return
 	if mode == "buru":
 		_hunt_results(stars)
@@ -1842,8 +1899,9 @@ func _results(stars: int, fainted: bool) -> void:
 		_bank_trip()
 		var end := popup("Kamu pingsan", 760, false)
 		_label(end, got, 22, true, GOLD)
-		_button(end, "Jelajah lagi", start.bind(area, "jelajah"), "refresh-cw", "main")
-		_button(end, "Menu", show_menu, "arrow-left")
+		var row_jelajah := _footer()
+		_button(row_jelajah, "Menu", show_menu, "arrow-left")
+		_button(row_jelajah, "Jelajah lagi", start.bind(area, "jelajah"), "refresh-cw", "main")
 		return
 	if mode == "ekspedisi":
 		_expedition_results()
@@ -1858,8 +1916,9 @@ func _results(stars: int, fainted: bool) -> void:
 		_bank_trip()
 		var box := popup("Kamu pingsan", 700, false)
 		_label(box, "Coba lagi dari %s. Peta yang sudah selesai tetap tersimpan." % Data.MAPS[map_id].name, 22)
-		_button(box, "Coba lagi", start.bind(map_id, "tualang"), "refresh-cw", "main")
-		_button(box, "Menu", show_menu, "arrow-left")
+		var row_tualang := _footer()
+		_button(row_tualang, "Menu", show_menu, "arrow-left")
+		_button(row_tualang, "Coba lagi", start.bind(map_id, "tualang"), "refresh-cw", "main")
 		return
 	var level: int = game.s.level
 	var endless := mode == "bertahan"
@@ -1879,33 +1938,49 @@ func _results(stars: int, fainted: bool) -> void:
 	Sfx.play("win" if stars > 0 or endless else "lose")
 
 	var title := "Bertahan %d detik" % int(game.s.elapsed) if endless else ("Babak %d selesai" % level if stars > 0 else ("Kamu pingsan" if fainted else "Waktu habis"))
-	var v := popup(title, 820, false)
+	var c := _result_box(title)
 	if not endless:
-		_label(v, "★".repeat(stars) + "☆".repeat(3 - stars), 72, true, GOLD)
-	_label(v, "Skor %d%s" % [game.s.score, "  ·  peringkat #%d" % rank if rank > 0 else ""], 30)
-	_label(v, "Pohon %d%s  ·  MUSUH kalah %d" % [game.s.felled, "" if endless else " dari target %d" % Game.target_for(level), game.s.kills], 22, true, DIM)
-	_stat_card(v)
-	_label(v, "Dapat: %d koin, %d kayu, %d batu bara, %d emas" % [int(game.s.bag.coins) + stars * 20, game.s.bag.wood, game.s.bag.coal, game.s.bag.gold], 22, true, GOLD)
-	_label(v, "+%d EXP  ·  Level %d" % [game.s.get("xp_gain", 0), Meta.level_of(profile)], 20, true, Color("a78bfa"))
+		_label(c[0], "★".repeat(stars) + "☆".repeat(3 - stars), 56, true, GOLD)
+	_label(c[0], "Skor %d%s" % [game.s.score, "  ·  peringkat #%d" % rank if rank > 0 else ""], 28)
+	_label(c[1], "Pohon %d%s  ·  MUSUH kalah %d" % [game.s.felled, "" if endless else " dari target %d" % Game.target_for(level), game.s.kills], 20, true, DIM)
+	_stat_card(c)
+	_label(c[1], "Dapat: %d koin, %d kayu, %d batu bara, %d emas" % [int(game.s.bag.coins) + stars * 20, game.s.bag.wood, game.s.bag.coal, game.s.bag.gold], 20, true, GOLD)
+	_label(c[1], "+%d EXP  ·  Level %d" % [game.s.get("xp_gain", 0), Meta.level_of(profile)], 18, true, Color("a78bfa"))
 	if racing:
-		mabar.report(world.pos2(), world.player.rotation.y, game.s.score, game.s.hearts, true)
-		var table := _label(v, _ranking_text(), 24)
+		mabar.report(world.pos2(), world.player.rotation.y, game.s.score, game.s.hearts, true, game.s.dealt, _deeds())
+		var table := _label(c[1], _ranking_text(), 22)
 		overlay.set_meta("juara", table)
-		for seat in mabar.others():
-			if not Social.is_friend(self, seat.code):
-				_button(v, "+ Teman: %s" % seat.name, Social.add_by_code.bind(self, seat.code), "user", "violet")
-		var again := _box(v, false)
+		_team_card(c[0])
+		var again := _footer()
 		_button(again, "Menu", show_menu, "arrow-left")
 		_button(again, "Kembali ke lobi", func():
 			show_menu()
 			Social.lobby(self), "play", "main")
 		return
-	var row := _box(v, false)
+	var row := _footer()
 	_button(row, "Kembali", show_menu, "arrow-left")
 	_button(row, "Toko", Screens.shop.bind(self))
+	if stars <= 0 and not endless:
+		_button(row, "Tingkatkan", _upgrade, "hammer", "gold")
 	_button(row, "Main Lagi", start.bind(level, mode), "refresh-cw")
 	if stars > 0:
 		_button(row, "Babak Berikutnya (%d)" % (level + 1), start.bind(level + 1), "play", "main")
+
+
+# Bingkai layar hasil: dua kolom. [kiri: nilai dan kemajuan, kanan: angka dan hadiah]
+func _result_box(title: String) -> Array:
+	var v := popup(title, 890, false)  # di bawah 900: tinggi popup mengikuti isi
+	var row := _box(v, false, 14)
+	row.name = "Kolom"
+	var out := [_box(row, true, 8), _box(row, true, 8)]
+	for side in out:
+		side.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	return out
+
+
+# Pintas dari layar kalah: Bekal menumpuk di atas hasil, ditutup kembali ke hasil.
+func _upgrade() -> void:
+	Screens.characters(self, profile.char)
 
 
 func _hunt_results(stars: int) -> void:
@@ -1922,24 +1997,29 @@ func _hunt_results(stars: int) -> void:
 	save_profile()
 	Social.sync_profile(self)
 	Sfx.play("fanfare_bos" if won else "lose")
-	var v := popup("%s tumbang!" % Data.HUNTS[i].boss if won else "Kamu pingsan", 820, false)
+	var c := _result_box("%s tumbang!" % Data.HUNTS[i].boss if won else "Kamu pingsan")
 	if won:
 		note("%s tumbang" % Data.HUNTS[i].boss + (", dapat %d taring" % taring if taring > 0 else ""))
-		_label(v, "★".repeat(stars) + "☆".repeat(3 - stars), 64, true, GOLD)
-	_label(v, "MUSUH kalah %d  ·  hadiah %d koin" % [game.s.kills, bonus + int(game.s.bag.coins)], 24, true, GOLD)
-	_stat_card(v)
-	var row := _box(v, false)
+		_label(c[0], "★".repeat(stars) + "☆".repeat(3 - stars), 56, true, GOLD)
+	_label(c[1], "MUSUH kalah %d  ·  hadiah %d koin" % [game.s.kills, bonus + int(game.s.bag.coins)], 22, true, GOLD)
+	_stat_card(c)
+	if won and i + 1 >= Data.HUNTS.size():
+		_label(c[1], "Semua bos sudah kalah. Peta baru menyusul!", 18, true, DIM)
+	if racing:
+		mabar.report(world.pos2(), world.player.rotation.y, game.s.score, game.s.hearts, true, game.s.dealt, _deeds())
+		_team_card(c[0])
+	var row := _footer()
 	_button(row, "Kembali", show_menu, "arrow-left")
 	if racing:
 		_button(row, "Kembali ke lobi", func():
 			show_menu()
 			Social.lobby(self), "play", "main")
 		return
+	if not won:
+		_button(row, "Tingkatkan", _upgrade, "hammer", "gold")
 	_button(row, "Main Lagi", start.bind(i, "buru"), "refresh-cw")
 	if won and i + 1 < Data.HUNTS.size():
 		_button(row, "Bos Berikutnya", start.bind(i + 1, "buru"), "play", "main")
-	elif won:
-		_label(v, "Semua bos sudah kalah. Peta baru menyusul!", 20, true, DIM)
 
 
 func _raya_results() -> void:
@@ -1951,53 +2031,64 @@ func _raya_results() -> void:
 	save_profile()
 	var won: bool = game.s.raya.won
 	Sfx.play("fanfare_raya" if won else "lose")
-	var v := popup("%s tumbang!" % Data.raya_name(theme) if won else "Waktu habis" if game.s.hearts > 0 else "Kamu pingsan", 820, false)
+	var c := _result_box("%s tumbang!" % Data.raya_name(theme) if won else "Waktu habis" if game.s.hearts > 0 else "Kamu pingsan")
 	var percent := Meta.raya_percent(game.s.raya.part)
-	_label(v, "Tingkat %s" % Data.RAYA_TIERS[tier].name, 20, true, INK)
-	_label(v, "%d%% kerusakan (sisa %d%%)" % percent, 46, true, GOLD)
+	_label(c[0], "Tingkat %s" % Data.RAYA_TIERS[tier].name, 18, true, INK)
+	_label(c[0], "%d%% kerusakan (sisa %d%%)" % percent, 36, true, GOLD)
 	note("World Boss: %d koin, %d taring, %d kristal" % [got.coins, got.taring, got.kristal])
-	_label(v, "Hadiah: %d koin, %d taring, %d kristal%s" % [got.coins, got.taring, got.kristal, "" if got.full else "  (jatah penuh hari ini sudah diambil)"], 22, true, INK)
-	_label(v, "Kerusakan %d  ·  titik lemah %d  ·  Hindar Sempurna %d  ·  waktu %d dtk" % [int(game.s.raya.dmg * 10), game.s.raya.weak, game.s.raya.dodge, int(game.s.elapsed)], 20, true, INK)
+	_label(c[1], "Hadiah: %d koin, %d taring, %d kristal%s" % [got.coins, got.taring, got.kristal, "" if got.full else "  (jatah penuh hari ini sudah diambil)"], 20, true, INK)
+	_label(c[1], "Titik lemah %d" % game.s.raya.weak, 18, true, INK)
 	if got.record:
-		_label(v, "Rekor waktu tercepat baru!", 24, true, Color("5eead4"))
+		_label(c[1], "Rekor waktu tercepat baru!", 22, true, Color("5eead4"))
 	if won:
-		_label(v, "Gelar baru: %s" % profile.title, 24, true, Color("c084fc"))
-	_stat_card(v)
-	var row := _box(v, false)
+		_label(c[1], "Gelar baru: %s" % profile.title, 22, true, Color("c084fc"))
+	_stat_card(c)
+	var row := _footer()
 	_button(row, "Kembali", show_menu, "arrow-left")
+	if not won:
+		_button(row, "Tingkatkan", _upgrade, "hammer", "gold")
 	_button(row, "Main Lagi", start.bind(tier, "raya"), "refresh-cw", "main")
 
 
 # Kartu ringkas yang sama di semua layar hasil.
-func _stat_card(v: Node) -> void:
+func _stat_card(c: Array) -> void:
 	var s := game.s
 	if int(s.get("mastery_up", 0)) > 0:
-		_label(v, "Penguasaan %s naik ke ★%d  ·  +%d koin" % [Data.CHARS[profile.char].name, s.mastery_up, Data.MASTERY_COINS[s.mastery_up - 1]], 20, true, Color("c084fc"))
+		_label(c[0], "Penguasaan %s naik ke ★%d  ·  +%d koin" % [Data.CHARS[profile.char].name, s.mastery_up, Data.MASTERY_COINS[s.mastery_up - 1]], 18, true, Color("c084fc"))
 	if mode in ["babak", "buru", "ekspedisi", "gua", "rantai", "api", "kilat"]:
-		_rank_stamp(v)
-	_progress_card(v)
-	var row := _box(_card(v, CARD), false, 18)
-	for part in [["Waktu", "%d dtk" % int(game.s.elapsed)], ["Kerusakan", str(Data.num(float(game.s.get("total", 0.0))))],
-			["Hindar Sempurna", str(game.s.perfects)], ["Demam Rimba", "%dx" % game.s.fevers]]:
-		var cell := _box(row, true, 0)
-		cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		_label(cell, part[0], 15, true, DIM)
-		_label(cell, part[1], 24, true, GOLD)
+		_rank_stamp(c[0])
+	var why := Meta.diagnosis(s)
+	if why != "":
+		_label(c[0], why, 18, true, Color("fca5a5")).name = "Diagnosis"
+	var grid := GridContainer.new()
+	grid.name = "Angka"
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 8)
+	grid.add_theme_constant_override("v_separation", 8)
+	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	c[1].add_child(grid)
+	for part in [["Waktu", "%d dtk" % int(s.elapsed)], ["Kerusakan", str(Data.num(float(s.get("total", 0.0))))],
+			["Hindar Sempurna", str(s.perfects)], ["Demam Rimba", "%dx" % s.fevers]]:
+		var cell := _card(grid, CARD)
+		cell.add_theme_constant_override("separation", 0)
+		_label(cell, part[0], 14, true, DIM)
+		_label(cell, part[1], 22, true, GOLD)
+	_progress_card(c[0], c[1])
 
 
 # Kemajuan penguasaan karakter yang dipakai, dan reaksi unsur sesi ini.
-func _progress_card(v: Node) -> void:
+func _progress_card(v: Node, side: Node) -> void:
 	var s := game.s
 	var gain := int(s.get("mastery_gain", 0))
 	if gain > 0:
 		var level := Meta.mastery_level(profile, profile.char)
 		var done := int(profile.mastery.get(str(profile.char), 0))
 		var box := _box(_card(v, CARD), false, 12)
-		var words := _label(box, "+%d Penguasaan %s  %s%s" % [gain, Data.CHARS[profile.char].name, "★".repeat(level), "☆".repeat(5 - level)], 18, false, Color("fde047") if s.get("mastery_up", 0) > 0 else INK)
+		var words := _label(box, "+%d Penguasaan %s  %s%s" % [gain, Data.CHARS[profile.char].name, "★".repeat(level), "☆".repeat(5 - level)], 16, false, Color("fde047") if s.get("mastery_up", 0) > 0 else INK)
 		words.name = "Kuasai"
 		words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var bar := ProgressBar.new()
-		bar.custom_minimum_size = Vector2(220, 22)
+		bar.custom_minimum_size = Vector2(130, 20)
 		bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		bar.show_percentage = false
 		var low: int = 0 if level == 0 else Data.MASTERY[level - 1]
@@ -2010,7 +2101,7 @@ func _progress_card(v: Node) -> void:
 	var counts: Dictionary = s.get("reaksi_cnt", {})
 	var parts: Array = [["meledak", "MELEDAK!"], ["pecah", "PECAH!"], ["uap", "UAP!"]].filter(func(x): return int(counts.get(x[0], 0)) > 0).map(func(x): return "%s x%d" % [x[1], counts[x[0]]])
 	if not parts.is_empty():
-		_label(v, "Reaksi Unsur: %s" % "  ·  ".join(parts), 18, true, Color("fb923c")).name = "Reaksi"
+		_label(side, "Reaksi Unsur: %s" % "  ·  ".join(parts), 18, true, Color("fb923c")).name = "Reaksi"
 
 
 func _rank_stamp(v: Node) -> void:
@@ -2073,21 +2164,26 @@ func _new_results(fainted: bool) -> void:
 	var gained := Meta.unlock_cosmetics(profile)
 	save_profile()
 	Sfx.play("win" if won else "lose")
-	var v := popup(title, 820, false)
+	var c := _result_box(title)
 	for line in lines:
-		_label(v, line, 22, true, GOLD)
+		_label(c[1], line, 20, true, GOLD)
 	if record:
-		_label(v, "REKOR BARU!", 30, true, Color("5eead4"))
+		_label(c[0], "REKOR BARU!", 28, true, Color("5eead4"))
 	for id in gained:
-		_label(v, "Hadiah tampilan baru: %s" % Data.COSMETICS[id].name, 20, true, Color("c084fc"))
-	_stat_card(v)
-	var row := _box(v, false)
+		_label(c[1], "Hadiah tampilan baru: %s" % Data.COSMETICS[id].name, 18, true, Color("c084fc"))
+	_stat_card(c)
+	if racing:
+		mabar.report(world.pos2(), world.player.rotation.y, game.s.score, game.s.hearts, true, game.s.dealt, _deeds())
+		_team_card(c[0])
+	var row := _footer()
 	_button(row, "Kembali", show_menu, "arrow-left")
 	if racing:
 		_button(row, "Kembali ke lobi", func():
 			show_menu()
 			Social.lobby(self), "play", "main")
 		return
+	if not won:
+		_button(row, "Tingkatkan", _upgrade, "hammer", "gold")
 	_button(row, "Main Lagi", start.bind(arg, how), "refresh-cw", "main")
 
 
@@ -2159,9 +2255,12 @@ var safe_test := Transform2D()  # hanya untuk skrip uji: meniru geseran poni di 
 # termasuk layar atur tombol dan atur halaman utama; kalau tidak, kotak sentuhnya meleset di HP berponi.
 func _fit(layer: CanvasLayer) -> void:
 	layer.transform = safe_test
+	Update.cut = safe_edge.x + safe_edge.y
 	if OS.has_feature("mobile"):
 		layer.transform = Sfx.safe_fit(get_viewport().get_visible_rect().size, DisplayServer.window_get_size(),
 			Rect2(DisplayServer.get_display_safe_area()), DisplayServer.screen_get_size())
+		var edge := _edges(layer.transform)
+		Update.cut = edge.x + edge.y
 
 
 # Latar gelap popup. Lapisannya dikecilkan ke area aman HP, jadi latar dilebarkan ke semua sisi.
@@ -3573,7 +3672,10 @@ func _near_pad() -> int:
 func _build_near() -> void:
 	var i := _near_pad()
 	if i >= 0:
-		_react(game.apply({"t": "bangun", "i": i, "at": world.pos2()}))
+		var events: Array = game.apply({"t": "bangun", "i": i, "at": world.pos2()})
+		if game.s.puppet or events.any(func(e): return e.e == "bangun"):
+			deeds_built += 1  # ponytail: tamu dihitung saat menekan; host bisa saja menolak bila bahan kurang
+		_react(events)
 
 
 # Panah tipis di pinggir layar menuju hal penting di luar kamera, plus kilau emas Demam Rimba.
@@ -3931,6 +4033,9 @@ func popup(title: String, width := 760.0, closable := true) -> VBoxContainer:
 			overlay = null
 	var fresh := overlay == null and not quiet  # popup yang digambar ulang (mis. sesudah beli) tidak dianimasikan lagi
 	var redrawn := overlay != null
+	var tall := 0.0  # digambar ulang: pakai tinggi lama dulu supaya tidak berkedip satu frame
+	if redrawn and overlay.has_meta("badan"):
+		tall = overlay.get_meta("badan").get_parent().custom_minimum_size.y
 	_drop_top()
 	last_popup = title
 	get_tree().call_group("pesan_atas", "queue_free")  # pesan permainan tidak menimpa judul popup
@@ -3954,16 +4059,36 @@ func popup(title: String, width := 760.0, closable := true) -> VBoxContainer:
 	overlay.add_child(center)
 	var panel := PanelContainer.new()
 	panel.draw.connect(Hias.gloss.bind(panel))
-	var view := get_viewport().get_visible_rect().size
-	panel.custom_minimum_size = Vector2(minf(1120.0 if big_popup else width, view.x - 24), view.y - 40 if big_popup else 0.0)
+	panel.custom_minimum_size.x = minf(1120.0 if big_popup else width, get_viewport().get_visible_rect().size.x - 2 * EDGE)
 	center.add_child(panel)
-	var v := _box(panel, true, 12)
+	# Tiga bagian: kepala tetap, badan bisa digulir, kaki (tombol aksi) tetap. Tingginya diatur _fit_popup.
+	var frame := _box(panel, true, 12)
 	if fresh:
 		Hias.enter(overlay, dim, panel)
 		Hias.stagger.call_deferred(overlay)
 	else:
 		overlay.set_meta("panel", panel)
-	var head := _box(v, false)
+	var head := _box(frame, false)
+	var mid := ScrollContainer.new()
+	mid.name = "Badan"
+	mid.custom_minimum_size.y = tall
+	mid.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	mid.scroll_deadzone = 18
+	mid.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	frame.add_child(mid)
+	var v := _box(mid, true, 12)
+	v.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	Hias.more_below(mid)
+	var foot := HFlowContainer.new()
+	foot.name = "Kaki"
+	foot.add_theme_constant_override("h_separation", 10)
+	foot.add_theme_constant_override("v_separation", 8)
+	foot.visible = false
+	frame.add_child(foot)
+	overlay.set_meta("badan", v)
+	overlay.set_meta("kaki", foot)
+	overlay.set_meta("kotak", panel)
+	overlay.set_meta("besar", big_popup)
 	var left := Control.new()  # penyeimbang tombol tutup supaya judul di tengah
 	left.custom_minimum_size.x = 64
 	head.add_child(left)
@@ -3973,6 +4098,7 @@ func popup(title: String, width := 760.0, closable := true) -> VBoxContainer:
 	ribbon.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(ribbon)
 	var heading := _label(ribbon, title, 32, true, Color.WHITE)
+	overlay.set_meta("pita", heading)
 	heading.add_theme_constant_override("outline_size", 12)
 	if closable:
 		_small(head, "x", back_popup).theme_type_variation = "Button_red"
@@ -3983,6 +4109,54 @@ func popup(title: String, width := 760.0, closable := true) -> VBoxContainer:
 	if scroll_keep.has(_scroll_key(overlay)):
 		_restore_scroll.call_deferred(overlay)
 	return v as VBoxContainer
+
+
+# Kaki popup teratas: tombol aksi utama di sini selalu terlihat, tidak ikut tergulir.
+func _footer() -> HFlowContainer:
+	var foot: HFlowContainer = overlay.get_meta("kaki")
+	foot.visible = true
+	return foot
+
+
+const EDGE := 14.0  # jarak aman minimum popup dari tepi area aman
+var safe_edge := Vector2.ZERO  # hanya untuk skrip uji: bar atas / bawah tiruan (satuan layar game)
+
+
+# Sisa jarak atas (x) dan bawah (y) dalam koordinat lapisan popup. Kiri-kanan sudah diurus _fit.
+func _edges(t: Transform2D) -> Vector2:
+	var view := get_viewport().get_visible_rect().size
+	var cut := safe_edge
+	if OS.has_feature("mobile"):
+		var k := view.y / maxf(DisplayServer.window_get_size().y, 1.0)
+		var safe := DisplayServer.get_display_safe_area()
+		cut = Vector2(maxi(safe.position.y, 0), maxi(DisplayServer.screen_get_size().y - safe.end.y, 0)) * k
+	var s := t.get_scale().y
+	return Vector2(maxf(cut.x - t.origin.y, 0.0), maxf(cut.y - (view.y * (1.0 - s) - t.origin.y), 0.0)) / s + Vector2(EDGE, EDGE)
+
+
+# Tinggi badan = tinggi isinya, paling banyak sisa area aman sesudah kepala dan kaki.
+func _fit_popup(box: Control) -> void:
+	if not is_instance_valid(box) or not box.is_inside_tree() or box.is_queued_for_deletion():
+		return
+	var v: Control = box.get_meta("badan")
+	var mid: ScrollContainer = v.get_parent()
+	var frame: Control = mid.get_parent()
+	var panel: Control = box.get_meta("kotak")
+	var center: Control = panel.get_parent()
+	var layer: CanvasLayer = box.get_parent()
+	var edge := _edges(layer.transform)
+	var view := get_viewport().get_visible_rect().size
+	center.offset_top = edge.x
+	center.offset_bottom = -edge.y
+	var chrome: float = panel.get_theme_stylebox("panel").get_minimum_size().y
+	var room := view.y - edge.x - edge.y - chrome
+	# kepala + kaki dihitung sendiri: ukuran minimum frame tersimpan basi sesaat sesudah badan diubah
+	var other := 0.0
+	for part: Control in frame.get_children():
+		if part != mid and part.visible:
+			other += part.get_combined_minimum_size().y + frame.get_theme_constant("separation")
+	var limit := maxf(room - other, 0.0)
+	mid.custom_minimum_size.y = limit if box.get_meta("besar") else minf(v.get_combined_minimum_size().y, limit)
 
 
 func _scroll(parent: Node, height: float) -> VBoxContainer:

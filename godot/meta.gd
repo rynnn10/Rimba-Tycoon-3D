@@ -1,4 +1,4 @@
-# Update terakhir: Minggu, 20/12/2026 18:31 WIB
+# Update terakhir: Senin, 21/12/2026 00:30 WIB
 # Profil pemain di luar babak: koin, barang, upgrade, karakter, misi, rekor. Murni data.
 class_name Meta
 extends RefCounted
@@ -209,6 +209,77 @@ static func grade(s: Dictionary, won: bool) -> Array:
 			else "Pakai HINDAR saat aba-aba ! untuk kejar S" if dodges < 5 \
 			else "Picu Demam Rimba untuk kejar S"
 	return [letter, tip]
+
+
+# Satu kalimat sebab kalah untuk layar hasil ("" bila menang). Angka diambil dari sesi itu sendiri.
+static func diagnosis(s: Dictionary) -> String:
+	var struck := "kena pukul %d×" % int(s.get("taken", 0))
+	var boss: Array = s.get("enemies", []).filter(func(f): return f.kind == "bos")
+	var left := ceili(clampf(boss[0].hp / maxf(boss[0].max, 1.0), 0.0, 1.0) * 100.0) if not boss.is_empty() else 0
+	match s.get("mode", ""):
+		"babak":
+			var short: int = Game.target_for(s.level) - s.felled
+			if Game.stars_for(s.felled, s.score, s.level) > 0 and s.hearts > 0:
+				return ""
+			return "Kurang %d pohon lagi · %s" % [short, struck] if short > 0 else "Target pohon cukup, tapi %s" % struck
+		"raya":
+			return "" if s.raya.won else "Bos sisa %d%% · coba Tempa / Asah atau makan Sup Jamur dulu" % raya_percent(s.raya.part)[1]
+		"buru", "gua", "ekspedisi", "rantai":
+			var won: bool = s.hunt.won if s.mode == "buru" else (s.rush.won if s.mode == "rantai" else s.get("cleared", false))
+			if won and s.hearts > 0:
+				return ""
+			return "Bos sisa %d%% · coba Tempa / Asah atau makan Sup Jamur dulu" % left if left > 0 else "Belum sampai bos · %s" % struck
+		"api":
+			return "Api padam di gelombang %d · pasang menara lebih awal" % s.fire.wave if s.fire.hp <= 0.0 else "Pingsan di gelombang %d · %s" % [s.fire.wave, struck]
+		"kilat":
+			return "" if s.hearts > 0 else "Tantangan belum tuntas · %s" % struck
+	return ""
+
+
+# Isi papan rekor: waktu Rantai Bos sebagai MM:SS (server menyimpan detik bulat), Jaga Api sebagai gelombang.
+static func board_text(by: String, value: int) -> String:
+	if by.begins_with("chain"):
+		return "%02d:%02d" % [value / 60, value % 60]
+	return "Gelombang %d" % value if by == "fire" else str(value)
+
+
+static func board_value(p: Dictionary, by: String, stage: int) -> int:
+	match by:
+		"hunt": return int(p.hunt)
+		"kills": return int(p.stats.get("kills", 0))
+		"chain0": return int(p.rush.get("best0", 0))
+		"chain1": return int(p.rush.get("best1", 0))
+		"fire": return int(p.api.get("best", 0))
+	return best(p)
+
+
+# Pengingat ringan di Persiapan Bos ("" bila tidak ada yang perlu diingatkan).
+static func build_hint(p: Dictionary, mode: String) -> String:
+	var hard: bool = (mode == "buru" and int(p.hunt) >= 3) or (mode == "raya" and raya_open(p) >= 1)
+	if hard and forge_level(p, forge_key(p)) == 0:
+		return "Senjata / jurus masih +0 untuk lawan sekuat ini"
+	if slot_count(p) > 0 and p.slots.is_empty():
+		return "Slot Jimat masih kosong"
+	if str(p.meal) == "" and camp_level(p, "dapur") > 0:
+		return "Belum makan bekal dari Dapur"
+	return ""
+
+
+const BADGES := ["Penyelamat", "Pembantu Api", "Pemicu Reaksi", "Pemukul Terberat", "Penebang Cepat"]
+
+
+# Satu lencana per pemain, urut sesuai daftar. jasa = [membangunkan, bangun Api, reaksi, kerusakan, pohon].
+static func mvp(seats: Array) -> Array:
+	var out := seats.map(func(_x): return "")
+	for kind in BADGES.size():
+		var best := -1
+		for i in seats.size():
+			var n: int = seats[i].get("jasa", [0, 0, 0, 0, 0])[kind]
+			if out[i] == "" and n > 0 and (best < 0 or n > seats[best].jasa[kind]):
+				best = i
+		if best >= 0:
+			out[best] = BADGES[kind]
+	return out.map(func(x): return x if x != "" else "Rekan Setia")
 
 
 static func rank_save(p: Dictionary, how: String, letter: String) -> String:
