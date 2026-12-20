@@ -1,9 +1,14 @@
 {
-  "versi": "5.22.0",
+  "versi": "5.23.0",
   "tanggal": "20 Desember 2026",
   "fitur": [
-    {"id": "apiberdua", "judul": "Jaga Api bersama", "sebelum": "Jaga Api hanya main sendiri", "sesudah": "Berdua sampai berempat lewat Wi-Fi", "durasi": 12.0},
-    {"id": "reaksi", "judul": "Reaksi unsur", "sebelum": "Serangan tidak saling berkaitan", "sesudah": "MELEDAK! dan PECAH! dari gabungan unsur", "durasi": 12.0},
-    {"id": "bintang5", "judul": "Bonus bintang 5", "sebelum": "Bintang penguasaan hanya hiasan", "sesudah": "Bintang 5: serang dan jurus +5%", "durasi": 7.0}
+    {"id": "undang", "judul": "Undangan room", "sebelum": "Undangan hanya berisi tautan unduh", "sesudah": "Bagikan Link dan Salin Undangan berisi room", "durasi": 8.0},
+    {"id": "tempel", "judul": "Tempel & Gabung", "sebelum": "Kode room diketik sendiri", "sesudah": "Satu tombol membaca pesan undangan", "durasi": 8.0},
+    {"id": "bukatautan", "judul": "Tautan membuka game", "sebelum": "Tautan tidak membuka game terpasang", "sesudah": "Tautan rimbatycoon membuka game dan masuk room", "durasi": 9.0},
+    {"id": "uap", "judul": "Reaksi UAP!", "sebelum": "Hanya MELEDAK! dan PECAH!", "sesudah": "Bakar + Beku: UAP! memperlambat MUSUH", "durasi": 12.0},
+    {"id": "petiberdua", "judul": "Jaga Api berdua", "sebelum": "Peti suplai hanya saat sendiri", "sesudah": "Peti suplai dan kabar aksi teman", "durasi": 11.0},
+    {"id": "rapor", "judul": "Layar hasil", "sebelum": "Kemajuan karakter tidak terlihat", "sesudah": "Penguasaan, reaksi, dan tahap berikutnya", "durasi": 8.0},
+    {"id": "asalkuat", "judul": "Kekuatanmu", "sebelum": "Bonus tersembunyi di angka total", "sesudah": "Persen tiap bonus tertulis", "durasi": 7.0},
+    {"id": "misibaru", "judul": "Misi baru", "sebelum": "Tidak ada misi reaksi dan gaya", "sesudah": "Misi reaksi, MUSUH khusus, dan Peringkat Gaya", "durasi": 7.0}
   ]
 }

@@ -38,7 +38,7 @@ func uji_519(tombol: Callable) -> void:
 			await wait()
 			await wait()
 			var view: Rect2 = get_viewport().get_visible_rect()
-			for text in (["Keluar room", "Undang"] if host else ["Siap", "Keluar room"]):
+			for text in (["Keluar room", "Bagikan Link", "Salin Undangan"] if host else ["Siap", "Keluar room", "Bagikan Link", "Salin Undangan"]):
 				var found: Array = tombol.call(text)
 				check(found.size() >= 1 and view.encloses(found.back().get_global_rect()), "lobi %d %s: tombol %s terlihat utuh" % [lebar, "host" if host else "tamu", text])
 			m.close_popup()
@@ -151,6 +151,70 @@ func uji_521(tombol: Callable) -> void:
 	check(m.overlay.find_children("Stempel", "Label", true, false).size() == 1, "layar hasil menampilkan stempel peringkat")
 	m.show_menu()
 	m.profile.merge(profil, true)
+
+
+# Undangan: tempel, jeda, konfirmasi saat main, dan layar hasil.
+func uji_523(tombol: Callable) -> void:
+	var L = load("res://link.gd")
+	var social = load("res://social.gd")
+	var room := {"t": "lan", "ip": "10.0.0.9", "p": 7777, "m": "api", "v": ""}
+	var nama: String = Sfx.opt.name
+	Sfx.opt.name = "Penguji"
+	m.show_menu()
+	social.lobby(m)
+	await wait()
+	check(tombol.call("Tempel & Gabung").size() == 1, "tombol Tempel & Gabung di layar Mabar")
+	m.close_popup()
+
+	m.start(1)
+	await wait()
+	m.open_link(room)
+	await wait()
+	check(m.playing and tombol.call("Masuk room sekarang").size() == 1 and tombol.call("Tetap main").size() == 1, "undangan saat main: ditanya dulu")
+	m.close_popup()
+
+	var mb = m.mabar
+	mb.net.backend = "lan"
+	mb.net.hosting = true
+	mb.net.id = "a"
+	mb.host_id = "a"
+	mb.seats["a"] = mb.clean({"name": "Penguji", "api": true})
+	mb.round_no = 1
+	m.racing = true
+	m.show_pause()
+	await wait()
+	check(tombol.call("Bagikan Link").size() == 1 and tombol.call("Salin Undangan").size() == 1, "jeda mabar: tombol undangan")
+	m.close_popup()
+	m.racing = false
+	check(L.parse(social.room_message(m)).get("t") == "lan", "pesan room bisa dibaca lagi")
+	mb.seats.clear()
+	mb.net.backend = ""
+	mb.round_no = 0
+
+	Sfx.opt.name = ""
+	m.show_menu()
+	m.open_link(room)
+	await wait()
+	check(m.find_child("Nama", true, false) != null and not m.pending_link.is_empty(), "tanpa nama: isi nama dulu, kode disimpan")
+	m.pending_link = {}
+	Sfx.opt.name = nama
+	m.close_popup()
+
+	m.start(0, "buru")
+	await wait()
+	m.game.s.mastery_gain = 12
+	m.game.s.reaksi_cnt = {"meledak": 2, "pecah": 0, "uap": 1}
+	m.game.s.hunt.won = true
+	m.game.s.over = true
+	var hunt: int = m.profile.hunt
+	m._finish(3, false)
+	await wait(2.0)
+	var kartu: Label = m.find_child("Kuasai", true, false)
+	var reaksi: Label = m.find_child("Reaksi", true, false)
+	check(kartu != null and "Penguasaan" in kartu.text and reaksi != null and "UAP! x1" in reaksi.text, "layar hasil: penguasaan dan reaksi")
+	check(tombol.call("Bos Berikutnya").size() == 1, "layar hasil: tombol Bos Berikutnya")
+	m.profile.hunt = hunt
+	m.close_popup()
 
 
 func uji_520(tombol: Callable) -> void:
@@ -378,6 +442,8 @@ func _ready() -> void:
 	await uji_520(tombol)
 	m.close_popup()
 	await uji_521(tombol)
+	m.close_popup()
+	await uji_523(tombol)
 	m.close_popup()
 	var gelar := str(m.profile.title)
 	var tata: Dictionary = Sfx.opt.menu

@@ -1,4 +1,4 @@
-# Update terakhir: Minggu, 20/12/2026 17:52 WIB
+# Update terakhir: Minggu, 20/12/2026 18:32 WIB
 # Popup "Cara main": penjelasan bergambar 3D untuk karakter, senjata, sumber daya, musuh, dan item.
 extends RefCounted
 
@@ -248,11 +248,12 @@ static func skills(m) -> Array:
 	return out
 
 const BASICS := [
-	["Reaksi unsur", ["BAKAR dari tong, bom, atau Sapuan Berat busur. BEKU dari jam beku atau Sapuan Berat tongkat sihir. AKAR dari jurus Akar.", "BAKAR + AKAR: MELEDAK! melukai MUSUH sekitar.", "Hantam MUSUH BEKU dengan Sapuan Berat atau JURUS: PECAH! kerusakan dobel."]],
-	["Jaga Api bersama", ["Di lobi Mabar lewat Wi-Fi: tombol Jaga Api, 2 sampai 4 pemain.", "Kayu dan bara satu persediaan, api dan tapak dipakai bersama.", "Teman pingsan: berdiri di dekatnya, tahan SERANG."]],
+	["Reaksi unsur", ["BAKAR dari tong, bom, atau Sapuan Berat busur. BEKU dari jam beku atau Sapuan Berat tongkat sihir. AKAR dari jurus Akar.", "BAKAR + AKAR: MELEDAK! melukai MUSUH sekitar.", "BAKAR + BEKU: UAP! kabut panas, MUSUH sekitar melambat 2,5 detik.", "Hantam MUSUH BEKU dengan Sapuan Berat atau JURUS: PECAH! kerusakan dobel."]],
+	["Link undangan Mabar", ["Di lobi (host atau tamu) dan menu Jeda: Bagikan Link atau Salin Undangan.", "Teman: salin pesannya, buka Sosial, Mabar, tekan Tempel & Gabung. Kode 6 angka juga bisa.", "Teman yang belum punya game mengunduh APK dari tautan di pesan."]],
+	["Jaga Api bersama", ["Di lobi Mabar lewat Wi-Fi: tombol Jaga Api, 2 sampai 4 pemain.", "Kayu dan bara satu persediaan, api dan tapak dipakai bersama.", "Peti suplai muncul di gelombang 4, 7, 10: bagi tugas menjaga api dan mengambil peti.", "Teman pingsan: berdiri di dekatnya, tahan SERANG."]],
 	["Sapuan Berat dan MUSUH taktis", ["Pukulan ke-3 beruntun: kerusakan +40%, mendorong, dan memecahkan perisai.", "Tameng Rimba: HINDAR lalu pukul dari samping, atau pecahkan perisainya.", "Dukun Kabut: serbu lebih dulu, ia menyembuhkan teman-temannya."]],
 	["Arena dan peringkat", ["Peti Terkutuk: kalahkan 3 MUSUH dalam 15 detik untuk hadiah besar.", "Pohon Kuno: 12 kayu dan satu barang.", "Layar hasil memberi Peringkat Gaya S sampai C dari caramu bermain."]],
-	["Asah Jurus dan Penguasaan", ["Karakter tanpa senjata diasah sampai +5 di Bekal, Karakter (biaya sama dengan Tempa).", "Tiap karakter punya Penguasaan bintang 1 sampai 5 dari pohon dan MUSUH; tiap naik memberi koin sekali."]],
+	["Asah Jurus dan Penguasaan", ["Karakter tanpa senjata diasah sampai +5 di Bekal, Karakter (biaya sama dengan Tempa).", "Tiap karakter punya Penguasaan bintang 1 sampai 5 dari pohon dan MUSUH; tiap naik memberi koin sekali.", "Bintang 5: serang dan jurus karakter itu +5%."]],
 	["Tujuan", ["Tebang pohon, tambang batu, dan kalahkan MUSUH.", "Mode babak: capai target pohon dalam 60 detik tanpa pingsan untuk membuka babak berikutnya."]],
 	["Tombol", ["Joystick kiri: jalan. Geser layar kanan: putar kamera.", "SERANG: otomatis memilih MUSUH, lalu benda teka-teki, lalu pohon atau batu.", "HINDAR: meluncur dan kebal sebentar. LOMPAT: lewati batang, peluru, dan gelombang bos.", "Hindar Sempurna: tekan HINDAR tepat sebelum pukulan di lingkaran merah, JURUS +20%.", "JURUS: terisi dari pohon dan MUSUH.", "Ketuk peta kecil untuk memperbesar.", "PC: WASD, E serang, Q jurus, Spasi lompat, Shift hindar."]],
 	["Tanda di layar", ["Cincin merah: sasaran MUSUH. Kuning: pohon atau batu. Biru: teka-teki.", "Tanda ! di atas MUSUH: mau memukul, menghindarlah.", "Combo: serang terus tanpa jeda 2 detik, pengali sampai x5.", "Demam Rimba: tahan combo x5 4 detik atau 2 Hindar Sempurna; bar di bawah SERANG menunjukkan kemajuannya."]],

@@ -1,10 +1,11 @@
-# Update terakhir: Minggu, 20/12/2026 17:52 WIB
+# Update terakhir: Minggu, 20/12/2026 18:32 WIB
 # Menu, HUD, kontrol sentuh, popup. Aturan di game.gd, tampilan 3D di world.gd.
 extends Node
 
 const World := preload("res://world.gd")
 const Screens := preload("res://screens.gd")
 const Social := preload("res://social.gd")
+const Link := preload("res://link.gd")
 const Mabar := preload("res://mabar.gd")
 const Lokasi := preload("res://lokasi.gd")
 const Lapor := preload("res://lapor.gd")
@@ -12,7 +13,7 @@ const Pengingat := preload("res://pengingat.gd")
 const Hias := preload("res://hias.gd")
 const Panduan := preload("res://panduan.gd")
 const BASE_FONT := preload("res://font/fredoka.ttf")
-const UPDATED := "Minggu, 20/12/2026 18:05 WIB"  # diisi otomatis oleh rilis.py
+const UPDATED := "Minggu, 20/12/2026 19:23 WIB"  # diisi otomatis oleh rilis.py
 const INK := Color("f8fafc")
 const DIM := Color("a5b4cf")
 const GOLD := Color("ffd166")
@@ -179,6 +180,7 @@ func _ready() -> void:
 	if Sfx.restored:
 		_toast("Simpanan utama rusak: dipulihkan dari cadangan")
 	Update.check()
+	check_link.call_deferred()
 	if OS.get_cmdline_user_args().is_empty():  # alat foto/uji tidak perlu intro
 		if not profile.tutor and profile.stats.is_empty():  # pemain baru: langsung tutorial
 			start(1, "ajar")
@@ -398,6 +400,7 @@ func _notification(what: int) -> void:
 		if not Pengingat.blocked():
 			Pengingat.schedule(profile, Sfx.opt.notif)
 		_refresh_reminder()
+		check_link.call_deferred()
 	elif what == NOTIFICATION_APPLICATION_PAUSED:
 		Pengingat.schedule(profile, Sfx.opt.notif)  # aplikasi ke latar belakang: pasang jadwal terbaru
 		if not playing:
@@ -592,6 +595,65 @@ func start(level: int, how := "babak", carry := {}, seed_value := 0) -> void:
 
 
 # Masuk room saat lomba sedang berjalan: jadi penonton sekarang, atau ikut di ronde berikutnya.
+func check_link() -> void:
+	var room := Link.take()
+	if not room.is_empty():
+		open_link(room)
+
+
+var pending_link := {}  # undangan yang menunggu nama diisi atau tutorial selesai
+
+
+# Undangan Mabar dari tautan. Setiap langkah yang bisa membuang permainan ditanya dulu.
+func open_link(room: Dictionary, asked := false) -> void:
+	pending_link = room
+	if room.t == "online" and Fire.HOST == "":
+		pending_link = {}
+		_toast("Versi ini tidak punya server online")
+		return
+	if str(room.v) != "" and Update.newer(room.v, Update.version()):
+		_toast("Room dibuat dengan versi lebih baru (v%s): update dulu bila tidak tersambung" % room.v)
+	if not asked and playing and game and not game.s.over:
+		var tutor := mode == "ajar"
+		var ask := popup("Undangan Mabar", 760, false)
+		_label(ask, ("Kamu belum selesai tutorial. Masuk room %s sekarang?" if tutor else "Keluar dari permainan ini untuk masuk ke room %s?") % Link.title(room), 22)
+		var row := _box(ask, false)
+		_button(row, "Selesaikan tutorial dulu" if tutor else "Tetap main", func():
+			if not tutor:
+				pending_link = {}
+			close_popup(), "arrow-left")
+		var go := _button(row, "Masuk room sekarang", func():
+			if tutor:
+				profile.tutor = true
+				save_profile()
+			elif not racing:
+				keep()
+			show_menu()
+			open_link(room, true), "play", "main")
+		go.name = "Masuk"
+		return
+	if Sfx.opt.name == "":
+		var who := popup("Isi nama dulu", 640, false)
+		_label(who, "Temanmu perlu tahu siapa yang masuk. Sesudah ini langsung ke room %s." % Link.title(room), 20)
+		var field := LineEdit.new()
+		field.name = "Nama"
+		field.max_length = 14
+		field.placeholder_text = "Nama kamu"
+		who.add_child(field)
+		_button(who, "Simpan dan gabung", func():
+			if field.text.strip_edges() == "":
+				_toast("Isi namamu dulu")
+				return
+			Sfx.set_opt("name", field.text.strip_edges())
+			Social.sync_profile(self)
+			open_link(room, true), "play", "main")
+		return
+	pending_link = {}
+	if playing:
+		show_menu()
+	Social.join_room(self, room)
+
+
 func _late_popup(level: int, seed_value: int) -> void:
 	if playing:
 		return
@@ -1115,6 +1177,7 @@ func _share_foes(delta: float) -> void:
 			msg.hunt = [game.s.hunt.wave, game.s.hunt.boss, game.s.hunt.won]
 		if game.s.mode == "api":
 			msg.fire = game.fire_packet()
+			msg.supply = game.supply_packet()
 	mabar.send_sim(msg)
 
 
@@ -1307,6 +1370,8 @@ func _react(events: Array) -> void:
 					_hit_stop(0.04)
 				else:
 					world.damage_text(ev.pos, "-%d" % Data.num(ev.dmg), Color.WHITE)
+		if ev.get("es", false) or (ev.e == "reaksi" and ev.mine):
+			_count("reaksi")
 		if ev.get("es", false):
 			Sfx.play("tahan", 1.0, 1.6)
 			world.popup_text(ev.pos, "PECAH!", Color("a5f3fc"), 3.6, 64)
@@ -1468,6 +1533,8 @@ func _react(events: Array) -> void:
 				Sfx.vibrate(200 if ev.boss else 60)
 				world.kill(ev.id, ev.pos, ev.points, ev.combo, ev.boss)
 				_count("kill")
+				if ev.kind in ["tameng", "dukun"]:
+					_count("taktis")
 				if not mode in ["latih", "ajar"]:
 					Meta.see(profile, ev.kind)
 				if ev.boss:
@@ -1562,10 +1629,27 @@ func _react(events: Array) -> void:
 				stick = Vector2.ZERO
 				Screens.rush_buff(self)
 			"reaksi":
-				Sfx.play("mati", 1.0, 0.6)
+				if ev.kind == "uap":
+					Sfx.play("desis")
+					world.ring(ev.pos, Data.STEAM_R, Color("fed7aa"))
+					world.burst(ev.pos, Color("fff7ed"), 28)
+					world.burst(ev.pos, Color("fdba74"), 12)
+					world.popup_text(ev.pos, "UAP!", Color("fed7aa"), 2.4, 64)
+				else:
+					Sfx.play("mati", 1.0, 0.6)
+					world.ring(ev.pos, Data.BLAST_R, Color("fb923c"))
+					world.burst(ev.pos, Color("f97316"), 30)
+					world.popup_text(ev.pos, "MELEDAK!", Color("fb923c"), 1.6, 64)
 				Sfx.vibrate(80)
-				world.ring(ev.pos, Data.BLAST_R, Color("fb923c"))
-				world.popup_text(ev.pos, "MELEDAK!", Color("fb923c"), 1.6, 64)
+			"kabar":
+				var seat: Dictionary = mabar.seats.get(ev.by if ev.by != "" else mabar.host_id, {})
+				var who: String = seat.get("name", "Teman")
+				if ev.act == "bangun":
+					_toast("%s bangun %s Lv %d" % [who, Data.FIRE_BUILD[game.s.fire.pads[ev.i].type][0], ev.lv])
+				elif ev.act == "kirim":
+					_toast("%s tekan Kirim Sekarang" % who)
+				else:
+					_toast("%s ambil peti %s" % [who, "kayu" if ev.kind == "peti_kayu" else "bara"])
 			"panah":
 				Sfx.play("tembak", 0.4, 1.3)
 				world.arrow(ev.from, ev.to)
@@ -1632,6 +1716,9 @@ func _tutor_done(skipped := false) -> void:
 		Meta.gift_pos(profile, int(Time.get_unix_time_from_system()))
 	save_profile()
 	show_menu()
+	if not pending_link.is_empty():
+		open_link(pending_link)
+		return
 	if not skipped:
 		var v := popup("Tutorial selesai!", 640)
 		_label(v, "Hadiah: Pos Penebang Lv 1 gratis. Pos menghasilkan koin walau game ditutup.", 21)
@@ -1812,7 +1899,7 @@ func _results(stars: int, fainted: bool) -> void:
 	_button(row, "Toko", Screens.shop.bind(self))
 	_button(row, "Main Lagi", start.bind(level, mode), "refresh-cw")
 	if stars > 0:
-		_button(row, "Babak %d" % (level + 1), start.bind(level + 1), "play", "main")
+		_button(row, "Babak Berikutnya (%d)" % (level + 1), start.bind(level + 1), "play", "main")
 
 
 func _hunt_results(stars: int) -> void:
@@ -1844,7 +1931,7 @@ func _hunt_results(stars: int) -> void:
 		return
 	_button(row, "Main Lagi", start.bind(i, "buru"), "refresh-cw")
 	if won and i + 1 < Data.HUNTS.size():
-		_button(row, "Map berikutnya", start.bind(i + 1, "buru"), "play", "main")
+		_button(row, "Bos Berikutnya", start.bind(i + 1, "buru"), "play", "main")
 	elif won:
 		_label(v, "Semua bos sudah kalah. Peta baru menyusul!", 20, true, DIM)
 
@@ -1882,6 +1969,7 @@ func _stat_card(v: Node) -> void:
 		_label(v, "Penguasaan %s naik ke ★%d  ·  +%d koin" % [Data.CHARS[profile.char].name, s.mastery_up, Data.MASTERY_COINS[s.mastery_up - 1]], 20, true, Color("c084fc"))
 	if mode in ["babak", "buru", "ekspedisi", "gua", "rantai", "api", "kilat"]:
 		_rank_stamp(v)
+	_progress_card(v)
 	var row := _box(_card(v, CARD), false, 18)
 	for part in [["Waktu", "%d dtk" % int(game.s.elapsed)], ["Kerusakan", str(Data.num(float(game.s.get("total", 0.0))))],
 			["Hindar Sempurna", str(game.s.perfects)], ["Demam Rimba", "%dx" % game.s.fevers]]:
@@ -1889,6 +1977,34 @@ func _stat_card(v: Node) -> void:
 		cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		_label(cell, part[0], 15, true, DIM)
 		_label(cell, part[1], 24, true, GOLD)
+
+
+# Kemajuan penguasaan karakter yang dipakai, dan reaksi unsur sesi ini.
+func _progress_card(v: Node) -> void:
+	var s := game.s
+	var gain := int(s.get("mastery_gain", 0))
+	if gain > 0:
+		var level := Meta.mastery_level(profile, profile.char)
+		var done := int(profile.mastery.get(str(profile.char), 0))
+		var box := _box(_card(v, CARD), false, 12)
+		var words := _label(box, "+%d Penguasaan %s  %s%s" % [gain, Data.CHARS[profile.char].name, "★".repeat(level), "☆".repeat(5 - level)], 18, false, Color("fde047") if s.get("mastery_up", 0) > 0 else INK)
+		words.name = "Kuasai"
+		words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var bar := ProgressBar.new()
+		bar.custom_minimum_size = Vector2(220, 22)
+		bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		bar.show_percentage = false
+		var low: int = 0 if level == 0 else Data.MASTERY[level - 1]
+		bar.max_value = 1.0 if level >= Data.MASTERY.size() else float(Data.MASTERY[level] - low)
+		bar.value = bar.max_value if level >= Data.MASTERY.size() else float(done - low)
+		box.add_child(bar)
+		if s.get("mastery_up", 0) > 0:
+			Sfx.play("power", 1.0, 1.3)
+			words.create_tween().tween_property(words, "modulate:a", 1.0, 0.8).from(0.2).set_trans(Tween.TRANS_ELASTIC)
+	var counts: Dictionary = s.get("reaksi_cnt", {})
+	var parts: Array = [["meledak", "MELEDAK!"], ["pecah", "PECAH!"], ["uap", "UAP!"]].filter(func(x): return int(counts.get(x[0], 0)) > 0).map(func(x): return "%s x%d" % [x[1], counts[x[0]]])
+	if not parts.is_empty():
+		_label(v, "Reaksi Unsur: %s" % "  ·  ".join(parts), 18, true, Color("fb923c")).name = "Reaksi"
 
 
 func _rank_stamp(v: Node) -> void:
@@ -1901,6 +2017,8 @@ func _rank_stamp(v: Node) -> void:
 		"rantai": won = won and s.rush.won
 		"api": won = s.fire.wave > 5
 	var got := Meta.grade(s, won)
+	if got[0] in ["S", "A"]:
+		_count("gaya")
 	var best := Meta.rank_save(profile, mode, got[0])
 	save_profile()
 	var row := _box(_card(v, CARD), false, 16)
@@ -1992,6 +2110,11 @@ func show_pause() -> void:
 			_bank_trip()
 			show_menu()
 			Screens.expeditions(self)])
+	if racing and not mabar.room().is_empty():  # teman yang terlambat bisa menyusul
+		items.append(["Bagikan Link", "Undang teman menyusul sebagai penonton atau ronde berikutnya", "share-2", "main", func(): Update.share_text(Social.room_message(self))])
+		items.append(["Salin Undangan", "Tautan, kode, dan catatan jaringan", "share-2", "blue", func():
+			DisplayServer.clipboard_set(Social.room_message(self))
+			_toast("Undangan disalin")])
 	items.append(["Pengaturan", "Suara, GRAFIS, tombol, cara main", "settings", "blue", show_settings])
 	items.append(["Menu utama", "Sesi ini tidak bisa dilanjutkan" if _unsaved() else "Permainan bisa dilanjutkan dari MAIN", "arrow-left", "red", _leave])
 	var v := Screens.category(self, "Jeda", items)

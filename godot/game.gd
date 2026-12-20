@@ -1,4 +1,4 @@
-# Update terakhir: Minggu, 20/12/2026 17:52 WIB
+# Update terakhir: Minggu, 20/12/2026 18:32 WIB
 # Aturan "Rimba Rush": seluruh keadaan satu Dictionary `s`, semua perubahan lewat apply(). Tanpa node.
 class_name Game
 extends RefCounted
@@ -69,7 +69,7 @@ func setup(level: int, seed_value := 0, profile := {}, mode := "babak") -> void:
 		"bag": {"wood": 0, "coal": 0, "gold": 0, "kristal": 0, "coins": 0}, "half": Vector2(ARENA, ARENA), "shared": seed_value != 0, "spectator": bool(profile.get("watch", false)), "sync": false, "puppet": false, "away": false,
 		"buff": bool(profile.get("buff", false)), "secret": false, "zone_kills": {}, "foes": [], "cleared": false, "quota": 0,
 		"fever": 0.0, "hold": 0.0, "streak": 0, "fevers": 0, "perfects": 0, "props": [], "prop_wait": 12.0,
-		"swing": 0, "swing_left": 0.0, "taken": 0, "curse": {}, "curse_wait": 35.0, "old_wait": 20.0, "jurus_forge": 1.0}
+		"swing": 0, "swing_left": 0.0, "taken": 0, "curse": {}, "curse_wait": 35.0, "old_wait": 20.0, "jurus_forge": 1.0, "reaksi_cnt": {"meledak": 0, "pecah": 0, "uap": 0}}
 	if "polos" in s.mods:
 		p.meal = ""
 		p.slots = []
@@ -282,7 +282,7 @@ static func build_stats(profile: Dictionary) -> Array:
 	var lv := func(k): return Meta.level(p, k)
 	var sk := func(k): return int(s.sk[k])
 	return [
-		["SERANG", str(Data.num(s.damage)), src.call([[true, str(gear.name)], [lv.call("axe") > 0, "Upgrade Serangan Lv %d" % lv.call("axe")], [sk.call("kuat") > 0, "Lengan Kuat %d" % sk.call("kuat")], [Meta.mastery_level(p, int(p.char)) >= Data.MASTERY.size(), "Penguasaan ★5"], [Meta.forge_level(p, Meta.forge_key(p)) > 0, "%s +%d" % ["Asah Jurus" if hero.has("power") else "Tempa", Meta.forge_level(p, Meta.forge_key(p))]]])],
+		["SERANG", str(Data.num(s.damage)), src.call([[true, str(gear.name)], [lv.call("axe") > 0, "Upgrade Serangan Lv %d" % lv.call("axe")], [sk.call("kuat") > 0, "Lengan Kuat %d" % sk.call("kuat")], [Meta.mastery_level(p, int(p.char)) >= Data.MASTERY.size(), "Penguasaan ★5 +%d%%" % roundi((Data.MASTERY_BONUS - 1.0) * 100)], [Meta.forge_level(p, Meta.forge_key(p)) > 0, "%s +%d (+%d%%)" % ["Asah Jurus" if hero.has("power") else "Tempa Senjata", Meta.forge_level(p, Meta.forge_key(p)), roundi(Data.FORGE_STEP * Meta.forge_level(p, Meta.forge_key(p)) * 100)]]])],
 		["Laju tebang", Meta.koma(s.wait) + " dtk", src.call([[true, str(gear.name)], ["tebang" in p.slots, "Jimat Tebang"]])],
 		["Kritis", "%d%%" % roundi(s.crit * 100), src.call([["kritis" in p.slots, "Jimat Kritis"], [sk.call("kritis") > 0, "Mata Elang %d" % sk.call("kritis")]])],
 		["Nyawa", str(s.max_hearts), src.call([[true, "dasar"], [lv.call("hearts") > 0, "Upgrade Nyawa +%d" % lv.call("hearts")], [int(hero.get("hearts", 0)) != 0, "%s %+d" % [hero.name, int(hero.get("hearts", 0))]]])],
@@ -648,7 +648,7 @@ func apply(a: Dictionary) -> Array:
 # Simpanan untuk melanjutkan permainan yang terputus.
 # Naikkan bila bentuk "s" berubah (kunci baru di musuh dsb.): simpanan "Lanjutkan" lama jadi dibuang.
 const SAVE_FMT := 1
-const NEW_KEYS := ["fever", "hold", "streak", "fevers", "perfects", "props", "prop_wait", "swing", "swing_left", "taken", "curse", "curse_wait", "old_wait", "jurus_forge"]
+const NEW_KEYS := ["fever", "hold", "streak", "fevers", "perfects", "props", "prop_wait", "swing", "swing_left", "taken", "curse", "curse_wait", "old_wait", "jurus_forge", "reaksi_cnt"]
 
 
 func snapshot() -> Dictionary:
@@ -965,7 +965,7 @@ func _heavy(foe: Dictionary) -> bool:
 	return foe.kind == "bos" or Data.FOES[foe.kind].get("heavy", false)
 
 
-# Unsur di MUSUH: Bakar + Akar meledak; Beku pecah bila dihantam berat (lihat _hurt_foe).
+# Unsur di MUSUH: Bakar + Akar = MELEDAK!, Bakar + Beku = UAP!; Beku juga pecah dihantam berat (lihat _hurt_foe).
 func _element(foe: Dictionary, kind: String) -> Array:
 	if not foe in s.enemies or not kind in ["bakar", "beku", "akar"]:
 		return []
@@ -975,17 +975,43 @@ func _element(foe: Dictionary, kind: String) -> Array:
 	if (kind == "bakar" and float(foe.get("root", 0.0)) > 0.0) or (kind == "akar" and float(foe.get("burn", 0.0)) > 0.0):
 		foe.burn = 0.0
 		foe.root = 0.0
-		var out := [{"e": "reaksi", "kind": "meledak", "pos": foe.pos}]
-		var at: Vector2 = foe.pos
-		for other in s.enemies.duplicate():
-			if other.pos.distance_to(at) <= Data.BLAST_R:
-				out.append(_hurt_foe(other, Data.BLAST, at, false, true))
-		return out
+		return _react_area("meledak", foe.pos, Data.BLAST_R, Data.BLAST, 0.0)
+	if (kind == "bakar" and float(foe.get("chill", 0.0)) > 0.0) or (kind == "beku" and float(foe.get("burn", 0.0)) > 0.0):
+		foe.burn = 0.0
+		foe.chill = 0.0
+		return _react_area("uap", foe.pos, Data.STEAM_R, Data.STEAM, Data.STEAM_TIME)
 	match kind:
 		"bakar": foe.burn = Data.BURN_TIME
 		"beku": foe.chill = Data.CHILL_TIME
 		"akar": foe.root = 3.0
 	return []
+
+
+func _react_area(kind: String, at: Vector2, radius: float, damage: float, slow: float) -> Array:
+	var mine := hitter == ""
+	if mine:
+		s.reaksi_cnt[kind] += 1
+	if s.sync:  # tamu ikut melihat (dan menghitung bila pemicunya dia)
+		outbox.append({"k": "reaksi", "kind": kind, "pos": at, "by": hitter})
+	var out := [{"e": "reaksi", "kind": kind, "pos": at, "mine": mine}]
+	for other in s.enemies.duplicate():
+		if other.pos.distance_to(at) <= radius:
+			if slow > 0.0:
+				other.steam = slow
+			out.append(_hurt_foe(other, damage, at, false, false))
+	return out
+
+
+# Serangan api (tong, bom, panah api): pada MUSUH beku unsurnya lebih dulu supaya jadi UAP!, bukan PECAH!.
+func _fire_hit(foe: Dictionary, damage: float, from: Vector2, breaker: bool) -> Array:
+	if float(foe.get("chill", 0.0)) > 0.0:
+		var out := _element(foe, "bakar")
+		if foe in s.enemies:
+			out.append(_hurt_foe(foe, damage, from, false, breaker))
+		return out
+	var hit := [_hurt_foe(foe, damage, from, false, breaker)]
+	hit.append_array(_element(foe, "bakar"))
+	return hit
 
 
 # Hantaman berat pada MUSUH beku: kerusakan dobel, sekali per pembekuan.
@@ -995,6 +1021,7 @@ func _hurt_foe(foe: Dictionary, damage: float, from: Vector2, quiet := false, br
 		foe.chill = 0.0
 		foe.shattered = true
 		damage *= 2.0
+		s.reaksi_cnt.pecah += 1
 	var queued := outbox.size()
 	var hit := _wound(foe, damage, from, quiet, breaker)
 	if shatter:
@@ -1160,12 +1187,30 @@ func foes_packet() -> Array:
 
 # Unsur yang menempel, sebagai bit: 1 Bakar, 2 Beku, 4 Akar.
 static func elements(f: Dictionary) -> int:
-	return (1 if float(f.get("burn", 0.0)) > 0.0 else 0) | (2 if float(f.get("chill", 0.0)) > 0.0 else 0) | (4 if float(f.get("root", 0.0)) > 0.0 else 0)
+	return (1 if float(f.get("burn", 0.0)) > 0.0 else 0) | (2 if float(f.get("chill", 0.0)) > 0.0 else 0) | (4 if float(f.get("root", 0.0)) > 0.0 else 0) | (8 if float(f.get("steam", 0.0)) > 0.0 else 0)
 
 
 func fire_packet() -> Array:
 	var f: Dictionary = s.fire
 	return [f.hp, f.wave, f.next, f.wood, f.coal, f.paid, f.pads.map(func(p): return p.lv)]
+
+
+# Peti suplai di arena, untuk tamu (bidang terpisah: tamu versi lama mengabaikannya).
+func supply_packet() -> Array:
+	return s.props.filter(func(p): return Data.FIRE_SUPPLY.has(p.kind)).map(func(p): return [p.id, p.kind, p.pos])
+
+
+func _take_supply(list: Array) -> Array:
+	var old: Array = s.props.filter(func(p): return Data.FIRE_SUPPLY.has(p.kind)).map(func(p): return p.id)
+	var gone: Array = s.fire.get("got", [])
+	s.props = s.props.filter(func(p): return not Data.FIRE_SUPPLY.has(p.kind))
+	var out := []
+	for row in list.slice(0, 6):
+		if row is Array and row.size() == 3 and Data.FIRE_SUPPLY.has(row[1]) and not int(row[0]) in gone:
+			s.props.append({"id": int(row[0]), "kind": row[1], "pos": _clean_spot(row[2], Vector2.ZERO), "fuse": -1.0})
+			if not int(row[0]) in old:
+				out.append({"e": "peti_datang"})
+	return out
 
 
 # Tamu: keadaan api dan tapak mengikuti host.
@@ -1209,17 +1254,32 @@ func net_apply(msg: Dictionary, from: String, me: String, at: Vector2, air: bool
 			if ev.get("k") == "freeze":  # tamu memakai jam beku: semua musuh berhenti
 				s.frozen = 5.0
 				continue
-			if s.has("fire") and ev.get("k") in ["bahan", "bangun", "kirim"]:
+			if s.has("fire") and ev.get("k") in ["bahan", "bangun", "kirim", "peti"]:
+				hitter = from
 				match ev.k:
+					"peti":
+						for prop in s.props.duplicate():
+							if prop.id == int(ev.get("id", -1)) and Data.FIRE_SUPPLY.has(prop.kind):
+								s.props.erase(prop)
+								s.fire["wood" if prop.kind == "peti_kayu" else "coal"] += Data.FIRE_SUPPLY[prop.kind]
+								_news("peti", {"kind": prop.kind})
+								out.append({"e": "kabar", "act": "peti", "by": from, "kind": prop.kind})
 					"bahan":
 						s.fire.wood += clampi(int(ev.get("wood", 0)), 0, 200)
 						s.fire.coal += clampi(int(ev.get("coal", 0)), 0, 200)
 					"bangun":
 						var i := int(ev.get("i", -1))
 						if i >= 0 and i < s.fire.pads.size():
-							out.append_array(_build(i, s.fire.pads[i].pos))
+							var done := _build(i, s.fire.pads[i].pos, int(ev.get("lv", -1)))
+							if not done.is_empty() and done[0].e == "bangun":
+								out.append_array(done)
+								out.append({"e": "kabar", "act": "bangun", "by": from, "i": i, "lv": s.fire.pads[i].lv})
 					"kirim":
-						out.append_array(_send_wave())
+						var waiting: float = s.fire.next
+						_send_wave()
+						if s.fire.next != waiting:
+							out.append({"e": "kabar", "act": "kirim", "by": from})
+				hitter = ""
 				continue
 			if ev.get("k") == "el" and not foe.is_empty():
 				hitter = from
@@ -1247,6 +1307,17 @@ func net_apply(msg: Dictionary, from: String, me: String, at: Vector2, air: bool
 			hitter = ""
 			continue
 		match ev.get("k"):
+			"reaksi":
+				var kind := str(ev.get("kind", ""))
+				if s.reaksi_cnt.has(kind):
+					var mine: bool = str(ev.get("by")) == me
+					if mine:
+						s.reaksi_cnt[kind] += 1
+					out.append({"e": "reaksi", "kind": kind, "pos": _clean_spot(ev.get("pos"), at), "mine": mine})
+			"kabar":
+				var i := int(ev.get("i", 0))
+				if str(ev.get("by")) != me and s.has("fire") and str(ev.get("act")) in ["bangun", "kirim", "peti"] and i >= 0 and i < s.fire.pads.size():
+					out.append({"e": "kabar", "act": str(ev.act), "by": str(ev.get("by")), "i": i, "lv": clampi(int(ev.get("lv", 0)), 0, 3), "kind": str(ev.get("kind", ""))})
 			"kill":
 				if foe.is_empty():
 					continue
@@ -1282,6 +1353,8 @@ func net_apply(msg: Dictionary, from: String, me: String, at: Vector2, air: bool
 		out.append_array(_take_foes(msg.foes))
 		if s.has("fire") and msg.get("fire") is Array and msg.fire.size() == 7:
 			out.append_array(_take_fire(msg.fire))
+		if s.has("fire") and msg.get("supply") is Array:
+			out.append_array(_take_supply(msg.supply))
 		if s.mode == "buru" and msg.get("hunt") is Array and msg.hunt.size() == 3:
 			if int(msg.hunt[0]) > s.hunt.wave:
 				s.hunt.wave = int(msg.hunt[0])
@@ -1340,6 +1413,7 @@ func _take_foes(list: Array) -> Array:
 			foe.burn = 1.0 if bits & 1 else 0.0
 			foe.chill = 0.5 if bits & 2 else 0.0
 			foe.root = 1.0 if bits & 4 else 0.0
+			foe.steam = 0.5 if bits & 8 else 0.0
 		now.append(foe)
 	s.enemies = now
 	return out
@@ -1597,7 +1671,7 @@ func _fire(dt: float, at: Vector2) -> Array:
 			foe.max = foe.hp
 			out.append({"e": "spawn", "id": foe.id})
 		out.append({"e": "gelombang_api", "n": f.wave})
-		if f.wave >= 4 and f.wave % 3 == 1 and s.coop <= 1:  # ponytail: peti suplai hanya main sendiri; kirim s.props ke tamu bila mau co-op juga
+		if f.wave >= 4 and f.wave % 3 == 1:
 			var kind := "peti_kayu" if f.wave % 2 == 0 else "peti_bara"
 			s.props.append({"id": _id(), "kind": kind, "pos": fit(Vector2.from_angle(rng.randf() * TAU) * 12.0, 0.5), "fuse": -1.0})
 			out.append({"e": "peti_datang"})
@@ -1669,10 +1743,20 @@ func _send_wave() -> Array:
 	s.fire.wood += wood
 	s.fire.coal += coal
 	s.fire.next = 0.0
+	_news("kirim", {})
+	if hitter != "":  # tamu yang menekan: host cukup diberi tahu lewat kabar
+		return []
 	return [{"e": "kirim", "wood": wood, "coal": coal}]
 
 
-func _build(i: int, at: Vector2) -> Array:
+# Jaga Api bersama: beri tahu semua HP siapa memakai persediaan.
+func _news(act: String, more: Dictionary) -> void:
+	if s.sync and not s.puppet:
+		outbox.append(more.merged({"k": "kabar", "act": act, "by": hitter}))
+
+
+# seen = tingkat tapak yang dilihat pengirim; -1 = tidak dikirim.
+func _build(i: int, at: Vector2, seen := -1) -> Array:
 	if not s.has("fire") or i < 0 or i >= s.fire.pads.size():
 		return []
 	var f: Dictionary = s.fire
@@ -1680,20 +1764,31 @@ func _build(i: int, at: Vector2) -> Array:
 	if at.distance_to(pad.pos) > 2.5:
 		return []
 	if s.puppet:  # tamu: bahan bersama dipegang host
-		outbox.append({"k": "bangun", "i": i})
+		outbox.append({"k": "bangun", "i": i, "lv": pad.lv})
+		return []
+	# dua pemain menekan tapak yang sama hampir bersamaan: hanya yang pertama dibayar
+	if s.sync and ((seen >= 0 and seen != pad.lv) or (pad.get("by", hitter) != hitter and s.elapsed - float(pad.get("built", -9.0)) < 1.5)):
 		return []
 	if pad.lv >= 3:  # sudah penuh: pakai kayu untuk memulihkan api
 		if f.wood < Data.FIRE_REPAIR or f.hp >= 100.0:
 			return [{"e": "kurang"}]
 		f.wood -= Data.FIRE_REPAIR
 		f.hp = minf(f.hp + 15.0, 100.0)
-		return [{"e": "bangun", "i": i}]
+		return _built(i)
 	var cost: Array = Data.FIRE_BUILD[pad.type][1][pad.lv]
 	if f.wood < cost[0] or f.coal < cost[1]:
 		return [{"e": "kurang"}]
 	f.wood -= cost[0]
 	f.coal -= cost[1]
 	pad.lv += 1
+	return _built(i)
+
+
+func _built(i: int) -> Array:
+	var pad: Dictionary = s.fire.pads[i]
+	pad.by = hitter
+	pad.built = s.elapsed
+	_news("bangun", {"i": i, "lv": pad.lv})
 	return [{"e": "bangun", "i": i}]
 
 
@@ -1726,10 +1821,14 @@ func _extras(dt: float, at: Vector2, air: bool) -> Array:
 				s.props.erase(prop)
 				out.append_array(_open_curse(prop.pos))
 		elif Data.FIRE_SUPPLY.has(prop.kind):
-			if at.distance_to(prop.pos) <= PICK + 0.4:
-				var key := "wood" if prop.kind == "peti_kayu" else "coal"
-				s.fire[key] += Data.FIRE_SUPPLY[prop.kind]
+			if at.distance_to(prop.pos) <= PICK + 0.4 and s.hearts > 0:
 				s.props.erase(prop)
+				if s.puppet:  # tamu: host yang menambah persediaan (peti hanya bisa diambil sekali)
+					s.fire.got = s.fire.get("got", []) + [prop.id]
+					outbox.append({"k": "peti", "id": prop.id})
+				else:
+					s.fire["wood" if prop.kind == "peti_kayu" else "coal"] += Data.FIRE_SUPPLY[prop.kind]
+					_news("peti", {"kind": prop.kind})
 				out.append({"e": "suplai", "kind": prop.kind, "value": Data.FIRE_SUPPLY[prop.kind]})
 		elif prop.kind == "jamur":
 			if at.distance_to(prop.pos) <= PICK and s.hearts < s.max_hearts and s.hearts > 0:
@@ -1743,8 +1842,7 @@ func _extras(dt: float, at: Vector2, air: bool) -> Array:
 				out.append({"e": "ledak", "pos": prop.pos})
 				for foe in s.enemies.duplicate():
 					if foe.pos.distance_to(prop.pos) <= 3.5:
-						out.append(_hurt_foe(foe, 5.0 + s.level, prop.pos, false, true))
-						out.append_array(_element(foe, "bakar"))
+						out.append_array(_fire_hit(foe, 5.0 + s.level, prop.pos, true))
 	if s.mode in ["babak", "jelajah", "ekspedisi"] and not s.shared:
 		s.old_wait -= dt
 		if s.old_wait <= 0.0:
@@ -1812,6 +1910,8 @@ func _move_foes(dt: float, at: Vector2, air: bool) -> Array:
 				out.append(_hurt_foe(foe, 0.2, foe.pos, true))
 				if not foe in s.enemies:
 					continue
+		if float(foe.get("steam", 0.0)) > 0.0:
+			foe.steam -= dt
 		if float(foe.get("root", 0.0)) > 0.0:
 			foe.root -= dt
 		if float(foe.get("burn", 0.0)) > 0.0:  # terbakar: tiap 0,5 detik 0,2 kerusakan
@@ -1852,7 +1952,7 @@ func _move_foes(dt: float, at: Vector2, air: bool) -> Array:
 			foe.erase("raider")  # tersangkut Pagar Duri
 		var aim := _aim_at(foe, at)  # co-op: pemain hidup terdekat
 		if s.has("fire") and (foe.get("raider", false) or aim == Vector2.INF or aim.distance_to(foe.pos) > 4.0 or (s.down > 0.0 and not s.sync)):
-			_siege(foe, dt)
+			_siege(foe, dt * _pace(foe))
 			continue
 		if foe.has("face") and aim != Vector2.INF:  # berbalik pelan: sesudah HINDAR ada celah dari samping atau belakang
 			foe.blind = maf(float(foe.get("blind", 0.0)) - dt)
@@ -1860,9 +1960,9 @@ func _move_foes(dt: float, at: Vector2, air: bool) -> Array:
 				foe.face = foe.face.rotated(clampf(foe.face.angle_to(aim - foe.pos), -1.8 * dt, 1.8 * dt))
 		if aim != Vector2.INF:
 			if Data.FOES[foe.kind].get("support", false):
-				out.append_array(_support(foe, dt, aim))
+				out.append_array(_support(foe, dt * _pace(foe), aim))
 				continue
-			out.append_array(_act(foe, dt, aim, at, air))
+			out.append_array(_act(foe, dt * _pace(foe), aim, at, air))
 	return out
 
 
@@ -1886,6 +1986,11 @@ func _support(foe: Dictionary, dt: float, aim: Vector2) -> Array:
 
 
 # `aim` = pemain yang dikejar, `at` = posisi saya (luka hanya dihitung untuk saya).
+# Terkena UAP!: gerak dan ancang-ancang setengah kecepatan.
+func _pace(foe: Dictionary) -> float:
+	return Data.STEAM_SLOW if float(foe.get("steam", 0.0)) > 0.0 else 1.0
+
+
 func _act(foe: Dictionary, dt: float, aim: Vector2, at: Vector2, air: bool) -> Array:
 	var info: Dictionary = Data.FOES[foe.kind]
 	var boss: bool = foe.kind == "bos"
@@ -2144,12 +2249,14 @@ func _use_item(type: String, at := Vector2.INF) -> Array:
 			s.frozen = 5.0
 			if s.puppet:
 				outbox.append({"k": "freeze"})
+			for foe in s.enemies.duplicate():
+				if float(foe.get("burn", 0.0)) > 0.0:
+					out.append_array(_element(foe, "beku"))
 		"ganda": s.double = 10.0
 		"bom":
 			s.shots.clear()
 			for foe in s.enemies.duplicate():
-				out.append(_hurt_foe(foe, 6.0, foe.pos + Vector2.RIGHT))
-				out.append_array(_element(foe, "bakar"))
+				out.append_array(_fire_hit(foe, 6.0, foe.pos + Vector2.RIGHT, false))
 			for ore in s.ores.duplicate():  # bom juga memecahkan Pintu Retak di dekatnya
 				if ore.type == "retak" and ore.pos.distance_to(at) < 8.0:
 					out.append(_break(ore, at))

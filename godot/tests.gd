@@ -1,4 +1,4 @@
-# Update terakhir: Minggu, 20/12/2026 17:52 WIB
+# Update terakhir: Minggu, 20/12/2026 18:38 WIB
 # godot --headless --path . --script tests.gd
 extends SceneTree
 
@@ -32,6 +32,84 @@ func _tik(g, detik: float, at: Vector2) -> Array:
 	for i in int(detik / 0.1):
 		out.append_array(g.apply({"t": "tick", "dt": 0.1, "at": at, "air": true}))
 	return out
+
+
+func _uji_523() -> void:
+	var M = load("res://meta.gd")
+	var L = load("res://link.gd")
+	for mode in ["", "tebang", "bos", "api"]:
+		for room in [{"t": "online", "k": "012345", "m": mode}, {"t": "lan", "ip": "192.168.1.5", "p": 7777, "m": mode}]:
+			for url in [L.web(room, "5.23.0"), L.app(room, "5.23.0")]:
+				var got: Dictionary = L.parse("Ayo main!\n%s\nsampai jumpa" % url)
+				check(got.get("t") == room.t and got.get("m") == mode and got.get("k", got.get("ip")) == room.get("k", room.get("ip")) and got.v == "5.23.0", "tautan %s %s" % [room.t, mode])
+			var text: String = L.message("Ani", room, "5.23.0", "https://x/apk")
+			check(L.parse(text).get("t") == room.t, "pesan undangan bisa ditempel (%s %s)" % [room.t, mode])
+	check(L.parse(" 123 456 ").get("k") == "123456" and L.parse("192.168.0.9").get("ip") == "192.168.0.9", "tempel kode polos berspasi dan IP")
+	for bad in ["", "12345", "1234567", "-12345", "halo", "rimbatycoon://join?t=online&k=12345", "rimbatycoon://join?t=online&k=12345a", "rimbatycoon://join?t=x&k=123456",
+			"rimbatycoon://join?t=lan&ip=999.1.1.1", "rimbatycoon://join?t=lan&ip=1.2.3.4&p=80", "rimbatycoon://join?t=lan&ip=1.2.3.4&p=70000", "rimbatycoon://join?t=online&k=123456&m=hapus",
+			"rimbatycoon://join?t=online&k=123456&k=999999", "rimbatycoon://join?t=online&k=123456;end", "https://jahat.example/join?t=online&k=123456", "rimbatycoon://join?" + "a".repeat(3000)]:
+		check(L.parse(bad).is_empty(), "tautan rusak ditolak: " + bad.left(60))
+	check(L.take().is_empty(), "di PC tidak ada tautan masuk")
+
+	var w := Game.new()
+	w.setup(1, 0, {}, "buru")
+	w.s.enemies.clear()
+	var a: Dictionary = w.spawn_foe("golem", Vector2(2, 0))
+	var near: Dictionary = w.spawn_foe("golem", Vector2(3, 0))
+	var boss: Dictionary = w.spawn_foe("bos", Vector2(2.5, 1))
+	w._element(a, "bakar")
+	var before: float = near.hp
+	var steam: Array = w._element(a, "beku")
+	check(steam[0].kind == "uap" and is_equal_approx(before - near.hp, Data.STEAM) and near.steam > 0.0 and boss.steam > 0.0 and w._pace(boss) == Data.STEAM_SLOW and w.s.reaksi_cnt.uap == 1, "UAP: bakar + beku, melambat, tercatat, bos aman")
+	w._element(near, "beku")
+	var hit: Array = w._fire_hit(near, 1.0, Vector2.ZERO, true)
+	check(hit[0].get("kind") == "uap" and not hit.any(func(e): return e.get("es", false)), "api pada yang beku jadi UAP, bukan PECAH")
+	for i in 40:
+		w.apply({"t": "tick", "dt": 0.1, "at": Vector2.ZERO})
+
+	# Jaga Api bersama: peti suplai, kabar, dan balapan tapak
+	var host := Game.new()
+	host.setup(0, 77, {"coop": 2}, "api")
+	host.s.sync = true
+	var guest := Game.new()
+	guest.setup(0, 77, {"coop": 2}, "api")
+	guest.s.sync = true
+	guest.s.puppet = true
+	host.s.props.append({"id": 900, "kind": "peti_kayu", "pos": Vector2(9, 9), "fuse": -1.0})
+	guest.net_apply({"foes": [], "supply": host.supply_packet()}, "h", "t2", Vector2.ZERO, false)
+	check(guest.s.props.any(func(p): return p.id == 900), "peti suplai sampai ke tamu")
+	guest.apply({"t": "tick", "dt": 0.1, "at": Vector2(9, 9)})
+	var wood: int = host.s.fire.wood
+	var seen: Array = host.net_apply({"ev": guest.outbox.duplicate()}, "t2", "h", Vector2.ZERO, false)
+	host.net_apply({"ev": guest.outbox.duplicate()}, "t2", "h", Vector2.ZERO, false)
+	check(host.s.fire.wood == wood + Data.FIRE_SUPPLY.peti_kayu and seen.any(func(e): return e.e == "kabar" and e.act == "peti"), "peti tamu dihitung sekali dan diberitakan")
+	guest.net_apply({"foes": [], "supply": []}, "h", "t2", Vector2.ZERO, false)
+	check(not guest.s.props.any(func(p): return p.id == 900), "peti hilang di tamu")
+	var pad: Vector2 = host.s.fire.pads[0].pos
+	host.s.fire.wood = 500
+	host.s.fire.coal = 500
+	host.apply({"t": "bangun", "i": 0, "at": pad})
+	host.net_apply({"ev": [{"k": "bangun", "i": 0, "lv": 0}]}, "t2", "h", Vector2.ZERO, false)
+	host.net_apply({"ev": [{"k": "bangun", "i": 0, "lv": 1}]}, "t2", "h", Vector2.ZERO, false)
+	check(host.s.fire.pads[0].lv == 1, "tapak yang sama tidak dibayar dua kali")
+	host.s.elapsed += 2.0
+	var told: Array = host.net_apply({"ev": [{"k": "bangun", "i": 0, "lv": 1}]}, "t2", "h", Vector2.ZERO, false)
+	check(host.s.fire.pads[0].lv == 2 and told.any(func(e): return e.e == "kabar" and e.by == "t2"), "sesudah jeda teman boleh menaikkan, host diberi tahu")
+	var heard: Array = guest.net_apply({"ev": host.outbox.duplicate()}, "h", "t2", pad, false)
+	check(heard.any(func(e): return e.e == "kabar" and e.act == "bangun" and e.by == ""), "tamu mendengar host membangun")
+
+	var train := {"mode": "buru", "felled": 3, "kills": 4}
+	M.train(M.load_from({}), train)
+	check(train.mastery_gain == 7, "penguasaan sesi dicatat untuk layar hasil")
+	var p: Dictionary = M.load_from({"task": {"date": "2026-12-20", "ids": [0, 1, 2], "got": {}, "done": []}})
+	check(M.tasks(p, "2026-12-20").size() == 3 and Data.TASKS[0][0] == "dash" and Data.WEEKLY[5][0] == "trip", "misi lama tetap di nomor yang sama")
+	var old := Game.new()
+	old.setup(1, 0, {}, "buru")
+	var snap: Dictionary = old.snapshot()
+	snap.erase("reaksi_cnt")
+	var back := Game.new()
+	back.setup(1, 0, {}, "buru")
+	check(back.resume(snap) and back.s.reaksi_cnt.uap == 0, "simpanan v5.22 tetap bisa dilanjutkan")
 
 
 func _uji_522() -> void:
@@ -1733,6 +1811,7 @@ func _init() -> void:
 	_uji_520()
 	_uji_521()
 	_uji_522()
+	_uji_523()
 	var berita: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://baru.json"))
 	var adegan := FileAccess.get_file_as_string("res://alat/video.gd")
 	check(berita.fitur.all(func(f): return f.has_all(["id", "judul", "sebelum", "sesudah", "durasi"]) and ("func _seg_%s(" % f.id) in adegan), "baru.json lengkap dan punya adegan video")

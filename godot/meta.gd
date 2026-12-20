@@ -1,4 +1,4 @@
-# Update terakhir: Minggu, 20/12/2026 16:41 WIB
+# Update terakhir: Minggu, 20/12/2026 18:31 WIB
 # Profil pemain di luar babak: koin, barang, upgrade, karakter, misi, rekor. Murni data.
 class_name Meta
 extends RefCounted
@@ -178,6 +178,7 @@ static func train(p: Dictionary, s: Dictionary) -> void:
 	var total: int = int(s.get("felled", 0)) + int(s.get("kills", 0)) + int(s.get("bosses", 0))
 	var gain: int = maxi(total - int(s.get("mastered", 0)), 0)
 	s.mastered = total
+	s.mastery_gain = int(s.get("mastery_gain", 0)) + gain
 	var hero := int(p.char)
 	var before := mastery_level(p, hero)
 	p.mastery[str(hero)] = int(p.mastery.get(str(hero), 0)) + gain

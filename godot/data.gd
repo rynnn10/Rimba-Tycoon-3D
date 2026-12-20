@@ -1,4 +1,4 @@
-# Update terakhir: Minggu, 20/12/2026 17:52 WIB
+# Update terakhir: Minggu, 20/12/2026 18:31 WIB
 # Semua angka dan daftar game. Ubah keseimbangan permainan di sini.
 class_name Data
 extends RefCounted
@@ -157,6 +157,10 @@ const BLAST := 4.0  # reaksi MELEDAK! (Bakar + Akar): kerusakan area
 const BLAST_R := 3.0
 const BURN_TIME := 4.0
 const CHILL_TIME := 2.5  # Beku: MUSUH biasa diam selama ini
+const STEAM := 1.5  # reaksi UAP! (Bakar + Beku): kerusakan area kecil
+const STEAM_R := 2.5
+const STEAM_TIME := 2.5  # gerak dan ancang-ancang MUSUH melambat
+const STEAM_SLOW := 0.5
 const FIRE_ALLY_HP := 0.35  # Jaga Api bersama: nyawa gelombang +35% per teman
 const SHIELD_CUT := 0.4  # sisa kerusakan yang menembus perisai depan
 const CURSE_TIME := 15.0  # Peti Terkutuk
@@ -364,6 +368,7 @@ const TASKS := [
 	["dash", "Pakai HINDAR", 10, 60], ["perfect", "Hindar Sempurna", 3, 100], ["jurus", "Pakai JURUS", 3, 70],
 	["boss", "Kalahkan bos", 1, 150], ["kill", "Kalahkan MUSUH", 25, 80], ["fall", "Tebang pohon", 40, 80],
 	["sell_wood", "Jual kayu di toko", 20, 60], ["ore", "Tambang batu atau peti", 8, 80],
+	["reaksi", "Picu Reaksi Unsur", 3, 90], ["taktis", "Kalahkan Tameng Rimba / Dukun Kabut", 3, 90], ["gaya", "Raih Peringkat Gaya A atau S", 1, 100],
 ]
 # Pengelompokan layar "Mau main apa?" (hanya tampilan, syarat buka tidak berubah).
 const MODE_GROUPS := [
@@ -379,6 +384,9 @@ const WEEKLY := [
 	["fall", "Tebang pohon", 200, {"coins": 450, "kristal": 4, "taring": 1}],
 	["ore", "Tambang batu atau peti", 40, {"coins": 400, "kristal": 6, "taring": 1}],
 	["trip", "Tamatkan Ekspedisi atau Gua Rahasia", 1, {"coins": 700, "kristal": 8, "taring": 2}],
+	["reaksi", "Picu Reaksi Unsur", 20, {"coins": 500, "kristal": 6, "taring": 1}],
+	["taktis", "Kalahkan Tameng Rimba / Dukun Kabut", 15, {"coins": 550, "kristal": 5, "taring": 2}],
+	["gaya", "Raih Peringkat Gaya A atau S", 5, {"coins": 600, "kristal": 6, "taring": 1}],
 ]
 # Gelar, aura, bingkai: hanya tampilan, tidak menambah kekuatan. "need" diperiksa di Meta.earned.
 const COSMETICS := {

@@ -1,4 +1,4 @@
-# Update terakhir: Kamis, 17/12/2026 08:55 WIB
+# Update terakhir: Minggu, 20/12/2026 18:34 WIB
 # Efek 3D: peluru, tebasan, tanda bahaya, dan animasi jurus tiap karakter. `w` = world.gd.
 extends RefCounted
 
@@ -78,12 +78,16 @@ static func bolt(w, arrow: bool, color: Color) -> Node3D:
 
 # Tiga garis cakaran melengkung yang membesar lalu hilang.
 static func slash(w, at: Vector2, to: Vector2, color: Color) -> void:
-	var root := Node3D.new()
+	var key := "tebas:" + color.to_html()
+	var root: Node3D = w.take(key)
+	var fresh := root == null
+	if fresh:
+		root = Node3D.new()
+		w.add_child(root)
 	var dir := (to - at).normalized()
 	root.position = Vector3(at.x + dir.x * 0.9, 1.0, at.y + dir.y * 0.9)
 	root.rotation.y = atan2(dir.x, dir.y)
-	w.add_child(root)
-	for lane in 3:
+	for lane in 3 if fresh else 0:
 		for i in 7:
 			var a := -0.9 + i * 0.3
 			var box := BoxMesh.new()
@@ -95,7 +99,7 @@ static func slash(w, at: Vector2, to: Vector2, color: Color) -> void:
 	var tw := root.create_tween()
 	tw.tween_property(root, "scale", Vector3.ONE * 1.35, 0.16).from(Vector3.ONE * 0.5)
 	tw.tween_interval(0.05)
-	tw.tween_callback(root.queue_free)
+	tw.tween_callback(w.give.bind(key, root))
 
 
 static func _prism(w, radius: float, height: float, color: Color, glow := 0.6) -> MeshInstance3D:

@@ -1271,6 +1271,212 @@ func _seg_reaksi() -> void:
 	await wait(1.2)
 
 
+# Kursi teman disimulasikan: tanpa jaringan sungguhan.
+func _kursi(backend: String, hosting: bool) -> void:
+	var mb = m.mabar
+	mb.seats.clear()
+	mb.net.backend = backend
+	mb.net.hosting = hosting
+	mb.net.code = "482913"
+	mb.net.set_process(false)  # tanpa soket sungguhan
+	mb.net.id = "a" if hosting else "b"
+	mb.host_id = "a"
+	for row in [["a", "Penebang", 0], ["b", "Rani", 1]]:
+		mb.seats[row[0]] = mb.clean({"name": row[1], "char": row[2], "api": backend == "lan", "ready": true, "hearts": 5})
+
+
+func _lepas() -> void:
+	m.mabar.net.set_process(true)
+	m.mabar.net.code = ""
+	var mb = m.mabar
+	mb.seats.clear()
+	mb.net.backend = ""
+	mb.net.hosting = false
+	mb.coop = false
+	mb.api = false
+
+
+func _seg_undang() -> void:
+	_lift(false)
+	m.show_menu()
+	_kursi("lan", true)
+	load("res://social.gd").lobby(m)
+	_sub("Host lobi Wi-Fi: Bagikan Link dan Salin Undangan")
+	await wait(2.2)
+	await _press("Salin Undangan", 2.0)
+	m.close_popup()
+	_kursi("online", false)
+	load("res://social.gd").lobby(m)
+	_sub("Tamu di room online juga bisa mengajak (simulasi)")
+	await wait(1.6)
+	await _press("Salin Undangan", 1.8)
+	m.close_popup()
+	_lepas()
+
+
+func _seg_tempel() -> void:
+	_lift(false)
+	m.show_menu()
+	_lepas()
+	var link = load("res://link.gd")
+	DisplayServer.clipboard_set(link.message("Rani", {"t": "lan", "ip": "127.0.0.1", "p": 7777, "m": "api"}, news.versi, "https://github.com/rynnn10/rimba-tycoon-rilis/releases/latest"))
+	load("res://social.gd").lobby(m)
+	_sub("Salin pesan teman, lalu tekan Tempel & Gabung")
+	await wait(2.6)
+	await _press("Tempel", 0.4)
+	_sub("Game membaca undangan dan menyambung ke room")
+	await wait(3.0)
+	m.mabar.leave()
+	m.close_popup()
+	_lepas()
+
+
+func _seg_bukatautan() -> void:
+	await _arena_tetap()
+	_sub("Simulasi: tautan undangan diketuk saat sedang main")
+	await _hit(2, 0.6)
+	m.open_link({"t": "lan", "ip": "127.0.0.1", "p": 7777, "m": "api", "v": news.versi})
+	await wait(2.6)
+	_sub("Ditanya dulu sebelum keluar, lalu masuk ke room")
+	await _press("Masuk", 3.0)
+	m.mabar.leave()
+	m.close_popup()
+	_lepas()
+
+
+func _seg_uap() -> void:
+	await _arena()
+	m.profile.merge({"owned": range(Data.CHARS.size()), "char": Data.CHARS.map(func(c): return c.name).find("Pawana")}, true)
+	await _arena_tetap()
+	var at: Vector2 = m.world.pos2()
+	var a := _musuh("golem", Vector2(2.2, 0.0), 300.0)
+	var b := _musuh("golem", Vector2(2.6, 1.6), 300.0)
+	a.stun = 30.0
+	b.stun = 30.0
+	m.game.s.props.append({"id": 902, "kind": "tong", "pos": at + Vector2(1.6, -1.2), "fuse": -1.0})
+	_sub("Tong meledak: MUSUH jadi BAKAR")
+	await wait(0.6)
+	await _hit(1, 1.5)
+	_sub("Jam beku pada yang terbakar: UAP! dan melambat")
+	m._react(m.game._use_item("beku"))
+	await wait(2.6)
+	_sub("Kena JURUS Akar sesudah dibakar: MELEDAK!")
+	m.game.s.frozen = 0.0
+	for f in [a, b]:
+		f.hp = 300.0
+		f.burn = 4.0
+		f.steam = 0.0
+	m.game.s.rage = Game.RAGE
+	m._skill()
+	await wait(2.0)
+	_sub("Sapuan Berat pada yang beku: PECAH!")
+	for f in [a, b]:
+		f.hp = 300.0
+		f.root = 0.0
+		f.burn = 0.0
+		f.chill = 5.0
+		f.pos = m.world.pos2() + Vector2(-1.4 if f == a else -1.8, 0.0 if f == a else 1.0)
+	await _hit(3, 0.5)
+	await wait(0.6)
+
+
+func _seg_petiberdua() -> void:
+	_lift(false)
+	m.show_menu()
+	var mb = m.mabar
+	_kursi("", false)
+	mb.net.id = "a"
+	mb.coop = true
+	mb.api = true
+	m.start(0, "api", {}, 77)
+	m.game.s.safe = 999.0
+	m.game.s.fire.wave = 4
+	m.game.s.fire.next = 999.0
+	var crate := {"id": 903, "kind": "peti_kayu", "pos": m.world.pos2() + Vector2(3.0, 1.5), "fuse": -1.0}
+	m.game.s.props.append(crate)
+	var pad: Vector2 = m.game.s.fire.pads[0].pos
+	var mate: Dictionary = mb.seats.b
+	mate.x = pad.x + 2.2
+	mate.y = pad.y + 0.6
+	_sub("Peti suplai kini muncul juga saat berdua (simulasi)")
+	await wait(1.4)
+	await _dekati(crate.pos, 1.6)
+	await wait(1.2)
+	_sub("Teman membangun: ada kabar di layar (simulasi)")
+	m.game.s.fire.pads[0].lv = 1
+	m._react([{"e": "bangun", "i": 0}, {"e": "kabar", "act": "bangun", "by": "b", "i": 0, "lv": 1}])
+	await wait(2.8)
+	_sub("Teman menekan Kirim Sekarang")
+	m._react([{"e": "kabar", "act": "kirim", "by": "b"}])
+	m.game.s.fire.next = 0.1
+	await wait(1.0)
+	m.game.s.fire.next = 999.0
+	await wait(1.8)
+	_lepas()
+
+
+func _seg_rapor() -> void:
+	await _arena()
+	m.profile.merge({"mastery": {"0": 190}, "hunt": 0}, true)
+	m.start(0, "buru")
+	await wait(0.4)
+	m.game.s.mastery_gain = 24
+	m.game.s.mastery_up = 2
+	m.profile.mastery = {"0": 214}
+	m.game.s.reaksi_cnt = {"meledak": 3, "pecah": 2, "uap": 1}
+	m.game.s.hunt.won = true
+	m.game.s.over = true
+	m._finish(3, false)
+	_sub("Hasil: Penguasaan, bintang naik, dan Reaksi Unsur")
+	await wait(4.2)
+	_sub("Menang: langsung ke Bos Berikutnya")
+	await _press("Bos Berikutnya", 2.4)
+	m.close_popup()
+
+
+func _seg_asalkuat() -> void:
+	_lift(false)
+	m.show_menu()
+	m.profile.merge({"char": 0, "weapon": 0, "mastery": {}, "forge": {}}, true)
+	var key = Meta.forge_key(m.profile)
+	Layar.stats(m)
+	_sub("Kekuatanmu: angka susunan yang sedang dipakai")
+	await wait(2.0)
+	m.close_popup()
+	m.profile.forge = {str(key): 3}
+	Layar.stats(m)
+	_sub("Sesudah Tempa +3: persennya tertulis")
+	await wait(2.4)
+	m.close_popup()
+	m.profile.mastery = {"0": 1200}
+	Layar.stats(m)
+	_sub("Penguasaan bintang 5 juga tertulis persennya")
+	await wait(2.4)
+	m.close_popup()
+
+
+func _seg_misibaru() -> void:
+	_lift(false)
+	m.show_menu()
+	m.profile.task = {"date": Layar.today(), "ids": [], "got": {"reaksi": 3}, "done": []}
+	for i in Data.TASKS.size():
+		if Data.TASKS[i][0] in ["reaksi", "taktis", "gaya"]:
+			m.profile.task.ids.append(i)
+	Layar.missions(m)
+	_sub("Misi harian: reaksi, MUSUH khusus, Peringkat Gaya")
+	await wait(2.0)
+	await _press("Ambil", 1.6)
+	var list: Array = m.find_children("*", "ScrollContainer", true, false).filter(func(x): return x.is_visible_in_tree() and not x.is_queued_for_deletion())
+	if not list.is_empty():
+		_sub("Misi mingguan juga bertambah")
+		var tw: Tween = list.back().create_tween()
+		tw.tween_property(list.back(), "scroll_vertical", 520, 1.6)
+		tw.tween_interval(0.8)
+		tw.tween_property(list.back(), "scroll_vertical", 80, 1.4)
+	await wait(3.6)
+	m.close_popup()
+
+
 func _arena_tetap() -> void:
 	await _mode("buru", 0)
 	var s: Dictionary = m.game.s

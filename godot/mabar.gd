@@ -1,4 +1,4 @@
-# Update terakhir: Minggu, 20/12/2026 17:52 WIB
+# Update terakhir: Minggu, 20/12/2026 18:27 WIB
 # Mabar "Lomba Tebang": semua pemain main babak yang sama (benih sama) serentak,
 # saling melihat posisi dan skor. Host menyimpan daftar pemain dan menyiarkannya.
 extends Node
@@ -88,14 +88,14 @@ func host(online: bool, me: Dictionary) -> void:
 		net.host_lan()
 
 
-func join(online: bool, target: String, me: Dictionary) -> void:
+func join(online: bool, target: String, me: Dictionary, port := Net.PORT) -> void:
 	_reset()
 	mine = clean(me)
 	mine.api = true  # HP ini paham Jaga Api bersama (versi lama tidak mengirim tanda ini)
 	if online:
 		net.online_join(target)
 	else:
-		net.join_lan(target)
+		net.join_lan(target, port)
 
 
 func leave() -> void:
@@ -214,6 +214,20 @@ static func clean(d: Dictionary) -> Dictionary:
 # Semua kursi paham Jaga Api bersama, dan lewat Wi-Fi.
 func can_fire() -> bool:
 	return net.backend == "lan" and seats.size() >= 2 and seats.values().all(func(x): return x.get("api", false))
+
+
+# Room saya sebagai isi tautan undangan; {} bila belum di room.
+func room() -> Dictionary:
+	if not in_room():
+		return {}
+	var mode := "" if round_no == 0 else ("api" if api else ("bos" if coop else "tebang"))
+	if net.backend == "online":
+		return {"t": "online", "k": net.code, "m": mode} if net.code != "" else {}
+	var ip: String = net.host_ip
+	if net.hosting:
+		var ips: Array = Meta.sort_ips(Array(net.local_ips()))
+		ip = ips[0] if ips.size() else ""
+	return {"t": "lan", "ip": ip, "p": Net.PORT, "m": mode} if ip != "" else {}
 
 
 func how() -> String:
@@ -543,7 +557,7 @@ func _process(delta: float) -> void:
 		return
 	unseated = 0.0 if net.hosting or seats.has(net.id) else unseated + delta
 	if unseated > Net.JOIN_WAIT:
-		net._fail("Host tidak menjawab atau room sudah penuh")
+		net._fail("Host tidak menjawab: pastikan satu Wi-Fi/hotspot, atau room sudah penuh" if net.backend == "lan" else "Host tidak menjawab atau room sudah penuh")
 		return
 	tick += delta
 	var every := 0.15 if net.backend == "lan" else 0.7

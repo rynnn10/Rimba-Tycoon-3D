@@ -1,5 +1,15 @@
 # Riwayat versi
 
+## 5.23.0 (2026-12-20)
+- Undangan hanya berisi tautan unduh => Bagikan Link dan Salin Undangan berisi room
+- Kode room diketik sendiri => Satu tombol membaca pesan undangan
+- Tautan tidak membuka game terpasang => Tautan rimbatycoon membuka game dan masuk room
+- Hanya MELEDAK! dan PECAH! => Bakar + Beku: UAP! memperlambat MUSUH
+- Peti suplai hanya saat sendiri => Peti suplai dan kabar aksi teman
+- Kemajuan karakter tidak terlihat => Penguasaan, reaksi, dan tahap berikutnya
+- Bonus tersembunyi di angka total => Persen tiap bonus tertulis
+- Tidak ada misi reaksi dan gaya => Misi reaksi, MUSUH khusus, dan Peringkat Gaya
+
 ## 5.22.0 (2026-12-20)
 - Jaga Api hanya main sendiri => Berdua sampai berempat lewat Wi-Fi
 - Serangan tidak saling berkaitan => MELEDAK! dan PECAH! dari gabungan unsur

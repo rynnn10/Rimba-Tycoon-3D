@@ -1,4 +1,4 @@
-# Update terakhir: Minggu, 20/12/2026 17:52 WIB
+# Update terakhir: Minggu, 20/12/2026 18:34 WIB
 # Tampilan 3D: arena per tema, pemain, musuh, sumber daya, efek. Keadaan dibaca dari Game.s.
 extends Node3D
 
@@ -860,12 +860,46 @@ static func _particles(color: Color, amount: int, size: float) -> CPUParticles3D
 	return p
 
 
+# Daur ulang: efek pertempuran disembunyikan lalu dipakai lagi, bukan dibuat dan dibuang tiap pukulan.
+# Tetap anak dunia ini (bukan yatim); lebih dari SPARE per jenis dibuang.
+const SPARE := 24
+var spare := {}  # jenis -> [node tersembunyi]
+
+
+func take(key: String) -> Node3D:
+	var list: Array = spare.get(key, [])
+	while not list.is_empty():
+		var node = list.pop_back()
+		if is_instance_valid(node) and not node.is_queued_for_deletion():
+			node.visible = true
+			return node
+	return null
+
+
+func give(key: String, node: Node3D) -> void:
+	var list: Array = spare.get_or_add(key, [])
+	if list.size() >= SPARE:
+		node.queue_free()
+		return
+	node.visible = false
+	list.append(node)
+
+
 # Semburan sekali jalan: serpihan kayu, tulang, percikan.
 func burst(at: Vector2, color: Color, amount := 16, up := 1.0) -> void:
-	burst_on(self, at, color, amount, up)
+	var key := "sembur:%s:%d" % [color.to_html(), amount]
+	var p := take(key) as CPUParticles3D
+	if p:
+		p.position = Vector3(at.x, up, at.y)
+		p.restart()
+	else:
+		p = burst_on(self, at, color, amount, up, false)
+	get_tree().create_timer(1.2).timeout.connect(func():
+		if is_instance_valid(p):
+			give(key, p))
 
 
-static func burst_on(parent: Node3D, at: Vector2, color: Color, amount := 16, up := 1.0) -> void:
+static func burst_on(parent: Node3D, at: Vector2, color: Color, amount := 16, up := 1.0, once := true) -> CPUParticles3D:
 	var p := _particles(color, amount, 0.22)
 	p.position = Vector3(at.x, up, at.y)
 	p.one_shot = true
@@ -877,7 +911,9 @@ static func burst_on(parent: Node3D, at: Vector2, color: Color, amount := 16, up
 	p.spread = 70.0
 	parent.add_child(p)
 	p.emitting = true
-	parent.get_tree().create_timer(1.2).timeout.connect(p.queue_free)
+	if once:
+		parent.get_tree().create_timer(1.2).timeout.connect(p.queue_free)
+	return p
 
 
 func ring(at: Vector2, radius: float, color: Color) -> void:
@@ -1536,8 +1572,8 @@ func sync(s: Dictionary) -> void:
 	_match(items, s.get("items", []), _make_item)
 	_match(logs, s.get("logs", []), _make_log)
 	_match(foes, s.get("enemies", []), _make_foe)
-	_match(coins, s.get("coins", []), _make_coin)
-	_match(shots, s.get("shots", []), _make_shot)
+	_match(coins, s.get("coins", []), _make_coin, func(_c): return "koin")
+	_match(shots, s.get("shots", []), _make_shot, func(x): return "tembak:" + str(x.get("kind", "")))
 	_match(barrels, s.get("props", []), _make_barrel)
 	_sync_modes(s)
 	var trader: Dictionary = s.get("trader", {})
@@ -1616,16 +1652,29 @@ func sync(s: Dictionary) -> void:
 		item.get_child(0).position.y = 0.9 + sin(Time.get_ticks_msec() * 0.004) * 0.2
 
 
-func _match(nodes: Dictionary, list: Array, make: Callable) -> void:
+func _match(nodes: Dictionary, list: Array, make: Callable, pool := Callable()) -> void:
 	var keep := {}
 	for entry in list:
 		keep[entry.id] = true
 		if not nodes.has(entry.id):
-			nodes[entry.id] = make.call(entry)
-			add_child(nodes[entry.id])
+			var key: String = pool.call(entry) if pool.is_valid() else ""
+			var node: Node3D = take(key) if key != "" else null
+			if node:
+				for part in node.get_children():
+					if part is CPUParticles3D:
+						part.restart()  # ekor tidak menyambung dari tempat lama
+			else:
+				node = make.call(entry)
+				node.set_meta("pool", key)
+				add_child(node)
+			nodes[entry.id] = node
 	for id in nodes.keys():
 		if not keep.has(id):
-			nodes[id].queue_free()
+			var key := str(nodes[id].get_meta("pool", ""))
+			if key == "":
+				nodes[id].queue_free()
+			else:
+				give(key, nodes[id])
 			nodes.erase(id)
 
 
@@ -2387,7 +2436,7 @@ func _pose_foe(f: Dictionary) -> void:
 		var pointer: Node3D = node.get_meta("sasar")
 		pointer.visible = f.get("raider", false)
 		pointer.rotation.y = atan2(-f.pos.x, -f.pos.y) - node.rotation.y
-	var bits := (1 if float(f.get("burn", 0.0)) > 0.0 else 0) | (2 if float(f.get("chill", 0.0)) > 0.0 else 0) | (4 if float(f.get("root", 0.0)) > 0.0 else 0)
+	var bits := (1 if float(f.get("burn", 0.0)) > 0.0 else 0) | (2 if float(f.get("chill", 0.0)) > 0.0 else 0) | (4 if float(f.get("root", 0.0)) > 0.0 else 0) | (8 if float(f.get("steam", 0.0)) > 0.0 else 0)
 	if bits != int(node.get_meta("unsur_bits", 0)):
 		node.set_meta("unsur_bits", bits)
 		if not node.has_meta("unsur"):
@@ -2401,8 +2450,8 @@ func _pose_foe(f: Dictionary) -> void:
 			node.add_child(tag)
 			node.set_meta("unsur", tag)
 		var tag: Label3D = node.get_meta("unsur")
-		tag.text = " ".join([[1, "BAKAR"], [2, "BEKU"], [4, "AKAR"]].filter(func(x): return bits & x[0]).map(func(x): return x[1]))
-		tag.modulate = Color("fb923c") if bits & 1 else (Color("a5f3fc") if bits & 2 else Color("86efac"))
+		tag.text = " ".join([[1, "BAKAR"], [2, "BEKU"], [4, "AKAR"], [8, "UAP"]].filter(func(x): return bits & x[0]).map(func(x): return x[1]))
+		tag.modulate = Color("fb923c") if bits & 1 else (Color("a5f3fc") if bits & 2 else (Color("86efac") if bits & 4 else Color("fed7aa")))
 	var target := Vector3(f.pos.x, 0, f.pos.y)
 	node.position = node.position.lerp(target, 0.5)
 	var to: Vector2 = pos2() - f.pos
@@ -2973,13 +3022,20 @@ func damage_text(at: Vector2, text: String, color: Color) -> void:
 
 
 func popup_text(at: Vector2, text: String, color: Color, y := 2.5, size := 40) -> void:
-	var holder := Node3D.new()
+	var holder := take("teks")
+	if holder:
+		var l: Label3D = holder.get_child(0)
+		l.text = text
+		l.font_size = size
+		l.modulate = color
+	else:
+		holder = Node3D.new()
+		add_child(holder)
+		_label(holder, text, 0, color, size)
 	holder.position = Vector3(at.x, y, at.y)
-	add_child(holder)
-	_label(holder, text, 0, color, size)
 	var tw := holder.create_tween()
 	tw.tween_property(holder, "position:y", y + 2.0, 0.9)
-	tw.tween_callback(holder.queue_free)
+	tw.tween_callback(give.bind("teks", holder))
 
 
 func _make_item(item: Dictionary) -> Node3D:

@@ -1,8 +1,9 @@
-# Update terakhir: Minggu, 20/12/2026 17:52 WIB
+# Update terakhir: Minggu, 20/12/2026 18:28 WIB
 # Profil, teman, dan lobi mabar. `m` = main.gd.
 extends RefCounted
 
 const Screens := preload("res://screens.gd")
+const Link := preload("res://link.gd")
 const Hias := preload("res://hias.gd")
 
 
@@ -365,11 +366,17 @@ static func is_friend(m, code: String) -> bool:
 	return m.profile.friends.any(func(f): return f.code == code)
 
 
+# Pesan undangan room yang sedang saya ikuti ("" bila tidak di room).
+static func room_message(m) -> String:
+	var room: Dictionary = m.mabar.room()
+	return "" if room.is_empty() else Link.message(my_name(), room, Update.version(), Update.latest_url())
+
+
 static func invite(m) -> void:
+	if room_message(m) != "":
+		Update.share_text(room_message(m))
+		return
 	var text := "Ayo main Rimba Tycoon bareng aku! Ketuk tautan ini, APK terbaru langsung terunduh:\n%s\nKode temanku: %s" % [Update.latest_url(), m.profile.code]
-	var net: Node = m.mabar.net
-	if net.backend == "online" and net.code != "":
-		text += "\nKode room: %s (menu Mabar, Gabung online)" % net.code
 	Update.share_text(text)
 
 
@@ -573,10 +580,26 @@ static func _scan(m, v: VBoxContainer) -> void:
 		lobby(m), "x", "red")
 
 
-# Pesan siap kirim: siapa, cara gabung, dan syarat jaringannya.
-static func invite_text(who: String, code: String, wifi: bool) -> String:
-	return "%s mengajakmu Mabar di Rimba Tycoon (Lomba Tebang / Lawan Bos).\nBuka Sosial, Mabar, isi %s: %s\n%s" % [who, "IP" if wifi else "kode room", code,
-		"Harus di Wi-Fi atau hotspot yang sama." if wifi else "Lewat internet, boleh beda jaringan."]
+# Gabung dari tautan atau teks tempelan. false = bukan undangan yang dikenal.
+static func join_room(m, room: Dictionary) -> void:
+	m.searching = false
+	m.mabar.leave()
+	if room.t == "online":
+		m.mabar.join(true, room.k, me(m))
+	else:
+		m.mabar.join(false, room.ip, me(m), room.p)
+	lobby(m)
+
+
+# Papan klip hanya dibaca saat tombol ini ditekan.
+static func paste_join(m) -> void:
+	var room := Link.parse(DisplayServer.clipboard_get())
+	if room.is_empty():
+		m._toast("Belum ada undangan di papan klip. Salin pesan undangan atau kode 6 angka dulu.")
+	elif room.t == "online" and Fire.HOST == "":
+		m._toast("Versi ini tidak punya server online")
+	else:
+		join_room(m, room)
 
 
 static func lobby(m) -> void:
@@ -619,6 +642,8 @@ static func lobby(m) -> void:
 				mabar.host(true, me(m))
 				lobby(m), "", "blue")
 			m._label(page, "Online: host keluar berarti room tutup, MUSUH tiap pemain tidak sama (hanya Wi-Fi yang sama).\nLawan Bos online: hadiah menang seperempat dan tidak membuka peta baru.", 16, true, m.DIM)
+		var paste: Button = m._button(page, "Tempel & Gabung", paste_join.bind(m), "share-2", "gold")
+		paste.name = "Tempel"
 		var join: BoxContainer = m._box(page, false)
 		var target := LineEdit.new()
 		target.placeholder_text = "IP host, atau tekan Cari room" if Fire.HOST == "" else "Kode room 6 angka, atau IP host (Wi-Fi)"
@@ -654,16 +679,23 @@ static func lobby(m) -> void:
 					info += "\nLainnya: %s" % ", ".join(ips.slice(1).map(func(x): return x + (" (virtual?)" if x.begins_with("172.") else "")))
 		else:
 			info = "Sudah masuk. Tunggu host menekan Mulai."
+	if not mabar.in_room():
+		page.add_child(Hias.WifiScan.new())  # sedang menyambung
 	m._label(page, info, 22, true, m.GOLD)
-	if net.hosting and mabar.in_room():
-		var share: String = ips[0] if ips.size() else net.code
+	if mabar.in_room():  # host dan tamu sama-sama bisa mengundang
 		var copy: BoxContainer = m._box(page, false)
-		m._button(copy, "Salin IP" if ips.size() else "Salin kode", func():
-			DisplayServer.clipboard_set(share)
-			m._toast("%s disalin" % share), "", "blue")
-		m._button(copy, "Salin Undangan", func():
-			DisplayServer.clipboard_set(invite_text(my_name(), share, not ips.is_empty()))
-			m._toast("Undangan disalin, tempel di WhatsApp"), "share-2", "main")
+		var room: Dictionary = mabar.room()
+		if net.hosting and not room.is_empty():
+			var plain: String = room.ip if room.t == "lan" else room.k
+			m._button(copy, "Salin IP" if room.t == "lan" else "Salin kode", func():
+				DisplayServer.clipboard_set(plain)
+				m._toast("%s disalin" % plain), "", "blue")
+		var send: Button = m._button(copy, "Bagikan Link", func(): Update.share_text(room_message(m)), "share-2", "blue")
+		send.disabled = room.is_empty()
+		var keep: Button = m._button(copy, "Salin Undangan", func():
+			DisplayServer.clipboard_set(room_message(m))
+			m._toast("Undangan disalin, tempel di WhatsApp"), "", "main")
+		keep.disabled = room.is_empty()
 	var grid := GridContainer.new()  # empat kursi 2x2
 	grid.columns = 2
 	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -721,7 +753,6 @@ static func lobby(m) -> void:
 			m.mabar.start(0, true, true), "flame", "gold")
 		camp.disabled = not mabar.can_fire()
 		camp.name = "JagaApi"
-	m._button(buttons, "Undang", invite.bind(m), "share-2", "blue")
 	m._button(buttons, "Keluar room", func():
 		mabar.leave()
 		lobby(m), "x", "red")

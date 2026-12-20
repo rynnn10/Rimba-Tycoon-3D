@@ -166,10 +166,10 @@ func search_lan() -> void:
 	status.emit("Mencari host di Wi-Fi/hotspot... (atau ketik IP host)")
 
 
-func join_lan(ip: String) -> void:
+func join_lan(ip: String, port := PORT) -> void:
 	stop()
 	var peer := ENetMultiplayerPeer.new()
-	if not ip.is_valid_ip_address() or peer.create_client(ip, PORT) != OK:
+	if not ip.is_valid_ip_address() or peer.create_client(ip, port) != OK:
 		failed.emit("IP host tidak valid (contoh: 192.168.1.5).")
 		return
 	multiplayer.multiplayer_peer = peer
