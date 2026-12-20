@@ -1,4 +1,4 @@
-# Update terakhir: Minggu, 20/12/2026 12:49 WIB
+# Update terakhir: Minggu, 20/12/2026 13:41 WIB
 # godot --headless --path . --script tests.gd
 extends SceneTree
 
@@ -32,6 +32,31 @@ func _tik(g, detik: float, at: Vector2) -> Array:
 	for i in int(detik / 0.1):
 		out.append_array(g.apply({"t": "tick", "dt": 0.1, "at": at, "air": true}))
 	return out
+
+
+func _uji_520() -> void:
+	var M = load("res://meta.gd")
+	var p: Dictionary = M.fresh()
+	check(M.raya_open(p) == 0, "tingkat World Boss awal hanya Biasa")
+	M.raya_reward(p, 1.0, "a", 0, 40.0)
+	check(M.raya_open(p) == 1 and p.raya.fast == 40.0, "menang Biasa membuka Keras")
+	var got: Dictionary = M.raya_reward(p, 1.0, "b", 0, 90.0, 1)
+	check(got.taring == 9 and got.coins == 450 and p.raya.fast == 40.0 and p.raya.fast1 == 90.0 and M.raya_open(p) == 2, "Keras: hadiah x1,5, rekor terpisah")
+	M.raya_reward(p, 0.5, "c", 0, 180.0, 2)
+	check(p.raya.best == 1.0 and M.raya_open(p) == 2, "kalah di Mimpi Buruk tidak mengubah rekor")
+	var g = Game.new()
+	g.setup(2, 3, {}, "raya")
+	check(g.s.raya.tier == 2 and g.s.enemies[0].max == Data.RAYA_HP * 5.0, "Mimpi Buruk: nyawa bos x5")
+	var w: Dictionary = M.fresh()
+	var base: float = M.axe_damage(w)
+	check(not M.temper(w, 0), "tempa tanpa bahan ditolak")
+	for k in ["taring", "coal", "gold", "kristal"]:
+		w[k] = 1000
+	for i in 5:
+		M.temper(w, 0)
+	check(not M.temper(w, 0) and M.forge_level(w, 0) == 5 and is_equal_approx(M.axe_damage(w), base * 1.25), "tempa maksimal +5 = +25%")
+	check(w.taring == 1000 - 27 and w.kristal == 1000 - 11, "bahan tempa terpakai")
+	check(not M.temper(w, 7) and M.load_from(w).forge == w.forge and M.load_from({}).forge == {}, "tempa tersimpan; simpanan lama mulai +0")
 
 
 func _uji_519() -> void:
@@ -1550,6 +1575,7 @@ func _init() -> void:
 	check(Meta13.newcomer(Meta13.fresh(), 1) and not Meta13.newcomer(Meta13.fresh(), 4), "pemain baru")
 	_uji_518()
 	_uji_519()
+	_uji_520()
 	var berita: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://baru.json"))
 	var adegan := FileAccess.get_file_as_string("res://alat/video.gd")
 	check(berita.fitur.all(func(f): return f.has_all(["id", "judul", "sebelum", "sesudah", "durasi"]) and ("func _seg_%s(" % f.id) in adegan), "baru.json lengkap dan punya adegan video")

@@ -1,4 +1,4 @@
-# Update terakhir: Minggu, 20/12/2026 12:48 WIB
+# Update terakhir: Minggu, 20/12/2026 13:41 WIB
 # Profil pemain di luar babak: koin, barang, upgrade, karakter, misi, rekor. Murni data.
 class_name Meta
 extends RefCounted
@@ -8,7 +8,7 @@ static func fresh() -> Dictionary:
 	return {"ver": 1, "gua": {}, "kit": {}, "asah": 0, "taring": 0, "xp": 0, "skills": {}, "coins": 0, "wood": 0, "coal": 0, "gold": 0, "kristal": 0, "up": {}, "owned": [0], "char": 0, "arms": [0], "weapon": 0,
 		"stats": {}, "claimed": {}, "daily": "", "board": [], "adv": {"solved": [], "at": 0, "seen": [0]}, "exp": {},
 		"friends": [], "motto": "", "city": "", "province": "", "code": "", "key": "", "hunt": 0,
-		"camp": {}, "meal": "", "charms": [], "slots": [], "pos_at": 0, "task": {}, "pet": "", "mined": {}, "seen": {}, "tutor": false, "garden": {}, "raya": {}, "title": "",
+		"camp": {}, "meal": "", "charms": [], "slots": [], "pos_at": 0, "task": {}, "pet": "", "mined": {}, "seen": {}, "tutor": false, "garden": {}, "raya": {}, "forge": {}, "title": "",
 		"weekly": {}, "cos": [], "wear": {}, "decor": [], "presets": {}, "login": {}, "pins": [],
 		"rush": {}, "api": {}, "kilat": {}}
 
@@ -33,6 +33,7 @@ static func load_from(saved: Dictionary) -> Dictionary:
 	p.api = p.api if p.api is Dictionary else {}
 	p.kilat = p.kilat if p.kilat is Dictionary else {}
 	p.raya = p.raya.duplicate() if p.raya is Dictionary else {}
+	p.forge = p.forge.duplicate() if p.forge is Dictionary else {}
 	p.title = str(p.title)
 	p.weekly = p.weekly if p.weekly is Dictionary and p.weekly.get("got") is Dictionary else {}
 	p.cos = p.cos.filter(func(x): return Data.COSMETICS.has(x)) if p.cos is Array else []
@@ -139,7 +140,28 @@ static func level(p: Dictionary, key: String) -> int:
 
 
 static func axe_damage(p: Dictionary) -> float:
-	return (1.0 + 0.4 * level(p, "axe")) * gear(p).damage
+	var forged := 0 if Data.CHARS[int(p.char)].has("power") else forge_level(p, usable(int(p.char), int(p.weapon)))
+	return (1.0 + 0.4 * level(p, "axe")) * gear(p).damage * (1.0 + Data.FORGE_STEP * forged)
+
+
+static func forge_level(p: Dictionary, weapon: int) -> int:
+	return clampi(int(p.get("forge", {}).get(str(weapon), 0)), 0, Data.FORGE.size())
+
+
+# Tempa hanya senjata yang dimiliki; bahan diambil hanya bila cukup semua.
+static func temper(p: Dictionary, weapon: int) -> bool:
+	var at := forge_level(p, weapon)
+	if at >= Data.FORGE.size() or not owns_weapon(p, weapon) or not pay(p, Data.FORGE[at]):
+		return false
+	p.forge[str(weapon)] = at + 1
+	return true
+
+
+# Tingkat World Boss tertinggi yang boleh dipilih.
+static func raya_open(p: Dictionary) -> int:
+	if float(p.raya.get("best", 0.0)) < 1.0:
+		return 0
+	return clampi(int(p.raya.get("tier", 0)) + 1, 1, Data.RAYA_TIERS.size() - 1)
 
 
 # Serangan yang dipakai: senjata terpilih, atau jurus bawaan bagi karakter tanpa senjata.
@@ -337,22 +359,26 @@ static func collect(p: Dictionary, now: int) -> int:
 
 
 # Hadiah World Boss sesuai porsi nyawa yang dikurangi. Penuh sekali sehari; sesudahnya hanya seperempat koin.
-static func raya_reward(p: Dictionary, part: float, today: String, theme: int, time := 0.0) -> Dictionary:
+static func raya_reward(p: Dictionary, part: float, today: String, theme: int, time := 0.0, tier := 0) -> Dictionary:
 	part = clampf(part, 0.0, 1.0)
 	var full: bool = p.raya.get("day", "") != today
-	var got := {"coins": int(Data.RAYA_REWARD.coins * part * (1.0 if full else 0.25)), "taring": 0, "kristal": 0, "full": full}
+	var bonus: float = Data.RAYA_TIERS[tier].reward
+	var got := {"coins": int(Data.RAYA_REWARD.coins * bonus * part * (1.0 if full else 0.25)), "taring": 0, "kristal": 0, "full": full}
 	if full and part >= 0.1:  # percobaan yang gagal total tidak menghabiskan jatah hari ini
-		got.taring = int(Data.RAYA_REWARD.taring * part)
-		got.kristal = int(Data.RAYA_REWARD.kristal * part)
+		got.taring = int(Data.RAYA_REWARD.taring * bonus * part)
+		got.kristal = int(Data.RAYA_REWARD.kristal * bonus * part)
 		p.raya.day = today
 	for k in ["coins", "taring", "kristal"]:
 		p[k] += got[k]
-	p.raya.best = maxf(float(p.raya.get("best", 0.0)), part)
-	var fast := float(p.raya.get("fast", 0.0))
+	if tier == 0:  # persen dan rekor lama tetap milik tingkat Biasa
+		p.raya.best = maxf(float(p.raya.get("best", 0.0)), part)
+	var key := "fast" if tier == 0 else "fast%d" % tier
+	var fast := float(p.raya.get(key, 0.0))
 	got.record = part >= 1.0 and time > 0.0 and (fast <= 0.0 or time < fast)
 	if got.record:
-		p.raya.fast = time
+		p.raya[key] = time
 	if part >= 1.0:
+		p.raya.tier = maxi(int(p.raya.get("tier", 0)), tier)
 		p.title = "Penakluk %s" % Data.THEMES[theme].name
 	return got
 

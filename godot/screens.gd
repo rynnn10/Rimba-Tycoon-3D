@@ -1,4 +1,4 @@
-# Update terakhir: Minggu, 20/12/2026 12:48 WIB
+# Update terakhir: Minggu, 20/12/2026 13:43 WIB
 # Popup di luar babak: toko, misi, karakter, rekor. `m` = main.gd (pembantu tombol/label ada di sana).
 extends RefCounted
 
@@ -320,7 +320,7 @@ static func _picker(m, title: String, chosen: int, list: Array, owned: Array, us
 	left.get_parent().size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	left.get_parent().custom_minimum_size.x = 360
 	var item: Dictionary = list[chosen]
-	preview(m, left, char_i, weapon_i, Vector2(330, 175))
+	preview(m, left, char_i, weapon_i, Vector2(330, 110 if list == Data.WEAPONS else 175))
 	m._label(left, item.name, 26, true, m.GOLD)
 	m._label(left, item.info, 16, true, m.DIM).custom_minimum_size.y = 48
 	if item.has("perk"):
@@ -343,9 +343,21 @@ static func _picker(m, title: String, chosen: int, list: Array, owned: Array, us
 			var diff: Label = m._label(stat, line[4][0], 15, false, Color(line[4][1]))
 			diff.size_flags_horizontal = Control.SIZE_FILL
 			diff.autowrap_mode = TextServer.AUTOWRAP_OFF
+	var forging: bool = list == Data.WEAPONS and chosen in owned
+	var at_forge := Meta.forge_level(p, chosen) if forging else 0
+	var done := at_forge >= Data.FORGE.size()
+	if forging:
+		m._label(left, "Tempa +%d (damage +%d%%)%s" % [at_forge, roundi(at_forge * Data.FORGE_STEP * 100), "  ·  MAKSIMAL" if done else "\nBahan: " + _cost_text(Data.FORGE[at_forge])], 15, true, m.GOLD)
 	var actions: BoxContainer = m._box(left, false, 8)
 	if not m.playing:
 		m._button(actions, "Coba", m.start.bind(0, "latih", {"char": char_i, "weapon": weapon_i, "back": open.bind(chosen)}), "play", "blue")
+		if forging and not done:
+			var smith: Button = m._button(actions, "Tempa +%d" % (at_forge + 1), func():
+				if Meta.temper(p, chosen):
+					Sfx.play("power")
+					m.save_profile()
+					open.call(chosen), "", "gold")
+			smith.disabled = not Meta.can_pay(p, Data.FORGE[at_forge])
 	if chosen != used:
 		var button: Button = m._button(actions, "Gunakan" if chosen in owned else "Beli %d koin" % item.price, func():
 			if take.call(chosen):
@@ -1722,9 +1734,22 @@ static func raya(m) -> void:
 		"" if p.raya.get("day", "") != today() else " (jatah hari ini sudah diambil)"], 18, true, m.GOLD)
 	var fast := int(p.raya.get("fast", 0.0))
 	m._label(v, "Terbaik: %d%% nyawa bos%s" % [int(float(p.raya.get("best", 0.0)) * 100), "  ·  tercepat %d detik" % fast if fast > 0 else ""], 18, true, m.DIM)
-	var go: Button = m._button(v, "Tantang" if open else "Terbuka di level %d (kamu level %d)" % [Data.RAYA_LEVEL, Meta.level_of(p)], m.start.bind(0, "raya"), "swords" if open else "lock", "red")
-	go.disabled = not open
-	go.custom_minimum_size.y = 72
+	if not open:
+		var locked: Button = m._button(v, "Terbuka di level %d (kamu level %d)" % [Data.RAYA_LEVEL, Meta.level_of(p)], m.start.bind(0, "raya"), "lock", "red")
+		locked.disabled = true
+		locked.custom_minimum_size.y = 72
+		return
+	var row_t: BoxContainer = m._box(v, false, 8)
+	for i in Data.RAYA_TIERS.size():
+		var t: Dictionary = Data.RAYA_TIERS[i]
+		var free: bool = i <= Meta.raya_open(p)
+		var best := int(p.raya.get("fast%d" % i, 0.0)) if i > 0 else 0
+		var text := "%s\nNyawa x%d  ·  hadiah x%s" % [t.name, int(t.hp), Meta.koma(t.reward, 1)] if free else "%s\nMenang di %s dulu" % [t.name, Data.RAYA_TIERS[i - 1].name]
+		var go: Button = m._button(row_t, text + ("\nTercepat %d dtk" % best if best > 0 else ""), m.start.bind(i, "raya"), "swords" if free else "lock", ["main", "gold", "red"][i])
+		go.disabled = not free
+		go.custom_minimum_size.y = 96
+		go.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		go.add_theme_font_size_override("font_size", 17)
 
 
 # Penjelasan satu mode: tujuan, cara main, hadiah.

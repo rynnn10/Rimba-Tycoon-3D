@@ -1,15 +1,8 @@
 {
-  "versi": "5.19.0",
+  "versi": "5.20.0",
   "tanggal": "20 Desember 2026",
   "fitur": [
-    {"id": "lobiutuh", "judul": "Lobi Mabar utuh", "sebelum": "Popup room Mabar terpotong di bawah", "sesudah": "Room Mabar muat di layar, tombol bawah tetap", "durasi": 8.0},
-    {"id": "fpsbaris", "judul": "Info FPS satu baris", "sebelum": "Teks FPS terlipat ke bawah saat main", "sesudah": "Info FPS dan RAM tetap satu baris", "durasi": 6.0},
-    {"id": "golemutuh", "judul": "Musuh tidak gepeng", "sebelum": "Golem Akar gepeng raksasa saat dihajar beruntun", "sesudah": "Semua musuh tetap utuh sampai kalah", "durasi": 9.0},
-    {"id": "demambar", "judul": "Bar Demam Rimba", "sebelum": "Tidak tahu kapan Demam Rimba terpicu", "sesudah": "Bar combo, 1/2 GESIT, dan sisa Demam", "durasi": 10.0},
-    {"id": "apiplus", "judul": "Api Unggun lebih dalam", "sebelum": "Membangun tanpa tahu jangkauan dan biaya", "sesudah": "Cincin jangkauan, papan biaya, bos mini", "durasi": 12.0},
-    {"id": "rantaiplus", "judul": "Rantai Bos", "sebelum": "Berkah dan kemajuan tidak terlihat", "sesudah": "Strip bos, ikon berkah, Pilih Cepat", "durasi": 10.0},
-    {"id": "kilatkartu", "judul": "Kartu Kilat", "sebelum": "Kartu tidak bilang bonus sudah diambil", "sesudah": "Aturan hari ini, status bonus, hitung mundur", "durasi": 6.0},
-    {"id": "gelarmaju", "judul": "Progres gelar", "sebelum": "Gelar terkunci tanpa kemajuan", "sesudah": "Bar kemajuan dan tombol Menuju Mode", "durasi": 7.0},
-    {"id": "presethud", "judul": "Preset HUD", "sebelum": "Tombol ditata satu per satu", "sesudah": "Preset Jempol Dekat dan kisi bantu", "durasi": 8.0}
+    {"id": "tingkatraya", "judul": "Tingkat World Boss", "sebelum": "World Boss tamat terlalu cepat", "sesudah": "Ada tingkat Keras dan Mimpi Buruk", "durasi": 10.0},
+    {"id": "tempa", "judul": "Tempa Senjata", "sebelum": "Taring dan kristal menumpuk", "sesudah": "Senjata bisa ditempa sampai +5", "durasi": 8.0}
   ]
 }

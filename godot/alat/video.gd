@@ -896,3 +896,40 @@ func _seg_presethud() -> void:
 	await wait(0.4)
 	m.close_popup()
 	m.show_menu()
+
+
+# ---------- v5.20.0 ----------
+
+func _seg_tingkatraya() -> void:
+	_lift(false)
+	m.show_menu()
+	m.profile.raya = {"best": 1.0, "fast": 34.0}
+	Layar.raya(m)
+	await wait(0.8)
+	_sub("Menang di Biasa membuka Keras (profil contoh)")
+	await wait(1.8)
+	_sub("Keras: nyawa bos x3, hadiah x1,5")
+	var hard: Button = m.overlay.find_children("*", "Button", true, false).filter(func(b): return b.text.begins_with("Keras"))[0]
+	_ripple(hard.get_global_rect().get_center())
+	await wait(0.6)
+	_lift(true)
+	hard.pressed.emit()
+	await wait(2.0)
+	await _hit(6, 0.7)
+	_sub("")
+
+
+func _seg_tempa() -> void:
+	_lift(false)
+	m.show_menu()
+	m.profile.merge({"char": 0, "weapon": 0, "arms": [0, 1], "taring": 20, "coal": 200, "gold": 60, "kristal": 12, "forge": {}}, true)
+	Layar.weapons(m)
+	await wait(1.0)
+	_sub("Senjata bisa ditempa: damage +5% per tingkat (bahan contoh)")
+	await wait(1.2)
+	await _tap("Tempa +1", 1.4)
+	_sub("Bahan terpakai, tingkat tersimpan per senjata")
+	await _tap("Tempa +2", 1.4)
+	await _tap("Tempa +3", 1.6)
+	_sub("")
+	m.close_popup()

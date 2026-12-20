@@ -1,4 +1,4 @@
-# Update terakhir: Minggu, 20/12/2026 12:48 WIB
+# Update terakhir: Minggu, 20/12/2026 13:41 WIB
 # Aturan "Rimba Rush": seluruh keadaan satu Dictionary `s`, semua perubahan lewat apply(). Tanpa node.
 class_name Game
 extends RefCounted
@@ -120,9 +120,10 @@ func setup(level: int, seed_value := 0, profile := {}, mode := "babak") -> void:
 		trees = 0
 		ores = []
 		var giant := spawn_foe("bos", Vector2(0, -7))
-		giant.hp = Data.RAYA_HP
+		var tier := clampi(level, 0, Data.RAYA_TIERS.size() - 1)
+		giant.hp = Data.RAYA_HP * Data.RAYA_TIERS[tier].hp
 		giant.max = giant.hp
-		s.raya = {"phase": 1, "part": 0.0, "traps": [], "won": false, "casting": false, "dmg": 0.0, "weak": 0, "dodge": 0}
+		s.raya = {"phase": 1, "part": 0.0, "traps": [], "won": false, "casting": false, "dmg": 0.0, "weak": 0, "dodge": 0, "tier": tier}
 	elif mode == "desa":  # tempat aman: hanya warga
 		s.level = 1
 		s.theme = 0

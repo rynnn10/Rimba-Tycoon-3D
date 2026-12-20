@@ -1,5 +1,9 @@
 # Riwayat versi
 
+## 5.20.0 (2026-12-20)
+- World Boss tamat terlalu cepat => Ada tingkat Keras dan Mimpi Buruk
+- Taring dan kristal menumpuk => Senjata bisa ditempa sampai +5
+
 ## 5.19.0 (2026-12-20)
 - Popup room Mabar terpotong di bawah => Room Mabar muat di layar, tombol bawah tetap
 - Teks FPS terlipat ke bawah saat main => Info FPS dan RAM tetap satu baris

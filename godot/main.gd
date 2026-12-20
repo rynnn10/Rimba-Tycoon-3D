@@ -1,4 +1,4 @@
-# Update terakhir: Minggu, 20/12/2026 12:48 WIB
+# Update terakhir: Minggu, 20/12/2026 13:41 WIB
 # Menu, HUD, kontrol sentuh, popup. Aturan di game.gd, tampilan 3D di world.gd.
 extends Node
 
@@ -12,7 +12,7 @@ const Pengingat := preload("res://pengingat.gd")
 const Hias := preload("res://hias.gd")
 const Panduan := preload("res://panduan.gd")
 const BASE_FONT := preload("res://font/fredoka.ttf")
-const UPDATED := "Minggu, 20/12/2026 13:15 WIB"  # diisi otomatis oleh rilis.py
+const UPDATED := "Minggu, 20/12/2026 13:48 WIB"  # diisi otomatis oleh rilis.py
 const INK := Color("f8fafc")
 const DIM := Color("a5b4cf")
 const GOLD := Color("ffd166")
@@ -786,6 +786,8 @@ static func save_path(how: String) -> String:
 
 func level_arg() -> int:
 	match mode:
+		"raya":
+			return game.s.raya.tier
 		"tualang":
 			return map_id
 		"ekspedisi":
@@ -1789,12 +1791,14 @@ func _raya_results() -> void:
 	var theme: int = game.s.theme
 	Sfx.fade_boss()
 	Meta.bank(profile, game.s, 0, Screens.today())
-	var got := Meta.raya_reward(profile, game.s.raya.part, Screens.today(), theme, game.s.elapsed)
+	var tier: int = game.s.raya.tier
+	var got := Meta.raya_reward(profile, game.s.raya.part, Screens.today(), theme, game.s.elapsed, tier)
 	save_profile()
 	var won: bool = game.s.raya.won
 	Sfx.play("fanfare_raya" if won else "lose")
 	var v := popup("%s tumbang!" % Data.raya_name(theme) if won else "Waktu habis" if game.s.hearts > 0 else "Kamu pingsan", 820, false)
 	var percent := Meta.raya_percent(game.s.raya.part)
+	_label(v, "Tingkat %s" % Data.RAYA_TIERS[tier].name, 20, true, INK)
 	_label(v, "%d%% kerusakan (sisa %d%%)" % percent, 46, true, GOLD)
 	note("World Boss: %d koin, %d taring, %d kristal" % [got.coins, got.taring, got.kristal])
 	_label(v, "Hadiah: %d koin, %d taring, %d kristal%s" % [got.coins, got.taring, got.kristal, "" if got.full else "  (jatah penuh hari ini sudah diambil)"], 22, true, INK)
@@ -1806,7 +1810,7 @@ func _raya_results() -> void:
 	_stat_card(v)
 	var row := _box(v, false)
 	_button(row, "Kembali", show_menu, "arrow-left")
-	_button(row, "Main Lagi", start.bind(0, "raya"), "refresh-cw", "main")
+	_button(row, "Main Lagi", start.bind(tier, "raya"), "refresh-cw", "main")
 
 
 # Kartu ringkas yang sama di semua layar hasil.

@@ -1,4 +1,4 @@
-# Update terakhir: Minggu, 20/12/2026 12:48 WIB
+# Update terakhir: Minggu, 20/12/2026 13:41 WIB
 # Semua angka dan daftar game. Ubah keseimbangan permainan di sini.
 class_name Data
 extends RefCounted
@@ -161,6 +161,12 @@ const FEVER_TIME := 8.0  # Demam Rimba
 const RAYA_HP := 220.0
 const RAYA_TIME := 180.0
 const RAYA_LEVEL := 10
+# Tingkat World Boss: pengali nyawa bos dan hadiah. Tingkat berikutnya terbuka sesudah menang di bawahnya.
+const RAYA_TIERS := [{"name": "Biasa", "hp": 1.0, "reward": 1.0}, {"name": "Keras", "hp": 3.0, "reward": 1.5}, {"name": "Mimpi Buruk", "hp": 5.0, "reward": 2.0}]
+# Tempa Senjata +1..+5: tiap tingkat +5% damage untuk senjata itu.
+const FORGE_STEP := 0.05
+const FORGE := [{"taring": 2, "coal": 20, "gold": 4}, {"taring": 3, "coal": 35, "gold": 8, "kristal": 1}, {"taring": 5, "coal": 50, "gold": 12, "kristal": 2},
+	{"taring": 7, "coal": 70, "gold": 18, "kristal": 3}, {"taring": 10, "coal": 100, "gold": 25, "kristal": 5}]
 const RAYA_OPEN := 2.5  # detik titik lemah terbuka sesudah bos mengeluarkan jurus
 const RAYA_WEAK := 2.0  # pengali kerusakan saat terbuka
 
@@ -195,7 +201,7 @@ const MODE_INFO := {
 	"mabar": ["Main bareng teman, sampai 4 orang.", "Satu orang membuat room, yang lain bergabung lewat Wi-Fi yang sama atau kode room.",
 		"Lomba Tebang: skor tertinggi menang. Lawan Bos Bersama: bangunkan teman yang pingsan.", "Hadiah: koin dari permainanmu sendiri."],
 	"raya": ["Kurangi nyawa bos raksasa sebanyak mungkin dalam 3 menit.", "Tiga fase: jurus biasa, lalu lantai berduri, lalu anak buah datang. Sesudah jurus, lingkar emas menyala: pukul saat itu, kerusakannya 2 kali.",
-		"Terbuka di level 10. Bosnya berganti tiap minggu.", "Hadiah sesuai nyawa bos yang dikurangi, penuh sekali sehari. Menumbangkan memberi gelar."],
+		"Terbuka di level 10. Bosnya berganti tiap minggu.", "Hadiah sesuai nyawa bos yang dikurangi, penuh sekali sehari. Menumbangkan memberi gelar. Menang membuka tingkat Keras (nyawa x3, hadiah x1,5), lalu Mimpi Buruk (nyawa x5, hadiah x2)."],
 	"kilat": ["Bertahan 90 detik dengan aturan yang berganti tiap hari.", "Hujan Meteor, Mode Cepat, atau Raja Kecil, bergiliran menurut tanggal.", "Selalu terbuka.",
 		"Bonus menang 100 koin dan 1 kristal, sekali sehari."],
 	"rantai": ["Kalahkan bos beruntun: 3 bos (Biasa) atau 5 bos (Raja, yang terakhir mengamuk).", "Di antara bos pilih 1 dari 3 berkah. Waktu totalmu dihitung.", "Terbuka sesudah 3 peta Perburuan Bos. Tidak bisa dilanjutkan.",

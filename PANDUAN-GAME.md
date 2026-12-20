@@ -1,7 +1,7 @@
-# Rimba Tycoon: Panduan Lengkap (v5.19.0)
+# Rimba Tycoon: Panduan Lengkap (v5.20.0)
 
 Dokumen ini menjelaskan cara bermain, fitur, dan cara kerja sistem. Tujuannya sebagai bahan diskusi dengan kolaborator dan AI.
-Terakhir diubah: Minggu, 20/12/2026 13:15 WIB. © 2026 Riyan.
+Terakhir diubah: Minggu, 20/12/2026 13:48 WIB. © 2026 Riyan.
 
 ## 1. Ringkasan
 
@@ -666,7 +666,7 @@ Ini hasil bot sederhana, **bukan** bukti game terlalu sulit atau sudah seimbang.
 ## 4.24 Perbaikan v5.8.1
 
 - **Data uji**: nyawa dan lama main diambil dari keadaan terakhir (pingsan tercatat 0, waktu jeda tidak dihitung). Data sebelum v5.8.1 jangan dipakai untuk kolom nyawa dan durasi.
-- **Arti kolom**: `mode` = nama dalam (`babak`, `buru`, `jelajah`, `tualang`, `ekspedisi`, `gua`, `bertahan`, `raya` = World Boss, `latih`, `ajar` = tutorial, `desa`). `level` = nomor babak/peta/tingkat yang dipilih, bukan level akun (World Boss selalu 0). `attack_power` = angka dalam; yang tampil di layar 10 kalinya (4,03 = SERANG 40, nyawa World Boss 2200 = 220 dalam). Ekspedisi dan Gua mencatat satu baris per zona/ruang.
+- **Arti kolom**: `mode` = nama dalam (`babak`, `buru`, `jelajah`, `tualang`, `ekspedisi`, `gua`, `bertahan`, `raya` = World Boss, `latih`, `ajar` = tutorial, `desa`). `level` = nomor babak/peta/tingkat yang dipilih, bukan level akun (World Boss: 0 = Biasa, 1 = Keras, 2 = Mimpi Buruk). `attack_power` = angka dalam; yang tampil di layar 10 kalinya (4,03 = SERANG 40, nyawa World Boss 2200 = 220 dalam). Ekspedisi dan Gua mencatat satu baris per zona/ruang.
 - **Lencana menu** dibatasi "9+". **Suara** yang sama berjarak minimal 0,05 detik supaya tidak pecah.
 - **Pos Penebang** menulis hasil total sesuai level. **Misi**: tombol klaim seragam "Ambil", hadiah ditulis di bawah judul.
 
@@ -895,6 +895,28 @@ Jadi Gradle tidak membuat pemasangan di HP lebih lama. Yang lebih lama hanya mem
 
 **Data uji HP**: kolom baru `game_version` dan `gfx_preset` (mis. `normal/60`); baris lama tetap terbaca.
 
+## 4.38 Versi 5.20.0
+
+**Tingkat World Boss** (pilih di layar World Boss):
+
+| Tingkat | Nyawa bos | Hadiah | Terbuka bila |
+|---|---|---|---|
+| Biasa | 2200 (sama seperti dulu) | sampai 300 koin, 6 taring, 4 kristal | level 10 |
+| Keras | 6600 (x3) | x1,5: 450 koin, 9 taring, 6 kristal | menang di Biasa |
+| Mimpi Buruk | 11000 (x5) | x2: 600 koin, 12 taring, 8 kristal | menang di Keras |
+
+Batas waktu tetap 3 menit. Jatah hadiah penuh tetap **sekali sehari untuk semua tingkat**. Persen terbaik dan rekor lama milik tingkat Biasa; Keras dan Mimpi Buruk punya rekor waktu sendiri. Yang sudah pernah menang langsung bisa memilih Keras.
+
+**Tempa Senjata** (Bekal, Senjata): senjata yang dimiliki bisa ditempa sampai +5, damage +5% per tingkat (maksimal +25%). Tingkat disimpan per senjata; pemain lama mulai +0. Karakter berjurus tanpa senjata tidak bisa menempa.
+
+| Tempa | Taring | Bara | Emas | Kristal |
+|---|---|---|---|---|
+| +1 | 2 | 20 | 4 | 0 |
+| +2 | 3 | 35 | 8 | 1 |
+| +3 | 5 | 50 | 12 | 2 |
+| +4 | 7 | 70 | 18 | 3 |
+| +5 | 10 | 100 | 25 | 5 |
+
 ## 5. Sosial
 
 - **Profil**: nama, semboyan, provinsi, kota, kode teman 6 huruf, statistik, serta koin, kayu, batu bara, emas, dan kristal yang dimiliki. Provinsi dan kota bisa diisi otomatis dari lokasi HP (izin lokasi Android; koordinat tidak disimpan atau dikirim) dengan animasi radar selama mencari, atau lewat **Pilih dari daftar** (38 provinsi, 514 kabupaten/kota).
@@ -1038,6 +1060,7 @@ Sudah selesai: simpanan aman, level dan skill, bos bertahap, Bengkel, Gua Rahasi
 | 5.16.1 | Saklar notifikasi di grup PENGINGAT, ms per frame, jam tidak menimpa profil (selesai) |
 | 5.17.0 | Pintas Pengaturan HP, ms polos, pita Babak ringkas, lipatan mode, konfirmasi keluar, Uji Performa (selesai) |
 | 5.19.0 | Lobi Mabar, teks FPS, dan musuh gepeng diperbaiki; bar Demam, Api Unggun dan Rantai Bos diperdalam, progres gelar, preset HUD (selesai) |
+| 5.20.0 | Tingkat World Boss dan Tempa Senjata +1 sampai +5 (selesai) |
 | 5.18.1 | Demam Rimba menaikkan tebang, kartu statistik World Boss (selesai) |
 | 5.18.0 | Atur HUD & tombol, Rantai Bos, Jaga Api Unggun, Tantangan Kilat, Demam Rimba, tong dan musuh elit (selesai) |
 
