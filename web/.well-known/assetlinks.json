@@ -1,0 +1,10 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.rimba.tycoon",
+      "sha256_cert_fingerprints": ["58:7F:07:49:9A:94:46:29:2F:28:B5:EA:64:C1:E5:6B:58:5F:E2:A6:37:D7:43:65:04:2C:02:A1:E8:E1:AF:02"]
+    }
+  }
+]
