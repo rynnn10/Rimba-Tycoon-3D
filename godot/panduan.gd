@@ -27,7 +27,8 @@ static func info_cards() -> Array:
 			"Alurnya: main, kumpulkan hasil, bangun dan tingkatkan di Markas, lalu tantang bos yang lebih kuat."]],
 		[0, "Versi", ["Versi %s, diperbarui %s." % [news().versi, news().tanggal], "Versi baru bisa dicek di Pengaturan, Cek versi terbaru."]]]
 	var names := {"babak": "Babak Tebang", "buru": "Perburuan Bos", "jelajah": "Cari Sumber Daya", "teka": "Teka-teki Rimba", "ekspedisi": "Ekspedisi",
-		"gua": "Gua Rahasia", "bertahan": "Bertahan", "raya": "World Boss", "desa": "Desa Rimba", "mabar": "Mabar"}
+		"gua": "Gua Rahasia", "bertahan": "Bertahan", "raya": "World Boss", "desa": "Desa Rimba", "mabar": "Mabar",
+		"kilat": "Tantangan Kilat", "rantai": "Rantai Bos", "api": "Jaga Api Unggun"}
 	for id in Data.MODE_INFO:
 		out.append([1, names.get(id, id.capitalize()), Data.MODE_INFO[id]])
 	out.append_array([
@@ -249,9 +250,9 @@ static func skills(m) -> Array:
 const BASICS := [
 	["Tujuan", ["Tebang pohon, tambang batu, dan kalahkan MUSUH.", "Mode babak: capai target pohon dalam 60 detik tanpa pingsan untuk membuka babak berikutnya."]],
 	["Tombol", ["Joystick kiri: jalan. Geser layar kanan: putar kamera.", "SERANG: otomatis memilih MUSUH, lalu benda teka-teki, lalu pohon atau batu.", "HINDAR: meluncur dan kebal sebentar. LOMPAT: lewati batang, peluru, dan gelombang bos.", "Hindar Sempurna: tekan HINDAR tepat sebelum pukulan di lingkaran merah, JURUS +20%.", "JURUS: terisi dari pohon dan MUSUH.", "Ketuk peta kecil untuk memperbesar.", "PC: WASD, E serang, Q jurus, Spasi lompat, Shift hindar."]],
-	["Tanda di layar", ["Cincin merah: sasaran MUSUH. Kuning: pohon atau batu. Biru: teka-teki.", "Tanda ! di atas MUSUH: mau memukul, menghindarlah.", "Combo: serang terus tanpa jeda 2 detik, pengali sampai x5."]],
+	["Tanda di layar", ["Cincin merah: sasaran MUSUH. Kuning: pohon atau batu. Biru: teka-teki.", "Tanda ! di atas MUSUH: mau memukul, menghindarlah.", "Combo: serang terus tanpa jeda 2 detik, pengali sampai x5.", "Demam Rimba: tahan combo x5 4 detik atau 2 Hindar Sempurna; bar di bawah SERANG menunjukkan kemajuannya."]],
 	["Markas dan ekonomi", ["Markas: bangun Pos Penebang (koin saat game ditutup), Dapur (bekal), dan Altar (jimat).", "Cari Sumber Daya: tas terbatas dan tambang habis tidak tumbuh lagi.", "Tiap 90 detik bisa muncul Pohon Emas, Kristal Meteor, atau Pedagang."]],
-	["Mode", ["Babak Tebang: 60 detik per babak, bos tiap babak kelipatan 3.", "Perburuan Bos: 3 gelombang anak buah lalu bos; menang membuka peta berikutnya.", "Cari Sumber Daya: bebas tanpa batas waktu, ada toko keliling.", "Teka-teki Rimba: peta tersambung lewat portal.", "Bertahan: tanpa batas waktu, bos tiap 60 detik.", "Mabar: lomba skor bersama teman."]],
+	["Mode", ["Babak Tebang: 60 detik per babak, bos tiap babak kelipatan 3.", "Perburuan Bos: 3 gelombang anak buah lalu bos; menang membuka peta berikutnya.", "Cari Sumber Daya: bebas tanpa batas waktu, ada toko keliling.", "Teka-teki Rimba: peta tersambung lewat portal.", "Bertahan: tanpa batas waktu, bos tiap 60 detik.", "Rantai Bos: 3 atau 5 bos beruntun dengan berkah. Jaga Api Unggun: bangun pertahanan, bos mini tiap 5 gelombang. Tantangan Kilat: 90 detik, berganti tiap hari.", "Mabar: lomba skor bersama teman."]],
 	["Fitur lain", ["Berkah Gua: sesudah ruang 1 sampai 3 pilih satu kekuatan tambahan.", "World Boss: tiga fase; pukul saat lingkar emas menyala.",
 		"Bekal: Preset dan Ringkasan kekuatan. MAIN: ketuk bintang untuk menyematkan mode favorit.", "Login 7 Hari ada di Prestasi. Lobi Mabar: Siap, CHAT, dan room hangus otomatis.",
 		"Tombol Tampilan di kiri atas: suara, GRAFIS, cuaca, siang-malam.", "Penjelasan lengkap: Pengaturan, Info Game."]],

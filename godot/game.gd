@@ -1,4 +1,4 @@
-# Update terakhir: Minggu, 20/12/2026 12:04 WIB
+# Update terakhir: Minggu, 20/12/2026 12:48 WIB
 # Aturan "Rimba Rush": seluruh keadaan satu Dictionary `s`, semua perubahan lewat apply(). Tanpa node.
 class_name Game
 extends RefCounted
@@ -1000,6 +1000,11 @@ func _reward(foe: Dictionary, damage: float) -> Dictionary:
 			s.bag.kristal += mini(1, bag_room())
 		if rng.randf() < 0.3:
 			s.golden = 6.0
+	if foe.get("mini", false) and s.has("fire"):  # bahan langsung ke persediaan sesi, api ikut pulih
+		s.fire.wood += Data.FIRE_MINI.wood
+		s.fire.coal += Data.FIRE_MINI.coal
+		s.bag.coins += Data.FIRE_MINI.coins
+		s.fire.hp = minf(s.fire.hp + Data.FIRE_MINI.hp, 100.0)
 	_add_rage(20.0)
 	var points := _score(Data.FOES[foe.kind].points)
 	return {"e": "kill", "kind": "bos%d" % foe.theme if boss else foe.kind, "dmg": damage, "id": foe.id, "pos": foe.pos, "points": points, "combo": s.combo, "boss": boss, "elite": foe.get("elite", false)}
@@ -1335,6 +1340,8 @@ func _rush(dt: float, at: Vector2) -> Array:
 			return []
 		r.alive = false
 		r.i += 1
+		if "pulih" in r.buffs:
+			s.hearts = mini(s.hearts + 1, s.max_hearts)
 		if r.i >= r.themes.size():
 			r.won = true
 			return []
@@ -1373,6 +1380,7 @@ func _blessing(id: String) -> Array:
 			s.hearts = mini(s.hearts + 2, s.max_hearts)
 		"jurus": s.rage_mult *= 1.3
 		"cepat": s.speed *= 1.15
+		"kritis": s.crit += 0.1
 	return [{"e": "pulih"}]
 
 
@@ -1400,6 +1408,14 @@ func _fire(dt: float, at: Vector2) -> Array:
 			foe.max = foe.hp
 			out.append({"e": "spawn", "id": foe.id})
 		out.append({"e": "gelombang_api", "n": f.wave})
+		if f.wave % Data.FIRE_MINI.every == 0:  # bos mini: dari utara, di luar jatah 16
+			var mini := spawn_foe("golem", fit(Vector2(0, -15.5), 0.5))
+			_make_elite(mini)
+			mini.hp *= 1.0 + 0.2 * f.wave
+			mini.max = mini.hp
+			mini.mini = true
+			out.append({"e": "spawn", "id": mini.id})
+			out.append({"e": "bos_mini"})
 	f.beat += dt
 	var spike: bool = f.beat >= 1.0
 	if spike:

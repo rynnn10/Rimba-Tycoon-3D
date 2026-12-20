@@ -1,4 +1,4 @@
-# Update terakhir: Minggu, 20/12/2026 11:26 WIB
+# Update terakhir: Minggu, 20/12/2026 12:48 WIB
 # Tampilan 3D: arena per tema, pemain, musuh, sumber daya, efek. Keadaan dibaca dari Game.s.
 extends Node3D
 
@@ -111,6 +111,8 @@ var birds := {}
 var pet: Node3D
 var barrels := {}  # tong peledak dan jamur pulih
 var fire_node: Node3D  # Api Unggun Suci dan empat tapaknya
+var pad_ring: MeshInstance3D  # jangkauan tapak yang didekati
+var pad_board: Label3D  # tingkat dan biaya, hijau cukup / jingga kurang
 var arena_node: Node3D  # pilar Rantai Bos
 var fever_ring: MeshInstance3D
 var trail: MeshInstance3D  # jejak tebasan, satu dipakai ulang
@@ -2236,7 +2238,7 @@ func _make_foe(f: Dictionary) -> Node3D:
 		else:  # karakter lama tidak punya animasi bangkit: tumbuh dari tanah
 			a.play("idle")
 			shape.scale = Vector3.ONE * 0.1
-			shape.create_tween().tween_property(shape, "scale", Vector3.ONE * look[1], 1.0).set_trans(Tween.TRANS_BACK)
+			shape.create_tween().tween_property(shape, "scale", Vector3.ONE * look[1] * (1.3 if f.get("elite", false) else 1.0), 1.0).set_trans(Tween.TRANS_BACK)
 	if f.kind == "bos":
 		_crown(root, f.theme)
 	var alive: Array = []  # mata berkedip satu-satu: jangan digabung
@@ -2253,10 +2255,14 @@ func _make_foe(f: Dictionary) -> Node3D:
 			var halo := _mesh(torus, band[1], 1.6)
 			halo.position.y = 0.12
 			root.add_child(halo)
+	var old_model: bool = look[0] != "" and look[2] != "skel"  # masih tumbuh dari tanah: skala akhirnya beda dengan sekarang
+	root.set_meta("dasar", Vector3.ONE * look[1] * (1.3 if f.get("elite", false) else 1.0) if old_model else root.get_child(0).scale)
 	root.add_child(blob(1.7 if f.kind == "bos" else 0.65))
 	root.position = Vector3(f.pos.x, 0, f.pos.y)
 	root.set_meta("rig", look[2])
 	root.set_meta("state", "wake")
+	if f.get("mini", false):
+		_label(root, "BOS MINI", 4.6, Color("fb923c"), 44)
 	var top := 2.6 if f.kind != "bos" else 5.0
 	var bar := plate(top, Color("f87171") if f.kind != "bos" else Color("c084fc"), 1.3 if f.kind != "bos" else 3.0)
 	root.add_child(bar)
@@ -2347,23 +2353,29 @@ static func flash(node: Node3D, color: Color) -> void:
 	var glow := _paint(Color(color, 0.75), 1.5)
 	var parts := node.find_children("*", "MeshInstance3D", true, false)
 	for part in parts:
+		if not part.has_meta("asli"):
+			part.set_meta("asli", [part.material_overlay])
 		part.material_overlay = glow
 	var tw := node.create_tween()
 	tw.tween_interval(0.09)
 	tw.tween_callback(func():
 		for part in parts:
-			if is_instance_valid(part):
-				part.material_overlay = null)
+			if is_instance_valid(part) and part.has_meta("asli"):
+				part.material_overlay = part.get_meta("asli")[0]
+				part.remove_meta("asli"))
 
 
 func foe_hit(id: int) -> void:
 	if not foes.has(id):
 		return
 	var shape: Node3D = foes[id].get_child(0)
-	var size := shape.scale
+	var size: Vector3 = foes[id].get_meta("dasar")  # bukan skala sekarang: bisa sedang gepeng
+	if shape.has_meta("pukul"):
+		shape.get_meta("pukul").kill()
 	flash(shape, Color.WHITE)
 	burst(Vector2(foes[id].position.x, foes[id].position.z), Color("f8fafc"), 12)
 	var tw := shape.create_tween()
+	shape.set_meta("pukul", tw)
 	tw.tween_property(shape, "scale", size * Vector3(1.3, 0.75, 1.3), 0.06)
 	tw.tween_property(shape, "scale", size, 0.12).set_trans(Tween.TRANS_BACK)
 	shake = maxf(shake, 0.18)
@@ -2557,6 +2569,33 @@ func _make_barrel(p: Dictionary) -> Node3D:
 	return root
 
 
+# Cincin jangkauan dan papan biaya tapak terdekat; pad kosong = sembunyi.
+func show_pad(pad: Dictionary, text := "", enough := false) -> void:
+	if pad.is_empty():
+		if pad_ring:
+			pad_ring.visible = false
+			pad_board.visible = false
+		return
+	if not pad_ring:
+		var torus := TorusMesh.new()
+		torus.inner_radius = 0.985
+		torus.outer_radius = 1.0
+		pad_ring = _mesh(torus, Color(1.0, 0.9, 0.5, 0.7), 1.2)
+		pad_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(pad_ring)
+		pad_board = _label(self, "", 4.6, Color.WHITE, 40)
+	# menara menembak sejauh 11; duri dan lentera berpusat di api
+	var reach: float = {"menara": 11.0, "pagar": 6.5, "lentera": 3.0}[pad.type]
+	var centre: Vector2 = pad.pos if pad.type == "menara" else Vector2.ZERO
+	pad_ring.visible = true
+	pad_ring.position = Vector3(centre.x, 0.2, centre.y)
+	pad_ring.scale = Vector3(reach, 1.0, reach)
+	pad_board.visible = true
+	pad_board.position = Vector3(pad.pos.x, 0.7, pad.pos.y + 2.2)  # di depan tapak, tidak tertutup bilah atas
+	pad_board.text = text
+	pad_board.modulate = Color("4ade80") if enough else Color("fb923c")
+
+
 # Api unggun, tapak pertahanan, pilar arena, dan aura Demam Rimba.
 func _sync_modes(s: Dictionary) -> void:
 	trail_color = Color("fde047") if s.get("golden", 0.0) > 0.0 or s.get("fever", 0.0) > 0.0 else Color("e2e8f0")
@@ -2591,6 +2630,8 @@ func _sync_modes(s: Dictionary) -> void:
 			arena_node.add_child(flag)
 		_weld(arena_node, [])
 		add_child(arena_node)
+	if not s.has("fire"):
+		show_pad({})
 	if fire_node and not s.has("fire"):
 		fire_node.queue_free()
 		fire_node = null

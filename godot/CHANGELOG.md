@@ -1,5 +1,16 @@
 # Riwayat versi
 
+## 5.19.0 (2026-12-20)
+- Popup room Mabar terpotong di bawah => Room Mabar muat di layar, tombol bawah tetap
+- Teks FPS terlipat ke bawah saat main => Info FPS dan RAM tetap satu baris
+- Golem Akar gepeng raksasa saat dihajar beruntun => Semua musuh tetap utuh sampai kalah
+- Tidak tahu kapan Demam Rimba terpicu => Bar combo, 1/2 GESIT, dan sisa Demam
+- Membangun tanpa tahu jangkauan dan biaya => Cincin jangkauan, papan biaya, bos mini
+- Berkah dan kemajuan tidak terlihat => Strip bos, ikon berkah, Pilih Cepat
+- Kartu tidak bilang bonus sudah diambil => Aturan hari ini, status bonus, hitung mundur
+- Gelar terkunci tanpa kemajuan => Bar kemajuan dan tombol Menuju Mode
+- Tombol ditata satu per satu => Preset Jempol Dekat dan kisi bantu
+
 ## 5.18.1 (2026-12-20)
 - Saat Demam Rimba tebang tidak ikut naik => Saat Demam Rimba tebang ikut naik 25%
 - Hasil World Boss tanpa kartu statistik => Hasil World Boss punya kartu statistik

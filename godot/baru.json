@@ -1,8 +1,15 @@
 {
-  "versi": "5.18.1",
+  "versi": "5.19.0",
   "tanggal": "20 Desember 2026",
   "fitur": [
-    {"id": "demamtebang", "judul": "Demam: tebang naik", "sebelum": "Saat Demam Rimba tebang tidak ikut naik", "sesudah": "Saat Demam Rimba tebang ikut naik 25%", "durasi": 9.0},
-    {"id": "statraya", "judul": "Statistik World Boss", "sebelum": "Hasil World Boss tanpa kartu statistik", "sesudah": "Hasil World Boss punya kartu statistik", "durasi": 7.0}
+    {"id": "lobiutuh", "judul": "Lobi Mabar utuh", "sebelum": "Popup room Mabar terpotong di bawah", "sesudah": "Room Mabar muat di layar, tombol bawah tetap", "durasi": 8.0},
+    {"id": "fpsbaris", "judul": "Info FPS satu baris", "sebelum": "Teks FPS terlipat ke bawah saat main", "sesudah": "Info FPS dan RAM tetap satu baris", "durasi": 6.0},
+    {"id": "golemutuh", "judul": "Musuh tidak gepeng", "sebelum": "Golem Akar gepeng raksasa saat dihajar beruntun", "sesudah": "Semua musuh tetap utuh sampai kalah", "durasi": 9.0},
+    {"id": "demambar", "judul": "Bar Demam Rimba", "sebelum": "Tidak tahu kapan Demam Rimba terpicu", "sesudah": "Bar combo, 1/2 GESIT, dan sisa Demam", "durasi": 10.0},
+    {"id": "apiplus", "judul": "Api Unggun lebih dalam", "sebelum": "Membangun tanpa tahu jangkauan dan biaya", "sesudah": "Cincin jangkauan, papan biaya, bos mini", "durasi": 12.0},
+    {"id": "rantaiplus", "judul": "Rantai Bos", "sebelum": "Berkah dan kemajuan tidak terlihat", "sesudah": "Strip bos, ikon berkah, Pilih Cepat", "durasi": 10.0},
+    {"id": "kilatkartu", "judul": "Kartu Kilat", "sebelum": "Kartu tidak bilang bonus sudah diambil", "sesudah": "Aturan hari ini, status bonus, hitung mundur", "durasi": 6.0},
+    {"id": "gelarmaju", "judul": "Progres gelar", "sebelum": "Gelar terkunci tanpa kemajuan", "sesudah": "Bar kemajuan dan tombol Menuju Mode", "durasi": 7.0},
+    {"id": "presethud", "judul": "Preset HUD", "sebelum": "Tombol ditata satu per satu", "sesudah": "Preset Jempol Dekat dan kisi bantu", "durasi": 8.0}
   ]
 }

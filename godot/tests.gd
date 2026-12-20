@@ -1,4 +1,4 @@
-# Update terakhir: Minggu, 20/12/2026 12:04 WIB
+# Update terakhir: Minggu, 20/12/2026 12:49 WIB
 # godot --headless --path . --script tests.gd
 extends SceneTree
 
@@ -32,6 +32,41 @@ func _tik(g, detik: float, at: Vector2) -> Array:
 	for i in int(detik / 0.1):
 		out.append_array(g.apply({"t": "tick", "dt": 0.1, "at": at, "air": true}))
 	return out
+
+
+func _uji_519() -> void:
+	var Meta19 = load("res://meta.gd")
+	var r = Game.new()
+	r.setup(0, 3, {}, "rantai")
+	r.s.rush.ask = true
+	var crit: float = r.s.crit
+	r.apply({"t": "berkah", "id": "kritis"})
+	check(is_equal_approx(r.s.crit, crit + 0.1), "berkah Bara Kritis menaikkan peluang kritis")
+	r.s.rush.ask = true
+	r.apply({"t": "berkah", "id": "pulih"})
+	r.s.rush.rest = 0.0
+	r.apply({"t": "tick", "dt": 0.1, "at": Vector2.ZERO})
+	r.s.hearts = 2
+	r.s.enemies.clear()
+	r.apply({"t": "tick", "dt": 0.1, "at": Vector2.ZERO})
+	check(r.s.hearts == 3, "berkah Pulih Tempur: +1 nyawa saat bos tumbang")
+	var f = Game.new()
+	f.setup(0, 3, {}, "api")
+	f.s.fire.wave = 4
+	f.s.fire.next = 0.0
+	f.s.safe = 99.0
+	var events: Array = f.apply({"t": "tick", "dt": 0.1, "at": Vector2(0, 2)})
+	var mini: Array = f.s.enemies.filter(func(x): return x.get("mini", false))
+	check(mini.size() == 1 and events.any(func(e): return e.e == "bos_mini"), "api: bos mini di gelombang 5")
+	f.s.fire.hp = 50.0
+	var wood: int = f.s.fire.wood
+	f._reward(mini[0], 1.0)
+	check(f.s.fire.wood == wood + Data.FIRE_MINI.wood and f.s.fire.hp == 65.0, "api: bos mini memberi bahan dan memulihkan api")
+	check(Meta19.progress({"api": {"best": 7}}, "api") == [7, 10], "progres gelar api 7/10")
+	var head: String = ",".join(Meta19.TELEMETRY)
+	check(head.ends_with("game_version,gfx_preset"), "data uji punya versi dan preset grafis")
+	var old: Array = Meta19.tidy([{"mode": "babak", "level": 3}])
+	check(old[0].game_version == null and old[0].stage_index == 3, "baris data uji lama tetap terbaca")
 
 
 func _uji_518() -> void:
@@ -1259,7 +1294,7 @@ func _init() -> void:
 	baru.gold = 40
 	check(Meta.buy_decor(baru, "obor") and baru.wood == 100 and baru.gold == 10 and not Meta.buy_decor(baru, "obor") and Meta.load_from(baru).decor == ["obor"], "hiasan dibayar sekali dan tersimpan")
 	var csv := Meta.telemetry_csv([{"mode": "babak", "level": 1.0, "attack_power": 4.0300001, "remaining_hp": 3.0, "session_duration": 60.0, "fps_min": null, "fps_average": null, "ram_peak": null}])
-	check(csv == ",".join(Meta.TELEMETRY) + "\nbabak,,1,4.03,3,60,,,,,,\n", "data uji: baris lama terbaca, bulat tanpa .0, kosong tetap kosong")
+	check(csv == ",".join(Meta.TELEMETRY) + "\nbabak,,1,4.03,3,60,,,,,,,,\n", "data uji: baris lama terbaca, bulat tanpa .0, kosong tetap kosong")
 	var raya_row := Meta.telemetry_row({"mode": "raya", "level": 0, "account": 30, "frames": 0, "sum": 0.0, "low": INF, "ram": 0.0, "end": {"stars": 0, "fainted": true}},
 		{"damage": 4.0, "hearts": 0, "elapsed": 35.0, "total": 120.0, "bosses": 0, "enemies": [{"kind": "bos", "hp": 100.0, "max": 220.0}]})
 	check(raya_row.stage_index == 0 and raya_row.account_level == 30 and raya_row.outcome == "pingsan" and raya_row.boss_hp_pct == 46 and raya_row.damage_dealt == 120.0, "data uji World Boss: tingkat 0, pingsan, sisa bos")
@@ -1514,6 +1549,7 @@ func _init() -> void:
 	check(Meta13.perf_report(cepat).gfx == 3 and Meta13.perf_report(lambat) == {"avg": 20, "low": 20, "gfx": 1} and Meta13.perf_report([]).gfx == 1, "saran preset uji performa")
 	check(Meta13.newcomer(Meta13.fresh(), 1) and not Meta13.newcomer(Meta13.fresh(), 4), "pemain baru")
 	_uji_518()
+	_uji_519()
 	var berita: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://baru.json"))
 	var adegan := FileAccess.get_file_as_string("res://alat/video.gd")
 	check(berita.fitur.all(func(f): return f.has_all(["id", "judul", "sebelum", "sesudah", "durasi"]) and ("func _seg_%s(" % f.id) in adegan), "baru.json lengkap dan punya adegan video")

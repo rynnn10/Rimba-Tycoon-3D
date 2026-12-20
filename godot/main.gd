@@ -1,4 +1,4 @@
-# Update terakhir: Minggu, 20/12/2026 12:04 WIB
+# Update terakhir: Minggu, 20/12/2026 12:48 WIB
 # Menu, HUD, kontrol sentuh, popup. Aturan di game.gd, tampilan 3D di world.gd.
 extends Node
 
@@ -12,7 +12,7 @@ const Pengingat := preload("res://pengingat.gd")
 const Hias := preload("res://hias.gd")
 const Panduan := preload("res://panduan.gd")
 const BASE_FONT := preload("res://font/fredoka.ttf")
-const UPDATED := "Minggu, 20/12/2026 12:13 WIB"  # diisi otomatis oleh rilis.py
+const UPDATED := "Minggu, 20/12/2026 13:15 WIB"  # diisi otomatis oleh rilis.py
 const INK := Color("f8fafc")
 const DIM := Color("a5b4cf")
 const GOLD := Color("ffd166")
@@ -289,6 +289,7 @@ func _fps_overlay() -> void:
 	fps_label.offset_top = -28
 	fps_label.offset_left = 10
 	fps_label.add_theme_font_size_override("font_size", 14)
+	fps_label.autowrap_mode = TextServer.AUTOWRAP_OFF  # satu baris; lebarnya mengikuti teks
 	var timer := Timer.new()
 	timer.wait_time = 0.5
 	timer.autostart = true
@@ -300,6 +301,8 @@ func _fps_overlay() -> void:
 				text += "  ·  RAM %d MB  ·  GRAFIS %d MB  ·  MUSUH %d" % [memory_mb(),
 					Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0, game.s.enemies.size() if game else 0]
 			fps_label.text = text
+			if playing or hud_edit:  # teks memanjang: dijepit lagi ke dalam layar
+				_place_meter(false)
 			if not playing and not menu_edit and not Sfx.opt.menu.has("info") and menu_groups.has("versi"):
 				_place_meter(true)
 		_migration_note()
@@ -533,7 +536,9 @@ func start(level: int, how := "babak", carry := {}, seed_value := 0) -> void:
 	world.set_hero(look.char, look.weapon)
 	world.set_aura(Meta.worn(profile, "aura"))
 	Meta.weekly(profile, Screens.week())
-	sample = {"account": Meta.level_of(profile), "mode": how, "level": level, "frames": 0, "sum": 0.0, "low": INF, "ram": 0.0, "from": Time.get_ticks_msec()}
+	sample = {"version": str(ProjectSettings.get_setting("application/config/version")),
+		"gfx": "%s/%d" % [["otomatis", "hemat", "normal", "tinggi"][clampi(Sfx.opt.gfx, 0, 3)], 30 if Sfx.opt.cap30 else 60],
+		"account": Meta.level_of(profile), "mode": how, "level": level, "frames": 0, "sum": 0.0, "low": INF, "ram": 0.0, "from": Time.get_ticks_msec()}
 	world.set_theme(game.s.theme, game.s.half)
 	world.reset()
 	if carry.has("from"):
@@ -1517,6 +1522,9 @@ func _react(events: Array) -> void:
 			"kurang":
 				Sfx.play("lose", 0.5)
 				_toast("Bahan sesi belum cukup. Tebang pohon dan tambang batu bara.")
+			"bos_mini":
+				Sfx.play("awas")
+				_toast("BOS MINI datang dari utara: kalahkan untuk kayu, bara, dan api pulih")
 			"gelombang_api":
 				Sfx.play("gelombang")
 				_toast("Gelombang %d datang dari empat arah" % ev.n)
@@ -2148,6 +2156,9 @@ var notif_box: CheckButton
 var build_btn: Button  # Jaga Api Unggun: muncul di dekat tapak
 var edge: Control  # panah tepi layar dan kilau Demam Rimba
 var toko_parts: Array = []
+var demam_bar: Control  # kemajuan menuju Demam Rimba
+var fire_warned := false
+var hud_snap := false  # kisi bantu di editor HUD
 var notif_warn: VBoxContainer  # peringatan "diblokir" + pintas Pengaturan HP
 var notif_state: Label
 var notif_denied := false  # izin baru saja ditolak (saklar sudah dikembalikan mati)
@@ -2250,9 +2261,9 @@ func _place_meter(top: bool) -> void:
 		var cfg := hud_cfg("fps")
 		var view := get_viewport().get_visible_rect().size
 		fps_label.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
-		fps_label.size = Vector2(260, 22)
+		fps_label.size = fps_label.get_minimum_size()
 		fps_label.scale = Vector2.ONE * cfg[2]
-		fps_label.position = (Vector2(10, view.y - 28) + Vector2(cfg[0], cfg[1])).clamp(Vector2.ZERO, view - Vector2(260, 24) * cfg[2])
+		fps_label.position = (Vector2(10, view.y - 28) + Vector2(cfg[0], cfg[1])).clamp(Vector2.ZERO, (view - fps_label.size * cfg[2]).max(Vector2.ZERO))
 	else:
 		fps_label.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 		fps_label.offset_left = 10
@@ -2632,6 +2643,24 @@ const HUD_PARTS := {"stick": ["Joystick", false], "chop": ["SERANG", false], "pa
 	"jump": ["LOMPAT", true], "nyawa": ["Nyawa & SERANG", true], "pita": ["Pita Tujuan & Skor", true], "bos": ["Bilah Nyawa Bos", true], "peta": ["Peta Kecil", true],
 	"fps": ["Info FPS & RAM", true], "pesan": ["Pesan Pita", true], "toko": ["TOKO / CHAT / INFO", true]}
 const HUD_CONTEXTS := ["Standar", "Lawan Bos", "Mabar & Toko"]
+const HUD_GRID := 40
+# Preset "Jempol Dekat": tombol aksi lebih besar dan rapat ke sudut, info atas diringkas.
+const HUD_THUMB := {"chop": [5.0, 5.0, 1.2, true], "skill": [10.0, -25.0, 1.2, true], "dash": [0.0, -13.0, 1.2, true], "jump": [0.0, -4.0, 1.2, true],
+	"stick": [0.0, 0.0, 1.1, true], "nyawa": [0.0, 0.0, 0.85, true], "pita": [0.0, 0.0, 0.85, true], "peta": [0.0, 0.0, 0.85, true]}
+
+
+# Sepasang bagian yang saling menutupi lebih dari seperempat bagian terkecil; [] bila aman.
+func hud_clash(keys: Array) -> Array:
+	for i in keys.size():
+		for j in range(i + 1, keys.size()):
+			var a := hud_rect(keys[i])
+			var b := hud_rect(keys[j])
+			if BUTTONS.has(keys[i]) and BUTTONS.has(keys[j]):  # tombol bulat: cukup jaraknya
+				if a.get_center().distance_to(b.get_center()) < (a.size.x + b.size.x) * 0.42:
+					return [keys[i], keys[j]]
+			elif hud_cfg(keys[i])[3] and hud_cfg(keys[j])[3] and a.intersection(b).get_area() > 0.25 * minf(a.get_area(), b.get_area()):
+				return [keys[i], keys[j]]
+	return []
 var hud_groups := {}  # kunci -> wadah bagian HUD (tombol bulat dan joystick tidak pakai wadah)
 var hud_edit := false
 
@@ -2716,7 +2745,7 @@ func hud_rect(key: String) -> Rect2:
 		var r: float = 107.0 * hud_cfg(key)[2]
 		return Rect2(stick_home() - Vector2.ONE * r, Vector2.ONE * r * 2.0)
 	if key == "fps":
-		return Rect2(fps_label.position, Vector2(260, 24) * fps_label.scale)
+		return Rect2(fps_label.position, fps_label.size * fps_label.scale)
 	if key == "pesan":
 		var cfg := hud_cfg(key)
 		var size: Vector2 = Vector2(430, 50) * cfg[2]
@@ -2775,6 +2804,7 @@ func _hud() -> void:
 	hud_combo = _text(badge, Vector2(4, 0), Vector2(160, 30), 17, GOLD)
 	_icon(root, "swords", Vector2(72, 98), 20, Color("e2e8f0"))
 	hud_attack = _text(root, Vector2(96, 96), Vector2(140, 24), 15)
+	demam_bar = _art(root, Vector2(12, 124), Vector2(200, 20), _draw_demam)
 	var nyawa_parts: Array = [frame, heart] + root.get_children().slice(from - 1).filter(func(n): return n != heart)
 
 	# tengah atas: pita bersayap berisi waktu, skor, dan tujuan; di bawahnya isi kantong
@@ -2944,6 +2974,11 @@ func show_layout() -> void:
 	var usable := func(key: String) -> bool:
 		return (key != "bos" or context[0] == 1) and (key != "toko" or context[0] == 2)
 	var box := _art(overlay, Vector2.ZERO, Vector2.ZERO, func(c: Control):
+		if hud_snap:
+			for x in range(0, int(view.x), HUD_GRID):
+				c.draw_line(Vector2(x, 0), Vector2(x, view.y), Color(1, 1, 1, 0.08))
+			for y in range(0, int(view.y), HUD_GRID):
+				c.draw_line(Vector2(0, y), Vector2(view.x, y), Color(1, 1, 1, 0.08))
 		if usable.call("pesan"):
 			var r := hud_rect("pesan")
 			c.draw_rect(r, Color(0.1, 0.12, 0.3, 0.8 if hud_cfg("pesan")[3] else 0.3))
@@ -2979,12 +3014,16 @@ func show_layout() -> void:
 	var show_check := CheckButton.new()
 	show_check.text = "Tampilkan"
 	inner.add_child(show_check)
+	var clash := _label(inner, "", 14, true, Color("fda4af"))
 	var refresh := func() -> void:
 		var cfg := hud_cfg(picked[0])
 		name_label.text = "%s  (%d%%)" % [HUD_PARTS[picked[0]][0], roundi(cfg[2] * 100.0)]
 		show_check.set_pressed_no_signal(cfg[3])
 		show_check.disabled = not HUD_PARTS[picked[0]][1]
 		sample_world.call()
+		var over := hud_clash(HUD_PARTS.keys().filter(usable))
+		clash.text = "Tumpang-tindih: %s dan %s" % [HUD_PARTS[over[0]][0], HUD_PARTS[over[1]][0]] if over.size() else ""
+		clash.visible = over.size() > 0
 	var remember := func() -> void:
 		undo.clear()
 		undo.append(Sfx.opt.hud.duplicate(true))
@@ -3025,10 +3064,22 @@ func show_layout() -> void:
 		if not undo.is_empty():
 			Sfx.set_opt("hud", undo.pop_back())
 			refresh.call(), "arrow-left")
-	_button(inner, "Kembalikan bawaan", func():
+	var presets := _box(inner, false)
+	_button(presets, "Kembalikan bawaan", func():
 		remember.call()
 		Sfx.set_opt("hud", {})
 		refresh.call(), "refresh-cw")
+	_button(presets, "Jempol Dekat", func():
+		remember.call()
+		Sfx.set_opt("hud", HUD_THUMB.duplicate(true))
+		refresh.call(), "", "gold")
+	var snap_check := CheckButton.new()
+	snap_check.text = "Kisi bantu"
+	snap_check.button_pressed = hud_snap
+	snap_check.toggled.connect(func(on):
+		hud_snap = on
+		box.queue_redraw())
+	inner.add_child(snap_check)
 	_button(inner, "Selesai", _layout_done, "check", "main")
 	overlay.gui_input.connect(func(event: InputEvent):
 		if event is InputEventMouseButton:
@@ -3044,7 +3095,12 @@ func show_layout() -> void:
 					remember.call()
 					refresh.call()
 			elif not event.pressed:
+				if hud_snap:  # pojok kiri atas bagian menempel ke garis kisi terdekat
+					var corner := hud_rect(picked[0]).position
+					var step: Vector2 = corner.snapped(Vector2.ONE * HUD_GRID) - corner
+					change.call(step.x, step.y, 0.0, null)
 				Sfx.set_opt("hud", Sfx.opt.hud)
+				refresh.call()
 		elif event is InputEventMouseMotion and held[0]:
 			change.call(event.relative.x, event.relative.y, 0.0, null))
 	refresh.call()
@@ -3144,6 +3200,10 @@ func _refresh_hud() -> void:
 	if mode == "rantai":
 		title = Data.RUSH[s.rush.v].name
 		hud_goal.text = "Bos %d/%d" % [mini(s.rush.i + 1, s.rush.themes.size()), s.rush.themes.size()]
+		goal_bar.visible = true
+		goal_bar.max_value = s.rush.themes.size()
+		goal_bar.value = s.rush.i
+		stock = [["coins", str(s.bag.coins)]] + s.rush.buffs.map(func(b): return [Data.RUSH_ART[b], ""])
 	elif mode == "kilat":
 		title = Data.KILAT[s.kilat.kind][0]
 		hud_goal.text = "Bertahan!"
@@ -3214,8 +3274,49 @@ func _refresh_hud() -> void:
 		var cost: Array = [Data.FIRE_REPAIR, 0] if pad.lv >= 3 else Data.FIRE_BUILD[pad.type][1][pad.lv]
 		build_btn.text = "%s %s  (%d kayu%s)" % ["Pulihkan api" if pad.lv >= 3 else ("Bangun" if pad.lv == 0 else "Naikkan"), "" if pad.lv >= 3 else Data.FIRE_BUILD[pad.type][0], cost[0], ", %d bara" % cost[1] if cost[1] else ""]
 	edge.queue_redraw()
+	demam_bar.queue_redraw()
+	if near >= 0:
+		var pad: Dictionary = s.fire.pads[near]
+		var cost: Array = [Data.FIRE_REPAIR, 0] if pad.lv >= 3 else Data.FIRE_BUILD[pad.type][1][pad.lv]
+		world.show_pad(pad, "Lv %d  ·  %d kayu  %d bara" % [pad.lv, cost[0], cost[1]], s.fire.wood >= cost[0] and s.fire.coal >= cost[1])
+	else:
+		world.show_pad({})
+	if s.has("fire"):
+		if s.fire.hp >= Data.FIRE_LOW:
+			fire_warned = false
+		elif s.fire.hp > 0.0 and not fire_warned:
+			fire_warned = true
+			Sfx.play("awas", 1.0, 0.7)
+			_toast("Api Unggun sekarat! Cepat kembali")
 	radar.queue_redraw()
 	skill_btn.queue_redraw()
+
+
+# Bar tipis: combo x5 ditahan, 1/2 GESIT, atau sisa Demam Rimba.
+func _draw_demam(c: Control) -> void:
+	if not game:
+		return
+	var s := game.s
+	var part := 0.0
+	var text := ""
+	if s.fever > 0.0:
+		part = s.fever / Data.FEVER_TIME
+		text = "DEMAM %d" % ceili(s.fever)
+	elif s.hold > 0.0:
+		part = s.hold / 4.0
+		text = "COMBO x5"
+	elif s.streak == 1:
+		part = 0.5
+		text = "1/2 GESIT"
+	elif hud_edit:
+		part = 0.5
+		text = "DEMAM"
+	else:
+		return
+	c.draw_rect(Rect2(0, 6, 96, 8), Color(0, 0, 0, 0.55))
+	c.draw_rect(Rect2(0, 6, 96.0 * clampf(part, 0.0, 1.0), 8), Color("fde047") if s.fever > 0.0 else Color("fb923c"))
+	c.draw_string_outline(bold, Vector2(102, 15), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 5, Color.BLACK)
+	c.draw_string(bold, Vector2(102, 15), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("fde68a"))
 
 
 # Nomor tapak pertahanan yang terjangkau, -1 bila tidak ada.
@@ -3242,6 +3343,10 @@ func _draw_edge(c: Control) -> void:
 		var glow := 0.16 + 0.06 * sin(Time.get_ticks_msec() * 0.01)
 		for i in 3:
 			c.draw_rect(Rect2(Vector2.ZERO, c.size).grow(-6.0 - i * 12.0), Color(1.0, 0.82, 0.2, glow / (i + 1)), false, 12.0)
+	if s.has("fire") and s.fire.hp < Data.FIRE_LOW and s.fire.hp > 0.0 and Sfx.opt.shake:
+		var pulse := 0.2 + 0.12 * sin(Time.get_ticks_msec() * 0.008)
+		for i in 3:
+			c.draw_rect(Rect2(Vector2.ZERO, c.size).grow(-6.0 - i * 12.0), Color(1.0, 0.15, 0.1, pulse / (i + 1)), false, 12.0)
 	var marks: Array = []
 	for foe in s.enemies:
 		if foe.kind == "bos":
@@ -3597,9 +3702,12 @@ func popup(title: String, width := 760.0, closable := true) -> VBoxContainer:
 	overlay.tree_exited.connect(layer.queue_free)
 	overlay.set_meta("judul", title)
 	layer.add_child(overlay)
+	_fit(layer)
 	var dim := ColorRect.new()
 	dim.color = Color(0.02, 0.03, 0.09, 0.72)
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dim.offset_left = -200
+	dim.offset_right = 200
 	overlay.add_child(dim)
 	var center := CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)

@@ -1,7 +1,7 @@
-# Rimba Tycoon: Panduan Lengkap (v5.18.1)
+# Rimba Tycoon: Panduan Lengkap (v5.19.0)
 
 Dokumen ini menjelaskan cara bermain, fitur, dan cara kerja sistem. Tujuannya sebagai bahan diskusi dengan kolaborator dan AI.
-Terakhir diubah: Minggu, 20/12/2026 12:13 WIB. © 2026 Riyan.
+Terakhir diubah: Minggu, 20/12/2026 13:15 WIB. © 2026 Riyan.
 
 ## 1. Ringkasan
 
@@ -871,6 +871,30 @@ Jadi Gradle tidak membuat pemasangan di HP lebih lama. Yang lebih lama hanya mem
 - Demam Rimba sekarang juga menaikkan tebang 25% (di v5.18.0 baru tambang).
 - Layar hasil World Boss punya kartu Waktu, Kerusakan, Hindar Sempurna, dan Demam Rimba.
 
+## 4.37 Versi 5.19.0
+
+**Tiga perbaikan**
+- **Lobi Mabar** tidak lagi terpotong: judul, jaringan, dan hitung mundur di atas; daftar kursi 2x2 bisa digulir; tombol Mulai, Lawan Bos, Siap, Undang, Keluar selalu terlihat di bawah. Semua popup kini dijauhkan dari poni.
+- **Info FPS** satu baris. Sebabnya label dipaksa selebar 260 px sehingga teks panjang terlipat.
+- **Golem Akar (dan musuh lain) tidak lagi gepeng raksasa**. Sebabnya animasi kena pukul memakai skala yang sedang gepeng sebagai skala asal, sehingga pukulan beruntun menumpuk (terukur 8 kali lebar, 0,1 kali tinggi sesudah 14 pukulan). Kilat putih kena pukul juga tidak lagi menghapus warna asli musuh.
+
+**Demam Rimba**: bar tipis di bawah SERANG menunjukkan combo x5 yang ditahan (4 detik), tanda 1/2 GESIT, atau sisa Demam.
+
+**Jaga Api Unggun**
+- Dekati tapak: cincin jangkauan (Menara 11, Pagar 6,5 dari api) dan papan tingkat serta biaya (hijau cukup, jingga kurang).
+- Tiap 5 gelombang datang **BOS MINI**: memberi 12 kayu, 6 bara, 60 koin, dan memulihkan api 15%.
+- Api di bawah 30%: bunyi peringatan, pesan, dan tepi merah berdenyut (ikut saklar "Guncangan layar & kilat").
+
+**Rantai Bos**: bar kemajuan dan ikon berkah di atas layar, tombol **Pilih Cepat**, dan dua berkah baru: Pulih Tempur (+1 nyawa tiap bos tumbang) dan Bara Kritis (+10% peluang kritis).
+
+**Kartu Tantangan Kilat** menulis aturan hari ini, BONUS SIAP atau SELESAI HARI INI, dan waktu menuju 00:00.
+
+**Gelar & Kosmetik**: yang terkunci punya angka dan bar kemajuan serta tombol **Menuju Mode**.
+
+**Atur HUD**: preset **Jempol Dekat** (bawaan tetap lewat Kembalikan bawaan, bisa di-Undo), saklar **Kisi bantu**, dan peringatan bila dua bagian saling menutupi.
+
+**Data uji HP**: kolom baru `game_version` dan `gfx_preset` (mis. `normal/60`); baris lama tetap terbaca.
+
 ## 5. Sosial
 
 - **Profil**: nama, semboyan, provinsi, kota, kode teman 6 huruf, statistik, serta koin, kayu, batu bara, emas, dan kristal yang dimiliki. Provinsi dan kota bisa diisi otomatis dari lokasi HP (izin lokasi Android; koordinat tidak disimpan atau dikirim) dengan animasi radar selama mencari, atau lewat **Pilih dari daftar** (38 provinsi, 514 kabupaten/kota).
@@ -918,7 +942,7 @@ alat/siapkan_android.py      siapkan cetakan Gradle dan sisipkan Pengingat (aman
 `main.gd` mengubah kejadian menjadi suara dan efek, lalu `world.sync(s)` menyamakan tampilan 3D dengan keadaan.
 Karena aturan tidak bergantung pada tampilan, aturan bisa dites tanpa layar.
 
-Mode dalam `game.gd`: `babak`, `bertahan`, `buru`, `jelajah`, `tualang`, `ekspedisi` (zona panjang, v4.0.0), `gua` (Gua Rahasia), `raya` (World Boss), `desa` (Desa Rimba), `latih` (coba karakter), `ajar` (tutorial). Co-op adalah `buru` dengan `s.coop` = jumlah pemain. Latihan bos (v5.15.0) bukan mode baru: `latih` dengan `profile.spar`.
+Mode dalam `game.gd`: `babak`, `bertahan`, `buru`, `jelajah`, `tualang`, `ekspedisi` (zona panjang, v4.0.0), `gua` (Gua Rahasia), `raya` (World Boss), `desa` (Desa Rimba), `latih` (coba karakter), `ajar` (tutorial), `rantai` (Rantai Bos), `api` (Jaga Api Unggun), `kilat` (Tantangan Kilat). Co-op adalah `buru` dengan `s.coop` = jumlah pemain. Latihan bos (v5.15.0) bukan mode baru: `latih` dengan `profile.spar`.
 Co-op tidak punya "server permainan": tiap HP melaporkan total kerusakannya ke bos lewat data kursi yang dikirim berkala, lalu nyawa bos = maksimum dikurangi jumlah semua.
 
 ### Alur data
@@ -976,7 +1000,7 @@ python rilis.py patch "sebelum => sesudah"       # bangun dan terbitkan
 ## 7. Keterbatasan saat ini
 
 - Belum diuji menyeluruh di berbagai HP (sentuh, kelancaran, rotasi). Yang sudah: Infinix Note 30 Pro (Android 14): pasang, buka, izin notifikasi, notifikasi saat game dimatikan dari latar belakang. Belum: sesudah HP dinyalakan ulang, izin ditolak, tombol Buka Pengaturan Notifikasi HP, Uji Performa, hemat baterai, dan HP lain.
-- Di PC, layar dengan 20 musuh masih sekitar 24 FPS (tiap musuh memakan sekitar 40 draw call dari bagian-bagian modelnya).
+- Diukur di PC (bukan HP) sesudah v5.19.0, grafis Normal: 20 musuh 1096 draw call, 25 sampai 27 FPS, 40 ms per frame; Hemat 887 draw call, 28 FPS. Desa 650 draw call. Jaga Api Unggun 20 musuh 1104 (Hemat 728). Tanpa musuh pun menu sudah 907 draw call, jadi pemandanganlah yang paling berat.
 - Level, skill, fase bos, Bengkel, dan Gua Rahasia (v4.6.0 sampai v5.0.0) baru diuji di PC; angkanya belum diseimbangkan oleh pemain.
 - Perbaikan memori belum dibuktikan di HP asli. Di PC memori tetap datar dengan 30 musuh.
 - Mabar dan musuh bersama diuji dengan dua salinan game di satu PC, belum di dua HP sungguhan.
@@ -1013,6 +1037,7 @@ Sudah selesai: simpanan aman, level dan skill, bos bertahap, Bengkel, Gua Rahasi
 | 5.16.0 | Notifikasi Pos penuh dan Kebun siap (selesai) |
 | 5.16.1 | Saklar notifikasi di grup PENGINGAT, ms per frame, jam tidak menimpa profil (selesai) |
 | 5.17.0 | Pintas Pengaturan HP, ms polos, pita Babak ringkas, lipatan mode, konfirmasi keluar, Uji Performa (selesai) |
+| 5.19.0 | Lobi Mabar, teks FPS, dan musuh gepeng diperbaiki; bar Demam, Api Unggun dan Rantai Bos diperdalam, progres gelar, preset HUD (selesai) |
 | 5.18.1 | Demam Rimba menaikkan tebang, kartu statistik World Boss (selesai) |
 | 5.18.0 | Atur HUD & tombol, Rantai Bos, Jaga Api Unggun, Tantangan Kilat, Demam Rimba, tong dan musuh elit (selesai) |
 

@@ -1,4 +1,4 @@
-# Update terakhir: Minggu, 20/12/2026 11:23 WIB
+# Update terakhir: Minggu, 20/12/2026 12:48 WIB
 # Semua angka dan daftar game. Ubah keseimbangan permainan di sini.
 class_name Data
 extends RefCounted
@@ -138,17 +138,21 @@ const MAP_REWARD := 120
 const RUSH := [{"name": "Rantai Biasa", "n": 3, "coins": 200, "kristal": 1}, {"name": "Rantai Raja", "n": 5, "coins": 400, "kristal": 3}]
 const RUSH_NEED := 3  # terbuka sesudah sekian peta Perburuan Bos
 const RUSH_BUFFS := {"serang": ["Serangan +25%", "swords"], "nyawa": ["Nyawa +2", "heart"], "jurus": ["JURUS terisi 30% lebih cepat", "flame"],
-	"cepat": ["Lari +15%", "play"], "perisai": ["Perisai awal tiap bos (8 detik)", "lock"]}
+	"cepat": ["Lari +15%", "play"], "perisai": ["Perisai awal tiap bos (8 detik)", "lock"],
+	"pulih": ["Pulih Tempur: +1 nyawa tiap bos tumbang", "heart"], "kritis": ["Bara Kritis: +10% peluang kritis", "swords"]}
+const RUSH_ART := {"serang": "pedang", "nyawa": "obat", "jurus": "kapak", "cepat": "jejak", "perisai": "gembok", "pulih": "leaf", "kritis": "kill"}  # ikon strip berkah di HUD
 
 # Jaga Api Unggun: empat tapak pertahanan di sekeliling api. Biaya per tingkat = [kayu, batu bara] sesi.
 const FIRE_PADS := [["pagar", Vector2(0, 4.5)], ["menara", Vector2(4.5, 0)], ["lentera", Vector2(0, -4.5)], ["menara", Vector2(-4.5, 0)]]
 const FIRE_BUILD := {"pagar": ["Pagar Duri", [[6, 0], [10, 0], [14, 0]]], "menara": ["Menara Panah", [[8, 3], [12, 5], [16, 8]]], "lentera": ["Lentera Suci", [[0, 5], [0, 8], [0, 11]]]}
 const FIRE_REPAIR := 5  # kayu untuk memulihkan api 15% (tapak sudah tingkat 3)
 const FIRE_WAVE := 20.0
+const FIRE_MINI := {"every": 5, "wood": 12, "coal": 6, "coins": 60, "hp": 15.0}  # bos mini tiap 5 gelombang
+const FIRE_LOW := 30.0  # di bawah ini api diperingatkan
 const FIRE_BONUS := {6: 150, 11: 400}  # gelombang yang dimulai -> koin (bertahan 5 dan 10 gelombang)
 
 # Tantangan Kilat: berganti tiap hari menurut tanggal HP.
-const KILAT := [["Hujan Meteor", "Lingkaran bahaya jatuh acak, koin 1,5x"], ["Mode Cepat", "Kamu dan MUSUH 30% lebih cepat"], ["Raja Kecil", "MUSUH sedikit tapi besar dan tebal"]]
+const KILAT := [["Hujan Meteor", "Lingkaran bahaya jatuh acak, koin 1,5x", "koin 1,5x"], ["Mode Cepat", "Kamu dan MUSUH 30% lebih cepat", "serba 30% cepat"], ["Raja Kecil", "MUSUH sedikit tapi besar dan tebal", "MUSUH tebal"]]
 const KILAT_TIME := 90.0
 const KILAT_COINS := 100  # bonus menang, sekali sehari
 const KILAT_KRISTAL := 1

@@ -1,4 +1,4 @@
-# Update terakhir: Minggu, 20/12/2026 10:15 WIB
+# Update terakhir: Minggu, 20/12/2026 12:46 WIB
 # Profil, teman, dan lobi mabar. `m` = main.gd.
 extends RefCounted
 
@@ -584,7 +584,8 @@ static func lobby(m) -> void:
 	var net: Node = mabar.net
 	var v: VBoxContainer = m.popup("Mabar", 1040)
 	m.overlay.set_meta("lobi", lobby_key(m))
-	var signal_row: BoxContainer = m._box(v, false, 8)
+	var head: BoxContainer = m._box(v, false, 8)  # tetap di atas: jaringan dan hitung mundur room
+	var signal_row: BoxContainer = m._box(head, false, 8)
 	signal_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	var label: Label = m._label(signal_row, "Jaringan:", 16, false, m.DIM)
 	label.autowrap_mode = TextServer.AUTOWRAP_OFF
@@ -595,12 +596,21 @@ static func lobby(m) -> void:
 	timer.timeout.connect(func(): label.text = "Jaringan: " + Meta.ping_level(m.ping))
 	label.add_child(timer)
 	label.text = "Jaringan: " + Meta.ping_level(m.ping)
+	if net.hosting and mabar.in_room() and mabar.expiry >= 0.0:
+		var left: Label = m._label(head, expiry_text(mabar.expiry), 18, true, Color("fda4af"))
+		m.overlay.set_meta("hangus", left)
+		var more: Button = m._button(head, "Perpanjang", func():
+			if mabar.extend():
+				left.text = expiry_text(mabar.expiry), "", "gold")
+		more.size_flags_horizontal = Control.SIZE_SHRINK_END
+		more.custom_minimum_size.x = 180
+	var page: VBoxContainer = m._scroll(v, 420)  # isi bergulir; tombol utama di bawahnya selalu terlihat
 	if m.searching and not mabar.busy():
-		_scan(m, v)
+		_scan(m, page)
 		return
 	if not mabar.busy():
-		m._label(v, "Lomba Tebang (skor tertinggi menang) atau Lawan Bos Bersama (kalahkan satu bos berdua sampai berempat). Maksimal 4 orang.", 19, true, m.DIM)
-		var make: BoxContainer = m._box(v, false)
+		m._label(page, "Lomba Tebang (skor tertinggi menang) atau Lawan Bos Bersama (kalahkan satu bos berdua sampai berempat). Maksimal 4 orang.", 19, true, m.DIM)
+		var make: BoxContainer = m._box(page, false)
 		m._button(make, "Buat room Wi-Fi / hotspot", func():
 			mabar.host(false, me(m))
 			lobby(m), "", "main")
@@ -608,8 +618,8 @@ static func lobby(m) -> void:
 			m._button(make, "Buat room online", func():
 				mabar.host(true, me(m))
 				lobby(m), "", "blue")
-			m._label(v, "Online: host keluar berarti room tutup, MUSUH tiap pemain tidak sama (hanya Wi-Fi yang sama).\nLawan Bos online: hadiah menang seperempat dan tidak membuka peta baru.", 16, true, m.DIM)
-		var join: BoxContainer = m._box(v, false)
+			m._label(page, "Online: host keluar berarti room tutup, MUSUH tiap pemain tidak sama (hanya Wi-Fi yang sama).\nLawan Bos online: hadiah menang seperempat dan tidak membuka peta baru.", 16, true, m.DIM)
+		var join: BoxContainer = m._box(page, false)
 		var target := LineEdit.new()
 		target.placeholder_text = "IP host, atau tekan Cari room" if Fire.HOST == "" else "Kode room 6 angka, atau IP host (Wi-Fi)"
 		target.text = m.found_host
@@ -625,7 +635,7 @@ static func lobby(m) -> void:
 			lobby(m), "", "gold")
 		go.size_flags_horizontal = Control.SIZE_SHRINK_END
 		go.custom_minimum_size.x = 200
-		m._button(v, "Cari room di Wi-Fi ini", func():
+		m._button(page, "Cari room di Wi-Fi ini", func():
 			m.searching = true
 			m.found_hosts.clear()
 			m.found_host = ""
@@ -644,61 +654,62 @@ static func lobby(m) -> void:
 					info += "\nLainnya: %s" % ", ".join(ips.slice(1).map(func(x): return x + (" (virtual?)" if x.begins_with("172.") else "")))
 		else:
 			info = "Sudah masuk. Tunggu host menekan Mulai."
-	m._label(v, info, 24, true, m.GOLD)
+	m._label(page, info, 22, true, m.GOLD)
 	if net.hosting and mabar.in_room():
 		var share: String = ips[0] if ips.size() else net.code
-		m._button(v, "Salin IP" if ips.size() else "Salin kode", func():
+		var copy: BoxContainer = m._box(page, false)
+		m._button(copy, "Salin IP" if ips.size() else "Salin kode", func():
 			DisplayServer.clipboard_set(share)
 			m._toast("%s disalin" % share), "", "blue")
-		m._button(v, "Salin Undangan", func():
+		m._button(copy, "Salin Undangan", func():
 			DisplayServer.clipboard_set(invite_text(my_name(), share, not ips.is_empty()))
 			m._toast("Undangan disalin, tempel di WhatsApp"), "share-2", "main")
+	var grid := GridContainer.new()  # empat kursi 2x2
+	grid.columns = 2
+	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	grid.add_theme_constant_override("h_separation", 10)
+	grid.add_theme_constant_override("v_separation", 10)
+	page.add_child(grid)
+	var ready: Array = []  # tombol Siap tamu pindah ke bawah
 	for id in mabar.seats:
 		var seat: Dictionary = mabar.seats[id]
-		var row: BoxContainer = m._box(m._card(v, m.CARD), false)
+		var inner: BoxContainer = m._card(grid, m.CARD)
+		var top_row: BoxContainer = m._box(inner, false, 8)
 		if seat.watch:
 			var eye := TextureRect.new()
 			eye.texture = load("res://icons/eye.svg")
-			eye.custom_minimum_size = Vector2(40, 40)
+			eye.custom_minimum_size = Vector2(32, 32)
 			eye.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			eye.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 			eye.modulate = Color("7dd3fc")
-			row.add_child(eye)
+			top_row.add_child(eye)
 		var state: String = "PENONTON" if seat.watch else ("HOST" if id == mabar.host_id else ("Siap" if seat.ready else "Belum siap"))
-		var words: Label = m._label(row, "%s%s" % [Meta.seat_label(seat.name, Data.CHARS[seat.char].name, id == net.id, state), "\n" + seat.motto if seat.motto != "" else ""], 19, false)
+		var words: Label = m._label(top_row, "%s%s" % [Meta.seat_label(seat.name, Data.CHARS[seat.char].name, id == net.id, state), "\n" + seat.motto if seat.motto != "" else ""], 17, false)
 		words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		if id == net.id and not net.hosting and not seat.watch:
-			var toggle: Button = m._button(row, "Batal siap" if seat.ready else "Siap", func():
-				Sfx.play("siap")
-				mabar.set_ready(not seat.ready)
-				lobby(m), "", "gold" if seat.ready else "main")
-			toggle.size_flags_horizontal = Control.SIZE_SHRINK_END
-			toggle.custom_minimum_size.x = 170
+			ready.append(seat)
+		var row: BoxContainer = m._box(inner, false, 8)
+		row.alignment = BoxContainer.ALIGNMENT_END
 		if net.hosting and id != net.id:
 			var out: Button = m._button(row, "Kick", func():
 				mabar.kick(id)
 				lobby(m), "x", "red")
-			out.size_flags_horizontal = Control.SIZE_SHRINK_END
 			out.custom_minimum_size.x = 130
 		if id != net.id and not is_friend(m, seat.code):
 			var add: Button = m._button(row, "+ Teman", func():
 				add_by_code(m, seat.code), "", "violet")
-			add.size_flags_horizontal = Control.SIZE_SHRINK_END
-			add.custom_minimum_size.x = 170
+			add.custom_minimum_size.x = 150
+		if row.get_child_count() == 0:
+			row.queue_free()
 	for i in maxi(mabar.net.MAX_PLAYERS - mabar.seats.size(), 0):
-		var empty: Label = m._label(m._card(v, Color(0.09, 0.1, 0.26)), "Kursi %d  ·  Menunggu pemain..." % (mabar.seats.size() + i + 1), 17, true, m.DIM)
+		var empty: Label = m._label(m._card(grid, Color(0.09, 0.1, 0.26)), "Kursi %d  ·  Menunggu pemain..." % (mabar.seats.size() + i + 1), 16, true, m.DIM)
 		empty.custom_minimum_size.y = 26
-	if net.hosting and mabar.expiry >= 0.0:
-		var timer_row: BoxContainer = m._box(v, false)
-		var left: Label = m._label(timer_row, expiry_text(mabar.expiry), 20, true, Color("fda4af"))
-		left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		m.overlay.set_meta("hangus", left)
-		var more: Button = m._button(timer_row, "Perpanjang", func():
-			if mabar.extend():
-				left.text = expiry_text(mabar.expiry), "", "gold")
-		more.size_flags_horizontal = Control.SIZE_SHRINK_END
-		more.custom_minimum_size.x = 200
 	var buttons: BoxContainer = m._box(v, false)
+	for seat in ready:
+		m._button(buttons, "Batal siap" if seat.ready else "Siap", func():
+			Sfx.play("siap")
+			mabar.set_ready(not seat.ready)
+			lobby(m), "", "gold" if seat.ready else "main")
 	if net.hosting and mabar.in_room():
 		var level: int = Sfx.opt.unlocked
 		var start: Button = m._button(buttons, "Mulai lomba (babak %d)" % level, _start.bind(m, level, false), "play", "main")

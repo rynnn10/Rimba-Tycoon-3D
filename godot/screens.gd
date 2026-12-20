@@ -1,4 +1,4 @@
-# Update terakhir: Minggu, 20/12/2026 11:25 WIB
+# Update terakhir: Minggu, 20/12/2026 12:48 WIB
 # Popup di luar babak: toko, misi, karakter, rekor. `m` = main.gd (pembantu tombol/label ada di sana).
 extends RefCounted
 
@@ -576,9 +576,21 @@ static func cosmetics(m) -> void:
 		var owned: bool = id in p.cos
 		var on: bool = p.wear.get(item.kind, "") == id
 		line.add_child(Hias.icon({"title": "gulungan", "aura": "altar", "frame": "mahkota"}[item.kind], 40))
-		var words: Label = m._label(line, "%s\n%s" % [item.name, ("Dipakai" if on else "Sudah dimiliki") if owned else "Terkunci: " + Data.NEEDS[item.need]], 19, false,
+		var step := Meta.progress(p, item.need)
+		var tell_more: VBoxContainer = m._box(line, true, 4)
+		tell_more.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		m._label(tell_more, "%s\n%s" % [item.name, ("Dipakai" if on else "Sudah dimiliki") if owned else "Terkunci: %s  (%d/%d)" % [Data.NEEDS[item.need], step[0], step[1]]], 19, false,
 			item.get("color", m.INK) if owned else Color("dbe1ff"))
-		words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		if not owned:
+			var bar := ProgressBar.new()
+			bar.show_percentage = false
+			bar.custom_minimum_size.y = 8
+			bar.max_value = step[1]
+			bar.value = step[0]
+			tell_more.add_child(bar)
+			var goal: Callable = {"rantai": rush.bind(m), "api": m.start.bind(0, "api"), "raya": raya.bind(m), "gua": gua.bind(m),
+				"eksp": expeditions.bind(m), "level": play_menu.bind(m)}[item.need]
+			_side_button(m, line, "Menuju Mode", goal, true)
 		_side_button(m, line, "Lihat", func():
 			cos_try[item.kind] = id
 			cosmetics(m), true, "soft")
@@ -1270,7 +1282,7 @@ static func play_menu(m) -> void:
 		["ekspedisi", "Ekspedisi", "%d perjalanan RPG" % Data.EXPEDITIONS.size(), "gold", m.enter.bind("ekspedisi", expeditions.bind(m)), "ekspedisi"],
 		["gua", "Gua Rahasia", "Ruang acak + bos", "violet", gua.bind(m)],
 		["bertahan", "Bertahan", "Tanpa batas waktu", "violet", m.enter.bind("bertahan", m.start.bind(1, "bertahan")), "bertahan"],
-		["kilat", "Tantangan Kilat", "Hari ini: %s" % Data.KILAT[day() % Data.KILAT.size()][0], "gold", m.start.bind(day() % Data.KILAT.size(), "kilat")],
+		["kilat", "Tantangan Kilat", "%s · %s" % [Data.KILAT[day() % Data.KILAT.size()][0], Data.KILAT[day() % Data.KILAT.size()][2]], "gold", m.start.bind(day() % Data.KILAT.size(), "kilat")],
 		["rantai", "Rantai Bos", "3 atau 5 bos beruntun", "red", rush.bind(m)],
 		["api", "Jaga Api Unggun", "Tebang, bangun, bertahan", "gold", m.start.bind(0, "api")],
 		["mabar", "Mabar", "Lomba bareng teman", "red", m.Social.lobby.bind(m)],
@@ -1685,6 +1697,7 @@ static func rush_buff(m) -> void:
 		m._react(m.game.apply({"t": "berkah", "id": id}))
 	for id in picks:
 		m._button(v, Data.RUSH_BUFFS[id][0], take.bind(id), Data.RUSH_BUFFS[id][1], "violet")
+	m._button(v, "Pilih Cepat (acak)", take.bind(picks[0]), "play", "main")
 	var count: Label = m._label(v, "Bos berikutnya: 5", 20, true, m.GOLD)
 	var timer := Timer.new()
 	timer.autostart = true
@@ -1782,7 +1795,12 @@ static func _mode_card(m, parent: Node, card: Array, index: int) -> void:
 		var first := _mode_tag(b, "Saran SERANG %d" % need, Color("f8fafc"), Vector2(14, 128))
 		var said := Meta.suggest_mine(need, mine)
 		_mode_tag(b, said[0], Color(said[1]), Vector2(18 + first.get_combined_minimum_size().x, 128))
-	if card[0] in NEW_MODES and tag == "" and best == "":
+	if card[0] == "kilat":
+		var done := str(m.profile.kilat.get("day", "")) == today()
+		var t := Time.get_datetime_dict_from_system()
+		var left: int = 24 * 60 - int(t.hour) * 60 - int(t.minute)
+		_mode_tag(b, "%s  ·  ganti %dj %02dm" % ["SELESAI HARI INI" if done else "BONUS SIAP", left / 60, left % 60], Color("86efac") if done else Color("fde047"), Vector2(14, 14))
+	elif card[0] in NEW_MODES and tag == "" and best == "":
 		_mode_tag(b, "BARU", Color("fde047"), Vector2(14, 14))
 	var step := Meta.beginner_step(Meta.level_of(m.profile), Sfx.opt.unlocked, card[0], Sfx.opt.stars)
 	if step > 0:

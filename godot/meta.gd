@@ -1,4 +1,4 @@
-# Update terakhir: Minggu, 20/12/2026 11:23 WIB
+# Update terakhir: Minggu, 20/12/2026 12:48 WIB
 # Profil pemain di luar babak: koin, barang, upgrade, karakter, misi, rekor. Murni data.
 class_name Meta
 extends RefCounted
@@ -543,6 +543,18 @@ static func earned(p: Dictionary, need: String) -> bool:
 	return false
 
 
+# Kemajuan menuju satu syarat kosmetik: [sekarang, target].
+static func progress(p: Dictionary, need: String) -> Array:
+	match need:
+		"level":
+			return [mini(level_of(p), 30), 30]
+		"raya":
+			return [100 if earned(p, need) else int(float(p.raya.get("best", 0.0)) * 100.0), 100]
+		"api":
+			return [mini(int(p.api.get("best", 0)), 10), 10]
+	return [1 if earned(p, need) else 0, 1]
+
+
 # Catat kosmetik yang syaratnya sudah terpenuhi (berlaku surut untuk pemain lama). Mengembalikan yang baru.
 static func unlock_cosmetics(p: Dictionary) -> Array:
 	var fresh_ones := []
@@ -736,7 +748,7 @@ static func buy_decor(p: Dictionary, id: String) -> bool:
 	return true
 
 
-const TELEMETRY := ["mode", "account_level", "stage_index", "attack_power", "remaining_hp", "session_duration", "outcome", "damage_dealt", "boss_hp_pct", "fps_min", "fps_average", "ram_peak"]
+const TELEMETRY := ["mode", "account_level", "stage_index", "attack_power", "remaining_hp", "session_duration", "outcome", "damage_dealt", "boss_hp_pct", "fps_min", "fps_average", "ram_peak", "game_version", "gfx_preset"]
 
 
 # Satu baris data uji. Nyawa, serangan, dan lama main diambil dari keadaan TERAKHIR game (bukan cuplikan
@@ -744,7 +756,7 @@ const TELEMETRY := ["mode", "account_level", "stage_index", "attack_power", "rem
 static func telemetry_row(sample: Dictionary, s: Dictionary) -> Dictionary:
 	var seen: bool = sample.frames > 0
 	var boss: Array = s.get("enemies", []).filter(func(f): return f.kind == "bos")
-	return {"mode": sample.mode, "account_level": sample.get("account"), "stage_index": sample.level, "outcome": outcome(sample.get("end", {}), s),
+	return {"game_version": sample.get("version"), "gfx_preset": sample.get("gfx"), "mode": sample.mode, "account_level": sample.get("account"), "stage_index": sample.level, "outcome": outcome(sample.get("end", {}), s),
 		"damage_dealt": roundi(float(s.get("total", 0.0))),
 		# bertahan: hanya bos yang masih hidup saat sesi berakhir
 		"boss_hp_pct": ceili(boss[0].hp / boss[0].max * 100.0) if boss.size() else (0 if int(s.get("bosses", 0)) > 0 and sample.mode != "bertahan" else null),

@@ -13,6 +13,100 @@ func check(ok: bool, name: String) -> void:
 
 
 # Mode baru, layar hasil, dan editor HUD.
+# Bug 5.19.0: lobi terpotong, teks FPS terlipat, musuh gepeng sesudah dipukul beruntun.
+func uji_519(tombol: Callable) -> void:
+	var simpan_hud: Dictionary = Sfx.opt.hud.duplicate(true)
+	var meter := [Sfx.opt.meter, Sfx.opt.fps]
+	var ukuran: Vector2i = get_tree().root.content_scale_size
+	Sfx.opt.meter = true
+	Sfx.opt.fps = true
+	var mb = m.mabar
+	for host in [true, false]:
+		for lebar in [1280, 1600, 1560]:
+			get_tree().root.content_scale_size = Vector2i(lebar, 720)
+			get_tree().root.size = Vector2i(lebar, 720)
+			await wait()
+			mb.net.backend = "lan"
+			mb.net.hosting = host
+			mb.net.id = "a" if host else "b"
+			mb.net.code = "123456"
+			mb.host_id = "a"
+			for i in 4:
+				var id: String = "abcd"[i]
+				mb.seats[id] = {"name": "Penebang Bernama Panjang Sekali %d" % i, "char": i, "weapon": 0, "code": "ABCDE%d" % i, "motto": "Tebang dulu, pikir belakangan", "watch": i == 3, "ready": false, "order": i, "since": 0}
+			load("res://social.gd").lobby(m)
+			await wait()
+			await wait()
+			var view: Rect2 = get_viewport().get_visible_rect()
+			for text in (["Keluar room", "Undang"] if host else ["Siap", "Keluar room"]):
+				var found: Array = tombol.call(text)
+				check(found.size() >= 1 and view.encloses(found.back().get_global_rect()), "lobi %d %s: tombol %s terlihat utuh" % [lebar, "host" if host else "tamu", text])
+			m.close_popup()
+			mb.seats.clear()
+			mb.net.backend = ""
+	for lebar in [1280, 1560, 1600]:
+		get_tree().root.content_scale_size = Vector2i(lebar, 720)
+		get_tree().root.size = Vector2i(lebar, 720)
+		for besar in [0.5, 1.0, 1.5]:
+			Sfx.opt.hud = {"fps": [9999.0, 0.0, besar, true]}
+			m.start(1)
+			await wait()
+			m.fps_label.text = "FPS 20  ·  50 ms/frame  ·  RAM 680 MB  ·  GRAFIS 120 MB  ·  MUSUH 20"
+			m._place_meter(false)
+			await wait()
+			var view: Vector2 = get_viewport().get_visible_rect().size
+			check(m.fps_label.get_line_count() == 1, "FPS satu baris di %d skala %s" % [lebar, besar])
+			check(Rect2(Vector2.ZERO, view).grow(1.0).encloses(m.hud_rect("fps")), "FPS tidak keluar layar di %d skala %s" % [lebar, besar])
+	get_tree().root.content_scale_size = ukuran
+	Sfx.opt.hud = {}
+	# semua musuh rakitan: pukulan beruntun sampai mati tidak mengubah skala
+	m.start(0, "bertahan")
+	await wait()
+	m.game.s.safe = 999.0
+	for kind in ["akar", "golem", "kaktus", "salju", "kera", "lebah", "kelelawar", "bos"]:
+		m.game.s.enemies.clear()
+		var foe: Dictionary = m.game.spawn_foe(kind, m.world.pos2() + Vector2(3, -3))
+		if kind == "akar":
+			m.game._make_elite(foe)
+		await wait()
+		var shape: Node3D = m.world.foes[foe.id].get_child(0)
+		var awal: Vector3 = m.world.foes[foe.id].get_meta("dasar")
+		for i in 8:
+			m.world.foe_hit(foe.id)
+			await get_tree().create_timer(0.04).timeout
+		await get_tree().create_timer(0.3).timeout
+		check(shape.scale.is_equal_approx(awal), "%s: skala kembali sesudah dipukul beruntun (%s, seharusnya %s)" % [kind, shape.scale, awal])
+		m.world.foe_hit(foe.id)
+		m.game.s.enemies.clear()
+		m.world.kill(foe.id, foe.pos, 10, 1, false)
+		await wait()
+	m.show_menu()
+	await wait()
+	# gelar, preset HUD, tabrakan
+	m.profile.api = {"best": 4}
+	load("res://screens.gd").cosmetics(m)
+	await wait()
+	check(tombol.call("Menuju Mode").size() >= 5, "gelar terkunci punya tombol Menuju Mode")
+	m.close_popup()
+	m.start(1)
+	await wait()
+	m.show_layout()
+	await wait()
+	tombol.call("Jempol Dekat")[0].pressed.emit()
+	await wait()
+	check(Sfx.opt.hud.has("chop") and is_equal_approx(m.hud_cfg("chop")[2], 1.2), "preset Jempol Dekat terpasang")
+	check(m.hud_clash(m.BUTTONS.keys()).is_empty(), "preset Jempol Dekat tidak menumpuk tombol")
+	Sfx.opt.hud = {}
+	m._hud_apply("chop")
+	m._layout_done()
+	await wait()
+	m.show_menu()
+	await wait()
+	Sfx.opt.hud = simpan_hud
+	Sfx.opt.meter = meter[0]
+	Sfx.opt.fps = meter[1]
+
+
 func uji_518(tombol: Callable) -> void:
 	var simpan_hud: Dictionary = Sfx.opt.hud.duplicate(true)
 	var profil: Dictionary = m.profile.duplicate(true)
@@ -116,7 +210,7 @@ func _popups() -> int:
 
 
 func _ready() -> void:
-	get_tree().create_timer(90.0).timeout.connect(get_tree().quit.bind(1))
+	get_tree().create_timer(150.0).timeout.connect(get_tree().quit.bind(1))
 	var path: String = Sfx.CONFIG
 	var saved = FileAccess.get_file_as_bytes(path) if FileAccess.file_exists(path) else null
 	load("res://social.gd").URL = ""
@@ -214,6 +308,7 @@ func _ready() -> void:
 	Sfx.opt.hud = hud
 	Sfx.opt.menu = menu_simpan
 	await uji_518(tombol)
+	await uji_519(tombol)
 	m.close_popup()
 	var gelar := str(m.profile.title)
 	var tata: Dictionary = Sfx.opt.menu

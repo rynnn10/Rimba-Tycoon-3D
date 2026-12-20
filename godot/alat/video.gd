@@ -717,3 +717,182 @@ func _seg_statraya() -> void:
 	await _tap("Main Lagi", 2.2)
 	_sub("")
 	m.show_menu()
+
+
+# ---------- v5.19.0 ----------
+
+func _seats(on: bool) -> void:
+	var mb = m.mabar
+	mb.seats.clear()
+	mb.net.backend = "lan" if on else ""
+	if not on:
+		return
+	mb.net.hosting = true
+	mb.net.id = "a"
+	mb.net.code = "123456"
+	mb.host_id = "a"
+	for i in 4:
+		var id: String = "abcd"[i]
+		mb.seats[id] = {"name": ["Riyan", "Penebang Panjang Umur", "Sari", "Budi"][i], "char": i, "weapon": 0, "code": "CONTOH%d" % i, "motto": "Tebang dulu" if i < 3 else "", "watch": i == 3, "ready": i == 2, "order": i, "since": 0}
+
+
+func _seg_lobiutuh() -> void:
+	_lift(false)
+	m.show_menu()
+	_seats(true)
+	load("res://social.gd").lobby(m)
+	_sub("Room 4 pemain (contoh): semua muat, tombol di bawah")
+	await wait(1.0)
+	await _tap("Salin IP", 1.2)
+	await _slide(400, 1.0)
+	_sub("Daftar bisa digulir, tombol utama tetap terlihat")
+	await wait(0.8)
+	await _slide(0, 1.0)
+	await _tap("Salin Undangan", 1.2)
+	_sub("")
+	m.close_popup()
+	_seats(false)
+
+
+func _seg_fpsbaris() -> void:
+	Sfx.opt.fps = true
+	Sfx.opt.hud = {}
+	await _mode("babak", 3)
+	_lift(true)
+	_sub("Info FPS dan RAM satu baris di pojok bawah")
+	_ripple(m.fps_label.get_global_rect().get_center())
+	await _hit(5, 0.8)
+	_sub("")
+	Sfx.opt.fps = false
+	_lift(false)
+
+
+func _seg_golemutuh() -> void:
+	await _mode("bertahan", 1)
+	var e: Dictionary = m.game.spawn_foe("akar", m.world.pos2() + Vector2(2.6, -2.2))
+	e.wake = 99.0
+	e.hp = e.max
+	_sub("Golem Akar dipukul bertubi-tubi: bentuknya tetap")
+	await wait(0.8)
+	for i in 30:
+		m.world.foe_hit(e.id)
+		e.hp = maxf(e.hp - e.max / 33.0, 1.0)
+		await wait(0.09)
+	_sub("Hampir mati tetap utuh, lalu tumbang")
+	await wait(1.0)
+	e.wake = 0.0
+	e.hp = 1.0
+	await _hit(3, 0.5)
+	_sub("")
+
+
+func _seg_demambar() -> void:
+	await _mode("bertahan", 1)
+	m.game.s.combo = 5
+	m.game.s.combo_left = 60.0
+	_sub("Combo x5 ditahan 4 detik: bar kiri atas terisi (contoh)")
+	await _hit(8, 0.6)
+	_sub("Demam Rimba aktif: bar menghitung mundur")
+	await _hit(4, 0.8)
+	m.game.s.fever = 0.0
+	m.game.s.combo = 0
+	m.game.s.hold = 0.0
+	m.game.s.streak = 1
+	_sub("Satu Hindar Sempurna: tanda 1/2 GESIT (contoh)")
+	await _hit(3, 0.6)
+	_sub("")
+
+
+func _seg_apiplus() -> void:
+	await _mode("api", 0)
+	m.game.s.fire.wood = 40
+	m.game.s.fire.coal = 4
+	m.game.s.fire.next = 999.0
+	m.world.player.position = Vector3(4.5, 0, 0.8)
+	_sub("Dekat tapak: cincin jangkauan dan biaya (bahan contoh)")
+	await wait(2.5)
+	await _tap(m.build_btn.text, 1.0)
+	_sub("Hijau bahan cukup, jingga kurang")
+	await wait(1.8)
+	m.game.s.fire.wave = 4
+	m.game.s.fire.next = 0.1
+	await wait(0.4)
+	m.game.s.fire.next = 999.0
+	m.world.player.position = Vector3(0, 0, 3.0)
+	for f in m.game.s.enemies:
+		if f.get("mini", false):
+			f.pos = Vector2(2.2, -1.5)
+			f.wake = 99.0
+			f.hp = 40.0
+	_sub("Gelombang 5: BOS MINI datang membawa bahan")
+	await wait(2.2)
+	await _hit(3, 0.6)
+	m.game.s.fire.hp = 25.0
+	_sub("Api di bawah 30%: peringatan dan tepi merah (contoh)")
+	await wait(2.0)
+	_sub("")
+
+
+func _seg_rantaiplus() -> void:
+	await _mode("rantai", 0)
+	m.game.s.rush.buffs = ["serang", "kritis"]
+	m.game.s.rush.rest = 0.1
+	_sub("Strip bos di atas, ikon berkah aktif (contoh)")
+	await wait(2.5)
+	for f in m.game.s.enemies:
+		f.pos = m.world.pos2() + Vector2(0, -2.2)
+		f.hp = 1.0
+	await _hit(2, 0.6)
+	await wait(1.8)
+	_sub("Pilih Cepat: lanjut tanpa menunggu")
+	await _tap("Pilih Cepat (acak)", 2.5)
+	_sub("")
+
+
+func _seg_kilatkartu() -> void:
+	_lift(false)
+	m.show_menu()
+	m.profile.kilat = {"day": Layar.today()}
+	Layar.play_menu(m)
+	await wait(0.6)
+	await _slide(300, 0.8)
+	_sub("Kartu Kilat: aturan, status bonus, waktu ganti")
+	await wait(3.0)
+	_sub("")
+	m.close_popup()
+
+
+func _seg_gelarmaju() -> void:
+	m.profile.api = {"best": 6}
+	m.show_menu()
+	Layar.cosmetics(m)
+	await wait(0.8)
+	_sub("Gelar terkunci punya bar kemajuan (contoh 6/10)")
+	await _slide(1400, 2.0)
+	await wait(1.2)
+	_sub("Menuju Mode membuka tempat mengejarnya")
+	await _tap("Menuju Mode", 1.6, _buttons("Menuju Mode").size() - 1)
+	_sub("")
+	m.close_popup()
+
+
+func _seg_presethud() -> void:
+	Sfx.opt.hud = {}
+	await _mode("babak", 1)
+	m.show_layout()
+	await wait(1.0)
+	_sub("Jempol Dekat: tombol aksi besar di sudut")
+	await _tap("Jempol Dekat", 1.8)
+	_sub("Kisi bantu: bagian menempel ke garis")
+	var check: CheckButton = m.overlay.find_children("*", "CheckButton", true, false)[1]
+	_ripple(check.get_global_rect().get_center())
+	check.button_pressed = true
+	await wait(0.5)
+	await _drag(m.hud_rect("peta").get_center(), Vector2(-200, 80))
+	await wait(1.0)
+	_sub("")
+	Sfx.opt.hud = {}
+	m._layout_done()
+	await wait(0.4)
+	m.close_popup()
+	m.show_menu()
