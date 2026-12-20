@@ -1,4 +1,4 @@
-# Update terakhir: Sabtu, 19/12/2026 20:08 WIB
+# Update terakhir: Minggu, 20/12/2026 10:15 WIB
 # Profil pemain di luar babak: koin, barang, upgrade, karakter, misi, rekor. Murni data.
 class_name Meta
 extends RefCounted
@@ -564,17 +564,37 @@ static func title_of(p: Dictionary) -> String:
 
 # ---------- penanda di layar ----------
 
-# Waktu per bingkai (bukan jaringan): hijau sekitar 50 FPS ke atas, merah di bawah 28.
-static func frame_level(fps: float) -> Array:
-	var ms := roundi(1000.0 / maxf(fps, 1.0))
-	return ["%d ms/frame" % ms, "4ade80" if ms <= 20 else ("facc15" if ms <= 35 else "f87171")]
+# Waktu per bingkai (bukan jaringan).
+static func frame_level(fps: float) -> String:
+	return "%d ms/frame" % roundi(1000.0 / maxf(fps, 1.0))
 
 
-# Kualitas jaringan dari jeda (ms): [tulisan, warna]. Di bawah 0 = putus.
-static func ping_level(ms: int) -> Array:
-	if ms < 0:
-		return ["putus", "f87171"]
-	return ["%d ms" % ms, "4ade80" if ms < 80 else ("facc15" if ms <= 180 else "f87171")]
+# Jeda jaringan (ms). Di bawah 0 = putus.
+static func ping_level(ms: int) -> String:
+	return "putus" if ms < 0 else "%d ms" % ms
+
+
+# Ringkasan "Uji Performa": FPS rata-rata, FPS 1% terendah, preset yang disarankan (1 Hemat, 2 Normal, 3 Tinggi).
+static func perf_report(times_ms: Array) -> Dictionary:
+	if times_ms.is_empty():
+		return {"avg": 0, "low": 0, "gfx": 1}
+	var sorted := times_ms.duplicate()
+	sorted.sort()
+	var total := 0.0
+	for t in sorted:
+		total += t
+	var worst: Array = sorted.slice(sorted.size() - maxi(1, sorted.size() / 100))
+	var slow := 0.0
+	for t in worst:
+		slow += t
+	var avg := roundi(1000.0 * sorted.size() / maxf(total, 1.0))
+	var low := roundi(1000.0 * worst.size() / maxf(slow, 1.0))
+	return {"avg": avg, "low": low, "gfx": 1 if avg < 30 or low < 15 else (2 if avg < 50 or low < 30 else 3)}
+
+
+# Pemain baru: daftar mode diringkas.
+static func newcomer(p: Dictionary, unlocked: int) -> bool:
+	return level_of(p) < 5 and unlocked <= 3
 
 
 # "kamu X" pada saran SERANG: hijau bercentang bila cukup, jingga bila kurang.
@@ -612,7 +632,7 @@ static func next_step(p: Dictionary, now: int, day: int, unlocked: int) -> Array
 		return ["Beli Pickaxe supaya bisa menambang", "shop"]
 	if level_of(p) >= Data.RAYA_LEVEL and not _raya_this_week(p, day):
 		return ["Coba World Boss minggu ini", "raya"]
-	return ["Lanjut ke Babak %d" % unlocked, "babak"]
+	return ["Babak %d" % unlocked, "babak"]
 
 
 static func _raya_this_week(p: Dictionary, day: int) -> bool:

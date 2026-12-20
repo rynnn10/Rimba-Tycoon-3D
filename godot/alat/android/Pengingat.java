@@ -1,4 +1,4 @@
-// Update terakhir: Sabtu, 19/12/2026 19:30 WIB
+// Update terakhir: Minggu, 20/12/2026 10:15 WIB
 // Notifikasi lokal "Pos penuh" dan "Kebun siap". Dipanggil dari pengingat.gd lewat JavaClassWrapper.
 package com.rimba.tycoon;
 
@@ -7,10 +7,13 @@ import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
+import android.content.ActivityNotFoundException;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
+import android.net.Uri;
 import android.os.Build;
+import android.provider.Settings;
 
 public class Pengingat extends BroadcastReceiver {
     private static final String KANAL = "pengingat";
@@ -27,6 +30,26 @@ public class Pengingat extends BroadcastReceiver {
 
     public static void batalkan(Context c, int id) {
         ((AlarmManager) c.getSystemService(Context.ALARM_SERVICE)).cancel(tunda(c, id, new Intent(c, Pengingat.class)));
+    }
+
+    // false bila izin ditolak atau notifikasi aplikasi dimatikan di Pengaturan.
+    public static boolean aktif(Context c) {
+        return ((NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE)).areNotificationsEnabled();
+    }
+
+    public static void bukaPengaturan(Context c) {
+        if (Build.VERSION.SDK_INT >= 26) {
+            try {
+                c.startActivity(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                        .putExtra(Settings.EXTRA_APP_PACKAGE, c.getPackageName())
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                return;
+            } catch (ActivityNotFoundException e) {
+                // jatuh ke halaman info aplikasi
+            }
+        }
+        c.startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", c.getPackageName(), null))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
     }
 
     @Override

@@ -1,4 +1,4 @@
-# Update terakhir: Sabtu, 19/12/2026 20:08 WIB
+# Update terakhir: Minggu, 20/12/2026 10:15 WIB
 # Menu, HUD, kontrol sentuh, popup. Aturan di game.gd, tampilan 3D di world.gd.
 extends Node
 
@@ -12,7 +12,7 @@ const Pengingat := preload("res://pengingat.gd")
 const Hias := preload("res://hias.gd")
 const Panduan := preload("res://panduan.gd")
 const BASE_FONT := preload("res://font/fredoka.ttf")
-const UPDATED := "Sabtu, 19/12/2026 20:22 WIB"  # diisi otomatis oleh rilis.py
+const UPDATED := "Minggu, 20/12/2026 10:29 WIB"  # diisi otomatis oleh rilis.py
 const INK := Color("f8fafc")
 const DIM := Color("a5b4cf")
 const GOLD := Color("ffd166")
@@ -289,22 +289,19 @@ func _fps_overlay() -> void:
 	fps_label.offset_top = -28
 	fps_label.offset_left = 10
 	fps_label.add_theme_font_size_override("font_size", 14)
-	fps_label.add_child(Hias.ping_badge(func(): return Meta.ping_level(ping) if mabar.in_room() else Meta.frame_level(Engine.get_frames_per_second())))
 	var timer := Timer.new()
 	timer.wait_time = 0.5
 	timer.autostart = true
 	timer.timeout.connect(func():
 		fps_label.visible = (Sfx.opt.meter or Sfx.opt.fps) and (playing or menu_edit or _menu_cfg("info")[3])
 		if fps_label.visible:
-			var text := "FPS %d" % Engine.get_frames_per_second()
+			var text := "FPS %d  ·  %s" % [Engine.get_frames_per_second(), Meta.ping_level(ping) if mabar.in_room() else Meta.frame_level(Engine.get_frames_per_second())]
 			if Sfx.opt.fps:
 				text += "  ·  RAM %d MB  ·  GRAFIS %d MB  ·  MUSUH %d" % [memory_mb(),
 					Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0, game.s.enemies.size() if game else 0]
 			fps_label.text = text
 			if not playing and not menu_edit and not Sfx.opt.menu.has("info") and menu_groups.has("versi"):
 				_place_meter(true)
-			var badge: Label = fps_label.get_node("Ping")
-			badge.position = Vector2(fps_label.get_theme_font("font").get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 10, -1)
 		_migration_note()
 		# lewat 00:00 saat di menu: hadiah dan saran hari baru langsung tampil
 		if not playing and not overlay and not menu_edit and menu_day > 0 and menu_day != Screens.day():
@@ -393,6 +390,9 @@ func _notification(what: int) -> void:
 		_back()
 	elif what == NOTIFICATION_APPLICATION_RESUMED:
 		_orient()
+		if not Pengingat.blocked():
+			Pengingat.schedule(profile, Sfx.opt.notif)
+		_refresh_reminder()
 	elif what == NOTIFICATION_APPLICATION_PAUSED:
 		Pengingat.schedule(profile, Sfx.opt.notif)  # aplikasi ke latar belakang: pasang jadwal terbaru
 		if not playing:
@@ -434,11 +434,28 @@ func _ask_quit() -> void:
 	get_tree().call_group("pesan", "queue_free")  # jangan menutupi tombol
 	var v := popup("Keluar dari game?", 640, false)
 	overlay.set_meta("keluar", true)
-	if playing and not racing:
+	if _unsaved():
+		_label(v, "Sesi ini tidak bisa dilanjutkan; kemajuannya hilang.", 18, true, Color("fda4af"))
+	elif playing:
 		keep()
 		_label(v, "Permainan bisa dilanjutkan dari menu MAIN.", 18, true, DIM)
 	_button(v, "Ya, keluar", get_tree().quit, "x", "red")
 	_button(v, "Tidak", _stay, "play", "main")
+
+
+# Gua Rahasia, World Boss, dan Mabar hilang begitu ditinggalkan.
+func _unsaved() -> bool:
+	return playing and game != null and not game.s.over and (racing or mode in ["gua", "raya"])
+
+
+func _leave() -> void:
+	if not _unsaved():
+		show_menu()
+		return
+	var v := popup("Keluar dari sesi ini?", 640)
+	_label(v, "Sesi ini tidak bisa dilanjutkan; kemajuannya hilang.", 20, true, Color("fda4af"))
+	_button(v, "Ya, ke menu", show_menu, "arrow-left", "red")
+	_button(v, "Batal", back_popup, "play", "main")
 
 
 func _stay() -> void:
@@ -1756,7 +1773,7 @@ func show_pause() -> void:
 			show_menu()
 			Screens.expeditions(self)])
 	items.append(["Pengaturan", "Suara, GRAFIS, tombol, cara main", "settings", "blue", show_settings])
-	items.append(["Menu utama", "Permainan bisa dilanjutkan dari MAIN", "arrow-left", "red", show_menu])
+	items.append(["Menu utama", "Sesi ini tidak bisa dilanjutkan" if _unsaved() else "Permainan bisa dilanjutkan dari MAIN", "arrow-left", "red", _leave])
 	var v := Screens.category(self, "Jeda", items)
 	if mode == "tualang" and not game.s.puzzle.solved:
 		_label(v, "Teka-teki: " + Puzzle.HINTS[game.s.puzzle.type], 18, true, GOLD)
@@ -1887,7 +1904,7 @@ func show_menu() -> void:
 			pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			inside.add_child(pill)
 	_in_group("versi", func():
-		var date := UPDATED.get_slice(", ", 1).replace(" WIB", "")
+		var date := updated.get_slice(", ", 1).replace(" WIB", "")
 		var foot := _label(root, "v%s  ·  %s  ·  © 2026 Riyan" % [Update.version(), date], 14, true, INK)
 		foot.autowrap_mode = TextServer.AUTOWRAP_OFF
 		foot.add_theme_constant_override("outline_size", 9)
@@ -1990,7 +2007,7 @@ func _clock_home() -> Array:
 # Disimpan sebagai geseran dari (22, 74) supaya tata letak yang pernah diatur pemain tetap di tempatnya.
 func _meter_home() -> Array:
 	var view := get_viewport().get_visible_rect().size
-	var width := fps_label.get_theme_font("font").get_string_size(fps_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 120.0
+	var width := fps_label.get_theme_font("font").get_string_size(fps_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
 	var bottom := 132.0 if menu_refs.has("strip") and is_instance_valid(menu_refs.strip) else 54.0
 	return [roundf((view.x - width) / 2.0) - 22.0, view.y - bottom - 74.0, 1.0, true]
 
@@ -2006,17 +2023,20 @@ func _menu_next(view: Vector2) -> void:
 	pill.custom_minimum_size = Vector2(0, 40)
 	var middle := (450.0 + view.x - 290.0) / 2.0
 	var place := func():
-		pill.position = Vector2(middle - pill.size.x / 2, 84)
+		pill.position = Vector2(middle - pill.size.x / 2, 100)
 	pill.resized.connect(place)
-	pill.size = Vector2(maxf(pill.get_combined_minimum_size().x, 320.0), 40)
+	pill.size = Vector2(maxf(pill.get_combined_minimum_size().x + 24.0, 200.0), 40)
 	place.call()
 
 
 # Catatan Rimba: berkas tersendiri, simpanan pemain tidak disentuh.
 var note_file := "user://catatan.json"
 var menu_day := 0
+var updated := UPDATED  # alat/video.gd mengisinya dengan waktu rekam
 var notif_box: CheckButton
-var notif_test: Button
+var notif_warn: VBoxContainer  # peringatan "diblokir" + pintas Pengaturan HP
+var notif_state: Label
+var notif_denied := false  # izin baru saja ditolak (saklar sudah dikembalikan mati)
 
 
 func notes() -> Array:
@@ -2777,7 +2797,7 @@ func _refresh_hud() -> void:
 		var open: float = boss.get("open", 0.0)
 		weak_bar.visible = open > 0.0
 		weak_bar.value = open
-		boss_title.text = "%s%s%s  %d/%d" % [who, "  ·  Fase %d" % s.raya.phase if mode == "raya" else "", "  ·  MENGAMUK" if angry else "", Data.num(boss.hp), Data.num(boss.max)]
+		boss_title.text = who if s.has("spar") else "%s%s%s  %d/%d" % [who, "  ·  Fase %d" % s.raya.phase if mode == "raya" else "", "  ·  MENGAMUK" if angry else "", Data.num(boss.hp), Data.num(boss.max)]
 	if mode == "buru":
 		title = Data.HUNTS[s.hunt.map].name
 		hud_goal.text = "Lawan bos" if not boss.is_empty() else "Gelombang %d/%d" % [s.hunt.wave, Data.HUNT_WAVES]
@@ -3326,8 +3346,9 @@ func _toast(text: String) -> void:
 	else:
 		holder.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 		var lift := 108.0 if not overlay and not playing else 0.0  # di menu: di atas strip "Ambil semua"
-		holder.offset_top = -62 - lift
-		holder.offset_bottom = -8 - lift
+		var low := 26.0 if overlay else 8.0  # di popup: jangan mepet tepi bawah
+		holder.offset_top = -54 - low - lift
+		holder.offset_bottom = -low - lift
 	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(holder)
 	var l := PanelContainer.new()  # pesan di pita emas, membal masuk
@@ -3424,9 +3445,42 @@ func show_test_data() -> void:
 	if rows.is_empty():
 		_label(card, "Belum ada sesi terekam.", 16, false, Color("fda4af"))
 	_label(card, "Disimpan hanya di HP, tanpa nama/lokasi, tidak dikirim otomatis.", 16, false, DIM)
+	if not playing:
+		_button(card, "Uji Performa (10 dtk)", _perf_test, "timer", "violet")
 	Panduan.section(self, list, "Langkah uji", ["Nyalakan Tampilkan FPS dan jaringan di Suara & Tampilan.",
 		"Mainkan Babak 5, Perburuan peta 4, dan Ekspedisi zona 1, masing-masing beberapa kali.",
 		"Catat bila terasa patah-patah, panas, atau tombol sulit ditekan.", "Kembali ke sini, salin CSV, lalu tempel ke pesan."])
+
+
+# Ukur halaman utama beberapa detik, lalu sarankan preset GRAFIS. Tidak mengubah apa pun tanpa "Terapkan".
+func _perf_test(seconds := 10.0) -> void:
+	close_popup()
+	_toast("Mengukur halaman utama %d detik, jangan disentuh..." % int(seconds))
+	var times: Array = []
+	var draws := 0.0
+	var ram := 0.0
+	var last := Time.get_ticks_usec()
+	var from := last
+	while Time.get_ticks_usec() - from < seconds * 1000000.0:
+		await get_tree().process_frame
+		var now := Time.get_ticks_usec()
+		times.append((now - last) / 1000.0)
+		last = now
+		draws = maxf(draws, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
+		ram = maxf(ram, float(memory_mb()))
+	if playing or overlay:  # pemain sudah pindah layar
+		return
+	var r := Meta.perf_report(times)
+	var v := popup("Hasil uji performa", 760)
+	_label(v, "FPS rata-rata %d  ·  1%% terendah %d  ·  %s" % [r.avg, r.low, Meta.frame_level(r.avg)], 22, true, GOLD)
+	_label(v, "Draw call puncak %d  ·  RAM puncak %d MB" % [int(draws), int(ram)], 18, true, DIM)
+	var names := ["Otomatis", "Hemat", "Normal", "Tinggi"]
+	_label(v, "Saran GRAFIS: %s (sekarang %s)" % [names[r.gfx], names[Sfx.opt.gfx]], 22, true, INK)
+	_button(v, "Terapkan", func():
+		Sfx.set_opt("gfx", r.gfx)
+		_graphics()
+		close_popup()
+		_toast("GRAFIS: " + names[r.gfx]), "check", "main")
 
 
 func _confirm_wipe() -> void:
@@ -3496,8 +3550,7 @@ func _notif_toggled(on: bool) -> void:
 	if on and OS.has_feature("android") and OS.get_version().get_slice(".", 0).to_int() >= 13:
 		OS.request_permission(Pengingat.IZIN)
 	Pengingat.schedule(profile, on)
-	if is_instance_valid(notif_test):
-		notif_test.visible = on
+	_refresh_reminder()
 
 
 func _permission_result(permission: String, granted: bool) -> void:
@@ -3507,11 +3560,24 @@ func _permission_result(permission: String, granted: bool) -> void:
 		notif_box.button_pressed = false
 	Sfx.set_opt("notif", false)
 	Pengingat.schedule(profile, false)
+	notif_denied = true
+	_refresh_reminder()
 	_toast("Izin notifikasi ditolak — aktifkan di Pengaturan HP jika perlu.")
 
 
-func _test_notif() -> void:
-	_toast("Notifikasi contoh datang beberapa detik lagi. Boleh keluar dari game." if Pengingat.test() else "Uji notifikasi hanya berjalan di HP Android.")
+func _open_notif_settings() -> void:
+	if not Pengingat.open_settings():
+		_toast("Hanya tersedia di HP Android.")
+
+
+# Status di grup PENGINGAT; dipanggil lagi saat pemain kembali dari Pengaturan HP.
+func _refresh_reminder() -> void:
+	if not is_instance_valid(notif_warn):
+		return
+	var blocked := Pengingat.blocked()
+	notif_warn.visible = blocked and (Sfx.opt.notif or notif_denied)
+	notif_state.visible = not blocked and (Sfx.opt.notif or notif_denied)
+	notif_state.text = "Status: aktif." if Sfx.opt.notif else "Izin sudah diberikan. Nyalakan saklarnya."
 
 
 func show_sound() -> void:
@@ -3549,8 +3615,12 @@ func show_sound() -> void:
 	_toggles(remind, [["notif", "Notifikasi Pos penuh & Kebun siap"]])
 	_label(remind, "Pos penuh (8 jam) & Kebun matang. Android 13+ meminta izin notifikasi.", 15, true, DIM)
 	_label(remind, "Sesudah HP dinyalakan ulang, buka game sekali supaya jadwal terpasang lagi.", 15, true, DIM)
-	notif_test = _button(remind, "Uji Notifikasi", _test_notif, "info", "blue")
-	notif_test.visible = Sfx.opt.notif
+	_label(remind, "Tidak muncul saat game ditutup? Matikan hemat baterai / izinkan autostart (Infinix, Xiaomi, Oppo, Vivo).", 15, true, DIM)
+	notif_state = _label(remind, "", 16, true, Color("4ade80"))
+	notif_warn = _box(remind, true, 6)
+	_label(notif_warn, "Notifikasi game ini diblokir oleh HP.", 17, true, Color("fda4af"))
+	_button(notif_warn, "Buka Pengaturan Notifikasi HP", _open_notif_settings, "settings", "blue")
+	_refresh_reminder()
 	var screen := _group_card(list, "GRAFIS & LAYAR", "Atur agar game lancar di HP-mu.")
 	var note := Label.new()
 	_choice(screen, "GRAFIS", ["Otomatis", "Hemat", "Normal", "Tinggi"], Sfx.opt.gfx, func(i):

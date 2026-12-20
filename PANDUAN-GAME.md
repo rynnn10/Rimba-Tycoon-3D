@@ -1,7 +1,7 @@
-# Rimba Tycoon: Panduan Lengkap (v5.16.1)
+# Rimba Tycoon: Panduan Lengkap (v5.17.0)
 
 Dokumen ini menjelaskan cara bermain, fitur, dan cara kerja sistem. Tujuannya sebagai bahan diskusi dengan kolaborator dan AI.
-Terakhir diubah: Sabtu, 19/12/2026 20:22 WIB. © 2026 Riyan.
+Terakhir diubah: Minggu, 20/12/2026 10:29 WIB. © 2026 Riyan.
 
 ## 1. Ringkasan
 
@@ -31,11 +31,11 @@ Main, kumpulkan koin dan hasil hutan, beli upgrade, karakter, atau senjata, bang
 | Letak | Isi |
 |---|---|
 | Kiri atas | Pengaturan, Tampilan, Bagikan. Judul dan pita berada rata tengah satu sama lain |
-| Tengah atas | Gudang: koin, kayu, batu bara, emas, kristal. Tombol **+** membuka Toko. Di bawahnya pita **Langkah Berikutnya** |
+| Tengah atas | Gudang: koin, kayu, batu bara, emas, kristal. Tombol **+** membuka Toko. Di bawahnya pita **Langkah Berikutnya** (misalnya **Babak 12**) |
 | Kanan atas | Kartu profil: wajah karakter, nama, babak terbuka, Edit Profil. Di bawahnya jam, hari, dan tanggal (turun sendiri bila kartunya lebih tinggi karena gelar) |
 | Kiri | Logo, lalu MARKAS, BEKAL, SOSIAL, PRESTASI |
 | Kanan bawah | Tombol MAIN |
-| Tengah bawah | Info FPS dan `ms/frame` (RAM bila dinyalakan), di atas strip Ambil semua. Ping hanya saat Mabar. Versi, tanggal dan jam pembaruan, hak cipta |
+| Tengah bawah | Info FPS dan `ms/frame` sebagai satu teks polos (RAM bila dinyalakan), di atas strip Ambil semua. Saat Mabar angkanya ping. Versi, tanggal dan jam pembaruan, hak cipta |
 
 **Lencana merah** menunjukkan hal yang bisa dilakukan sekarang, dan angka yang sama muncul lagi di dalamnya:
 
@@ -594,7 +594,7 @@ Dari `alat/simulasi.gd`: bot sederhana, 6 permainan per baris, tiga tipe pemain.
 - **Mabar**: tamu yang tidak dijawab host selama 20 detik (room penuh atau host mati) keluar sendiri dengan pesan.
 - **Tombol JURUS**: cincin isian tidak lagi salah gambar sesudah tata tombol dibuat ulang.
 - Ukuran di laptop (bukan HP), 20 musuh di preset Normal: draw call 2549 menjadi 1442, waktu frame 50 ms menjadi 33 sampai 41 ms. Alat ukur: `godot --disable-vsync --path . alat/ukur.tscn`.
-- Batasan online: aturan database masih terbuka bagi yang tahu alamat dan kode 6 angka; skor teman tidak bisa dibuktikan karena tidak ada server pemegang aturan. Tamu di lobi tidak langsung tahu bila host mati tanpa pamit sesudah dia masuk.
+- Batasan online: aturan database masih terbuka bagi yang tahu alamat dan kode 6 angka; skor teman tidak bisa dibuktikan karena tidak ada server pemegang aturan. Di mode **online**, tamu di lobi tidak langsung tahu bila host mati tanpa pamit sesudah dia masuk; di Wi-Fi host yang hilang terdeteksi dalam 3 sampai 6 detik.
 - Daftar uji di HP asli: `CHECKLIST-UJI-HP.md`.
 
 ## 4.23 Baru di v5.8.0
@@ -732,14 +732,14 @@ Ini hasil bot sederhana, **bukan** bukti game terlalu sulit atau sudah seimbang.
 - **Info Game**: saat mencari, judul menampilkan jumlah hasil, tab tidak menyala, kata yang cocok disorot kuning, tombol **×** menghapus pencarian. Tab Tentang berisi ringkasan isi game dan tombol pintas.
 - **Mau main apa?**: baris rekor berlatar gelap. **kamu X** hijau bercentang bila cukup, jingga bila kurang. Pemain baru (di bawah Lv 5 atau Babak 3 belum tamat) melihat **1. / 2. / 3. Cocok untuk Pemula** pada Babak Tebang, Perburuan Bos, dan Cari Sumber Daya. Tidak ada mode yang dikunci karenanya.
 - **Volume** musik dan efek menampilkan persen. **Kekuatanmu, Tingkatkan** langsung menggulir ke upgrade atau skill terkait. **Karakter** terkunci bergembok; bingkai hijau = dipakai, biru = dimiliki, abu = terkunci.
-- **Jaringan**: lencana hijau (di bawah 80 ms), kuning (80 sampai 180 ms), merah (di atas 180 ms atau putus), di info FPS dan layar Mabar.
+- **Jaringan**: angka ping ditulis sebagai teks polos di info FPS dan layar Mabar ("putus" bila sambungan hilang).
 - **Data uji HP** (Pengaturan): jumlah sesi (maksimal 50), FPS terendah dan RAM puncak terakhir, salin CSV/JSON, dan langkah uji. Tidak ada data yang dikirim sendiri.
 
 ## 4.30 Versi 5.14.0
 
 **Halaman utama**
 - Info FPS dan ping kini bawaan di **bawah tengah**, di atas strip Ambil semua atau di atas versi, pada semua ukuran HP dan tablet. Yang sudah mengatur sendiri lewat Atur halaman utama tidak berubah.
-- **Langkah Berikutnya**: satu saran di bawah Gudang, ketuk untuk langsung menuju. Urutannya: hadiah Login, Pos penuh, Kebun siap, poin Skill, Pickaxe, World Boss minggu ini, lalu Babak berikutnya. Bisa disembunyikan atau dipindah.
+- **Langkah Berikutnya**: satu saran di bawah Gudang, ketuk untuk langsung menuju. Urutannya: hadiah Login, Pos penuh, Kebun siap, poin Skill, Pickaxe, World Boss minggu ini, lalu nomor Babak berikutnya. Bisa disembunyikan atau dipindah.
 - Diorama Markas: jalan setapak, atap bertingkat dan cerobong di Pos, atap kayu dan pagar di Kandang, papan ikon melayang di tiap bangunan.
 
 **Tampilan**
@@ -792,7 +792,7 @@ Mulai versi ini APK dibangun dengan Gradle (`alat/siapkan_android.py` menyiapkan
 
 **Pengingat (Tampilan, grup PENGINGAT)**
 - Di bawah saklar ada keterangan isi pengingat dan izin, serta catatan: sesudah HP dinyalakan ulang, buka game sekali supaya jadwal terpasang lagi.
-- Saat saklar nyala ada tombol **Uji Notifikasi**: notifikasi contoh datang beberapa detik kemudian. Kalau tidak muncul saat game ditutup, periksa hemat baterai atau autostart HP.
+- Kalau notifikasi tidak muncul saat game ditutup, matikan hemat baterai atau izinkan autostart (Infinix, Xiaomi, Oppo, Vivo).
 - Bila izin ditolak, saklar kembali mati dan muncul pesan "Izin notifikasi ditolak — aktifkan di Pengaturan HP jika perlu."
 - Jadwal lama selalu dibatalkan sebelum dipasang lagi. Pos yang sudah penuh atau Kebun yang sudah matang tidak dijadwalkan. Sesudah **Ambil semua**, jadwal dihitung dari waktu pengambilan.
 
@@ -814,6 +814,17 @@ Mulai versi ini APK dibangun dengan Gradle (`alat/siapkan_android.py` menyiapkan
 Jadi Gradle tidak membuat pemasangan di HP lebih lama. Yang lebih lama hanya membangun APK di PC.
 
 **Kalau sambungan debug ke HP putus**: hentikan saat itu juga semua langkah yang memakai HP, jangan menunggu. Rilis tetap dilanjutkan, karena rilis tidak butuh HP. Setiap perintah `adb` diberi batas waktu.
+
+## 4.34 Versi 5.17.0: pintas pengaturan, tampilan rapi, uji performa
+
+- **Pintas Pengaturan HP**: tombol Uji Notifikasi dihapus. Bila HP memblokir notifikasi game (izin ditolak atau dimatikan), grup PENGINGAT menampilkan **Buka Pengaturan Notifikasi HP**. Kembali ke game, statusnya dicek ulang sendiri dan jadwal dipasang lagi bila saklar menyala.
+- **Angka ms** kini teks polos, tanpa kotak dan warna, di info FPS dan lobi Mabar.
+- **Pita saran** ditulis ringkas (**Babak 12**) dan tidak lagi menimpa Gudang.
+- **Pemain baru** (di bawah Lv 5 dan Babak terbuka paling tinggi 3): di "Mau main apa?" kelompok Petualangan & Tantangan serta Sosial & Santai terlipat, buka dengan satu ketuk. Tidak ada mode yang dikunci.
+- **Keluar dari Gua Rahasia, World Boss, atau Mabar** ditanya dulu karena sesinya tidak bisa dilanjutkan.
+- **Latihan Bos**: angka nyawa bos disembunyikan; selama TITIK LEMAH bos tidak menyerang.
+- **Uji Performa (10 dtk)** di Pengaturan, Data uji HP: FPS rata-rata, 1% terendah, ms/frame, draw call, RAM puncak, dan saran GRAFIS. Saran: Hemat bila FPS di bawah 30 (atau terendah di bawah 15), Normal bila di bawah 50 (atau terendah di bawah 30), selain itu Tinggi. Baru berubah setelah **Terapkan**.
+- Untuk pengembang: `python alat/uji_hp.py <folder>` menangkap layar HP dan galat log dengan batas waktu; `python rilis.py sama x --tanpa-unggah` hanya menulis `build/uji.apk`.
 
 ## 5. Sosial
 
@@ -851,7 +862,8 @@ tests.gd     tes aturan (memanggil alat/uji_ui.tscn untuk tes layar)
 baru.json    daftar fitur versi ini: dibaca Info Game, Cara main, video, dan rilis.py
 alat/video.py rekam video fitur dari baru.json; rilis.py menolak bila belum lengkap
 rilis.py     bangun APK dan terbitkan (juga mengisi "Terakhir diubah" panduan ini)
-pengingat.gd pasang, batalkan, dan uji notifikasi lokal (waktunya dari Meta.reminders)
+pengingat.gd pasang dan batalkan notifikasi lokal, cek diblokir, buka Pengaturan HP
+alat/uji_hp.py  tangkapan layar dan galat HP lewat debug nirkabel (berbatas waktu)
 alat/android/Pengingat.java  penerima alarm Android yang menampilkan notifikasi
 alat/siapkan_android.py      siapkan cetakan Gradle dan sisipkan Pengingat (aman diulang)
 ```
@@ -918,7 +930,8 @@ python rilis.py patch "sebelum => sesudah"       # bangun dan terbitkan
 
 ## 7. Keterbatasan saat ini
 
-- Belum diuji menyeluruh di berbagai HP (sentuh, kelancaran, rotasi). Yang sudah: Infinix Note 30 Pro (Android 14): pasang, buka, izin notifikasi, notifikasi saat game dimatikan dari latar belakang. Belum: sesudah HP dinyalakan ulang, izin ditolak, tombol Uji Notifikasi, hemat baterai, dan HP lain.
+- Belum diuji menyeluruh di berbagai HP (sentuh, kelancaran, rotasi). Yang sudah: Infinix Note 30 Pro (Android 14): pasang, buka, izin notifikasi, notifikasi saat game dimatikan dari latar belakang. Belum: sesudah HP dinyalakan ulang, izin ditolak, tombol Buka Pengaturan Notifikasi HP, Uji Performa, hemat baterai, dan HP lain.
+- Di PC, layar dengan 20 musuh masih sekitar 24 FPS (tiap musuh memakan sekitar 40 draw call dari bagian-bagian modelnya).
 - Level, skill, fase bos, Bengkel, dan Gua Rahasia (v4.6.0 sampai v5.0.0) baru diuji di PC; angkanya belum diseimbangkan oleh pemain.
 - Perbaikan memori belum dibuktikan di HP asli. Di PC memori tetap datar dengan 30 musuh.
 - Mabar dan musuh bersama diuji dengan dua salinan game di satu PC, belum di dua HP sungguhan.
@@ -953,6 +966,8 @@ Sudah selesai: simpanan aman, level dan skill, bos bertahap, Bengkel, Gua Rahasi
 | 5.14.0 | Tata letak info FPS, Langkah Berikutnya, saklar terang, saring/urut/banding, persiapan bos, Catatan Rimba, Salin Undangan (selesai) |
 | 5.15.0 | Latihan bos di Desa Rimba (selesai) |
 | 5.16.0 | Notifikasi Pos penuh dan Kebun siap (selesai) |
+| 5.16.1 | Saklar notifikasi di grup PENGINGAT, ms per frame, jam tidak menimpa profil (selesai) |
+| 5.17.0 | Pintas Pengaturan HP, ms polos, pita Babak ringkas, lipatan mode, konfirmasi keluar, Uji Performa (selesai) |
 
 Belum dijadwalkan: penyeimbangan karakter dan senjata (perlu data dari main sungguhan), matchmaking, server pemegang aturan.
 

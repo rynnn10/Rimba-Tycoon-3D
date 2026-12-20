@@ -1,4 +1,4 @@
-# Update terakhir: Sabtu, 19/12/2026 19:30 WIB
+# Update terakhir: Minggu, 20/12/2026 10:15 WIB
 """Siapkan folder android/build (cetakan Gradle Godot) dan sisipkan kode Java milik game. Aman dijalankan berulang."""
 import io, os, shutil, zipfile
 
@@ -22,3 +22,10 @@ text = io.open(path, encoding="utf-8").read()
 if "Pengingat" not in text:
     assert text.count("    </application>") == 1
     io.open(path, "w", encoding="utf-8", newline="\n").write(text.replace("    </application>", RECEIVER + "    </application>"))
+
+props = BUILD + "/gradle.properties"  # cache dan paralel mempercepat build ulang; daemon tetap mati (ekspor bisa menggantung)
+text = io.open(props, encoding="utf-8").read()
+for line in ("org.gradle.caching=true", "org.gradle.parallel=true"):
+    if "\n" + line not in text:
+        text = text.rstrip("\n") + "\n" + line + "\n"
+io.open(props, "w", encoding="utf-8", newline="\n").write(text)

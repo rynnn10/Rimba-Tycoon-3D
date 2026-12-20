@@ -1,4 +1,4 @@
-# Update terakhir: Sabtu, 19/12/2026 20:08 WIB
+# Update terakhir: Minggu, 20/12/2026 10:15 WIB
 # Gambar 2D buatan sendiri: hiasan tombol, animasi menunggu, dan peta kecil.
 extends RefCounted
 
@@ -132,35 +132,6 @@ static func icon(key: String, size := 28.0) -> TextureRect:
 			glow.draw_circle(glow.size / 2, r * 0.78, Color(0.9, 0.93, 1.0, 0.4)))
 		pic.add_child(glow)
 	return pic
-
-
-# Lencana jaringan berwarna; memperbarui diri dari `ms` (jeda ke server atau host).
-static func ping_badge(read: Callable) -> Label:
-	var badge := Label.new()
-	badge.name = "Ping"
-	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	badge.add_theme_font_size_override("font_size", 15)
-	badge.add_theme_constant_override("outline_size", 6)
-	badge.add_theme_color_override("font_outline_color", Color.BLACK)
-	var back := StyleBoxFlat.new()
-	back.bg_color = Color(0.04, 0.05, 0.12, 0.8)
-	back.set_corner_radius_all(9)
-	back.set_border_width_all(2)
-	back.content_margin_left = 8
-	back.content_margin_right = 8
-	badge.add_theme_stylebox_override("normal", back)
-	var show := func():
-		var level: Array = read.call()  # [tulisan, warna]
-		badge.text = "● " + level[0]
-		badge.add_theme_color_override("font_color", Color(level[1]))
-		back.border_color = Color(level[1])
-	show.call()
-	var timer := Timer.new()
-	timer.wait_time = 0.5
-	timer.autostart = true
-	timer.timeout.connect(show)
-	badge.add_child(timer)
-	return badge
 
 
 # Pil kecil [ikon] teks.

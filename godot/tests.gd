@@ -1,4 +1,4 @@
-# Update terakhir: Sabtu, 19/12/2026 20:08 WIB
+# Update terakhir: Minggu, 20/12/2026 10:15 WIB
 # godot --headless --path . --script tests.gd
 extends SceneTree
 
@@ -1305,7 +1305,7 @@ func _init() -> void:
 	var rekam := FileAccess.get_file_as_string("res://alat/video.gd")
 	var Data13 = load("res://data.gd")
 	var Meta13 = load("res://meta.gd")
-	check(Meta13.ping_level(-1)[0] == "putus" and Meta13.ping_level(79)[1] == "4ade80" and Meta13.ping_level(80)[1] == "facc15" and Meta13.ping_level(181)[1] == "f87171", "warna lencana ping")
+	check(Meta13.ping_level(-1) == "putus" and Meta13.ping_level(79) == "79 ms", "teks jaringan")
 	check(Meta13.suggest_mine(14, 14) == ["kamu 14 ✓", "4ade80"] and Meta13.suggest_mine(20, 18) == ["kamu 18", "fb923c"], "warna saran SERANG")
 	check(Meta13.beginner_step(1, 1, "babak") == 1 and Meta13.beginner_step(9, 2, "jelajah") == 3 and Meta13.beginner_step(9, 9, "babak") == 0 and Meta13.beginner_step(1, 1, "gua") == 0, "jalur pemula")
 	var kapital := RegEx.create_from_string("\"[^\"\n]*\\b([Mm]usuh|[Gg]rafis)\\b[^\"\n]*\"")
@@ -1358,6 +1358,13 @@ func _init() -> void:
 			break
 	check(dilihat.has("cast") and dilihat.has("weak") and guru.s.spar.hits > 0 and guru.s.hearts >= 1, "latihan bos: jurus, titik lemah, tanpa pingsan")
 	check(guru.s.over and guru.s.enemies.size() == 1, "latihan bos selesai sesudah 60 detik tanpa anak buah")
+	var bos: Dictionary = guru.s.enemies.filter(func(f): return f.kind == "bos")[0]
+	guru.s.over = false
+	guru.s.time = 30.0
+	bos.open = 2.0
+	bos.windup = 0.5
+	guru.apply({"t": "tick", "dt": 0.1, "at": bos.pos + Vector2(1.0, 0.0), "air": false})
+	check(bos.windup == 0.0 and bos.cool > 1.0, "latihan bos: diam selama TITIK LEMAH")
 
 	var ingat: Dictionary = Meta13.fresh()
 	ingat.camp = {"pos": 1}
@@ -1371,7 +1378,15 @@ func _init() -> void:
 	Meta13.claim_all(ambil, "2026-12-19", 51, 20806, 40000)
 	var sesudah: Array = Meta13.reminders(ambil, 40000)
 	check(sebelum.is_empty() and sesudah.size() == 1 and sesudah[0][1] == 40000 + 8 * 3600, "Ambil semua mengulang jadwal Pos")
-	check(Meta13.frame_level(50.0)[1] == "4ade80" and Meta13.frame_level(30.0)[1] == "facc15" and Meta13.frame_level(18.0) == ["56 ms/frame", "f87171"], "warna waktu bingkai")
+	check(Meta13.frame_level(50.0) == "20 ms/frame" and Meta13.frame_level(18.0) == "56 ms/frame", "teks waktu bingkai")
+	var cepat: Array = []
+	cepat.resize(100)
+	cepat.fill(16.0)
+	var lambat: Array = []
+	lambat.resize(100)
+	lambat.fill(50.0)
+	check(Meta13.perf_report(cepat).gfx == 3 and Meta13.perf_report(lambat) == {"avg": 20, "low": 20, "gfx": 1} and Meta13.perf_report([]).gfx == 1, "saran preset uji performa")
+	check(Meta13.newcomer(Meta13.fresh(), 1) and not Meta13.newcomer(Meta13.fresh(), 4), "pemain baru")
 	var berita: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://baru.json"))
 	var adegan := FileAccess.get_file_as_string("res://alat/video.gd")
 	check(berita.fitur.all(func(f): return f.has_all(["id", "judul", "sebelum", "sesudah", "durasi"]) and ("func _seg_%s(" % f.id) in adegan), "baru.json lengkap dan punya adegan video")

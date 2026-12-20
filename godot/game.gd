@@ -1,4 +1,4 @@
-# Update terakhir: Sabtu, 19/12/2026 18:20 WIB
+# Update terakhir: Minggu, 20/12/2026 10:15 WIB
 # Aturan "Rimba Rush": seluruh keadaan satu Dictionary `s`, semua perubahan lewat apply(). Tanpa node.
 class_name Game
 extends RefCounted
@@ -1138,6 +1138,9 @@ func _foes(dt: float, at: Vector2, air: bool) -> Array:
 		for foe in s.enemies:
 			if foe.kind == "bos":
 				out.append_array(_window(s.spar, foe, dt))
+				if foe.open > 0.0:  # latihan: selama TITIK LEMAH bos tidak menyerang sama sekali
+					foe.windup = 0.0
+					foe.cool = maxf(float(foe.get("cool", 0.0)), foe.open)
 		return out + _move_foes(dt, at, air)
 	if s.mode == "latih" or (s.spectator and not s.sync):  # penonton tidak melawan musuh
 		return out

@@ -1,5 +1,6 @@
 """Update terakhir: Sabtu, 19/12/2026 08:30 WIB
 Rilis sekali jalan:  python rilis.py patch|minor|major|sama "catatan untuk pengguna" [--tanpa-unggah]
+Build cepat untuk uji di HP (tanpa rilis): python rilis.py sama x --tanpa-unggah  ->  build/uji.apk
 
 tes -> naikkan versi -> build APK rilis -> rilis/ -> GitHub Releases (repo publik) -> push kode
 Catatan "-" = pakai catatan versi sekarang di CHANGELOG.md (hanya untuk "sama").
@@ -85,13 +86,14 @@ def main():
     a, b, c = map(int, old.split("."))
     a, b, c = {"major": (a + 1, 0, 0), "minor": (a, b + 1, 0), "patch": (a, b, c + 1), "sama": (a, b, c)}[level]
     version, code = f"{a}.{b}.{c}", a * 10000 + b * 100 + c  # versionCode selalu naik
-    apk = f"rilis/RimbaTycoon-v{version}.apk"
+    apk = f"rilis/RimbaTycoon-v{version}.apk" if upload else "build/uji.apk"  # build lokal tidak menimpa APK rilis
     if upload:
         check_docs(version)
     try:
         write("project.godot", re.sub(r'config/version="[^"]+"', f'config/version="{version}"', before["project.godot"]))
         preset = re.sub(r"version/code=\d+", f"version/code={code}", before["export_presets.cfg"])
         write("export_presets.cfg", re.sub(r'version/name="[^"]+"', f'version/name="{version}"', preset))
+        os.makedirs("build", exist_ok=True)
         os.makedirs("rilis", exist_ok=True)
         open("rilis/.gdignore", "a").close()
         env = dict(os.environ,
@@ -123,7 +125,8 @@ def main():
             write(p, text)
         raise
     os.makedirs("build", exist_ok=True)
-    shutil.copyfile(apk, "build/rimba.apk")
+    if upload:
+        shutil.copyfile(apk, "build/rimba.apk")
 
     print(f"versi {version} (kode {code}), {os.path.getsize(apk) / 1048576:.1f} MB: {apk}")
 

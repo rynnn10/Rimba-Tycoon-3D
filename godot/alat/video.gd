@@ -16,6 +16,7 @@ var news: Dictionary
 var Layar = load("res://screens.gd")
 var Buku = load("res://panduan.gd")
 var top: CanvasLayer
+var veil: ColorRect  # pindah adegan lewat hitam, tanpa teks yang bertumpuk
 var lines: Array = []  # subtitle yang tampil di segmen berjalan, untuk laporan
 
 
@@ -34,17 +35,14 @@ func _ready() -> void:
 		Sfx.opt[key] = true
 	Sfx.opt.mute = false
 	Sfx.opt.menu = {}
-	Sfx.opt.music_vol = 0.4  # efek ketukan dan popup tetap terdengar di atas musik
+	Sfx.opt.music_vol = 0.25  # efek ketukan dan popup tetap terdengar di atas musik
 	Sfx.opt.sfx_vol = 1.0
 	m = load("res://main.tscn").instantiate()
 	add_child(m)
 	_strip()
 	_card("%d hal baru" % news.fitur.size())
 	await _prepare()
-	var fade := card.create_tween()
-	fade.tween_property(card, "modulate:a", 0.0, 0.4)
-	await fade.finished
-	card.visible = false
+	await _dip(func(): card.visible = false)
 	var done := []
 	var at := 0
 	for f in news.fitur:
@@ -61,7 +59,7 @@ func _ready() -> void:
 	_lift(false)
 	_say("", "")
 	var akhir := Engine.get_process_frames() / FPS
-	_card("Yang baru di versi ini")
+	await _dip(_card.bind("Yang baru di versi ini"))
 	await wait(2.5)
 	var out := FileAccess.open("res://build/video_segmen.json", FileAccess.WRITE)
 	out.store_string(JSON.stringify({"versi": news.versi, "segmen": done, "outro": snappedf(akhir, 0.1)}))
@@ -98,6 +96,8 @@ func _data() -> void:
 
 func _prepare() -> void:
 	await wait(3.0)
+	var t := Time.get_datetime_dict_from_unix_time(int(Time.get_unix_time_from_system()) + 7 * 3600)  # footer: waktu rekam WIB
+	m.updated = ", %02d/%02d/%d %02d:%02d WIB" % [t.day, t.month, t.year, t.hour, t.minute]
 	_data()
 	m.start(1, "jelajah")  # membuat satu permainan tersimpan untuk label "Lanjutkan"
 	await wait(0.3)
@@ -129,8 +129,6 @@ func _card(note: String) -> void:
 		item.add_theme_stylebox_override("normal", _plate(Color("26306e")))
 	card.visible = true
 	card.modulate.a = 1.0
-	if Engine.get_process_frames() > 10:  # kartu pertama harus penuh sejak bingkai pertama
-		card.create_tween().tween_property(card, "modulate:a", 1.0, 0.4).from(0.0)
 
 
 func _line(parent: Node, text: String, size: int, color: Color) -> Label:
@@ -186,7 +184,18 @@ func _strip() -> void:
 	caption.add_theme_stylebox_override("normal", back)
 	top.add_child(header)
 	top.add_child(caption)
+	veil = ColorRect.new()
+	veil.color = Color(0, 0, 0, 0)
+	veil.size = Vector2(1280, 720)
+	veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top.add_child(veil)
 	_say("", "")
+
+
+func _dip(change: Callable) -> void:
+	await veil.create_tween().tween_property(veil, "color:a", 1.0, 0.1).finished
+	change.call()
+	await veil.create_tween().tween_property(veil, "color:a", 0.0, 0.1).finished
 
 
 # Ganti subtitle saja ("" = bar disembunyikan).
@@ -273,42 +282,90 @@ func _seg_pengingat() -> void:
 	_sub("")
 	await _tap("Tampilan", 0.5)
 	var scroll: ScrollContainer = m.overlay.find_children("*", "ScrollContainer", true, false)[0]
-	_sub("Grup baru PENGINGAT, saklar notifikasi masih mati")
+	_sub("Grup PENGINGAT tanpa tombol uji")
 	await _slide(int(m.notif_box.get_parent().get_parent().position.y), 0.6)
 	await wait(0.6)
+	m.Pengingat.simulate = true
 	_ripple(m.notif_box.get_global_rect().get_center() + Vector2(m.notif_box.size.x / 2 - 40, 0))
 	await wait(0.25)
 	m.notif_box.button_pressed = true
-	scroll.ensure_control_visible(m.notif_test)
-	_sub("Saklar nyala: tombol Uji Notifikasi muncul (izin diminta di HP)")
-	await wait(1.6)
-	await _tap("Uji Notifikasi", 0.2)
-	_sub("Di HP notifikasi contoh datang; di rekaman PC hanya pesan ini")
-	await wait(2.0)
-	_sub("Simulasi izin ditolak: saklar kembali mati")
 	m._permission_result(m.Pengingat.IZIN, false)
-	await wait(2.2)
+	await wait(0.2)
+	scroll.ensure_control_visible(m.notif_warn)
+	_sub("Simulasi izin ditolak: muncul tombol ke Pengaturan HP")
+	await wait(2.0)
+	await _tap("Buka Pengaturan Notifikasi HP", 0.2)
+	_sub("Di HP membuka Pengaturan; di PC hanya pesan ini")
+	await wait(1.8)
+	m.Pengingat.simulate = false
+	m._refresh_reminder()
+	_sub("Simulasi sudah diizinkan: peringatan hilang sendiri")
+	await wait(1.6)
 	_sub("")
 	await _close()
 
 
-func _seg_bingkai() -> void:
+func _seg_mspolos() -> void:
 	m.show_menu()
 	_lift(true)
+	await wait(0.6)
+	_ripple(m.fps_label.get_global_rect().position + Vector2(90, 10))
+	_sub("FPS dan ms satu teks polos, tanpa kotak warna")
+
+
+func _seg_pitababak() -> void:
+	m.profile = Meta.load_from({"key": "0123456789abcdef", "tutor": true, "up": {"pickaxe": 1}, "login": {"day": Layar.day(), "next": 1}})
+	Sfx.opt.unlocked = 12
+	m.show_menu()
+	_lift(true)
+	_sub("Pita saran kini ringkas dan tidak menimpa Gudang")
+	await wait(1.2)
+	var pill: Button = m.root.find_child("Saran", true, false)
+	_ripple(pill.get_global_rect().get_center())
+
+
+func _seg_ringkas() -> void:
+	Sfx.opt.unlocked = 1
+	_lift(false)
+	_sub("Pemain baru: tiga mode utama menonjol")
+	Layar.play_menu(m)
+	await wait(1.8)
+	_sub("Kelompok lain dibuka dengan satu ketuk")
+	await _tap("Petualangan & Tantangan  (5 mode)  ▾", 0.6)
+	await _slide(330, 1.0)
 	await wait(0.8)
-	var badge: Control = m.fps_label.get_node("Ping")
-	_ripple(badge.get_global_rect().get_center())
-	_sub("Menu: angka kini waktu per frame (FPS rekaman PC, bukan HP)")
+	_sub("")
+	await _close()
+	Sfx.opt.unlocked = 5
+	_data()
 
 
-func _seg_jamprofil() -> void:
-	m.profile.title = "Penguasa Rimba"
-	m.show_menu()
-	_lift(true)
-	_sub("Kartu profil bergelar lebih tinggi")
+func _seg_keluar() -> void:
+	m.start(0, "gua")
 	await wait(1.5)
-	_ripple(m._menu_rect("jam").get_center())
-	_sub("Jam & tanggal turun sendiri, tidak menimpa profil")
+	_sub("Gua Rahasia: buka jeda lalu Menu utama")
+	m.show_pause()
+	await wait(1.0)
+	await _tap("Menu utama\nSesi ini tidak bisa dilanjutkan", 0.4)
+	_sub("Ditanya dulu, karena sesi ini tidak tersimpan")
+	await wait(2.0)
+	await _tap("Batal", 0.6)
+	_sub("")
+	m.show_menu()
+
+
+func _seg_ujiperforma() -> void:
+	m.show_menu()
+	m.show_test_data()
+	_sub("Data uji HP: tombol Uji Performa")
+	await wait(1.0)
+	await _tap("Uji Performa (10 dtk)", 0.2)
+	_sub("Mengukur halaman utama 10 detik (angka rekaman PC, bukan HP)")
+	await wait(10.3)
+	_sub("Hasil dan saran GRAFIS; Terapkan bila setuju")
+	await wait(1.8)
+	await _tap("Terapkan", 0.8)
+	_sub("")
 
 
 func _close(pause := 0.3) -> void:

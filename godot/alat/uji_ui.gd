@@ -21,7 +21,7 @@ func _popups() -> int:
 
 
 func _ready() -> void:
-	get_tree().create_timer(40.0).timeout.connect(get_tree().quit.bind(1))
+	get_tree().create_timer(60.0).timeout.connect(get_tree().quit.bind(1))
 	var path: String = Sfx.CONFIG
 	var saved = FileAccess.get_file_as_bytes(path) if FileAccess.file_exists(path) else null
 	load("res://social.gd").URL = ""
@@ -41,12 +41,88 @@ func _ready() -> void:
 	await wait()
 	m._permission_result(m.Pengingat.IZIN, false)
 	await wait()
-	check(not Sfx.opt.notif and not m.notif_box.button_pressed and not m.notif_test.visible, "izin ditolak: saklar kembali mati")
+	check(not Sfx.opt.notif and not m.notif_box.button_pressed, "izin ditolak: saklar kembali mati")
+	var tombol := func(awal: String) -> Array:
+		return m.find_children("*", "Button", true, false).filter(func(b): return b.text.begins_with(awal) and b.is_visible_in_tree() and not b.is_queued_for_deletion())
+	check(tombol.call("Uji Notifikasi").is_empty() and tombol.call("Buka Pengaturan Notifikasi").is_empty(), "tanpa tombol uji; di PC tidak diblokir")
+	m.Pengingat.simulate = true
+	m.notification(Node.NOTIFICATION_APPLICATION_RESUMED)
+	await wait()
+	check(tombol.call("Buka Pengaturan Notifikasi").size() == 1, "diblokir: pintas Pengaturan HP tampil")
+	m.Pengingat.simulate = false
+	m.notification(Node.NOTIFICATION_APPLICATION_RESUMED)
+	await wait()
+	check(tombol.call("Buka Pengaturan Notifikasi").is_empty() and not m.Pengingat.open_settings(), "diizinkan lagi: peringatan hilang; pintas aman di PC")
+	m.notif_denied = false
+	check(m.fps_label.get_child_count() == 0, "ms tanpa kotak atau lencana")
+	m.close_popup()
+	var simpan_buka: int = Sfx.opt.unlocked
+	var simpan_xp: int = m.profile.xp
+	Sfx.opt.unlocked = 1
+	m.profile.xp = 0
+	Layar.play_menu(m)
+	await wait()
+	check(tombol.call("Petualangan").size() == 1, "pemain baru: kelompok mode terlipat")
+	tombol.call("Petualangan")[0].pressed.emit()
+	await wait()
+	check(tombol.call("Petualangan")[0].get_parent().get_child(tombol.call("Petualangan")[0].get_index() + 1).visible, "lipatan terbuka satu ketuk")
+	Sfx.opt.unlocked = 12
+	m.close_popup()
+	Layar.play_menu(m)
+	await wait()
+	check(tombol.call("Petualangan").is_empty(), "pemain lama: semua mode terbuka seperti biasa")
+	Sfx.opt.unlocked = simpan_buka
+	m.profile.xp = simpan_xp
+	m.close_popup()
+	m.start(0, "gua")
+	await wait()
+	m._leave()
+	await wait()
+	check(m.playing and tombol.call("Ya, ke menu").size() == 1, "keluar dari Gua minta konfirmasi")
+	m.back_popup()
+	m.show_menu()
+	await wait()
+	# tata letak bawaan di tiga ukuran layar, halaman utama dan tombol main
+	var hud: Dictionary = Sfx.opt.hud
+	var menu_simpan: Dictionary = Sfx.opt.menu
+	Sfx.opt.hud = {}
+	Sfx.opt.menu = {}
+	var ukuran: Vector2i = get_tree().root.content_scale_size
+	for lebar in [1280, 1560, 1600]:  # 16:9, 19.5:9, 20:9 pada tinggi 720
+		get_tree().root.content_scale_size = Vector2i(lebar, 720)
+		get_tree().root.size = Vector2i(lebar, 720)
+		m.show_menu()
+		await wait()
+		await wait()
+		var view: Vector2 = get_viewport().get_visible_rect().size
+		var kotak := {}
+		for key in m.MENU_PARTS:
+			if key != "info" and m.menu_groups.has(key) and m.menu_groups[key].visible:
+				kotak[key] = m._menu_rect(key)
+		var nama := kotak.keys()
+		for a in nama.size():
+			check(Rect2(Vector2.ZERO, view).grow(14.0).encloses(kotak[nama[a]]), "%s di luar layar %s: %s" % [nama[a], view, kotak[nama[a]]])
+			for b in range(a + 1, nama.size()):
+				var iris: Rect2 = kotak[nama[a]].intersection(kotak[nama[b]])
+				check(iris.size.x < 9.0 or iris.size.y < 9.0, "bertumpuk %s: %s dan %s %s" % [view, nama[a], nama[b], iris.size])
+		m.start(1)
+		await wait()
+		var bulat: Array = m.BUTTONS.keys()
+		for a in bulat.size():
+			var satu: Array = m.hud_spot(bulat[a])
+			for b in range(a + 1, bulat.size()):
+				var dua: Array = m.hud_spot(bulat[b])
+				check(satu[0].distance_to(dua[0]) >= satu[1] + dua[1], "tombol main bertumpuk %s: %s %s" % [view, bulat[a], bulat[b]])
+		m.show_menu()
+		await wait()
+	get_tree().root.content_scale_size = ukuran
+	Sfx.opt.hud = hud
+	Sfx.opt.menu = menu_simpan
 	m.close_popup()
 	var gelar := str(m.profile.title)
 	var tata: Dictionary = Sfx.opt.menu
 	Sfx.opt.menu = {}
-	m.profile.title = "Penguasa Rimba"
+	m.profile.title = "Penjaga Rimba"
 	m.show_menu()
 	await wait()
 	check(m._menu_rect("jam").position.y >= m._menu_rect("profil").end.y, "jam tidak menimpa kartu profil")

@@ -1,4 +1,4 @@
-# Update terakhir: Sabtu, 19/12/2026 18:18 WIB
+# Update terakhir: Minggu, 20/12/2026 10:15 WIB
 # Popup di luar babak: toko, misi, karakter, rekor. `m` = main.gd (pembantu tombol/label ada di sana).
 extends RefCounted
 
@@ -1281,12 +1281,20 @@ static func play_menu(m) -> void:
 	for group in groups:
 		if group[1].is_empty():
 			continue
-		m._label(list, group[0], 22, false, m.GOLD)
+		var folded: bool = group[0] not in ["Utama", "★ Favorit"] and Meta.newcomer(m.profile, Sfx.opt.unlocked)
+		var head: Button = null
+		if folded:  # pemain baru: tiga mode utama menonjol, sisanya satu ketuk
+			head = m._button(list, "%s  (%d mode)  ▾" % [group[0], group[1].size()], func(): pass, "", "soft")  # aksinya disambung sesudah grid ada
+		else:
+			m._label(list, group[0], 22, false, m.GOLD)
 		var g := GridContainer.new()
 		g.columns = 3
 		g.add_theme_constant_override("h_separation", 12)
 		g.add_theme_constant_override("v_separation", 12)
 		g.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		g.visible = not folded
+		if head:
+			head.pressed.connect(func(): g.visible = not g.visible)
 		list.add_child(g)
 		for id in group[1]:
 			for card in cards:

@@ -1,4 +1,4 @@
-# Update terakhir: Sabtu, 19/12/2026 20:08 WIB
+# Update terakhir: Minggu, 20/12/2026 10:15 WIB
 # Pasang / batalkan notifikasi lokal. Waktunya dihitung di Meta.reminders (aturan murni), Java hanya menyalakan alarm.
 extends RefCounted
 
@@ -20,12 +20,28 @@ static func schedule(profile: Dictionary, on: bool) -> void:
 	JavaClassWrapper.get_exception()  # galat Java tidak boleh tertinggal
 
 
-# Notifikasi contoh, untuk mengecek apakah HP memblokirnya. false = bukan Android.
-static func test() -> bool:
+static var simulate := false  # hanya untuk tes dan video di PC: anggap diblokir
+
+
+# true = HP memblokir notifikasi game ini (izin ditolak atau dimatikan di Pengaturan).
+static func blocked() -> bool:
+	if simulate:
+		return true
 	if not Engine.has_singleton("AndroidRuntime"):
 		return false
 	var java = JavaClassWrapper.wrap("com.rimba.tycoon.Pengingat")
 	if not java:
 		return false
-	java.jadwalkan(Engine.get_singleton("AndroidRuntime").getActivity(), 3, int((Time.get_unix_time_from_system() + 3.0) * 1000.0), "Uji Notifikasi", "Pengingat Markas berjalan di HP ini.")
+	var on = java.aktif(Engine.get_singleton("AndroidRuntime").getActivity())
+	return JavaClassWrapper.get_exception() == null and not on
+
+
+# Buka Pengaturan notifikasi aplikasi ini. false = bukan Android.
+static func open_settings() -> bool:
+	if not Engine.has_singleton("AndroidRuntime"):
+		return false
+	var java = JavaClassWrapper.wrap("com.rimba.tycoon.Pengingat")
+	if not java:
+		return false
+	java.bukaPengaturan(Engine.get_singleton("AndroidRuntime").getActivity())
 	return JavaClassWrapper.get_exception() == null

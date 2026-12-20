@@ -1,5 +1,14 @@
 # Riwayat versi
 
+## 5.17.0 (2026-12-20)
+- Tombol Uji Notifikasi
+- izin ditolak tanpa jalan keluar => Tombol Buka Pengaturan Notifikasi HP saat diblokir
+- Angka ms dalam kotak merah atau hijau => FPS dan ms satu teks polos
+- Lanjut ke Babak 12 menempel ke Gudang => Babak 12, rapi di bawah Gudang
+- 10 mode sekaligus untuk pemain baru => 3 mode utama dulu, sisanya satu ketuk
+- Menu utama langsung membuang sesi Gua, World Boss, Mabar => Ditanya dulu sebelum sesi itu dibuang
+- Memilih GRAFIS dengan menebak => Ukur 10 detik, dapat saran, tekan Terapkan
+
 ## 5.16.1 (2026-12-19)
 - Saklar notifikasi bercampur di SUARA, tanpa tombol uji => Grup PENGINGAT: saklar, keterangan, dan Uji Notifikasi
 - Angka ms di menu ternyata ping internet => Menu: waktu per frame. Ping hanya saat Mabar

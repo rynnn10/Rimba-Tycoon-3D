@@ -1,9 +1,12 @@
 {
-  "versi": "5.16.1",
-  "tanggal": "19 Desember 2026",
+  "versi": "5.17.0",
+  "tanggal": "20 Desember 2026",
   "fitur": [
-    {"id": "pengingat", "judul": "Pengingat Markas", "sebelum": "Saklar notifikasi bercampur di SUARA, tanpa tombol uji", "sesudah": "Grup PENGINGAT: saklar, keterangan, dan Uji Notifikasi", "durasi": 8.0},
-    {"id": "bingkai", "judul": "ms per frame", "sebelum": "Angka ms di menu ternyata ping internet", "sesudah": "Menu: waktu per frame. Ping hanya saat Mabar", "durasi": 5.0},
-    {"id": "jamprofil", "judul": "Jam di bawah profil", "sebelum": "Jam menimpa kartu profil bergelar", "sesudah": "Jam turun sendiri di bawah kartu profil", "durasi": 5.0}
+    {"id": "pengingat", "judul": "Pintas Pengaturan HP", "sebelum": "Tombol Uji Notifikasi; izin ditolak tanpa jalan keluar", "sesudah": "Tombol Buka Pengaturan Notifikasi HP saat diblokir", "durasi": 8.0},
+    {"id": "mspolos", "judul": "ms tanpa kotak", "sebelum": "Angka ms dalam kotak merah atau hijau", "sesudah": "FPS dan ms satu teks polos", "durasi": 4.0},
+    {"id": "pitababak", "judul": "Pita Babak ringkas", "sebelum": "Lanjut ke Babak 12 menempel ke Gudang", "sesudah": "Babak 12, rapi di bawah Gudang", "durasi": 4.0},
+    {"id": "ringkas", "judul": "Mode pemain baru", "sebelum": "10 mode sekaligus untuk pemain baru", "sesudah": "3 mode utama dulu, sisanya satu ketuk", "durasi": 6.0},
+    {"id": "keluar", "judul": "Konfirmasi keluar", "sebelum": "Menu utama langsung membuang sesi Gua, World Boss, Mabar", "sesudah": "Ditanya dulu sebelum sesi itu dibuang", "durasi": 6.0},
+    {"id": "ujiperforma", "judul": "Uji Performa", "sebelum": "Memilih GRAFIS dengan menebak", "sesudah": "Ukur 10 detik, dapat saran, tekan Terapkan", "durasi": 14.0}
   ]
 }
