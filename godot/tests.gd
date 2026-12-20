@@ -1,4 +1,4 @@
-# Update terakhir: Minggu, 20/12/2026 18:38 WIB
+# Update terakhir: Minggu, 20/12/2026 22:13 WIB
 # godot --headless --path . --script tests.gd
 extends SceneTree
 
@@ -32,6 +32,38 @@ func _tik(g, detik: float, at: Vector2) -> Array:
 	for i in int(detik / 0.1):
 		out.append_array(g.apply({"t": "tick", "dt": 0.1, "at": at, "air": true}))
 	return out
+
+
+func _uji_524() -> void:
+	var N = load("res://net.gd")
+	var room := {"t": "room", "sim": {"n": 1, "ev": [{"k": "kill"}], "foes": []}}
+	var next: Dictionary = N.merge(room, {"t": "room", "sim": {"n": 2, "ev": [{"k": "boss"}], "foes": [1]}})
+	check(next.sim.n == 2 and next.sim.ev.size() == 2 and next.sim.foes == [1], "online: kejadian yang belum terkirim disambung")
+	check(N.merge(next, {"t": "room"}).sim.ev.size() == 2, "online: daftar room biasa tidak menghapus musuh")
+	var note: Dictionary = N.merge(next, {"t": "bangkit", "to": "b"})
+	check(note.t == "room" and note.notes.size() == 1 and N.merge(note, {"t": "room"}).notes.size() == 1, "online: pesan bangkit tidak menimpa")
+	check(Data.blast(1) == Data.BLAST and is_equal_approx(Data.blast(6), 6.0) and Data.blast(99) == 8.0, "MELEDAK mengikuti level")
+	check(Game.target_for(4) == 12 and Game.target_for(5) == 12 and Game.target_for(6) == 16, "babak 5 dilunakkan")
+	check(Data.RAYA_TIERS[1].hp == 2.5 and Data.RAYA_TIERS[2].hp == 4.0 and Data.HUNT_EASE.has(3), "World Boss dan peta 4")
+
+	var pingsan := Game.new()
+	pingsan.setup(0, 9, {"coop": 2}, "api")
+	pingsan.s.down = 5.0
+	pingsan.apply({"t": "tick", "dt": 0.1, "at": Vector2.ZERO})
+	check(is_equal_approx(pingsan.s.down, 4.9), "pingsan di Jaga Api berdua menunggu dibangunkan")
+
+	# Jaga Api online: host dan tamu lewat bentuk pesan yang sama dengan yang lewat internet
+	var host := Game.new()
+	host.setup(0, 9, {"coop": 2}, "api")
+	host.s.sync = true
+	var guest := Game.new()
+	guest.setup(0, 9, {"coop": 2}, "api")
+	guest.s.sync = true
+	guest.s.puppet = true
+	host.spawn_foe("kroco", Vector2(3, 3))
+	var sent: Dictionary = N.unpack(N.pack(N.merge({}, {"t": "room", "sim": N.wire({"n": 1, "ev": [], "foes": host.foes_packet(), "fire": host.fire_packet(), "supply": [[7, "peti_kayu", Vector2(5, -5)]]})})))
+	guest.net_apply(N.unwire(sent.sim), "h", "b", Vector2.ZERO, false)
+	check(guest.s.enemies.size() == 1 and guest.s.enemies[0].pos.is_equal_approx(Vector2(3, 3)) and guest.s.props.any(func(p): return p.id == 7 and p.pos == Vector2(5, -5)), "online: posisi musuh dan peti selamat lewat JSON")
 
 
 func _uji_523() -> void:
@@ -288,7 +320,7 @@ func _uji_520() -> void:
 	check(p.raya.best == 1.0 and M.raya_open(p) == 2, "kalah di Mimpi Buruk tidak mengubah rekor")
 	var g = Game.new()
 	g.setup(2, 3, {}, "raya")
-	check(g.s.raya.tier == 2 and g.s.enemies[0].max == Data.RAYA_HP * 5.0, "Mimpi Buruk: nyawa bos x5")
+	check(g.s.raya.tier == 2 and g.s.enemies[0].max == Data.RAYA_HP * 4.0, "Mimpi Buruk: nyawa bos x4")
 	var w: Dictionary = M.fresh()
 	var base: float = M.axe_damage(w)
 	check(not M.temper(w, 0), "tempa tanpa bahan ditolak")
@@ -1812,6 +1844,7 @@ func _init() -> void:
 	_uji_521()
 	_uji_522()
 	_uji_523()
+	_uji_524()
 	var berita: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://baru.json"))
 	var adegan := FileAccess.get_file_as_string("res://alat/video.gd")
 	check(berita.fitur.all(func(f): return f.has_all(["id", "judul", "sebelum", "sesudah", "durasi"]) and ("func _seg_%s(" % f.id) in adegan), "baru.json lengkap dan punya adegan video")

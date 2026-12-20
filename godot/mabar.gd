@@ -1,4 +1,4 @@
-# Update terakhir: Minggu, 20/12/2026 18:27 WIB
+# Update terakhir: Minggu, 20/12/2026 22:13 WIB
 # Mabar "Lomba Tebang": semua pemain main babak yang sama (benih sama) serentak,
 # saling melihat posisi dan skor. Host menyimpan daftar pemain dan menyiarkannya.
 extends Node
@@ -47,6 +47,7 @@ var extend_wait := 0.0
 var say_wait := 0.0
 var kicked := {}  # host: id yang dikeluarkan
 var heard := {}  # id -> nomor pesan quick-chat terakhir
+var sim_no := 0  # host online: nomor kiriman musuh; tamu: nomor terakhir yang dibaca
 var unseated := 0.0  # tamu: lama belum dicatat host (room penuh / host mati tanpa pamit)
 
 
@@ -81,6 +82,7 @@ func host(online: bool, me: Dictionary) -> void:
 	_reset()
 	mine = clean(me)
 	mine.api = true
+	mine.daring = true
 	net.host_label = mine.name
 	if online:
 		net.online_create()
@@ -92,6 +94,7 @@ func join(online: bool, target: String, me: Dictionary, port := Net.PORT) -> voi
 	_reset()
 	mine = clean(me)
 	mine.api = true  # HP ini paham Jaga Api bersama (versi lama tidak mengirim tanda ini)
+	mine.daring = true  # dan paham Jaga Api online (musuh bersama lewat internet)
 	if online:
 		net.online_join(target)
 	else:
@@ -122,6 +125,7 @@ func _reset() -> void:
 	expiry = -1.0
 	kicked = {}
 	heard = {}
+	sim_no = 0
 
 
 # Pengganti host: pemain (bukan penonton) yang paling lama di room. "" = tidak ada yang bisa.
@@ -188,18 +192,24 @@ func _next_order() -> int:
 	return top + 1
 
 
-# Musuh bersama hanya di Wi-Fi/hotspot: internet terlalu lambat untuk posisi musuh.
+# Musuh bersama: semua mode di Wi-Fi/hotspot; lewat internet hanya Jaga Api (satu-satunya yang butuh).
 func shared_foes() -> bool:
-	return net.backend == "lan" and (net.hosting or synced)
+	return (net.backend == "lan" or net.backend == "online" and api) and (net.hosting or synced)
 
 
 func send_sim(msg: Dictionary) -> void:
 	msg.t = "sim"
 	msg.game = GAME
-	if net.hosting:
-		net.publish(msg, false)
-	else:
+	if net.backend == "online":
+		msg = Net.wire(msg)
+	if not net.hosting:
 		net.send(msg)
+	elif net.backend == "online":  # satu kolom state: musuh ikut di dalam daftar room
+		sim_no += 1
+		msg.n = sim_no
+		_publish(msg)
+	else:
+		net.publish(msg, false)
 
 
 # Data dari jaringan tidak dipercaya: dibatasi sebelum dipakai.
@@ -207,13 +217,14 @@ static func clean(d: Dictionary) -> Dictionary:
 	return {"name": str(d.get("name", "Pemain")).strip_edges().left(14), "code": str(d.get("code", "")).left(8), "motto": str(d.get("motto", "")).left(40),
 		"char": clampi(int(d.get("char", 0)), 0, Data.CHARS.size() - 1), "weapon": clampi(int(d.get("weapon", 0)), 0, Data.WEAPONS.size() - 1),
 		"x": clampf(float(d.get("x", 0)), -30, 30), "y": clampf(float(d.get("y", 0)), -30, 30), "r": float(d.get("r", 0)),
-		"score": maxi(int(d.get("score", 0)), 0), "hearts": clampi(int(d.get("hearts", 5)), 0, 20), "done": bool(d.get("done", false)), "dmg": clampf(float(d.get("dmg", 0)), 0, 100000), "since": maxi(int(d.get("since", 0)), 0), "watch": bool(d.get("watch", false)), "api": bool(d.get("api", false)), "order": maxi(int(d.get("order", 0)), 0), "ip": str(d.get("ip", "")).left(45),
+		"score": maxi(int(d.get("score", 0)), 0), "hearts": clampi(int(d.get("hearts", 5)), 0, 20), "done": bool(d.get("done", false)), "dmg": clampf(float(d.get("dmg", 0)), 0, 100000), "since": maxi(int(d.get("since", 0)), 0), "watch": bool(d.get("watch", false)), "api": bool(d.get("api", false)), "daring": bool(d.get("daring", false)), "order": maxi(int(d.get("order", 0)), 0), "ip": str(d.get("ip", "")).left(45),
 		"ready": bool(d.get("ready", false)), "say": clampi(int(d.get("say", 0)), 0, Data.QUICK_CHAT.size() - 1), "say_n": maxi(int(d.get("say_n", 0)), 0)}
 
 
-# Semua kursi paham Jaga Api bersama, dan lewat Wi-Fi.
+# Semua kursi paham Jaga Api bersama (lewat internet: semua versi yang mendukung online).
 func can_fire() -> bool:
-	return net.backend == "lan" and seats.size() >= 2 and seats.values().all(func(x): return x.get("api", false))
+	var key := "daring" if net.backend == "online" else "api"
+	return net.backend != "" and seats.size() >= 2 and seats.values().all(func(x): return x.get(key, false))
 
 
 # Room saya sebagai isi tautan undangan; {} bila belum di room.
@@ -434,8 +445,11 @@ func _diff(before: Dictionary) -> void:
 			known[seats[id].code] = true
 
 
-func _publish() -> void:
-	net.publish({"t": "room", "game": GAME, "kicked": kicked.keys(), "seats": seats, "level": level, "seed": seed_value, "round": round_no, "coop": coop, "api": api, "live": live(), "sync": true, "host": net.id})
+func _publish(foes := {}) -> void:
+	var msg := {"t": "room", "game": GAME, "kicked": kicked.keys(), "seats": seats, "level": level, "seed": seed_value, "round": round_no, "coop": coop, "api": api, "live": live(), "sync": true, "host": net.id}
+	if not foes.is_empty():
+		msg.sim = foes
+	net.publish(msg)
 
 
 func _on_connected() -> void:
@@ -468,7 +482,7 @@ func _on_message(from: String, msg: Dictionary) -> void:
 			return
 		elif msg.get("t") == "sim":
 			if seats.has(from):
-				sim.emit(from, msg)
+				sim.emit(from, Net.unwire(msg) if net.backend == "online" else msg)
 			return
 		elif msg.get("t") in ["ganggu", "bangkit"]:  # teruskan ke sasarannya
 			if str(msg.get("to")) == str(net.id):
@@ -495,6 +509,14 @@ func _on_message(from: String, msg: Dictionary) -> void:
 		_diff(before)
 		_publish()
 		changed.emit()
+	elif from == "h" and msg.has("notes") and msg.notes is Array and msg.get("game") == GAME:
+		for note in msg.notes.slice(0, 8):
+			if note is Dictionary and note.get("t") in ["ganggu", "bangkit"]:
+				_prank(note)
+		if msg.get("t") == "room":
+			var rest := msg.duplicate()
+			rest.erase("notes")
+			_on_message(from, rest)
 	elif from == "h" and msg.get("t") in ["ganggu", "bangkit"] and msg.get("game") == GAME:
 		_prank(msg)
 	elif from == "h" and msg.get("t") == "sim" and msg.get("game") == GAME:
@@ -529,6 +551,10 @@ func _on_message(from: String, msg: Dictionary) -> void:
 			greeted = true
 			if live_now and latest > 0 and not playing:  # masuk saat lomba berjalan
 				late.emit(level, seed_value)
+		# musuh bersama lewat internet; nomornya mencegah kejadian lama terbaca dua kali
+		if msg.get("sim") is Dictionary and int(msg.sim.get("n", 0)) > sim_no:
+			sim_no = int(msg.sim.n)
+			sim.emit(from, Net.unwire(msg.sim))
 		changed.emit()
 
 

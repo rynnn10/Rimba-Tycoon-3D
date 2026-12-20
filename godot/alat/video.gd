@@ -1477,6 +1477,116 @@ func _seg_misibaru() -> void:
 	m.close_popup()
 
 
+func _seg_apionline() -> void:
+	_lift(false)
+	m.show_menu()
+	var mb = m.mabar
+	_kursi("online", true)
+	for seat in mb.seats.values():
+		seat.daring = true
+	load("res://social.gd").lobby(m)
+	_sub("Room online: tombol Jaga Api menyala (simulasi)")
+	await wait(3.0)
+	m.close_popup()
+	mb.net.backend = ""
+	mb.net.hosting = false
+	mb.coop = true
+	mb.api = true
+	m.start(0, "api", {}, 77)
+	m.game.s.safe = 999.0
+	m.game.s.fire.wood = 40
+	m.game.s.fire.coal = 16
+	m.game.s.fire.next = 999.0
+	var pad: Vector2 = m.game.s.fire.pads[0].pos
+	var mate: Dictionary = mb.seats.b
+	mate.x = pad.x + 2.2
+	mate.y = pad.y + 0.6
+	_sub("Api dan bahan dijaga bersama teman (simulasi)")
+	await _dekati(pad, 1.4)
+	m._build_near()
+	await wait(0.8)
+	m.game.s.fire.next = 0.1
+	await wait(1.0)
+	m.game.s.fire.next = 999.0
+	for f in m.game.s.enemies:
+		f.wake = 0.0
+		f.pos = f.pos.limit_length(9.0)
+	await wait(0.8)
+	await _hit(5, 0.55)
+	_lepas()
+
+
+func _seg_tautanweb() -> void:
+	_lift(false)
+	m.show_menu()
+	var text: String = load("res://link.gd").message("Rani", {"t": "online", "k": "482913", "m": "api"}, news.versi, "")
+	var v: VBoxContainer = m.popup("Pesan undangan", 900)
+	var body: Label = m._label(v, "", 22)
+	body.text = text
+	body.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
+	body.visible_ratio = 0.0
+	_sub("Isi pesan Salin Undangan: ada tautan https")
+	body.create_tween().tween_property(body, "visible_ratio", 1.0, 3.0)
+	await wait(4.4)
+	var ok: Button = m._button(v, "Salin Undangan", func():
+		DisplayServer.clipboard_set(text)
+		m._toast("Undangan disalin, tempel di WhatsApp"), "", "gold")
+	await wait(0.3)
+	await _press(ok.text, 1.8)
+	m.close_popup()
+
+
+func _seg_ledakbesar() -> void:
+	await _arena()
+	m.profile.merge({"owned": range(Data.CHARS.size()), "char": Data.CHARS.map(func(c): return c.name).find("Pawana")}, true)
+	for level in [1, 11]:
+		await _arena_tetap()
+		m.game.s.level = level
+		var a := _musuh("golem", Vector2(2.2, 0.0), 300.0)
+		var b := _musuh("golem", Vector2(2.6, 1.6), 300.0)
+		for f in [a, b]:
+			f.stun = 30.0
+			f.burn = 4.0
+		_sub("Level %d: MELEDAK! bernilai %d" % [level, roundi(Data.blast(level) * 10)])
+		await wait(0.8)
+		m.game.s.rage = Game.RAGE
+		m._skill()
+		await wait(2.6)
+
+
+func _seg_seimbang() -> void:
+	_lift(false)
+	m.show_menu()
+	m.profile.merge({"raya": {"best": 1.0, "fast": 34.0}, "xp": 999999}, true)
+	Layar.raya(m)
+	_sub("World Boss: Keras x2,5 dan Mimpi Buruk x4")
+	await wait(3.4)
+	m.close_popup()
+	m.start(5)
+	await wait(0.3)
+	m.game.s.safe = 99.0
+	_sub("Babak 5: target pohon jadi 12")
+	await wait(1.0)
+	await _hit(4, 0.5)
+
+
+func _seg_rekorbaru() -> void:
+	_lift(false)
+	m.show_menu()
+	for row in [["chain0", "Rantai Biasa", [["Rani", 96], ["Penebang", 118], ["Budi", 140]]], ["fire", "Jaga Api", [["Budi", 21], ["Rani", 17], ["Penebang", 12]]]]:
+		Layar.records(m, "all", row[0])
+		await wait(0.2)
+		var list: Node = m.find_children("*", "ScrollContainer", true, false).filter(func(x): return x.is_visible_in_tree() and not x.is_queued_for_deletion()).back().get_child(0)
+		for child in list.get_children():
+			child.queue_free()
+		_sub("Papan %s (data contoh)" % row[1])
+		for i in row[2].size():
+			Layar._rank_row(m, list, i + 1, row[2][i][0], row[2][i][1], "", i == 1, Layar.BOARD_UNIT.get(row[0], ""))
+			await wait(0.5)
+		await wait(1.6)
+		m.close_popup()
+
+
 func _arena_tetap() -> void:
 	await _mode("buru", 0)
 	var s: Dictionary = m.game.s

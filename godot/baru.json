@@ -1,14 +1,11 @@
 {
-  "versi": "5.23.0",
+  "versi": "5.24.0",
   "tanggal": "20 Desember 2026",
   "fitur": [
-    {"id": "undang", "judul": "Undangan room", "sebelum": "Undangan hanya berisi tautan unduh", "sesudah": "Bagikan Link dan Salin Undangan berisi room", "durasi": 8.0},
-    {"id": "tempel", "judul": "Tempel & Gabung", "sebelum": "Kode room diketik sendiri", "sesudah": "Satu tombol membaca pesan undangan", "durasi": 8.0},
-    {"id": "bukatautan", "judul": "Tautan membuka game", "sebelum": "Tautan tidak membuka game terpasang", "sesudah": "Tautan rimbatycoon membuka game dan masuk room", "durasi": 9.0},
-    {"id": "uap", "judul": "Reaksi UAP!", "sebelum": "Hanya MELEDAK! dan PECAH!", "sesudah": "Bakar + Beku: UAP! memperlambat MUSUH", "durasi": 12.0},
-    {"id": "petiberdua", "judul": "Jaga Api berdua", "sebelum": "Peti suplai hanya saat sendiri", "sesudah": "Peti suplai dan kabar aksi teman", "durasi": 11.0},
-    {"id": "rapor", "judul": "Layar hasil", "sebelum": "Kemajuan karakter tidak terlihat", "sesudah": "Penguasaan, reaksi, dan tahap berikutnya", "durasi": 8.0},
-    {"id": "asalkuat", "judul": "Kekuatanmu", "sebelum": "Bonus tersembunyi di angka total", "sesudah": "Persen tiap bonus tertulis", "durasi": 7.0},
-    {"id": "misibaru", "judul": "Misi baru", "sebelum": "Tidak ada misi reaksi dan gaya", "sesudah": "Misi reaksi, MUSUH khusus, dan Peringkat Gaya", "durasi": 7.0}
+    {"id": "apionline", "judul": "Jaga Api online", "sebelum": "Jaga Api bersama hanya lewat Wi-Fi", "sesudah": "Bisa juga lewat internet", "durasi": 11.0},
+    {"id": "tautanweb", "judul": "Tautan bisa diketuk", "sebelum": "Pesan undangan tanpa tautan https", "sesudah": "Tautan https membuka halaman undangan", "durasi": 7.0},
+    {"id": "ledakbesar", "judul": "MELEDAK! ikut level", "sebelum": "MELEDAK! selalu 40", "sesudah": "40 sampai 80 menurut level", "durasi": 9.0},
+    {"id": "seimbang", "judul": "Sedikit dilunakkan", "sebelum": "World Boss Keras x3, Babak 5 target 14", "sesudah": "Keras x2,5, Mimpi x4, Babak 5 target 12", "durasi": 8.0},
+    {"id": "rekorbaru", "judul": "Papan rekor baru", "sebelum": "Tiga papan rekor online", "sesudah": "Rantai Bos dan Jaga Api ikut diperingkat", "durasi": 7.0}
   ]
 }

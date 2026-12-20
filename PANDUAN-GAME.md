@@ -1,7 +1,7 @@
-# Rimba Tycoon: Panduan Lengkap (v5.23.0)
+# Rimba Tycoon: Panduan Lengkap (v5.24.0)
 
 Dokumen ini menjelaskan cara bermain, fitur, dan cara kerja sistem. Tujuannya sebagai bahan diskusi dengan kolaborator dan AI.
-Terakhir diubah: Minggu, 20/12/2026 19:23 WIB. © 2026 Riyan.
+Terakhir diubah: Minggu, 20/12/2026 22:45 WIB. © 2026 Riyan.
 
 ## 1. Ringkasan
 
@@ -903,8 +903,8 @@ Jadi Gradle tidak membuat pemasangan di HP lebih lama. Yang lebih lama hanya mem
 | Tingkat | Nyawa bos | Hadiah | Terbuka bila |
 |---|---|---|---|
 | Biasa | 2200 (sama seperti dulu) | sampai 300 koin, 6 taring, 4 kristal | level 10 |
-| Keras | 6600 (x3) | x1,5: 450 koin, 9 taring, 6 kristal | menang di Biasa |
-| Mimpi Buruk | 11000 (x5) | x2: 600 koin, 12 taring, 8 kristal | menang di Keras |
+| Keras | 5500 (x2,5) | x1,5: 450 koin, 9 taring, 6 kristal | menang di Biasa |
+| Mimpi Buruk | 8800 (x4) | x2: 600 koin, 12 taring, 8 kristal | menang di Keras |
 
 Batas waktu tetap 3 menit. Jatah hadiah penuh tetap **sekali sehari untuk semua tingkat**. Persen terbaik dan rekor lama milik tingkat Biasa; Keras dan Mimpi Buruk punya rekor waktu sendiri. Yang sudah pernah menang langsung bisa memilih Keras.
 
@@ -974,7 +974,7 @@ Peti Terkutuk dan Pohon Kuno tidak muncul di lomba Mabar.
 | BEKU | Sapuan Berat tongkat sihir (2,5 dtk), jam beku (5 dtk) | musuh diam |
 | AKAR | jurus Akar Hutan dan Akar Penjerat | musuh terikat |
 
-- **BAKAR + AKAR = MELEDAK!**: 40 kerusakan ke semua musuh dalam jarak 3.
+- **BAKAR + AKAR = MELEDAK!**: 40 kerusakan ke semua musuh dalam jarak 3 (sejak v5.24.0 naik menurut level sampai 80, lihat 4.43).
 - **BEKU + Sapuan Berat atau JURUS = PECAH!**: kerusakan dua kali, sekali per pembekuan. Bos tidak bisa dibuat diam, tetapi tetap bisa PECAH.
 - Nama unsur tertulis di atas kepala musuh.
 
@@ -1011,6 +1011,31 @@ Peti Terkutuk dan Pohon Kuno tidak muncul di lomba Mabar.
 | Kalahkan Tameng Rimba / Dukun Kabut | 3x, 90 koin | 15x, 550 koin + 5 kristal + 2 taring |
 | Raih Peringkat Gaya A atau S | 1x, 100 koin | 5x, 600 koin + 6 kristal + 1 taring |
 
+## 4.43 Versi 5.24.0
+
+**Jaga Api bersama lewat internet**
+- Host membuat room **online**, teman bergabung, host menekan **Jaga Api**. Semua HP harus v5.24.0.
+- Musuh, api, tapak, dan peti dipegang HP host, dikirim lewat server sekitar 3 kali per detik. Di internet lambat gerak musuh terasa tertinggal; bila 10 detik tidak ada kabar, tamu menjalankan musuhnya sendiri.
+- Lomba Tebang dan Lawan Bos online tetap seperti dulu (musuh tiap HP sendiri).
+
+**MELEDAK! mengikuti level**: 40 di level 1, naik 4 tiap level, paling tinggi 80 (level 11 ke atas).
+
+**Penyesuaian kesulitan** (dasarnya hasil bot sederhana, bukan uji pemain)
+
+| Bagian | Dulu | Sekarang |
+|---|---|---|
+| Babak 5, target pohon | 14 | 12 |
+| Perburuan peta 4, musuh per gelombang | 6 sampai 8 | 5 sampai 7 |
+| Perburuan peta 4, nyawa bos | x1,45 | x1,23 |
+| World Boss Keras, nyawa | 6600 | 5500 |
+| World Boss Mimpi Buruk, nyawa | 11000 | 8800 |
+
+**Papan rekor online baru**: Rantai Biasa dan Rantai Raja (waktu tercepat), Jaga Api (gelombang tertinggi). Rekor lama ikut terkirim saat profil tersimpan lagi.
+
+**Tautan undangan `https://`** sudah aktif: diketuk di WhatsApp membuka halaman undangan, lalu game (atau mengunduh APK bila belum punya).
+
+**Perbaikan**: di Jaga Api berdua, pemain yang pingsan sekarang benar menunggu dibangunkan (dulu muncul galat).
+
 ## 5. Sosial
 
 - **Profil**: nama, semboyan, provinsi, kota, kode teman 6 huruf, statistik, serta koin, kayu, batu bara, emas, dan kristal yang dimiliki. Provinsi dan kota bisa diisi otomatis dari lokasi HP (izin lokasi Android; koordinat tidak disimpan atau dikirim) dengan animasi radar selama mencari, atau lewat **Pilih dari daftar** (38 provinsi, 514 kabupaten/kota).
@@ -1019,8 +1044,8 @@ Peti Terkutuk dan Pohon Kuno tidak muncul di lomba Mabar.
 - **Teman (v4.1.0, dengan konfirmasi)**: ketik kode teman di popup Teman lalu **Kirim permintaan** (atau "+ Teman" di lobi Mabar). Permintaan masuk ke kotak masuk temanmu di server, dan baru jadi teman kalau dia menekan **Terima** (ada **Tolak**). Yang menerima langsung tampil di daftarnya, dan yang meminta mendapat perayaan "X menerima pertemananmu!" saat kotak masuk dicek (tiap 60 detik di menu, dan tiap popup Teman dibuka). Permintaan yang menunggu muncul sebagai lencana merah di SOSIAL dan Teman. Syarat: kedua pemain sudah mengisi nama di Profil, karena baru itu profil didaftarkan ke server (inilah sebab "kode tidak ketemu" di simulasi PC: jendela simulasi dulu tanpa nama, sekarang otomatis bernama "Penebang 1", "Penebang 2"). Setiap membuka popup Teman, nama, karakter (foto 3D bulat), dan semboyan tiap teman diambil lagi dari server, jadi selalu sama dengan profil mereka. Yang sudah ada di daftar teman tidak perlu konfirmasi apa pun (tombol "Minta konfirmasi" dihapus di v5.6.0). Tombol "+ Teman" di hasil Mabar juga mengirim permintaan, bukan menambah sepihak. Server: aksi baru `request`, `inbox`, `answer`, `lookup` di `gas/Code.gs`.
 - **Mabar**: maksimal 4 orang di Wi-Fi atau hotspot yang sama. **Cari room di Wi-Fi ini** (v4.1.0) menampilkan radar beranimasi (gelombang, sapuan, titik hijau tiap room) dan tombol "Gabung ke room X" untuk tiap room yang ketemu. **Info masuk dan keluar**: tiap pemain masuk, keluar, atau kembali muncul sebagai perayaan atau pesan di semua HP. Pemain yang keluar bisa masuk lagi selama host dan minimal satu pemain masih di room. Sejak v5.2.0, bila host Wi-Fi keluar, host pindah ke pemain lain (lihat 4.14); pada mabar online room tetap ditutup. **Penonton**: masuk saat lomba sedang berjalan menampilkan pilihan "Jadi penonton" atau "Ikut ronde berikutnya". Penonton memakai dunia yang sama (benih sama) tanpa musuh dan tanpa batas waktu, kamera mengikuti satu pemain (tombol Pemain berikutnya untuk ganti), ikon mata biru di daftar room dan di bar bawah, tidak dihitung di peringkat, dan otomatis kembali ke lobi saat lomba selesai. **Musuh sama** (v4.5.0): host memegang musuh dan bos, lihat bagian 4.6. Semua main peta yang sama (benih acak sama). Pohon dan batu tetap milik masing-masing pemain.
 - **Undang teman**: membuka lembar Bagikan Android (WhatsApp, Telegram, medsos lain) berisi tautan unduh dan kode teman. Tombolnya ada di popup Teman. Bila gagal, teks disalin ke papan klip, WhatsApp web dibuka, dan muncul pesan galatnya. Tombol Bagikan APK mengirim berkasnya; bila gagal, yang dibagikan tautan unduhnya. Aduan bergambar mencoba WhatsApp, WhatsApp Business, lalu semua aplikasi.
-- **Link undangan Mabar (v5.23.0)**: satu format `?t=online&k=<6 angka>&m=<tebang|bos|api>&v=<versi>` atau `?t=lan&ip=<IPv4>&p=<port>&m=...&v=...`, dibuat dan diperiksa di `link.gd`; isi yang tidak sah ditolak. Game menerima `rimbatycoon://join` (bekerja sekarang) dan `https://rynnn10.github.io/rimba-tycoon-rilis/join` (bekerja sesudah halaman dipasang). Room Wi-Fi hanya bisa dimasuki dari Wi-Fi atau hotspot yang sama.
-- **Memasang halaman web** (belum dilakukan): unggah `web/join/index.html` ke GitHub Pages repo rilis; `web/.well-known/assetlinks.json` (sudah berisi sidik jari SHA-256 sertifikat APK) harus di akar domain, yaitu repo `rynnn10.github.io`; lalu ubah `WEB_LIVE` di `link.gd` menjadi true dan rilis.
+- **Link undangan Mabar (v5.23.0)**: satu format `?t=online&k=<6 angka>&m=<tebang|bos|api>&v=<versi>` atau `?t=lan&ip=<IPv4>&p=<port>&m=...&v=...`, dibuat dan diperiksa di `link.gd`; isi yang tidak sah ditolak. Game menerima `rimbatycoon://join` (bekerja sekarang) dan `https://rynnn10.github.io/rimba-tycoon-rilis/join` (online sejak v5.24.0). Room Wi-Fi hanya bisa dimasuki dari Wi-Fi atau hotspot yang sama.
+- **Halaman web**: `join/index.html` di GitHub Pages repo rilis; `assetlinks.json` di repo `rynnn10.github.io` (bersama aplikasi lain, jangan ditimpa). `WEB_LIVE` di `link.gd` bernilai true.
 
 ## 6. Cara kerja sistem
 
@@ -1166,6 +1191,7 @@ Sudah selesai: simpanan aman, level dan skill, bos bertahap, Bengkel, Gua Rahasi
 | 5.21.0 | Sapuan Berat, Tameng Rimba, Dukun Kabut, Asah Jurus, Penguasaan, Peringkat Gaya, Peti Terkutuk, Pohon Kuno, halaman utama bersih, draw call dipangkas (selesai) |
 | 5.22.0 | Jaga Api bersama (Wi-Fi), reaksi unsur MELEDAK!/PECAH!, bonus bintang 5 (selesai) |
 | 5.23.0 | Link undangan Mabar, Tempel & Gabung, reaksi UAP!, peti suplai dan kabar teman di Jaga Api bersama, layar hasil baru, misi baru, daur ulang efek (selesai) |
+| 5.24.0 | Jaga Api online, MELEDAK! menurut level, Babak 5 / peta 4 / World Boss dilunakkan, papan rekor Rantai Bos dan Jaga Api, tautan undangan https aktif (selesai) |
 
 Belum dijadwalkan: penyeimbangan karakter dan senjata (perlu data dari main sungguhan), matchmaking, server pemegang aturan.
 

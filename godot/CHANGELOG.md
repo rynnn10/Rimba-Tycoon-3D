@@ -1,5 +1,12 @@
 # Riwayat versi
 
+## 5.24.0 (2026-12-20)
+- Jaga Api bersama hanya lewat Wi-Fi => Bisa juga lewat internet
+- Pesan undangan tanpa tautan https => Tautan https membuka halaman undangan
+- MELEDAK! selalu 40 => 40 sampai 80 menurut level
+- World Boss Keras x3, Babak 5 target 14 => Keras x2,5, Mimpi x4, Babak 5 target 12
+- Tiga papan rekor online => Rantai Bos dan Jaga Api ikut diperingkat
+
 ## 5.23.0 (2026-12-20)
 - Undangan hanya berisi tautan unduh => Bagikan Link dan Salin Undangan berisi room
 - Kode room diketik sendiri => Satu tombol membaca pesan undangan

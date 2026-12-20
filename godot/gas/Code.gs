@@ -1,9 +1,9 @@
-// Update terakhir: Jumat, 18/12/2026 22:34 WIB
+// Update terakhir: Minggu, 20/12/2026 22:13 WIB
 // Server profil dan pertemanan Rimba Tycoon. Data tersimpan di Script Properties dan disalin ke Google Sheet.
 // "p_<kunci>" = sidik data terakhir pemain, "c_<kode teman>" = data publik yang boleh dicari orang lain.
 // Lembar: Profil (keadaan terbaru), Riwayat (tiap perubahan), Cadangan (progres untuk dipulihkan).
 
-var COLUMNS = ['ID', 'Kode teman', 'Nama', 'Karakter', 'Kota', 'Semboyan', 'Koin', 'Babak', 'Peta teka-teki', 'Peta buru', 'Musuh', 'Bos', 'Versi', 'Diperbarui', 'Provinsi', 'Skor terbaik'];
+var COLUMNS = ['ID', 'Kode teman', 'Nama', 'Karakter', 'Kota', 'Semboyan', 'Koin', 'Babak', 'Peta teka-teki', 'Peta buru', 'Musuh', 'Bos', 'Versi', 'Diperbarui', 'Provinsi', 'Skor terbaik', 'Rantai Biasa', 'Rantai Raja', 'Jaga Api'];
 
 function doGet(e) {
   var q = e.parameter;
@@ -47,7 +47,7 @@ function save(q) {
       id: fingerprint(q.key), code: q.code, name: text(q.name, 14) || 'Pemain', char: text(q.char, 30), city: text(q.city, 30),
       motto: text(q.motto, 40), coins: num(q.coins), stage: num(q.stage), maps: num(q.maps), hunt: num(q.hunt),
       kills: num(q.kills), bosses: num(q.bosses), version: text(q.version, 12), updated: new Date().toISOString(),
-      province: text(q.province, 30), best: num(q.best), level: num(q.level), title: text(q.title, 30)
+      province: text(q.province, 30), best: num(q.best), chain0: num(q.chain0), chain1: num(q.chain1), fire: num(q.fire), level: num(q.level), title: text(q.title, 30)
     };
     var mark = hash(JSON.stringify(d, function (k, v) { return k === 'updated' ? undefined : v; }));
     var changed = props.getProperty('p_' + q.key) !== mark;
@@ -160,7 +160,7 @@ function answer(q) {
 // Papan peringkat. Yang dikirim hanya nama, provinsi, dan angkanya (kota tidak pernah).
 // ponytail: membaca seluruh lembar tiap permintaan; beri cache bila pemain sudah ribuan.
 function top(q) {
-  var column = { best: 'Skor terbaik', hunt: 'Peta buru', kills: 'Musuh' }[q.by];
+  var column = { best: 'Skor terbaik', hunt: 'Peta buru', kills: 'Musuh', chain0: 'Rantai Biasa', chain1: 'Rantai Raja', fire: 'Jaga Api' }[q.by];
   if (!column) return { error: 'Pilihan tidak dikenal' };
   var codes = q.codes ? String(q.codes).split(',').slice(0, 200) : null;
   var rows = sheet().getDataRange().getValues().slice(1).map(function (r) {
@@ -168,7 +168,10 @@ function top(q) {
     return { code: String(at('Kode teman')), name: String(at('Nama')), province: String(at('Provinsi') || ''), value: num(at(column)) };
   });
   if (codes) rows = rows.filter(function (r) { return codes.indexOf(r.code) >= 0; });
-  rows.sort(function (a, b) { return b.value - a.value; });
+  // Rantai Bos: waktu tercepat (detik), 0 = belum pernah tamat.
+  var faster = q.by === 'chain0' || q.by === 'chain1';
+  if (faster || q.by === 'fire') rows = rows.filter(function (r) { return r.value > 0; });
+  rows.sort(function (a, b) { return faster ? a.value - b.value : b.value - a.value; });
   var rank = 0;
   rows.forEach(function (r, i) { if (r.code === q.me) rank = i + 1; });
   return {
@@ -270,7 +273,7 @@ function safe(row) {
 
 // ponytail: Riwayat tumbuh terus (batas Sheet 10 juta sel = ratusan ribu baris); hapus baris lama bila perlu.
 function sheetRow(d, changed) {
-  var row = [d.id, d.code, d.name, d.char, d.city, d.motto, d.coins, d.stage, d.maps, d.hunt, d.kills, d.bosses, d.version, d.updated, d.province, d.best];
+  var row = [d.id, d.code, d.name, d.char, d.city, d.motto, d.coins, d.stage, d.maps, d.hunt, d.kills, d.bosses, d.version, d.updated, d.province, d.best, d.chain0, d.chain1, d.fire];
   put(sheet(), row);
   if (changed) tab('Riwayat', COLUMNS).appendRow(safe(row));
 }

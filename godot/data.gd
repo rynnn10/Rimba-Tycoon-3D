@@ -1,4 +1,4 @@
-# Update terakhir: Minggu, 20/12/2026 18:31 WIB
+# Update terakhir: Minggu, 20/12/2026 22:13 WIB
 # Semua angka dan daftar game. Ubah keseimbangan permainan di sini.
 class_name Data
 extends RefCounted
@@ -155,6 +155,15 @@ const SWEEP := 1.4  # pukulan ke-3 beruntun (Sapuan Berat)
 const MASTERY_BONUS := 1.05  # penguasaan bintang 5: serang dan jurus karakter itu +5%
 const BLAST := 4.0  # reaksi MELEDAK! (Bakar + Akar): kerusakan area
 const BLAST_R := 3.0
+
+
+# MELEDAK! mengikuti level: +10% tiap tingkat sesudah 1, paling banyak dua kali (40 sampai 80 di layar).
+static func blast(level: int) -> float:
+	return BLAST * (1.0 + 0.1 * clampi(level - 1, 0, 10))
+
+
+# Perburuan peta 4 (indeks 3) sedikit dilunakkan: satu musuh lebih sedikit per gelombang, nyawa bos -15%.
+const HUNT_EASE := {3: {"count": 1, "boss": 0.85}}
 const BURN_TIME := 4.0
 const CHILL_TIME := 2.5  # Beku: MUSUH biasa diam selama ini
 const STEAM := 1.5  # reaksi UAP! (Bakar + Beku): kerusakan area kecil
@@ -182,7 +191,7 @@ const RAYA_HP := 220.0
 const RAYA_TIME := 180.0
 const RAYA_LEVEL := 10
 # Tingkat World Boss: pengali nyawa bos dan hadiah. Tingkat berikutnya terbuka sesudah menang di bawahnya.
-const RAYA_TIERS := [{"name": "Biasa", "hp": 1.0, "reward": 1.0}, {"name": "Keras", "hp": 3.0, "reward": 1.5}, {"name": "Mimpi Buruk", "hp": 5.0, "reward": 2.0}]
+const RAYA_TIERS := [{"name": "Biasa", "hp": 1.0, "reward": 1.0}, {"name": "Keras", "hp": 2.5, "reward": 1.5}, {"name": "Mimpi Buruk", "hp": 4.0, "reward": 2.0}]
 # Tempa Senjata +1..+5: tiap tingkat +5% damage untuk senjata itu.
 const FORGE_STEP := 0.05
 const FORGE := [{"taring": 2, "coal": 20, "gold": 4}, {"taring": 3, "coal": 35, "gold": 8, "kristal": 1}, {"taring": 5, "coal": 50, "gold": 12, "kristal": 2},
@@ -221,7 +230,7 @@ const MODE_INFO := {
 	"mabar": ["Main bareng teman, sampai 4 orang.", "Satu orang membuat room, yang lain bergabung lewat Wi-Fi yang sama atau kode room.",
 		"Lomba Tebang: skor tertinggi menang. Lawan Bos Bersama: bangunkan teman yang pingsan.", "Hadiah: koin dari permainanmu sendiri."],
 	"raya": ["Kurangi nyawa bos raksasa sebanyak mungkin dalam 3 menit.", "Tiga fase: jurus biasa, lalu lantai berduri, lalu anak buah datang. Sesudah jurus, lingkar emas menyala: pukul saat itu, kerusakannya 2 kali.",
-		"Terbuka di level 10. Bosnya berganti tiap minggu.", "Hadiah sesuai nyawa bos yang dikurangi, penuh sekali sehari. Menumbangkan memberi gelar. Menang membuka tingkat Keras (nyawa x3, hadiah x1,5), lalu Mimpi Buruk (nyawa x5, hadiah x2)."],
+		"Terbuka di level 10. Bosnya berganti tiap minggu.", "Hadiah sesuai nyawa bos yang dikurangi, penuh sekali sehari. Menumbangkan memberi gelar. Menang membuka tingkat Keras (nyawa x2,5, hadiah x1,5), lalu Mimpi Buruk (nyawa x4, hadiah x2)."],
 	"kilat": ["Bertahan 90 detik dengan aturan yang berganti tiap hari.", "Hujan Meteor, Mode Cepat, atau Raja Kecil, bergiliran menurut tanggal.", "Selalu terbuka.",
 		"Bonus menang 100 koin dan 1 kristal, sekali sehari."],
 	"rantai": ["Kalahkan bos beruntun: 3 bos (Biasa) atau 5 bos (Raja, yang terakhir mengamuk).", "Di antara bos pilih 1 dari 3 berkah. Waktu totalmu dihitung.", "Terbuka sesudah 3 peta Perburuan Bos. Tidak bisa dilanjutkan.",

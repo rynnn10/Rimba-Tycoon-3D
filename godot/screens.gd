@@ -1,4 +1,4 @@
-# Update terakhir: Minggu, 20/12/2026 17:52 WIB
+# Update terakhir: Minggu, 20/12/2026 22:30 WIB
 # Popup di luar babak: toko, misi, karakter, rekor. `m` = main.gd (pembantu tombol/label ada di sana).
 extends RefCounted
 
@@ -490,7 +490,8 @@ static func _skill_card(m) -> void:
 	m._button(right, "Ganti karakter", characters.bind(m), "user", "blue")
 
 
-const BOARDS := [["best", "Skor terbaik"], ["hunt", "Peta bos"], ["kills", "MUSUH kalah"]]
+const BOARDS := [["best", "Skor terbaik"], ["hunt", "Peta bos"], ["kills", "MUSUH kalah"], ["chain0", "Rantai Biasa"], ["chain1", "Rantai Raja"], ["fire", "Jaga Api"]]
+const BOARD_UNIT := {"chain0": " dtk", "chain1": " dtk", "fire": " gelombang"}
 
 
 # Markas Rimba: bangun fasilitas dari hasil hutan.
@@ -1172,13 +1173,13 @@ static func records(m, who := "me", by := "best") -> void:
 		status.text = "Peringkatmu: #%d" % int(data.rank) if int(data.get("rank", 0)) > 0 else "Isi nama di Profil supaya ikut peringkat."
 		for i in rows.size():
 			if rows[i] is Dictionary:
-				_rank_row(m, list, i + 1, str(rows[i].get("name", "")).left(14), int(rows[i].get("value", 0)), str(rows[i].get("province", "")).left(30), bool(rows[i].get("me", false))))
+				_rank_row(m, list, i + 1, str(rows[i].get("name", "")).left(14), int(rows[i].get("value", 0)), str(rows[i].get("province", "")).left(30), bool(rows[i].get("me", false)), BOARD_UNIT.get(by, "")))
 
 
-static func _rank_row(m, list: Node, rank: int, name: String, value: int, note: String, mine: bool) -> void:
+static func _rank_row(m, list: Node, rank: int, name: String, value: int, note: String, mine: bool, unit := "") -> void:
 	var row: BoxContainer = m._box(m._card(list, Color("8b5cf6", 0.45) if mine else m.CARD), false)
 	m._label(row, "#%d   %s" % [rank, name], 21, false, m.GOLD if rank <= 3 else m.INK)
-	m._label(row, "%d" % value, 24, true)
+	m._label(row, "%d%s" % [value, unit], 24, true)
 	m._label(row, note, 16, true, m.DIM)
 
 
@@ -1764,7 +1765,7 @@ static func raya(m) -> void:
 		var t: Dictionary = Data.RAYA_TIERS[i]
 		var free: bool = i <= Meta.raya_open(p)
 		var best := int(p.raya.get("fast%d" % i, 0.0)) if i > 0 else 0
-		var text := "%s\nNyawa x%d  ·  hadiah x%s" % [t.name, int(t.hp), Meta.koma(t.reward, 1)] if free else "%s\nMenang di %s dulu" % [t.name, Data.RAYA_TIERS[i - 1].name]
+		var text := "%s\nNyawa x%s  ·  hadiah x%s" % [t.name, Meta.koma(t.hp, 1), Meta.koma(t.reward, 1)] if free else "%s\nMenang di %s dulu" % [t.name, Data.RAYA_TIERS[i - 1].name]
 		var go: Button = m._button(row_t, text + ("\nTercepat %d dtk" % best if best > 0 else ""), m.start.bind(i, "raya"), "swords" if free else "lock", ["main", "gold", "red"][i])
 		go.disabled = not free
 		go.custom_minimum_size.y = 96

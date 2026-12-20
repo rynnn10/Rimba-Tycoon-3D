@@ -36,7 +36,7 @@ var last_state := {}
 
 var writer: Fire  # kirim aksi / state
 var reader: Fire  # aliran perubahan dari server
-var pending_state := ""  # hanya state terbaru yang perlu dikirim
+var pending := {}  # hanya keadaan terbaru yang perlu dikirim
 var done_acts := {}  # aksi yang sudah diproses host
 var waited := 0.0  # lama membuat / masuk room
 var seq := 0
@@ -89,7 +89,54 @@ func publish(msg: Dictionary, keep := true) -> void:
 		if is_inside_tree() and not multiplayer.get_peers().is_empty():
 			_down.rpc(msg)
 	elif backend == "online":
-		pending_state = pack(msg)
+		pending = merge(pending, msg)
+
+
+# Lewat internet pesan menjadi JSON, yang tidak mengenal Vector2: bungkus saat kirim, buka saat terima.
+static func wire(v):
+	if v is Vector2:
+		return {"v2": [v.x, v.y]}
+	if v is Array:
+		return v.map(wire)
+	if v is Dictionary:
+		var out := {}
+		for key in v:
+			out[key] = wire(v[key])
+		return out
+	return v
+
+
+static func unwire(v):
+	if v is Array:
+		return v.map(unwire)
+	if v is Dictionary:
+		if v.size() == 1 and v.get("v2") is Array and v.v2.size() == 2:
+			return Vector2(float(v.v2[0]), float(v.v2[1]))
+		var out := {}
+		for key in v:
+			out[key] = unwire(v[key])
+		return out
+	return v
+
+
+# Server hanya punya satu kolom state: kiriman yang belum terkirim tidak boleh menghapus
+# musuh bersama ("sim", kejadiannya disambung) atau pesan bangkit/ganggu ("notes").
+static func merge(old: Dictionary, msg: Dictionary) -> Dictionary:
+	var out := msg.duplicate()
+	var notes: Array = old.get("notes", [])
+	if msg.get("t") != "room":
+		notes = notes + [msg]
+		out = old.duplicate() if old.get("t") == "room" else {"t": "notes", "game": msg.get("game", "")}
+	if not notes.is_empty():
+		out.notes = notes
+	var sim: Dictionary = old.get("sim", {})
+	if msg.has("sim"):
+		var fresh: Dictionary = msg.sim.duplicate()
+		fresh.ev = sim.get("ev", []) + fresh.get("ev", [])
+		sim = fresh
+	if not sim.is_empty():
+		out.sim = sim
+	return out
 
 
 func stop() -> void:
@@ -118,7 +165,7 @@ func stop() -> void:
 	code = ""
 	hosting = false
 	beacon = false
-	pending_state = ""
+	pending = {}
 	beat_age = -1.0
 	peers.clear()
 	last_state = {}
@@ -369,9 +416,9 @@ func _on_room(kind: String, data) -> void:
 # Host: kirim state terbaru, sekalian membuang aksi yang sudah diproses.
 func _publish_online() -> void:
 	var patch := {}
-	if pending_state != "":
-		patch.state = pending_state
-	pending_state = ""
+	if not pending.is_empty():
+		patch.state = pack(pending)
+	pending = {}
 	for key in done_acts:
 		if not done_acts[key]:
 			patch["acts/" + key] = null
@@ -414,7 +461,7 @@ func _process(delta: float) -> void:
 		if waited > JOIN_WAIT:
 			_fail("Koneksi timeout: periksa internet lalu coba lagi")
 	if backend == "online":
-		if hosting and code != "" and writer.queue.is_empty() and (pending_state != "" or done_acts.values().count(false) > 6):
+		if hosting and code != "" and writer.queue.is_empty() and (not pending.is_empty() or done_acts.values().count(false) > 6):
 			_publish_online()
 		writer.poll(delta)
 		if backend == "online":  # bisa berhenti di tengah jawaban

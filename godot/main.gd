@@ -1,4 +1,4 @@
-# Update terakhir: Minggu, 20/12/2026 18:32 WIB
+# Update terakhir: Minggu, 20/12/2026 22:13 WIB
 # Menu, HUD, kontrol sentuh, popup. Aturan di game.gd, tampilan 3D di world.gd.
 extends Node
 
@@ -13,7 +13,7 @@ const Pengingat := preload("res://pengingat.gd")
 const Hias := preload("res://hias.gd")
 const Panduan := preload("res://panduan.gd")
 const BASE_FONT := preload("res://font/fredoka.ttf")
-const UPDATED := "Minggu, 20/12/2026 19:23 WIB"  # diisi otomatis oleh rilis.py
+const UPDATED := "Minggu, 20/12/2026 22:45 WIB"  # diisi otomatis oleh rilis.py
 const INK := Color("f8fafc")
 const DIM := Color("a5b4cf")
 const GOLD := Color("ffd166")
@@ -523,6 +523,7 @@ func start(level: int, how := "babak", carry := {}, seed_value := 0) -> void:
 		game.s.puppet = not mabar.net.hosting
 		if game.s.spectator and mabar.net.hosting:
 			game.s.wave_wait = 4.0
+	world.glide = 0.15 if racing and mabar.net.backend == "online" else 0.5
 	if how == "tualang":
 		map_id = level
 		profile.adv.at = level
@@ -1158,7 +1159,7 @@ func _share_foes(delta: float) -> void:
 				world.sync(game.s)
 	else:
 		sim_quiet = 0.0 if mabar.migrating else sim_quiet + delta
-		if sim_quiet > 3.0 and playing and (mabar.live_now or not mabar.busy()):  # host diam atau hilang: musuh dijalankan sendiri
+		if sim_quiet > (10.0 if mabar.net.backend == "online" else 3.0) and playing and (mabar.live_now or not mabar.busy()):  # host diam atau hilang: musuh dijalankan sendiri
 			game.s.sync = false
 			game.s.puppet = false
 			game.outbox.clear()
@@ -1166,7 +1167,12 @@ func _share_foes(delta: float) -> void:
 			_toast("Host tidak mengirim kabar: MUSUH dijalankan sendiri")
 			return
 	sim_tick += delta
-	if sim_tick < 0.1 or (not host and game.outbox.is_empty()):
+	var every := 0.1
+	if mabar.net.backend == "online":  # internet: lebih jarang, dan tamu menunggu antrean kosong
+		every = 0.35
+		if not host and mabar.net.writer and mabar.net.writer.queue.size() >= 3:
+			return
+	if sim_tick < every or (not host and game.outbox.is_empty()):
 		return
 	sim_tick = 0.0
 	var msg := {"ev": game.outbox.duplicate()}

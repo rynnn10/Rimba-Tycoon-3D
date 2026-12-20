@@ -6,7 +6,7 @@ const BASE := "https://rynnn10.github.io/rimba-tycoon-rilis/join"
 const SCHEME := "rimbatycoon://join"
 # true SESUDAH halaman web/join terpasang di BASE (GitHub Pages). Sebelum itu tautan web akan 404,
 # jadi yang dibagikan tautan unduh APK + tautan game untuk tombol "Tempel & Gabung".
-const WEB_LIVE := false
+const WEB_LIVE := true
 const PORT := 7777
 const MODES := {"tebang": "Lomba Tebang", "bos": "Lawan Bos Bersama", "api": "Jaga Api Unggun"}
 const HISTORY_FLAG := 0x00100000  # FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY: dibuka dari daftar aplikasi terakhir

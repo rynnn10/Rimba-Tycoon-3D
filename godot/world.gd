@@ -1,4 +1,4 @@
-# Update terakhir: Minggu, 20/12/2026 18:34 WIB
+# Update terakhir: Minggu, 20/12/2026 22:13 WIB
 # Tampilan 3D: arena per tema, pemain, musuh, sumber daya, efek. Keadaan dibaca dari Game.s.
 extends Node3D
 
@@ -2425,6 +2425,9 @@ static func shield_shape() -> Node3D:
 	return root
 
 
+var glide := 0.5  # seberapa cepat MUSUH menyusul posisinya; online lebih halus karena kabarnya jarang
+
+
 func _pose_foe(f: Dictionary) -> void:
 	var node: Node3D = foes[f.id]
 	if node.has_meta("perisai"):
@@ -2453,7 +2456,7 @@ func _pose_foe(f: Dictionary) -> void:
 		tag.text = " ".join([[1, "BAKAR"], [2, "BEKU"], [4, "AKAR"], [8, "UAP"]].filter(func(x): return bits & x[0]).map(func(x): return x[1]))
 		tag.modulate = Color("fb923c") if bits & 1 else (Color("a5f3fc") if bits & 2 else (Color("86efac") if bits & 4 else Color("fed7aa")))
 	var target := Vector3(f.pos.x, 0, f.pos.y)
-	node.position = node.position.lerp(target, 0.5)
+	node.position = node.position.lerp(target, glide)
 	var to: Vector2 = pos2() - f.pos
 	if f.wake <= 0.0:
 		node.rotation.y = lerp_angle(node.rotation.y, atan2(to.x, to.y), 0.2)

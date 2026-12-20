@@ -1,4 +1,4 @@
-# Update terakhir: Minggu, 20/12/2026 18:32 WIB
+# Update terakhir: Minggu, 20/12/2026 22:13 WIB
 # Aturan "Rimba Rush": seluruh keadaan satu Dictionary `s`, semua perubahan lewat apply(). Tanpa node.
 class_name Game
 extends RefCounted
@@ -37,7 +37,7 @@ var spawn_rng := RandomNumberGenerator.new()  # khusus munculnya musuh: di lomba
 
 
 static func target_for(level: int) -> int:
-	return 6 + 2 * (level - 1)
+	return 12 if level == 5 else 6 + 2 * (level - 1)  # babak 5 dilunakkan: 14 jadi 12
 
 
 static func stars_for(felled: int, score: int, level: int) -> int:
@@ -975,7 +975,7 @@ func _element(foe: Dictionary, kind: String) -> Array:
 	if (kind == "bakar" and float(foe.get("root", 0.0)) > 0.0) or (kind == "akar" and float(foe.get("burn", 0.0)) > 0.0):
 		foe.burn = 0.0
 		foe.root = 0.0
-		return _react_area("meledak", foe.pos, Data.BLAST_R, Data.BLAST, 0.0)
+		return _react_area("meledak", foe.pos, Data.BLAST_R, Data.blast(s.level), 0.0)
 	if (kind == "bakar" and float(foe.get("chill", 0.0)) > 0.0) or (kind == "beku" and float(foe.get("burn", 0.0)) > 0.0):
 		foe.burn = 0.0
 		foe.chill = 0.0
@@ -1547,11 +1547,12 @@ func _hunt_waves(dt: float, at: Vector2) -> Array:
 		return out
 	h.rest = 2.0
 	var kinds := _wave_kinds()
-	var count := mini(3 + h.wave + h.map / 3, 8)
+	var ease: Dictionary = Data.HUNT_EASE.get(h.map, {"count": 0, "boss": 1.0})
+	var count := mini(3 + h.wave + h.map / 3, 8) - int(ease.count)
 	if h.wave >= Data.HUNT_WAVES:
 		h.boss = true
 		var boss := spawn_foe("bos", _foe_spot(at))
-		boss.hp *= (1.0 + 0.15 * h.map) * (1.0 + 0.75 * maxi(s.coop - 1, 0))
+		boss.hp *= (1.0 + 0.15 * h.map) * (1.0 + 0.75 * maxi(s.coop - 1, 0)) * float(ease.boss)
 		boss.max = boss.hp
 		count = mini(2 + h.map / 3, 5)
 		out.append({"e": "boss"})
@@ -2319,7 +2320,7 @@ func _tick(dt: float, at: Vector2, air: bool) -> Array:
 	if s.mode == "desa":  # tidak ada yang berjalan di desa
 		s.elapsed += dt
 		return out
-	if s.down > 0.0 and s.hunt.boss and not s.enemies.any(func(f): return f.kind == "bos"):
+	if s.down > 0.0 and s.has("hunt") and s.hunt.boss and not s.enemies.any(func(f): return f.kind == "bos"):
 		s.down = 0.0  # teman menumbangkan bos: ikut menang
 		s.hearts = 1
 	if s.down > 0.0:  # pingsan di co-op: menunggu dibangunkan

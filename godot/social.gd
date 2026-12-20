@@ -1,4 +1,4 @@
-# Update terakhir: Minggu, 20/12/2026 18:28 WIB
+# Update terakhir: Minggu, 20/12/2026 22:13 WIB
 # Profil, teman, dan lobi mabar. `m` = main.gd.
 extends RefCounted
 
@@ -37,7 +37,7 @@ static func sync_profile(m, retry := true, then := Callable()) -> void:
 	var p: Dictionary = m.profile
 	ask(m, {"action": "save", "key": p.key, "code": p.code, "name": my_name(), "motto": p.motto, "city": p.city,
 		"province": p.province, "best": Meta.best(p), "char": Data.CHARS[p.char].name, "coins": p.coins, "stage": Sfx.opt.unlocked, "maps": p.adv.solved.size(), "hunt": p.hunt,
-		"kills": int(p.stats.get("kills", 0)), "bosses": int(p.stats.get("bosses", 0)), "version": Update.version(), "ci": p.char, "level": Meta.level_of(p), "title": Meta.title_of(p)},
+		"kills": int(p.stats.get("kills", 0)), "chain0": int(p.rush.get("best0", 0)), "chain1": int(p.rush.get("best1", 0)), "fire": int(p.api.get("best", 0)), "bosses": int(p.stats.get("bosses", 0)), "version": Update.version(), "ci": p.char, "level": Meta.level_of(p), "title": Meta.title_of(p)},
 		func(data):
 			if data.get("error") == "code_taken" and retry:  # kode teman kebetulan sama dengan orang lain
 				p.code = new_code()
@@ -641,7 +641,7 @@ static func lobby(m) -> void:
 			m._button(make, "Buat room online", func():
 				mabar.host(true, me(m))
 				lobby(m), "", "blue")
-			m._label(page, "Online: host keluar berarti room tutup, MUSUH tiap pemain tidak sama (hanya Wi-Fi yang sama).\nLawan Bos online: hadiah menang seperempat dan tidak membuka peta baru.", 16, true, m.DIM)
+			m._label(page, "Online: host keluar berarti room tutup. Jaga Api: MUSUH sama (internet lancar); mode lain MUSUH tiap pemain sendiri.\nLawan Bos online: hadiah menang seperempat dan tidak membuka peta baru.", 16, true, m.DIM)
 		var paste: Button = m._button(page, "Tempel & Gabung", paste_join.bind(m), "share-2", "gold")
 		paste.name = "Tempel"
 		var join: BoxContainer = m._box(page, false)
