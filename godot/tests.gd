@@ -1,4 +1,4 @@
-# Update terakhir: Senin, 21/12/2026 00:30 WIB
+# Update terakhir: Senin, 21/12/2026 10:58 WIB
 # godot --headless --path . --script tests.gd
 extends SceneTree
 
@@ -1850,6 +1850,7 @@ func _init() -> void:
 	check(berita.fitur.all(func(f): return f.has_all(["id", "judul", "sebelum", "sesudah", "durasi"]) and ("func _seg_%s(" % f.id) in adegan), "baru.json lengkap dan punya adegan video")
 
 	_uji_525()
+	_uji_526()
 
 	if not "--tanpa-ui" in OS.get_cmdline_user_args():  # uji layar boleh dijalankan terpisah, bersamaan
 		var popups := _start_popups()  # lima ukuran layar, jalan bersamaan dengan uji layar lain
@@ -1895,6 +1896,72 @@ func _check_popups(jobs: Array) -> void:
 
 
 # 5.25: sebab kalah, lencana MVP, papan rekor, pengingat build, paket online lebih pendek.
+# v5.26.0: pindah host online dan misi bersama
+func _uji_526() -> void:
+	var Net = load("res://net.gd")
+	var Mabar = load("res://mabar.gd")
+	var online := {"h": {"watch": false, "order": 0, "ip": ""}, "b": {"watch": false, "order": 2, "ip": ""}, "a": {"watch": false, "order": 1, "ip": ""}}
+	check(Mabar.heir(online, "h") == "" and Mabar.heir(online, "h", [], false) == "a", "online: pengganti tanpa alamat IP, yang tertua")
+	check(Mabar.heir(online, "h", ["a"], false) == "b" and Mabar.heir(online, "h", ["a", "b"], false) == "", "pengganti yang diam dilewati")
+	# host hilang: bisa pindah host -> lost; tanpa pengganti -> room berakhir
+	var net = Net.new()
+	var lost := [0]
+	var failed := [0]
+	net.lost.connect(func(): lost[0] += 1)
+	net.failed.connect(func(_t): failed[0] += 1)
+	net.backend = "online"
+	net.code = "123456"
+	net.can_migrate = true
+	net._on_room("put", {"path": "/", "data": null})
+	net._on_room("put", {"path": "/host", "data": ""})
+	net._on_room("put", {"path": "/host", "data": "abc"})
+	check(lost[0] == 2 and failed[0] == 0 and net.backend == "online", "host hilang atau pamit: pindah host, room tidak ditutup")
+	net.can_migrate = false
+	net._on_room("put", {"path": "/", "data": null})
+	check(failed[0] == 1 and net.backend == "", "tanpa pengganti: room berakhir")
+	net.free()
+	# misi bersama: bos Gua dan Ekspedisi lebih tebal, kerusakan teman mengurangi nyawanya
+	for how in ["gua", "ekspedisi"]:
+		var solo := Game.new()
+		var duo := Game.new()
+		var p: Dictionary = Meta.fresh()
+		var q: Dictionary = Meta.fresh()
+		q.coop = 2
+		if how == "gua":
+			p.room = 4
+			q.room = 4
+		else:
+			p.zone = 2
+			q.zone = 2
+		p.gua_seed = 7
+		q.gua_seed = 7
+		solo.setup(0, 5, p, how)
+		duo.setup(0, 5, q, how)
+		for g in [solo, duo]:
+			if how == "ekspedisi":
+				g.s.elapsed = 5.0
+				g.apply({"t": "tick", "dt": 0.1, "at": Vector2.ZERO, "air": false})
+		var boss_solo: Array = solo.s.enemies.filter(func(f): return f.kind == "bos")
+		var boss_duo: Array = duo.s.enemies.filter(func(f): return f.kind == "bos")
+		if boss_solo.is_empty() or boss_duo.is_empty():
+			check(how == "ekspedisi", "%s: ada bos untuk dicek" % how)  # zona 2 mungkin bukan zona bos
+			continue
+		check(is_equal_approx(boss_duo[0].max, boss_solo[0].max * 1.75), "%s bersama: bos 75%% lebih tebal" % how)
+		duo.apply({"t": "allies", "dmg": boss_duo[0].max * 0.5, "at": Vector2.ZERO})
+		check(boss_duo[0].hp <= boss_duo[0].max * 0.5 + 0.001, "%s bersama: kerusakan teman mengurangi nyawa bos" % how)
+	var host = Mabar.new()
+	host.seats = {"a": Mabar.clean({"tim": true}), "b": Mabar.clean({})}
+	host.net = Net.new()
+	host.net.backend = "lan"
+	check(not host.can_team(), "misi bersama menunggu semua kursi paham")
+	host.seats.b.tim = true
+	check(host.can_team() and Mabar.clean({"area": 500}).area == 99 and Mabar.clean({}).area == -1, "kursi misi bersama dan area dibatasi")
+	host.plan = "gua"
+	check(host.how() == "gua" and not host.shared_foes() and host.room().is_empty(), "misi bersama: musuh tiap pemain sendiri")
+	host.net.free()
+	host.free()
+
+
 func _uji_525() -> void:
 	var Meta = load("res://meta.gd")
 	var Net = load("res://net.gd")

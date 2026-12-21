@@ -1,5 +1,5 @@
 extends RefCounted
-# Update terakhir: Senin, 21/12/2026 00:30 WIB
+# Update terakhir: Senin, 21/12/2026 10:58 WIB
 # Tiap popup harus utuh di area aman pada lima ukuran layar. Dipanggil uji_ui.gd (atau: ... alat/uji_ui.tscn -- --popup).
 
 const Screens := preload("res://screens.gd")
@@ -218,9 +218,16 @@ func _all(results_fit: bool) -> void:
 		mb.net.set_process(false)
 		mb.net.id = "a"
 		mb.host_id = "a"
+		mb.mine = mb.clean({"name": "Penebang Hebat", "tim": true})  # kursi saya lengkap, seperti saat main
 		for row in [["a", "Penebang Hebat"], ["b", "Rani Kirana Dewi"], ["c", "Budi Santoso"], ["d", "Sinta"]]:
-			mb.seats[row[0]] = mb.clean({"name": row[1], "api": true, "daring": true, "ready": true, "hearts": 5, "jasa": [1, 2, 3, 400, 5]})
+			mb.seats[row[0]] = mb.clean({"name": row[1], "api": true, "daring": true, "tim": true, "ready": true, "hearts": 5, "jasa": [1, 2, 3, 400, 5]})
 		await _one("lobi " + backend, Social.lobby.bind(m))
+		await _one("misi bersama " + backend, Social.team_pick.bind(m))
+		for how in ["ekspedisi", "gua"]:  # hasil misi bersama: lencana tim dan tombol lobi
+			m.team_run = how
+			await _result(how, true, results_fit)
+			m.team_run = how
+			await _result(how, false, results_fit)
 		m.racing = true
 		await _result("buru", true, results_fit)
 		m.racing = true

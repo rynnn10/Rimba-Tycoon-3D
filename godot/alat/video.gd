@@ -1,5 +1,5 @@
 extends Node
-# Update terakhir: Senin, 21/12/2026 00:52 WIB
+# Update terakhir: Senin, 21/12/2026 10:58 WIB
 # Video fitur tiap rilis. Daftar segmen = baru.json; tiap "id" wajib punya fungsi _seg_<id> di bawah.
 #   python alat/video.py
 # Hasilnya ../VIDEO-FITUR.mp4 (ditimpa tiap update), ikut diunggah rilis.py bersama APK.
@@ -1755,6 +1755,80 @@ func _seg_retak() -> void:
 	other.chill = 4.0
 	_sub("Tulisan BAKAR dan BEKU lebih besar")
 	await wait(3.0)
+
+
+func _seg_pindahhost() -> void:
+	_lift(false)
+	var mb = m.mabar
+	_kursi("online", false)  # saya Rani (tamu), host Penebang
+	mb.seats.c = mb.clean({"name": "Budi", "char": 2, "ready": true, "hearts": 5, "order": 2})
+	mb.seats.a.order = 0
+	mb.seats.b.order = 1
+	mb.mine = mb.seats.b.duplicate()
+	m.Social.lobby(m)
+	_sub("Room online: Penebang host, Rani dan Budi tamu (simulasi)")
+	await wait(2.4)
+	mb.notice.emit("Host online putus, memilih host baru...")
+	_sub("Host putus: pemain tertua, Rani, diminta jadi host (simulasi)")
+	await wait(2.4)
+	mb.seats.erase("a")
+	mb.host_id = "b"
+	mb.net.hosting = true
+	mb.net.id = "b"
+	mb.notice.emit("Sekarang kamu jadi host")
+	mb.changed.emit()
+	await wait(0.3)
+	_sub("Room lanjut tanpa tutup: kamu host, tombol Mulai muncul")
+	for b in _buttons("Mulai lomba"):
+		load("res://hias.gd").spotlight(b)
+	await wait(2.6)
+	m.close_popup()
+	_lepas()
+
+
+func _seg_misibersama() -> void:
+	_lift(false)
+	var mb = m.mabar
+	_kursi("lan", true)
+	for id in mb.seats:
+		mb.seats[id].tim = true
+	mb.mine = mb.seats.a.duplicate()
+	m.profile.hunt = 4
+	m.Social.lobby(m)
+	_sub("Lobi host: tombol Misi bersama (simulasi room)")
+	for b in _buttons("Misi bersama"):
+		load("res://hias.gd").spotlight(b)
+	await wait(2.2)
+	m.Social.team_pick(m)
+	_sub("Pilih Ekspedisi atau Gua Rahasia untuk dimainkan bersama")
+	await wait(2.4)
+	mb.plan = "gua"
+	mb.coop = true
+	m.team_run = "gua"
+	m.team_seed = 55
+	m.start(1, "gua", {"seed": 55}, 55)
+	await wait(0.3)
+	m.game.s.safe = 99.0
+	mb.seats.b.merge({"x": 2.5, "y": 1.5, "area": m._area(), "hearts": 5}, true)
+	_sub("Gua bersama: teman terlihat di ruang yang sama (simulasi)")
+	var buddy = m.create_tween()
+	buddy.tween_method(func(v: float): mb.seats.b.x = v, 2.5, -2.0, 2.4)
+	await _dekati(m.world.pos2() + Vector2(1.5, -1.0), 1.2)
+	await _hit(3)
+	mb.plan = "ekspedisi"
+	m.team_run = "ekspedisi"
+	m.start(0, "ekspedisi", {}, 55)
+	await wait(0.3)
+	m.game.s.safe = 99.0
+	mb.seats.b.merge({"area": 3}, true)
+	_sub("Ekspedisi bersama: teman di zona lain tidak terlihat, tampil di papan kecil")
+	await _dekati(m.world.pos2() + Vector2(-1.5, -2.0), 1.4)
+	await _hit(3)
+	await wait(0.6)
+	m.racing = false
+	m.team_run = ""
+	m.show_menu()
+	_lepas()
 
 
 # Bingkai emas berdenyut pada bagian layar hasil yang sedang dibahas.

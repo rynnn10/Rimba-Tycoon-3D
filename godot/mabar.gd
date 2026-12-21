@@ -1,4 +1,4 @@
-# Update terakhir: Senin, 21/12/2026 00:30 WIB
+# Update terakhir: Senin, 21/12/2026 10:58 WIB
 # Mabar "Lomba Tebang": semua pemain main babak yang sama (benih sama) serentak,
 # saling melihat posisi dan skor. Host menyimpan daftar pemain dan menyiarkannya.
 extends Node
@@ -49,6 +49,10 @@ var kicked := {}  # host: id yang dikeluarkan
 var heard := {}  # id -> nomor pesan quick-chat terakhir
 var sim_no := 0  # host online: nomor kiriman musuh; tamu: nomor terakhir yang dibaca
 var unseated := 0.0  # tamu: lama belum dicatat host (room penuh / host mati tanpa pamit)
+var plan := ""  # misi bersama: "ekspedisi" atau "gua" (coop juga true); kosong = lomba, bos, atau Jaga Api
+var gone: Array = []  # online: host yang sudah tidak menjawab, dilewati saat memilih pengganti
+var waited_for := ""  # online: pengganti yang sedang ditunggu
+var taking := false  # online: saya sedang mengambil alih room
 
 
 func _ready() -> void:
@@ -83,6 +87,7 @@ func host(online: bool, me: Dictionary) -> void:
 	mine = clean(me)
 	mine.api = true
 	mine.daring = true
+	mine.tim = true
 	net.host_label = mine.name
 	if online:
 		net.online_create()
@@ -95,6 +100,7 @@ func join(online: bool, target: String, me: Dictionary, port := Net.PORT) -> voi
 	mine = clean(me)
 	mine.api = true  # HP ini paham Jaga Api bersama (versi lama tidak mengirim tanda ini)
 	mine.daring = true  # dan paham Jaga Api online (musuh bersama lewat internet)
+	mine.tim = true  # dan misi bersama Ekspedisi / Gua
 	if online:
 		net.online_join(target)
 	else:
@@ -113,6 +119,10 @@ func _reset() -> void:
 	playing = false
 	coop = false
 	api = false
+	plan = ""
+	gone = []
+	waited_for = ""
+	taking = false
 	known = {}
 	greeted = false
 	live_now = false
@@ -129,18 +139,49 @@ func _reset() -> void:
 
 
 # Pengganti host: pemain (bukan penonton) yang paling lama di room. "" = tidak ada yang bisa.
-static func heir(list: Dictionary, old_host: String) -> String:
+static func heir(list: Dictionary, old_host: String, skip := [], need_ip := true) -> String:
 	var best := []
 	for id in list:
 		var seat: Dictionary = list[id]
-		if id != old_host and seat.ip != "":
+		if id != old_host and not id in skip and (seat.ip != "" or not need_ip):
 			var rank := [int(seat.watch), seat.order, id]
 			if best.is_empty() or rank < best:
 				best = rank
 	return "" if best.is_empty() else best[2]
 
 
+# Online: host diam atau pamit. Pemain tertua yang masih ada mengambil alih room yang sama.
+func _lost_online() -> void:
+	if waited_for != "":  # pengganti yang tadi ditunggu juga diam
+		gone.append(waited_for)
+	elif host_id != "":
+		gone.append(host_id)
+	var next := heir(seats, "", gone, false)
+	if not seats.has(net.id) or next == "":
+		net._fail(Data.ROOM_GONE)
+		return
+	notice.emit("Host online putus, memilih host baru...")
+	waited_for = next
+	if next != net.id:
+		return  # tunggu host baru; bila diam, net.gd melapor lagi dan yang berikutnya dicoba
+	var waiting := seats.duplicate()
+	for id in gone:
+		waiting.erase(id)
+		seats.erase(id)
+	waiting.erase(net.id)
+	waited_for = ""
+	taking = true
+	net.host_label = mine.name
+	net.online_takeover()
+	absent = waiting
+	absent_wait = 25.0
+	took_over.emit()
+
+
 func _on_lost() -> void:
+	if net.backend == "online":
+		_lost_online()
+		return
 	var next := heir(seats, host_id)
 	if not seats.has(net.id) or host_id == "" or next == "":
 		net._fail("Host keluar.")
@@ -194,7 +235,7 @@ func _next_order() -> int:
 
 # Musuh bersama: semua mode di Wi-Fi/hotspot; lewat internet hanya Jaga Api (satu-satunya yang butuh).
 func shared_foes() -> bool:
-	return (net.backend == "lan" or net.backend == "online" and api) and (net.hosting or synced)
+	return plan == "" and (net.backend == "lan" or net.backend == "online" and api) and (net.hosting or synced)  # misi bersama: musuh tiap pemain sendiri
 
 
 func send_sim(msg: Dictionary) -> void:
@@ -217,7 +258,7 @@ static func clean(d: Dictionary) -> Dictionary:
 	return {"name": str(d.get("name", "Pemain")).strip_edges().left(14), "code": str(d.get("code", "")).left(8), "motto": str(d.get("motto", "")).left(40),
 		"char": clampi(int(d.get("char", 0)), 0, Data.CHARS.size() - 1), "weapon": clampi(int(d.get("weapon", 0)), 0, Data.WEAPONS.size() - 1),
 		"x": clampf(float(d.get("x", 0)), -30, 30), "y": clampf(float(d.get("y", 0)), -30, 30), "r": float(d.get("r", 0)),
-		"score": maxi(int(d.get("score", 0)), 0), "hearts": clampi(int(d.get("hearts", 5)), 0, 20), "done": bool(d.get("done", false)), "dmg": clampf(float(d.get("dmg", 0)), 0, 100000), "since": maxi(int(d.get("since", 0)), 0), "watch": bool(d.get("watch", false)), "api": bool(d.get("api", false)), "daring": bool(d.get("daring", false)), "order": maxi(int(d.get("order", 0)), 0), "ip": str(d.get("ip", "")).left(45),
+		"score": maxi(int(d.get("score", 0)), 0), "hearts": clampi(int(d.get("hearts", 5)), 0, 20), "done": bool(d.get("done", false)), "dmg": clampf(float(d.get("dmg", 0)), 0, 100000), "since": maxi(int(d.get("since", 0)), 0), "watch": bool(d.get("watch", false)), "api": bool(d.get("api", false)), "daring": bool(d.get("daring", false)), "tim": bool(d.get("tim", false)), "area": clampi(int(d.get("area", -1)), -1, 99), "order": maxi(int(d.get("order", 0)), 0), "ip": str(d.get("ip", "")).left(45),
 		"jasa": _jasa(d.get("jasa")),
 		"ready": bool(d.get("ready", false)), "say": clampi(int(d.get("say", 0)), 0, Data.QUICK_CHAT.size() - 1), "say_n": maxi(int(d.get("say_n", 0)), 0)}
 
@@ -231,6 +272,11 @@ static func _jasa(v) -> Array:
 	return out
 
 
+# Semua kursi paham misi bersama Ekspedisi / Gua.
+func can_team() -> bool:
+	return net.backend != "" and seats.size() >= 2 and seats.values().all(func(x): return x.get("tim", false))
+
+
 # Semua kursi paham Jaga Api bersama (lewat internet: semua versi yang mendukung online).
 func can_fire() -> bool:
 	var key := "daring" if net.backend == "online" else "api"
@@ -241,7 +287,7 @@ func can_fire() -> bool:
 func room() -> Dictionary:
 	if not in_room():
 		return {}
-	var mode := "" if round_no == 0 else ("api" if api else ("bos" if coop else "tebang"))
+	var mode := "" if round_no == 0 or plan != "" else ("api" if api else ("bos" if coop else "tebang"))
 	if net.backend == "online":
 		return {"t": "online", "k": net.code, "m": mode} if net.code != "" else {}
 	var ip: String = net.host_ip
@@ -252,14 +298,15 @@ func room() -> Dictionary:
 
 
 func how() -> String:
-	return "api" if api else ("buru" if coop else "babak")
+	return plan if plan != "" else ("api" if api else ("buru" if coop else "babak"))
 
 
-func start(at_level: int, together := false, fire := false) -> void:
-	if not net.hosting or (fire and not can_fire()):
+func start(at_level: int, together := false, fire := false, team := "") -> void:
+	if not net.hosting or (fire and not can_fire()) or (team != "" and not can_team()):
 		return
 	level = at_level
-	coop = together or fire
+	plan = team
+	coop = together or fire or team != ""
 	api = fire
 	seed_value = randi() % 1000000 + 1
 	round_no += 1
@@ -458,13 +505,16 @@ func _diff(before: Dictionary) -> void:
 
 
 func _publish(foes := {}) -> void:
-	var msg := {"t": "room", "game": GAME, "kicked": kicked.keys(), "seats": seats, "level": level, "seed": seed_value, "round": round_no, "coop": coop, "api": api, "live": live(), "sync": true, "host": net.id}
+	var msg := {"t": "room", "game": GAME, "kicked": kicked.keys(), "seats": seats, "level": level, "seed": seed_value, "round": round_no, "coop": coop, "api": api, "plan": plan, "live": live(), "sync": true, "host": net.id}
 	if not foes.is_empty():
 		msg.sim = foes
 	net.publish(Net.wire(msg) if net.backend == "online" else msg)  # angka dipendekkan: hemat kuota
 
 
 func _on_connected() -> void:
+	if taking:
+		taking = false
+		notice.emit("Sekarang kamu jadi host")
 	if migrating:
 		migrating = false
 		attempts = []
@@ -551,10 +601,17 @@ func _on_message(from: String, msg: Dictionary) -> void:
 		seed_value = int(msg.get("seed", 1))
 		coop = bool(msg.get("coop", false))
 		api = bool(msg.get("api", false))
+		var team := str(msg.get("plan", ""))
+		plan = team if team in ["ekspedisi", "gua"] else ""
 		var latest := int(msg.get("round", 0))
 		live_now = bool(msg.get("live", false))
 		synced = bool(msg.get("sync", false))
-		host_id = str(msg.get("host", ""))
+		var new_host := str(msg.get("host", ""))
+		if net.backend == "online" and host_id != "" and new_host != host_id:  # host baru: lapor lagi supaya dicatat
+			net.send(_packet("join"))
+			gone = []
+			waited_for = ""
+		host_id = new_host
 		if seats.has(net.id) and latest > maxi(round_no, seats[net.id].since):
 			round_no = latest
 			playing = true
@@ -590,6 +647,7 @@ func _process(delta: float) -> void:
 	if not busy():
 		return
 	say_wait -= delta
+	net.can_migrate = net.backend == "online" and seats.has(net.id) and heir(seats, net.id if net.hosting else host_id, gone, false) != ""
 	_hear()
 	if _age(delta):
 		return

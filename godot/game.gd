@@ -1,4 +1,4 @@
-# Update terakhir: Minggu, 20/12/2026 22:13 WIB
+# Update terakhir: Senin, 21/12/2026 10:58 WIB
 # Aturan "Rimba Rush": seluruh keadaan satu Dictionary `s`, semua perubahan lewat apply(). Tanpa node.
 class_name Game
 extends RefCounted
@@ -419,7 +419,7 @@ func _setup_room(level: int, carry: Dictionary) -> Dictionary:
 
 
 func _toughen(foe: Dictionary) -> void:
-	foe.hp *= Data.GUA_HARD[s.gua.diff]
+	foe.hp *= Data.GUA_HARD[s.gua.diff] * (1.0 + 0.75 * maxi(s.coop - 1, 0))  # misi bersama: bos lebih tebal, nyawanya dibagi
 	foe.max = foe.hp
 
 
@@ -1531,7 +1531,10 @@ func _foes(dt: float, at: Vector2, air: bool) -> Array:
 		s.boss_done = true
 		boss_now = true
 	if boss_now:
-		spawn_foe("bos", _foe_spot(at, boss_rng))
+		var boss := spawn_foe("bos", _foe_spot(at, boss_rng))
+		if s.mode == "ekspedisi" and s.coop > 1:  # misi bersama: bos lebih tebal, nyawanya dibagi (_share_boss)
+			boss.hp *= 1.0 + 0.75 * (s.coop - 1)
+			boss.max = boss.hp
 		out.append({"e": "boss"})
 	return out + _move_foes(dt, at, air)
 

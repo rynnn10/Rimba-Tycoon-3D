@@ -1,4 +1,4 @@
-# Update terakhir: Senin, 21/12/2026 00:52 WIB
+# Update terakhir: Senin, 21/12/2026 10:58 WIB
 # Profil, teman, dan lobi mabar. `m` = main.gd.
 extends RefCounted
 
@@ -548,17 +548,31 @@ static func expiry_text(left: float) -> String:
 
 
 # Ada yang belum siap: tanya dulu.
-static func _start(m, level: int, together: bool) -> void:
+static func _start(m, level: int, together: bool, team := "") -> void:
 	var waiting: Array = m.mabar.unready()
 	if waiting.is_empty():
-		m.mabar.start(level, together)
+		m.mabar.start(level, together, false, team)
 		return
 	var v: VBoxContainer = m.popup("Belum semua siap", 700)
 	m._label(v, "Belum siap: %s. Tetap mulai?" % ", ".join(waiting), 22)
 	var row: BoxContainer = m._box(v, false)
 	m._button(row, "Tunggu dulu", func(): lobby(m), "arrow-left")
 	m._button(row, "Mulai saja", func():
-		m.mabar.start(level, together), "play", "main")
+		m.mabar.start(level, together, false, team), "play", "main")
+
+
+# Pilih misi bersama: Ekspedisi yang sudah terbuka untuk host, atau Gua Rahasia tiga tingkat.
+static func team_pick(m) -> void:
+	var v: VBoxContainer = m.popup("Misi bersama", 760)
+	m._label(v, "Semua main di dunia yang sama dan saling melihat di zona atau ruang yang sama. Bos dibagi, teman pingsan bisa dibangunkan. Hadiah seperempat dan tidak membuka ekspedisi berikutnya.", 18, true, m.DIM)
+	var page: VBoxContainer = m._scroll(v, 360)
+	m._label(page, "Ekspedisi", 20, false, m.GOLD)
+	for i in Data.EXPEDITIONS.size():
+		if Meta.expedition_open(m.profile, i):
+			m._button(page, Data.EXPEDITIONS[i].name, _start.bind(m, i, true, "ekspedisi"), "flag", "blue")
+	m._label(page, "Gua Rahasia", 20, false, m.GOLD)
+	for i in Data.GUA_LEVELS.size():
+		m._button(page, "Gua %s" % Data.GUA_LEVELS[i], _start.bind(m, i, true, "gua"), "swords", "red")
 
 
 # Layar cari room: radar beranimasi, room yang ketemu muncul sebagai tombol Gabung.
@@ -641,7 +655,7 @@ static func lobby(m) -> void:
 			m._button(make, "Buat room online", func():
 				mabar.host(true, me(m))
 				lobby(m), "", "blue")
-			m._label(page, "Online: host keluar berarti room tutup. Jaga Api: MUSUH sama (internet lancar); mode lain MUSUH tiap pemain sendiri.\nLawan Bos online: hadiah menang seperempat dan tidak membuka peta baru.", 16, true, m.DIM)
+			m._label(page, "Online: host keluar atau putus, pemain tertua jadi host dan room lanjut. Jaga Api: MUSUH sama (internet lancar); mode lain MUSUH tiap pemain sendiri.\nLawan Bos online: hadiah menang seperempat dan tidak membuka peta baru.", 16, true, m.DIM)
 		var paste: Button = m._button(page, "Tempel & Gabung", paste_join.bind(m), "share-2", "gold")
 		paste.name = "Tempel"
 		var join: BoxContainer = m._box(page, false)
@@ -753,6 +767,9 @@ static func lobby(m) -> void:
 			m.mabar.start(0, true, true), "flame", "gold")
 		camp.disabled = not mabar.can_fire()
 		camp.name = "JagaApi"
+		var team: Button = m._button(buttons, "Misi bersama", team_pick.bind(m), "flag", "blue")
+		team.disabled = not mabar.can_team()
+		team.name = "Misi"
 	m._button(buttons, "Keluar room", func():
 		mabar.leave()
 		lobby(m), "x", "red")

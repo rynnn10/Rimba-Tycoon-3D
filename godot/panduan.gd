@@ -1,4 +1,4 @@
-# Update terakhir: Senin, 21/12/2026 00:30 WIB
+# Update terakhir: Senin, 21/12/2026 10:58 WIB
 # Popup "Cara main": penjelasan bergambar 3D untuk karakter, senjata, sumber daya, musuh, dan item.
 extends RefCounted
 
@@ -52,7 +52,7 @@ static func info_cards() -> Array:
 		[3, "Gelar, Bingkai, Aura", ["Hanya tampilan. Coba dulu dengan tombol Lihat, lalu Pakai."]],
 		[3, "Hiasan Markas", ["Obor dan patung mempercantik Markas. Tidak menambah kekuatan."]],
 		[4, "Teman", ["Isi nama di Profil dulu. Di Teman, ketik kode teman lalu Kirim permintaan; temanmu menekan Terima.", "Ketuk teman untuk melihat profilnya."]],
-		[4, "Lobi Mabar", ["Siap: tandai kamu sudah siap. Kick: host mengeluarkan pemain. CHAT: kirim pesan cepat.", "Room tanpa pemain lain hangus sendiri; host bisa menekan Perpanjang.", "Di Wi-Fi, bila host keluar, pemain lain mengambil alih. Di Online, room ditutup."]],
+		[4, "Lobi Mabar", ["Siap: tandai kamu sudah siap. Kick: host mengeluarkan pemain. CHAT: kirim pesan cepat.", "Room tanpa pemain lain hangus sendiri; host bisa menekan Perpanjang.", "Bila host keluar atau putus, pemain tertua jadi host dan room lanjut (Wi-Fi maupun Online). Misi bersama: host memilih Ekspedisi atau Gua."]],
 		[4, "Simpan dan lanjutkan", ["Keluar di tengah permainan? Buka MAIN, pilih mode yang sama, lalu Lanjutkan.", "Cadangan: Edit Profil, tombol Cadangan. Catat kode pemulihan 16 karakter dan jangan bagikan."]],
 		[4, "Tampilan dan kontrol", ["Tombol Tampilan: suara, GRAFIS, FPS, cuaca, dan siang-malam.", "Pengaturan, Atur tombol: geser tombol main. Atur halaman utama: pindah, perbesar, atau sembunyikan bagian menu, termasuk jam.", "Layar berponi: tombol otomatis menjauhi poni."]],
 		[5, "Apa arti Saran SERANG?", ["Angka serangan yang disarankan untuk mode itu. Kurang pun boleh mencoba, hanya lebih susah."]],

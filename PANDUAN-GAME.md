@@ -1,7 +1,7 @@
-# Rimba Tycoon: Panduan Lengkap (v5.26.0)
+# Rimba Tycoon: Panduan Lengkap (v5.27.0)
 
 Dokumen ini menjelaskan cara bermain, fitur, dan cara kerja sistem. Tujuannya sebagai bahan diskusi dengan kolaborator dan AI.
-Terakhir diubah: Senin, 21/12/2026 00:54 WIB. © 2026 Riyan.
+Terakhir diubah: Senin, 21/12/2026 11:00 WIB. © 2026 Riyan.
 
 ## 1. Ringkasan
 
@@ -560,7 +560,7 @@ Buka **MAIN**, kartu **World Boss**. Terbuka di **level 10**.
 - **Mabar online**: menu Mabar, **Buat room online**, bagikan kode 6 angka, teman mengetik kode lalu **Gabung**. Butuh internet di kedua HP, maksimal 4 orang.
   - Lomba Tebang dan Lawan Bos Bersama bisa online. Musuh yang sama persis untuk semua tetap hanya di Wi-Fi.
   - Lawan Bos online: hadiah seperti kemenangan ulangan (seperempat) dan **tidak membuka peta baru**, karena angka dari HP teman tidak bisa diperiksa server.
-  - Host keluar berarti room tutup.
+  - Host online keluar atau putus: pemain tertua jadi host dan room lanjut (v5.27.0). Room hanya tutup bila tidak ada pengganti.
 - **Video fitur**: tiap rilis ada video pendek `video-fitur.mp4` di halaman rilis GitHub.
 
 ## 4.19 Laporan keseimbangan (v5.6.0, belum ada angka yang diubah)
@@ -1058,6 +1058,18 @@ Peti Terkutuk dan Pohon Kuno tidak muncul di lomba Mabar.
 - Satu pemain paling banyak mengirim profil 20 kali per menit.
 - Ini hanya menyaring angka ngawur. Angka dihitung di HP, jadi bukan anti-curang penuh.
 
+### 4.46 Pindah host online dan Misi bersama (v5.27.0)
+
+**Pindah host online.** Tamu memantau detak host (tiap 15 detik). Bila host pamit (kolom host di room dikosongkan, room tidak dihapus bila masih ada pemain lain) atau tidak berdetak 45 detik, semua tamu memilih pengganti yang sama: pemain (bukan penonton) yang paling lama di room. Pengganti menulis ulang room yang sama (kode sama, `ver` sama, jadi `ROOM_VER` 7301 tidak berubah), mulai berdetak, dan menyiarkan daftar pemain. Tamu lain mengirim ulang "join" supaya dicatat; yang tidak muncul dalam 25 detik dikeluarkan. Bila pengganti juga diam 45 detik, pemain berikutnya dicoba. Tanpa pengganti, room berakhir seperti dulu (90 detik tanpa detak). Jaga Api online: host baru melanjutkan musuh bersama lewat `take_over`. Pemain versi lama di room yang sama tidak tahu urusan ini; saat host baru versi 5.27.0 muncul mereka tetap ikut membaca room.
+
+**Misi bersama (Ekspedisi dan Gua Rahasia).** Di lobi, host menekan **Misi bersama** (aktif bila semua kursi memakai v5.27.0 ke atas, di Wi-Fi maupun online), lalu memilih satu Ekspedisi yang sudah terbuka untuknya atau Gua Rahasia Mudah, Normal, atau Sulit. Semua pemain masuk dengan benih sama; Gua memakai urutan ruang yang sama.
+- Musuh tiap pemain sendiri (tidak dipegang host). Teman terlihat dan dihitung hanya bila satu **area** (nomor zona Ekspedisi atau nomor ruang Gua). Papan kecil di kiri atas menulis nyawa teman dan "di sini" atau "area lain".
+- Bos 75% lebih tebal untuk tiap teman tambahan (dua pemain 1,75x); nyawa bos = maksimum dikurangi kerusakan semua teman di area yang sama. Teman pingsan dibangunkan dengan mendekat dan menahan SERANG 3 detik; semua pingsan berarti selesai.
+- Ekspedisi mulai dari zona tersimpan masing-masing pemain. Hadiah tamat seperempat (seperti Lawan Bos online), tidak membuka ekspedisi berikutnya, tidak mengubah titik simpan zona. Gua bersama: seperempat koin, tanpa kristal, taring, atau rekor waktu.
+- Layar hasil menampilkan MVP Tim dan tombol Kembali ke lobi. Tidak bisa dilanjutkan dari MAIN.
+
+**Ukuran ekonomi (hanya diukur, angka tidak diubah).** `alat/simulasi.gd -- ekonomi` (bot, 8 kali tiap baris; bot tidak bisa menyelesaikan World Boss dan Ekspedisi): satu babak 1 memberi sekitar 80 sampai 115 koin, Perburuan Bos 0 sekitar 190 sampai 200 koin, Gua Mudah sekitar 240 sampai 280 koin, Jelajah sekitar 150 koin. Harga: karakter 450 sampai 6.600 (total 56.250), senjata 300 sampai 4.800 (total 17.550). Hasil bot hanya perkiraan kasar, bukan uji pemain; angka belum diubah menunggu arahmu.
+
 **MVP Tim** (hasil Mabar): satu lencana tiap pemain, urut: Penyelamat (membangunkan teman), Pembantu Api (memasang atau menaikkan bangunan), Pemicu Reaksi, Pemukul Terberat, Penebang Cepat; sisanya Rekan Setia. Tombol + Teman ada di barisnya. Teman yang masih versi lama tampil sebagai Rekan Setia.
 
 **Online:** angka dalam paket dibulatkan dua desimal (paket 20 musuh 3375 menjadi 2100 byte). Bar FPS dan lobi menulis Wi-Fi atau Online beserta jeda.
@@ -1072,7 +1084,7 @@ Peti Terkutuk dan Pohon Kuno tidak muncul di lomba Mabar.
 - **Cadangan progres**: otomatis ikut terkirim saat profil tersimpan ke server. Pulihkan di HP lain dengan kode pemulihan 16 karakter (rahasia). Dua HP dengan kode yang sama saling menimpa.
 - **Papan rekor**: Saya, Teman, atau Semua pemain; urut skor terbaik, peta bos, atau musuh kalah (lewat server).
 - **Teman (v4.1.0, dengan konfirmasi)**: ketik kode teman di popup Teman lalu **Kirim permintaan** (atau "+ Teman" di lobi Mabar). Permintaan masuk ke kotak masuk temanmu di server, dan baru jadi teman kalau dia menekan **Terima** (ada **Tolak**). Yang menerima langsung tampil di daftarnya, dan yang meminta mendapat perayaan "X menerima pertemananmu!" saat kotak masuk dicek (tiap 60 detik di menu, dan tiap popup Teman dibuka). Permintaan yang menunggu muncul sebagai lencana merah di SOSIAL dan Teman. Syarat: kedua pemain sudah mengisi nama di Profil, karena baru itu profil didaftarkan ke server (inilah sebab "kode tidak ketemu" di simulasi PC: jendela simulasi dulu tanpa nama, sekarang otomatis bernama "Penebang 1", "Penebang 2"). Setiap membuka popup Teman, nama, karakter (foto 3D bulat), dan semboyan tiap teman diambil lagi dari server, jadi selalu sama dengan profil mereka. Yang sudah ada di daftar teman tidak perlu konfirmasi apa pun (tombol "Minta konfirmasi" dihapus di v5.6.0). Tombol "+ Teman" di hasil Mabar juga mengirim permintaan, bukan menambah sepihak. Server: aksi baru `request`, `inbox`, `answer`, `lookup` di `gas/Code.gs`.
-- **Mabar**: maksimal 4 orang di Wi-Fi atau hotspot yang sama. **Cari room di Wi-Fi ini** (v4.1.0) menampilkan radar beranimasi (gelombang, sapuan, titik hijau tiap room) dan tombol "Gabung ke room X" untuk tiap room yang ketemu. **Info masuk dan keluar**: tiap pemain masuk, keluar, atau kembali muncul sebagai perayaan atau pesan di semua HP. Pemain yang keluar bisa masuk lagi selama host dan minimal satu pemain masih di room. Sejak v5.2.0, bila host Wi-Fi keluar, host pindah ke pemain lain (lihat 4.14); pada mabar online room tetap ditutup. **Penonton**: masuk saat lomba sedang berjalan menampilkan pilihan "Jadi penonton" atau "Ikut ronde berikutnya". Penonton memakai dunia yang sama (benih sama) tanpa musuh dan tanpa batas waktu, kamera mengikuti satu pemain (tombol Pemain berikutnya untuk ganti), ikon mata biru di daftar room dan di bar bawah, tidak dihitung di peringkat, dan otomatis kembali ke lobi saat lomba selesai. **Musuh sama** (v4.5.0): host memegang musuh dan bos, lihat bagian 4.6. Semua main peta yang sama (benih acak sama). Pohon dan batu tetap milik masing-masing pemain.
+- **Mabar**: maksimal 4 orang di Wi-Fi atau hotspot yang sama. **Cari room di Wi-Fi ini** (v4.1.0) menampilkan radar beranimasi (gelombang, sapuan, titik hijau tiap room) dan tombol "Gabung ke room X" untuk tiap room yang ketemu. **Info masuk dan keluar**: tiap pemain masuk, keluar, atau kembali muncul sebagai perayaan atau pesan di semua HP. Pemain yang keluar bisa masuk lagi selama host dan minimal satu pemain masih di room. Sejak v5.2.0, bila host Wi-Fi keluar, host pindah ke pemain lain (lihat 4.14); pada mabar online (sejak v5.27.0) host baru juga dipilih, lihat 4.46. **Penonton**: masuk saat lomba sedang berjalan menampilkan pilihan "Jadi penonton" atau "Ikut ronde berikutnya". Penonton memakai dunia yang sama (benih sama) tanpa musuh dan tanpa batas waktu, kamera mengikuti satu pemain (tombol Pemain berikutnya untuk ganti), ikon mata biru di daftar room dan di bar bawah, tidak dihitung di peringkat, dan otomatis kembali ke lobi saat lomba selesai. **Musuh sama** (v4.5.0): host memegang musuh dan bos, lihat bagian 4.6. Semua main peta yang sama (benih acak sama). Pohon dan batu tetap milik masing-masing pemain.
 - **Undang teman**: membuka lembar Bagikan Android (WhatsApp, Telegram, medsos lain) berisi tautan unduh dan kode teman. Tombolnya ada di popup Teman. Bila gagal, teks disalin ke papan klip, WhatsApp web dibuka, dan muncul pesan galatnya. Tombol Bagikan APK mengirim berkasnya; bila gagal, yang dibagikan tautan unduhnya. Aduan bergambar mencoba WhatsApp, WhatsApp Business, lalu semua aplikasi.
 - **Link undangan Mabar (v5.23.0)**: satu format `?t=online&k=<6 angka>&m=<tebang|bos|api>&v=<versi>` atau `?t=lan&ip=<IPv4>&p=<port>&m=...&v=...`, dibuat dan diperiksa di `link.gd`; isi yang tidak sah ditolak. Game menerima `rimbatycoon://join` (bekerja sekarang) dan `https://rynnn10.github.io/rimba-tycoon-rilis/join` (online sejak v5.24.0). Room Wi-Fi hanya bisa dimasuki dari Wi-Fi atau hotspot yang sama.
 - **Halaman web**: `join/index.html` di GitHub Pages repo rilis; `assetlinks.json` di repo `rynnn10.github.io` (bersama aplikasi lain, jangan ditimpa). `WEB_LIVE` di `link.gd` bernilai true.
@@ -1185,7 +1197,7 @@ python rilis.py patch "sebelum => sesudah"       # bangun dan terbitkan
 - Diukur di PC untuk v5.23.0 (grafis Normal, draw call): menu 399, Mau main apa 597, Markas 535, Babak 295, Bertahan 20 musuh 586, World Boss 189, Desa 239, Jaga Api 20 musuh 639. Ganti mode 60 kali: jumlah node tetap 750 sejak putaran ke-12 sampai ke-60, node yatim 0.
 - Diukur di PC untuk v5.25.0: draw call sama dengan v5.24.0 (menu 399, Mau main apa 597, Markas 535, Babak sekitar 315, Bertahan 20 musuh sekitar 600, Jaga Api 20 musuh sekitar 640), node yatim 0. Ganti mode 24 kali dengan efek ramai: node tetap 595, di antaranya 30 node efek daur ulang. Jadi selisih node dari 487 (v5.0.1) bukan hanya daur ulang efek; sebagian besar adalah isi yang ditambah sejak itu, dan jumlahnya tidak terus naik. FPS PC sesi ini tidak dipakai karena laptop sedang sibuk.
 - Undangan lewat tautan diuji di HP (buka dari mati dan dari latar belakang); gabung room sungguhan antar dua HP belum diuji.
-- Mabar online: host keluar tetap menutup room (pindah host hanya di Wi-Fi).
+- Mabar online: pindah host baru berjalan sejak v5.27.0 dan belum pernah diuji antar dua HP lewat internet sungguhan. Host lama yang sebenarnya hidup tetapi sempat putus lebih dari 45 detik bisa membuat dua host; yang dipakai teman adalah yang menulis room terakhir.
 - Keseimbangan angka (harga, tantangan, pasif, pet, jurus bos) belum diuji oleh pemain.
 - Model musuh baru (kelelawar, boneka salju, kaktus, golem, Golem Akar, Kera) dan pet, serta pakaian Pawana dan Togar, dirakit dari bentuk dasar dan belum semirip gambar rancangan.
 - Model bos per tema dipakai ulang dari musuh biasa, dibedakan ukuran, hiasan (tanduk, mahkota, batu melayang), dan senjata.
@@ -1229,6 +1241,7 @@ Sudah selesai: simpanan aman, level dan skill, bos bertahap, Bengkel, Gua Rahasi
 | 5.24.0 | Jaga Api online, MELEDAK! menurut level, Babak 5 / peta 4 / World Boss dilunakkan, papan rekor Rantai Bos dan Jaga Api, tautan undangan https aktif (selesai) |
 | 5.25.0 | Semua popup muat di layar, layar hasil dua kolom, sebab kalah, MVP Tim, papan rekor dirapikan, paket online lebih pendek (selesai) |
 | 5.26.0 | Potret dan bintang di papan rekor, saringan angka di server (selesai) |
+| 5.27.0 | Pindah host online, Misi bersama Ekspedisi dan Gua, ukuran ekonomi (selesai; model musuh baru belum) |
 
 Belum dijadwalkan: penyeimbangan karakter dan senjata (perlu data dari main sungguhan), matchmaking, server pemegang aturan.
 

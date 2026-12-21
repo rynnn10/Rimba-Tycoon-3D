@@ -1,5 +1,5 @@
 extends Node
-# Update terakhir: Senin, 21/12/2026 00:30 WIB
+# Update terakhir: Senin, 21/12/2026 10:58 WIB
 # Disalin dari Nusapoli (tanpa suara dan profil server).
 # Mabar. Host memegang permainan: pemain mengirim aksi lewat send(), host menyiarkan lewat publish().
 #  - LAN / hotspot: ENet langsung antar HP, tanpa internet.
@@ -21,6 +21,7 @@ const TAG := "RIMBA"
 const MAX_PLAYERS := 4
 const ROOM_VER := 7301  # penanda room Rimba (bukan versi game): database-nya dipakai juga oleh game lain
 const JOIN_WAIT := 20.0  # detik menunggu server sebelum menyerah
+const MIGRATE_AFTER := 45.0  # tanpa detak host selama ini, pemain lain memilih host baru (tanpa pengganti: ROOM_DEAD)
 
 var backend := ""  # "", lan, online
 var host_label := "Pemain"
@@ -42,6 +43,7 @@ var waited := 0.0  # lama membuat / masuk room
 var seq := 0
 var beat_wait := 0.0  # host: kapan detak berikutnya
 var beat_age := -1.0  # tamu: lama sejak detak terakhir; -1 = host lama, tidak mengirim detak
+var can_migrate := false  # online: ada pemain lain yang bisa jadi host, jadi host hilang bukan akhir room (diatur mabar.gd)
 
 
 func _ready() -> void:
@@ -148,7 +150,9 @@ func stop() -> void:
 		add_child(h)
 		h.timeout = 10.0  # tanpa ini node pamit menggantung bila internet mati
 		h.request_completed.connect(func(_a, _b, _c, _d): h.queue_free())
-		if hosting:
+		if hosting and can_migrate:  # masih ada pemain: room tidak dihapus, kolom host dikosongkan supaya pengganti segera tahu
+			h.request(Fire.url("rooms/%s/host" % code), [], HTTPClient.METHOD_PUT, '""')
+		elif hosting:
 			h.request(Fire.url("rooms/" + code), [], HTTPClient.METHOD_DELETE)
 		else:
 			h.request(Fire.url("rooms/%s/acts/bye-%s-%d" % [code, id, Time.get_ticks_msec()]), [], HTTPClient.METHOD_PUT, JSON.stringify({"p": id, "m": '{"t":"bye"}'}))
@@ -389,7 +393,7 @@ func _on_room(kind: String, data) -> void:
 		for key in data.data:  # kunci patch boleh berupa "acts/xyz"
 			changes[key if base == "" else base + "/" + key] = data.data[key]
 	elif base == "":
-		_fail("Host keluar.")
+		_host_gone()
 		return
 	else:
 		changes[base] = data.data
@@ -400,9 +404,12 @@ func _on_room(kind: String, data) -> void:
 			beat_age = 0.0
 		if key == "acts" and value is Dictionary:
 			continue
+		if key == "host" and live and str(value) == "":  # host pamit tetapi room tetap ada
+			_host_gone()
+			return
 		if key == "state":
 			if value == null:
-				_fail("Host keluar.")
+				_host_gone()
 				return
 			var state = unpack(str(value)) if str(value) != "" else null
 			if state is Dictionary:
@@ -413,6 +420,33 @@ func _on_room(kind: String, data) -> void:
 				message.emit("h", msg)
 		if backend != "online":
 			return
+
+
+# Host hilang (room dihapus, atau kolom host dikosongkan): pindah host bila ada pengganti, kalau tidak room berakhir.
+func _host_gone() -> void:
+	if can_migrate:
+		beat_age = 0.0
+		lost.emit()
+	else:
+		_fail("Host keluar.")
+
+
+# Pemain pengganti: pakai room yang sama (tulis ulang bila sudah dihapus), lalu jadi host.
+func online_takeover() -> void:
+	if backend != "online" or code == "":
+		return
+	hosting = true
+	beat_age = -1.0
+	pending = {}
+	done_acts.clear()
+	reader.close()
+	reader = Fire.new()
+	writer.request(HTTPClient.METHOD_PUT, "rooms/" + code, JSON.stringify({"host": id, "state": "", "ver": ROOM_VER}), func(put_code: int, _data):
+		if not _ok(put_code):
+			return
+		_beat()
+		reader.listen("rooms/%s/acts" % code, _on_acts)
+		connected.emit())
 
 
 # Host: kirim state terbaru, sekalian membuang aksi yang sudah diproses.
@@ -455,7 +489,10 @@ func _process(delta: float) -> void:
 				_beat()
 		elif beat_age >= 0.0:
 			beat_age += delta
-			if beat_age > Data.ROOM_DEAD:
+			if can_migrate and beat_age > MIGRATE_AFTER:
+				beat_age = 0.0  # dihitung ulang; kalau pengganti juga diam, mabar.gd memilih yang berikutnya
+				lost.emit()
+			elif not can_migrate and beat_age > Data.ROOM_DEAD:
 				_fail(Data.ROOM_GONE)
 				return
 	if backend == "online" and code == "":  # offline / server lambat: jangan menunggu selamanya

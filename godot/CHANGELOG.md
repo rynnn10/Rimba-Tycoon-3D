@@ -1,5 +1,9 @@
 # Riwayat versi
 
+## 5.27.0 (2026-12-21)
+- Host online keluar, room tutup => Pemain tertua jadi host, room lanjut
+- Ekspedisi dan Gua hanya sendiri => Main bersama sampai empat orang, bos dibagi
+
 ## 5.26.0 (2026-12-21)
 - Pemain lain hanya nama dan angka => Ada potret karakter dan bintang Penguasaan
 

@@ -1,4 +1,4 @@
-# Update terakhir: Senin, 21/12/2026 00:30 WIB
+# Update terakhir: Senin, 21/12/2026 10:58 WIB
 # Menu, HUD, kontrol sentuh, popup. Aturan di game.gd, tampilan 3D di world.gd.
 extends Node
 
@@ -13,7 +13,7 @@ const Pengingat := preload("res://pengingat.gd")
 const Hias := preload("res://hias.gd")
 const Panduan := preload("res://panduan.gd")
 const BASE_FONT := preload("res://font/fredoka.ttf")
-const UPDATED := "Senin, 21/12/2026 00:54 WIB"  # diisi otomatis oleh rilis.py
+const UPDATED := "Senin, 21/12/2026 11:00 WIB"  # diisi otomatis oleh rilis.py
 const INK := Color("f8fafc")
 const DIM := Color("a5b4cf")
 const GOLD := Color("ffd166")
@@ -82,6 +82,8 @@ var profile := {}
 var mode := "babak"
 var mabar: Node
 var racing := false  # babak ini lomba mabar
+var team_run := ""  # misi bersama yang sedang jalan ("ekspedisi" / "gua"); tetap terisi saat pindah zona / ruang
+var team_seed := 0
 var online_run := false  # lomba lewat internet: angka dari HP teman tidak bisa dipercaya
 var found_host := ""  # IP room yang ditemukan di Wi-Fi
 var found_hosts := {}  # ip -> nama host, semua room yang ketemu selama mencari
@@ -488,7 +490,11 @@ func start(level: int, how := "babak", carry := {}, seed_value := 0) -> void:
 	close_popup()
 	_log_session()
 	save_wait = 3.0
-	racing = how in ["babak", "buru", "api"] and seed_value != 0
+	if team_run != "" and how != team_run:
+		team_run = ""
+	if team_run != "" and seed_value == 0:  # pindah zona / ruang dalam misi bersama
+		seed_value = team_seed + 977 * int(carry.get("room", carry.get("zone", 0)))
+	racing = (how in ["babak", "buru", "api"] and seed_value != 0) or team_run != ""
 	online_run = racing and mabar.net.backend == "online"
 	lifting = 0.0
 	mode = how
@@ -523,6 +529,8 @@ func start(level: int, how := "babak", carry := {}, seed_value := 0) -> void:
 	look.coop = mabar.seats.size() if racing and mabar.coop else 0
 	Meta.tasks(profile, Screens.today())
 	game.setup(level, seed_value, look, how)
+	if racing:
+		mabar.mine.area = _area()
 	sim_tick = 0.0
 	sim_quiet = 0.0
 	lifts = 0
@@ -749,8 +757,15 @@ func _watch_step(delta: float) -> void:
 
 
 func _race(seed_value: int, level: int) -> void:
-	start(level, mabar.how(), {}, seed_value)
-	_toast("Jaga api bersama! Bahan dipakai berdua. Teman pingsan: dekati, tahan SERANG" if mabar.api else ("Kalahkan bos bersama! Teman pingsan: berdiri di dekatnya, tahan SERANG" if mabar.coop else "Lomba dimulai! Skor tertinggi menang"))
+	team_run = mabar.plan
+	team_seed = seed_value
+	var carry := {}
+	if team_run == "gua":
+		carry.seed = seed_value  # semua pemain masuk gua yang sama
+	if team_run == "ekspedisi":
+		level = clampi(level, 0, Data.EXPEDITIONS.size() - 1)
+	start(level, mabar.how(), carry, seed_value)
+	_toast("Misi bersama! Teman hanya terlihat di zona / ruang yang sama. Teman pingsan: dekati, tahan SERANG" if team_run != "" else "Jaga api bersama! Bahan dipakai berdua. Teman pingsan: dekati, tahan SERANG" if mabar.api else ("Kalahkan bos bersama! Teman pingsan: berdiri di dekatnya, tahan SERANG" if mabar.coop else "Lomba dimulai! Skor tertinggi menang"))
 
 
 # Perbarui lobi atau papan hasil bila sedang tampil.
@@ -762,6 +777,14 @@ func _mabar_changed() -> void:
 		_team_fill(overlay.get_meta("tim"))
 		if overlay.has_meta("juara"):
 			overlay.get_meta("juara").text = _ranking_text()
+
+
+# Papan kecil misi bersama: nyawa tiap teman dan apakah satu area dengan saya.
+func _team_text() -> String:
+	var lines: Array[String] = []
+	for seat in mabar.others():
+		lines.append("%s  ♥%d  %s" % [seat.name, seat.hearts, "di sini" if int(seat.get("area", -1)) == _area() else "area lain"])
+	return "\n".join(lines)
 
 
 func _ranking_text() -> String:
@@ -798,7 +821,10 @@ func _team_fill(card: Node) -> void:
 	var i := 0
 	for seat in mabar.seats.values().filter(func(x): return not x.watch):
 		var row := _box(card, false, 8)
-		_label(row, "%s  ·  %s" % [seat.name, badges[i]], 16, false, INK)
+		var who: Label = _label(row, "%s  ·  %s" % [seat.name, badges[i]], 16, false, INK)
+		who.autowrap_mode = TextServer.AUTOWRAP_OFF  # satu baris: kartu tim tidak membengkak
+		who.clip_text = true
+		who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		if seat.code != profile.code and not Social.is_friend(self, seat.code):
 			var add := _button(row, "+ Teman", Social.add_by_code.bind(self, seat.code), "user", "violet")
 			add.size_flags_horizontal = Control.SIZE_SHRINK_END
@@ -1065,7 +1091,7 @@ func _process(delta: float) -> void:
 		if mabar.coop:
 			_coop(delta, attacking)
 	world.sync(game.s)
-	world.sync_ghosts(mabar.others() if racing else [])
+	world.sync_ghosts(_here(mabar.others()) if racing else [])
 	_refresh_hud()
 
 
@@ -1106,9 +1132,23 @@ func _aim(delta: float, steady: bool) -> void:
 			world.yaw = lerp_angle(world.yaw, atan2(-d.x, -d.y), minf(delta * 1.6, 1.0))
 
 
+# Nomor zona / ruang tempat saya berada (misi bersama): teman hanya terlihat dan dihitung bila satu area.
+func _area() -> int:
+	if mode == "ekspedisi":
+		return int(game.s.zone)
+	if mode == "gua":
+		return int(game.s.gua.room)
+	return -1
+
+
+func _here(list: Array) -> Array:
+	return list if team_run == "" else list.filter(func(seat): return int(seat.get("area", -1)) == _area())
+
+
 # Co-op: bos dihitung bersama, teman pingsan bisa dibangunkan.
 func _coop(delta: float, holding: bool) -> void:
-	var allies: Array = mabar.others()
+	var everyone: Array = mabar.others()
+	var allies: Array = _here(everyone)
 	var dmg := 0.0
 	var near := {}
 	for seat in allies:
@@ -1122,7 +1162,7 @@ func _coop(delta: float, holding: bool) -> void:
 		mabar.lift(near.id)
 		lifts += 1
 		_toast("%s dibangunkan!" % near.name)
-	if game.s.down > 0.0 and not allies.is_empty() and allies.all(func(x): return x.hearts <= 0):
+	if game.s.down > 0.0 and not everyone.is_empty() and everyone.all(func(x): return x.hearts <= 0):
 		_react(game.apply({"t": "wipe"}))
 
 
@@ -1821,23 +1861,28 @@ func _expedition_results() -> void:
 	var ex: Dictionary = Data.EXPEDITIONS[exp_id]
 	var cleared: bool = game.s.cleared
 	_zone_save()
+	var reward: int = int(ex.reward) / 4 if racing else int(ex.reward)  # bersama: seperempat, tidak membuka ekspedisi berikutnya
 	if cleared:
 		Meta.count(profile, "trip")
-		progress.done = true
-		profile.coins += int(ex.reward)
-		progress.zone = 0
-		progress.ckpt = 0
+		profile.coins += reward
+		if not racing:
+			progress.done = true
+			progress.zone = 0
+			progress.ckpt = 0
 		Sfx.play("win")
 	var carried := "Dibawa pulang: %d koin, %d kayu, %d batu bara, %d emas, %d kristal" % [game.s.bag.coins, game.s.bag.wood, game.s.bag.coal, game.s.bag.gold, game.s.bag.kristal]
 	_bank_trip()
 	save_profile()
 	var c := _result_box("Ekspedisi %s tamat!" % ex.name if cleared else "Kamu pingsan")
 	if cleared:
-		_label(c[1], "Hadiah tamat: %d koin. %s" % [ex.reward, "Ekspedisi berikutnya terbuka." if exp_id + 1 < Data.EXPEDITIONS.size() else "Semua ekspedisi selesai!"], 20, true, GOLD)
+		_label(c[1], "Hadiah tamat: %d koin. %s" % [reward, "Bersama: tidak membuka ekspedisi berikutnya." if racing else ("Ekspedisi berikutnya terbuka." if exp_id + 1 < Data.EXPEDITIONS.size() else "Semua ekspedisi selesai!")], 20, true, GOLD)
 		_label(c[1], carried, 18, true, DIM)
 	else:
-		_label(c[1], "Coba lagi dari kemah terakhir (%s). Kemajuan zona tetap tersimpan." % ex.zones[progress.ckpt].name, 18)
+		_label(c[1], "Kemajuan zona tetap tersimpan." if racing else "Coba lagi dari kemah terakhir (%s). Kemajuan zona tetap tersimpan." % ex.zones[progress.ckpt].name, 18)
 	_stat_card(c)
+	if racing:
+		_team_finish(c)
+		return
 	var row := _footer()
 	_button(row, "Menu", show_menu, "arrow-left")
 	if cleared:
@@ -1847,20 +1892,39 @@ func _expedition_results() -> void:
 		_button(row, "Coba lagi dari kemah", start.bind(exp_id, "ekspedisi", {"zone": progress.ckpt}), "refresh-cw", "main")
 
 
+# Penutup layar hasil misi bersama: lencana tim, lalu kembali ke lobi.
+func _team_finish(c: Array) -> void:
+	mabar.report(world.pos2(), world.player.rotation.y, game.s.score, game.s.hearts, true, game.s.dealt, _deeds())
+	_team_card(c[0])
+	var row := _footer()
+	_button(row, "Menu", show_menu, "arrow-left")
+	_button(row, "Kembali ke lobi", func():
+		show_menu()
+		Social.lobby(self), "play", "main")
+
+
 func _gua_results() -> void:
 	var diff: int = game.s.gua.diff
 	var cleared: bool = game.s.cleared
 	var seconds := int(game.s.gua.t + game.s.elapsed)
 	_bank_trip()
-	var coins := Meta.gua_clear(profile, diff, seconds) if cleared else 0
+	var coins := 0
+	if cleared and racing:  # bersama: seperempat koin, tanpa kristal, taring, atau rekor waktu
+		coins = int(Data.GUA_COIN * Data.GUA_REWARD[diff]) / 4
+		profile.coins += coins
+	elif cleared:
+		coins = Meta.gua_clear(profile, diff, seconds)
 	if cleared:
 		Meta.count(profile, "trip")
 	save_profile()
 	Sfx.play("win" if cleared else "lose")
 	var c := _result_box("Gua Rahasia ditaklukkan!" if cleared else "Kamu pingsan")
-	_label(c[1], "Tingkat %s  ·  %d detik  ·  hadiah %d koin, %d kristal, %d taring" % [Data.GUA_LEVELS[diff], seconds, coins, 2 + diff * 2, diff] if cleared
-		else "Sampai ruang %d dari 5. Hasil yang sudah dikumpulkan tetap milikmu." % (game.s.gua.room + 1), 20, true, GOLD)
+	_label(c[1], ("Tingkat %s  ·  %d detik  ·  hadiah %d koin" % [Data.GUA_LEVELS[diff], seconds, coins] if racing else "Tingkat %s  ·  %d detik  ·  hadiah %d koin, %d kristal, %d taring" % [Data.GUA_LEVELS[diff], seconds, coins, 2 + diff * 2, diff]) if cleared
+		else ("Sampai ruang %d dari 5." if racing else "Sampai ruang %d dari 5. Hasil yang sudah dikumpulkan tetap milikmu.") % (game.s.gua.room + 1), 20, true, GOLD)
 	_stat_card(c)
+	if racing:
+		_team_finish(c)
+		return
 	var row := _footer()
 	_button(row, "Menu", show_menu, "arrow-left")
 	if not cleared:
@@ -2058,7 +2122,7 @@ func _stat_card(c: Array) -> void:
 	if mode in ["babak", "buru", "ekspedisi", "gua", "rantai", "api", "kilat"]:
 		_rank_stamp(c[0])
 	var why := Meta.diagnosis(s)
-	if why != "":
+	if why != "" and not racing:  # hasil tim: tanpa Tingkatkan, jadi tanpa diagnosis (ruang untuk kartu tim)
 		_label(c[0], why, 18, true, Color("fca5a5")).name = "Diagnosis"
 	var grid := GridContainer.new()
 	grid.name = "Angka"
@@ -2206,7 +2270,7 @@ func show_pause() -> void:
 			Screens.atlas(self)])
 	if mode in ["tualang", "ekspedisi", "gua"] and game.s.has("puzzle") and not game.s.puzzle.solved:
 		items.append(["Info teka-teki", "Cara menyelesaikan teka-teki di sini", "info", "blue", Screens.puzzle_info.bind(self, game.s.puzzle.type)])
-	if mode == "ekspedisi":
+	if mode == "ekspedisi" and not racing:
 		items.append(["Ekspedisi", "Pilih ekspedisi lain", "flag", "blue", func():
 			_zone_save()
 			_bank_trip()
@@ -2295,6 +2359,7 @@ func show_menu() -> void:
 	keep()
 	save_profile()
 	racing = false
+	team_run = ""
 	playing = false
 	watching = false
 	Sfx.boss_music(false)
@@ -3601,7 +3666,7 @@ func _refresh_hud() -> void:
 	skill_btn.scale = Vector2.ONE * (1.0 + (sin(Time.get_ticks_msec() * 0.008) * 0.08 if full else 0.0))
 	if (roaming or expo) and s.has("puzzle") and not s.puzzle.solved and s.elapsed < 15.0:  # sesudahnya ada di menu jeda
 		power.push_front(Puzzle.HINTS[s.puzzle.type])
-	board_label.text = _ranking_text().replace("  (masih main)", "") if racing else ""
+	board_label.text = _team_text() if team_run != "" else (_ranking_text().replace("  (masih main)", "") if racing else "")
 	hud_power.text = "  ·  ".join(power)
 	hud_power.visible = not power.is_empty()
 	dash_btn.modulate.a = 0.4 if s.dash > 0.0 else 1.0
