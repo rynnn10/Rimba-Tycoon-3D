@@ -1,5 +1,8 @@
 # Riwayat versi
 
+## 5.28.1 (2026-12-25)
+- Donasi di kanan bawah jam, warna merah => Di samping Bagikan, desain sama dengan tombol atas
+
 ## 5.28.0 (2026-12-25)
 - Game hanya dimainkan sendiri => Gift, like, dan komentar penonton memengaruhi ronde (profil tetap aman)
 - Tak ada cara mendukung pengembang => Tombol Donasi dengan QR, dan Dukung +1 Hati saat pingsan

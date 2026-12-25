@@ -15,7 +15,7 @@ const Donasi := preload("res://donasi.gd")
 const Hias := preload("res://hias.gd")
 const Panduan := preload("res://panduan.gd")
 const BASE_FONT := preload("res://font/fredoka.ttf")
-const UPDATED := "Jumat, 25/12/2026 11:40 WIB"  # diisi otomatis oleh rilis.py
+const UPDATED := "Jumat, 25/12/2026 12:27 WIB"  # diisi otomatis oleh rilis.py
 const INK := Color("f8fafc")
 const DIM := Color("a5b4cf")
 const GOLD := Color("ffd166")
@@ -2463,7 +2463,7 @@ func show_menu() -> void:
 	_in_group("atur", _corner_button.bind(20, 154, "Pengaturan", show_settings, "settings"))
 	_in_group("suara", _corner_button.bind(182, 132, "Tampilan", show_sound, "tampilan"))
 	_in_group("bagi", _corner_button.bind(322, 118, "Bagikan", Update.share_app, "share-2"))
-	_in_group("donasi", _menu_donate.bind(view))
+	_in_group("donasi", _corner_button.bind(448, 118, "Donasi", Donasi.popup.bind(self), "heart"))
 	_in_group("gudang", _menu_stock.bind(view))
 	_in_group("profil", _menu_card.bind(view))
 	_in_group("judul", _menu_logo)
@@ -2671,7 +2671,7 @@ func _menu_settle() -> void:
 		var first := true
 		for child in wrap.get_children():
 			if child is Control:
-				var r := Rect2(child.position, child.size.max(child.get_combined_minimum_size()))
+				var r := Rect2(child.position, child.size.max(child.get_combined_minimum_size()) * child.scale)
 				box = r if first else box.merge(r)
 				first = false
 		wrap.set_meta("bounds", box)
@@ -2873,9 +2873,12 @@ func _menu_stock(view: Vector2) -> void:
 	more.custom_minimum_size = Vector2(46, 40)
 	more.size_flags_horizontal = Control.SIZE_SHRINK_END
 	# di tengah celah antara tombol kiri dan kartu profil
-	var middle := (450.0 + view.x - 290.0) / 2.0
+	var left := 574.0  # sesudah tombol Donasi
+	var right := view.x - 278.0  # sebelum kartu profil
 	var place := func():
-		board.position = Vector2(middle - board.size.x / 2, 16)
+		var k := minf(1.0, (right - left) / maxf(board.size.x, 1.0))  # layar 16:9: dikecilkan supaya muat
+		board.scale = Vector2(k, k)
+		board.position = Vector2((left + right - board.size.x * k) / 2, 16)
 	board.resized.connect(place)
 	place.call()
 
@@ -2996,14 +2999,6 @@ const LIVE_FX_NAMES := {"jurus_10": "JURUS +10%", "nyawa": "Nyawa pulih", "senja
 const LIVE_DOT := {"mati": Color("94a3b8"), "menghubungkan": Color("fbbf24"), "terhubung": Color("4ade80"), "putus": Color("f87171")}
 
 
-# Di kanan, di bawah jam: baris atas sudah penuh (tombol sudut dan gudang).
-func _menu_donate(view: Vector2) -> void:
-	var b := _button(root, "Donasi", Donasi.popup.bind(self), "heart", "red")
-	b.name = "Donasi"
-	b.position = Vector2(view.x - 182, 322)
-	b.size = Vector2(170, 54)
-
-
 func _menu_live(view: Vector2) -> void:
 	var x := view.x - 326.0
 	var y := view.y - 212.0
@@ -3047,7 +3042,7 @@ func _live_sync() -> void:
 	var first := true
 	for child in wrap.get_children():
 		if child is Control:
-			var r := Rect2(child.position, child.size.max(child.get_combined_minimum_size()))
+			var r := Rect2(child.position, child.size.max(child.get_combined_minimum_size()) * child.scale)
 			box = r if first else box.merge(r)
 			first = false
 	wrap.set_meta("bounds", box)

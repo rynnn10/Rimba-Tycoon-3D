@@ -1,7 +1,7 @@
-# Rimba Tycoon: Panduan Lengkap (v5.28.0)
+# Rimba Tycoon: Panduan Lengkap (v5.28.1)
 
 Dokumen ini menjelaskan cara bermain, fitur, dan cara kerja sistem. Tujuannya sebagai bahan diskusi dengan kolaborator dan AI.
-Terakhir diubah: Jumat, 25/12/2026 11:40 WIB. © 2026 Riyan.
+Terakhir diubah: Jumat, 25/12/2026 12:27 WIB. © 2026 Riyan.
 
 ## 1. Ringkasan
 
@@ -1117,7 +1117,7 @@ Rentang dan aturan khusus per `giftId` ada di `live-server/config/efek.json` (di
 
 ### 4.48 Donasi Saweria (direncanakan v5.28.0, belum dirilis)
 
-Sama seperti Momo Games. Di halaman utama ada tombol **Donasi** (bisa dipindah atau disembunyikan di Atur halaman utama). Popup-nya berisi hati beranimasi (diam pada GRAFIS Hemat), QR, alamat `saweria.co/rynnnn10`, tombol **Dukung** (membuka browser) dan **Salin Link**.
+Sama seperti Momo Games. Di halaman utama ada tombol **Donasi** di samping **Bagikan**, desainnya sama (v5.28.1; di layar 16:9 papan gudang sedikit dikecilkan supaya muat) (bisa dipindah atau disembunyikan di Atur halaman utama). Popup-nya berisi hati beranimasi (diam pada GRAFIS Hemat), QR, alamat `saweria.co/rynnnn10`, tombol **Dukung** (membuka browser) dan **Salin Link**.
 
 Saat pingsan ada pilihan **Dukung +1 Hati**: buka halaman dukungan, lalu **Lanjut Main +1 Hati** (hidup dengan 1 nyawa). Sekali per ronde, berbagi jatah dengan **Hidup lagi** berbayar koin (3 nyawa). Berlaku di mode yang sama dengan Hidup lagi: tidak di Mabar, Rantai Bos, Jaga Api, Tantangan Kilat, dan sesi LIVE. Karena itu layar pingsan sekarang muncul walau koin tidak cukup. Game tidak bisa memeriksa pembayaran: hati diberikan setelah halaman dibuka.
 

@@ -1786,6 +1786,19 @@ func _seg_modelive() -> void:
 	await wait(0.5)
 
 
+func _seg_posisidonasi() -> void:
+	m.show_menu()
+	_lift(false)
+	_sub("Donasi kini di samping Bagikan, desainnya sama")
+	await wait(2.0)
+	for b in _buttons("Donasi"):
+		load("res://hias.gd").spotlight(b)
+	await wait(1.6)
+	await _tap("Donasi", 1.6)
+	m.close_popup()
+	await wait(0.4)
+
+
 func _seg_donasi() -> void:
 	m.show_menu()
 	_lift(false)

@@ -64,6 +64,7 @@ The version lives in `project.godot` `config/version`; `rilis.py` bumps it and s
 ## Working agreement (always follow, every session)
 
 - **Always release**: after every change (tests passing), commit, push, and publish with `godot/rilis.py` without asking. Major/big changes still need asking first.
+- **Always install to the phone**: right after each release, `adb install -r godot/build/rimba.apk` over wireless debugging (find the device with `adb mdns services`; every `adb` command with a timeout). Do not open the app. If the phone is not reachable, say so and carry on.
 - **Update the game guide**: every update to the game adds the full explanation of what changed (how to play it, how it works, new numbers and prices) to `PANDUAN-GAME.md`, bumps the version in its title and its "Terakhir diubah" date, and fixes any older sentence the change made wrong. Do this before releasing.
 - **Report changes**: after any code edit, tell the user exactly which file(s)/function(s) changed. Never a silent diff.
 - **Beep on finish**: after finishing executing a code task, beep 3x on the user's laptop. In PowerShell: `1..3 | ForEach-Object { [console]::beep(1000,300); Start-Sleep -Milliseconds 150 }`.

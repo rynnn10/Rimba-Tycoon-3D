@@ -1,8 +1,7 @@
 {
-  "versi": "5.28.0",
-  "tanggal": "23 Desember 2026",
+  "versi": "5.28.1",
+  "tanggal": "25 Desember 2026",
   "fitur": [
-    {"id": "modelive", "judul": "Mode LIVE TikTok", "sebelum": "Game hanya dimainkan sendiri", "sesudah": "Gift, like, dan komentar penonton memengaruhi ronde (profil tetap aman)", "durasi": 14.0},
-    {"id": "donasi", "judul": "Donasi Saweria", "sebelum": "Tak ada cara mendukung pengembang", "sesudah": "Tombol Donasi dengan QR, dan Dukung +1 Hati saat pingsan", "durasi": 8.0}
+    {"id": "posisidonasi", "judul": "Tombol Donasi pindah", "sebelum": "Donasi di kanan bawah jam, warna merah", "sesudah": "Di samping Bagikan, desain sama dengan tombol atas", "durasi": 6.0}
   ]
 }
