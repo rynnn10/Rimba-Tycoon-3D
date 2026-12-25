@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 25/12/2026 17:53 WIB
+# Update terakhir: Jumat, 25/12/2026 18:39 WIB
 # Profil, teman, dan lobi mabar. `m` = main.gd.
 extends RefCounted
 
@@ -51,82 +51,234 @@ static func sync_profile(m, retry := true, then := Callable()) -> void:
 
 
 # Cadangan progres di server. Kuncinya (kode pemulihan) tidak ikut di dalam isi.
+# Satu akun di banyak perangkat: Sfx.opt.sync = {"at": cap waktu server, "mark": sidik isi} dari sinkron terakhir.
+static func _data(m) -> Dictionary:
+	var profile: Dictionary = m.profile.duplicate(true)
+	profile.erase("key")
+	return {"profile": profile, "name": Sfx.opt.name, "unlocked": Sfx.opt.unlocked, "stars": Sfx.opt.stars.duplicate(true), "best": Sfx.opt.best.duplicate(true)}
+
+
 static func backup(m, done := Callable()) -> void:
 	if URL == "" or Sfx.opt.name == "":
 		if done.is_valid():
 			done.call({"error": "Isi nama di Profil dulu"})
 		return
-	var profile: Dictionary = m.profile.duplicate(true)
-	profile.erase("key")
-	var data := Meta.pack({"profile": profile, "name": Sfx.opt.name, "unlocked": Sfx.opt.unlocked, "stars": Sfx.opt.stars, "best": Sfx.opt.best})
-	ask(m, {"action": "backup", "key": m.profile.key, "data": data}, func(answer):
+	var data := _data(m)
+	ask(m, {"action": "backup", "key": m.profile.key, "base": str(Sfx.opt.sync.get("at", "")), "data": Meta.pack(data)}, func(answer):
+		if answer.has("ok") and answer.has("updated"):
+			Sfx.set_opt("sync", {"at": str(answer.updated), "mark": Meta.sync_mark(data)})
 		if done.is_valid():
-			done.call(answer))
+			done.call(answer)
+		if str(answer.get("error", "")) == "conflict":  # perangkat lain menyimpan lebih baru
+			pull(m))
 
 
-# Ganti progres di HP ini dengan cadangan milik kode pemulihan itu.
+# Ambil perubahan dari perangkat lain. `then` selalu dipanggil.
+static func pull(m, then := Callable()) -> void:
+	var finish := func():
+		if then.is_valid():
+			then.call()
+	if URL == "" or Sfx.opt.name == "" or m.live_run or m.has_meta("sinkron"):
+		finish.call()
+		return
+	m.set_meta("sinkron", true)
+	var key: String = m.profile.key
+	var local := Meta.sync_mark(_data(m))  # dicatat sekarang, sebelum hadiah harian mengubahnya
+	var last := str(Sfx.opt.sync.get("mark", ""))
+	ask(m, {"action": "restore", "key": key, "since": str(Sfx.opt.sync.get("at", ""))}, func(answer):
+		m.remove_meta("sinkron")
+		var data := Meta.unpack(str(answer.get("data", "")))
+		if not data.is_empty() and key == m.profile.key and not m.playing and not m.live_run:
+			data.profile.erase("key")
+			var updated := str(answer.get("updated", ""))
+			match Meta.sync_decide(Meta.sync_mark(data), local, last):
+				"diam":
+					Sfx.set_opt("sync", {"at": updated, "mark": local})
+				"ambil":
+					var end := cloud(m, true, "Mengambil progres dari perangkat lain...")
+					adopt(m, data, key, updated)
+					end.call(true, "Progres diperbarui")
+				"tanya":
+					conflict_popup(m, data, key, updated)
+		finish.call())
+
+
+# Pakai isi cadangan sebagai progres perangkat ini.
+static func adopt(m, data: Dictionary, key: String, updated: String) -> void:
+	if key != m.profile.key:  # ganti akun: simpanan "Lanjutkan" akun sebelumnya ikut dibuang
+		_drop_runs()
+	var p := Meta.load_from(data.profile)
+	p.key = key
+	m.profile = p
+	for k in ["name", "unlocked", "stars", "best"]:
+		Sfx.set_opt(k, data[k])
+	m.save_profile()
+	Sfx.set_opt("sync", {"at": updated, "mark": Meta.sync_mark(_data(m))})
+	m.close_popup()
+	m.show_menu()
+
+
+static func _drop_runs() -> void:
+	for f in DirAccess.get_files_at("user://"):
+		if f.begins_with("lanjut_"):
+			DirAccess.remove_absolute("user://" + f)
+
+
+static func conflict_popup(m, data: Dictionary, key: String, updated: String) -> void:
+	var v: VBoxContainer = m.popup("Progres berbeda", 760, false)
+	var other: Dictionary = Meta.load_from(data.profile)
+	m._label(v, "Akun ini juga dimainkan di perangkat lain. Pilih progres yang dipakai; yang tidak dipilih hilang.", 19, true, m.DIM)
+	m._label(v, "Server: Lv %d, %d koin, Babak %d" % [Meta.level_of(other), other.coins, data.unlocked], 22, true, m.GOLD)
+	m._label(v, "Perangkat ini: Lv %d, %d koin, Babak %d" % [Meta.level_of(m.profile), m.profile.coins, Sfx.opt.unlocked], 22, true, m.INK)
+	var row: HFlowContainer = m._footer()
+	m._button(row, "Pakai server", func():
+		var end := cloud(m, true, "Memulihkan cadangan...")
+		adopt(m, data, key, updated)
+		end.call(true, "Progres dipulihkan"), "", "gold")
+	m._button(row, "Pakai perangkat ini", func():
+		m.close_popup()
+		Sfx.set_opt("sync", {"at": updated, "mark": ""})
+		var end := cloud(m, false, "Menyimpan cadangan...")
+		backup(m, func(answer): end.call(answer.has("ok"), "Tersimpan di server" if answer.has("ok") else str(answer.error))), "", "blue")
+
+
+# Layar animasi menyimpan / memulihkan. Hasilnya dipanggil sekali: (berhasil, teks).
+static func cloud(m, down: bool, title: String) -> Callable:
+	var layer := CanvasLayer.new()
+	layer.layer = 30
+	m.add_child(layer)
+	var dim := ColorRect.new()
+	dim.theme = m.theme
+	dim.color = Color(0.02, 0.03, 0.09, 0.86)
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(dim)  # menahan sentuhan selama proses
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dim.add_child(center)
+	var box: BoxContainer = m._box(center, true, 8)
+	var art := Hias.Cloud.new()
+	art.down = down
+	box.add_child(art)
+	var text: Label = m._label(box, title, 26, true, m.GOLD)
+	text.custom_minimum_size.x = 620
+	var born := Time.get_ticks_msec()
+	return func(ok: bool, why: String):
+		if not is_instance_valid(layer):
+			return
+		var wait := _sisa(born)
+		m.get_tree().create_timer(wait).timeout.connect(func():
+			if not is_instance_valid(layer):
+				return
+			art.state = "ok" if ok else "gagal"
+			text.text = why
+			Sfx.play("win" if ok else "lose", 0.6)
+			m.get_tree().create_timer(1.3).timeout.connect(layer.queue_free))
+
+
+static func _sisa(born: int) -> float:  # animasi panah tampil paling sedikit 1,2 detik
+	return maxf(1.2 - (Time.get_ticks_msec() - born) / 1000.0, 0.01)
+
+
+# Ganti progres di perangkat ini dengan cadangan milik kode pemulihan itu (= masuk ke akun itu).
 static func restore(m, code: String, done: Callable) -> void:
 	var key := code.replace("-", "").replace(" ", "").to_lower()
 	if URL == "" or key.length() != 16 or not key.is_valid_hex_number():
 		done.call({"error": "Kode pemulihan berisi 16 huruf/angka"})
 		return
+	var end := cloud(m, true, "Memulihkan cadangan...")
 	ask(m, {"action": "restore", "key": key}, func(answer):
-		if answer.has("error"):
-			done.call(answer)
-			return
 		var data := Meta.unpack(str(answer.get("data", "")))
-		if data.is_empty():
-			done.call({"error": "Cadangan rusak, progres di HP ini tidak diubah"})
+		if answer.has("error") or data.is_empty():
+			var why := str(answer.get("error", "Cadangan rusak, progres di perangkat ini tidak diubah"))
+			end.call(false, why)
+			done.call({"error": why})
 			return
-		var p := Meta.load_from(data.profile)
-		p.key = key
-		m.profile = p
-		for k in ["name", "unlocked", "stars", "best"]:
-			Sfx.set_opt(k, data[k])
-		m.save_profile()
+		data.profile.erase("key")
+		adopt(m, data, key, str(answer.get("updated", "")))
+		end.call(true, "Progres dipulihkan")
 		done.call({"ok": true}))
 
 
+# Keluar akun: simpan dulu ke server, baru perangkat ini jadi tamu (profil kosong, tidak dikirim ke server).
+static func logout(m) -> void:
+	var end := cloud(m, false, "Menyimpan cadangan sebelum keluar...")
+	backup(m, func(answer):
+		if not answer.has("ok"):
+			var why := str(answer.get("error", ""))
+			end.call(false, "Progres lebih baru ada di server, coba lagi" if why == "conflict" else "Belum keluar: " + why)
+			return
+		become_guest(m)
+		end.call(true, "Tersimpan. Sekarang mode tamu"))
+
+
+static func become_guest(m) -> void:
+	Sfx.set_opt("akun", {"key": m.profile.key, "name": Sfx.opt.name})
+	_drop_runs()
+	var p := Meta.load_from({})
+	p.code = new_code()
+	p.key = Crypto.new().generate_random_bytes(8).hex_encode()
+	p.tutor = true
+	m.profile = p
+	for pair in [["name", ""], ["unlocked", 1], ["stars", {}], ["best", {}], ["sync", {}]]:
+		Sfx.set_opt(pair[0], pair[1])
+	m.save_profile()
+	m.close_popup()
+	m.show_menu()
+
+
+# Tombol yang harus ditekan dua kali.
+static func _twice(m, parent: Node, text: String, sure: String, action: Callable, kind: String) -> Button:
+	var armed := [false]
+	var b: Button = m._button(parent, text, func(): pass, "", kind)
+	b.pressed.connect(func():
+		if armed[0]:
+			action.call()
+			return
+		armed[0] = true
+		b.text = sure)
+	return b
+
+
 static func backup_popup(m) -> void:
-	var v: VBoxContainer = m.popup("Cadangan progres", 900)
-	var code := "-".join(range(4).map(func(i): return m.profile.key.substr(i * 4, 4).to_upper()))
-	m._label(v, "Kode pemulihanmu", 18, true, m.DIM)
-	m._label(v, code, 34, true, m.GOLD)
-	m._label(v, "Catat dan RAHASIAKAN. Siapa pun yang punya kode ini bisa mengambil progresmu.", 16, true, Color("fda4af"))
-	var row: BoxContainer = m._box(v, false)
-	m._button(row, "Salin kode", func():
-		DisplayServer.clipboard_set(code)
-		m._toast("Kode disalin"), "", "blue")
-	var status: Label
-	m._button(row, "Cadangkan sekarang", func():
-		status.text = "Mengirim..."
-		backup(m, func(answer):
-			if is_instance_valid(status):
-				status.text = str(answer.get("error", "Tersimpan di server"))), "", "main")
-	m._label(v, "Pindah HP atau pasang ulang? Masukkan kode lama:", 18, true)
+	var v: VBoxContainer = m.popup("Akun & cadangan", 900)
+	if Sfx.opt.name == "":
+		m._label(v, "Mode tamu: progres hanya ada di perangkat ini. Isi nama di Profil untuk membuat akun.", 18, true, m.GOLD)
+		if not Sfx.opt.akun.is_empty():
+			var row: BoxContainer = m._box(v, false)
+			_twice(m, row, "Masuk lagi: %s" % Sfx.opt.akun.name, "Progres tamu hilang. Tekan lagi", func():
+				restore(m, Sfx.opt.akun.key, func(_a): pass), "main")
+			_twice(m, row, "Lupakan akun itu", "Sudah catat kodenya? Tekan lagi", func():
+				Sfx.set_opt("akun", {})
+				m.close_popup()
+				backup_popup(m), "red")
+	else:
+		var code := "-".join(range(4).map(func(i): return m.profile.key.substr(i * 4, 4).to_upper()))
+		m._label(v, "Kode akunmu (kode pemulihan)", 18, true, m.DIM)
+		m._label(v, code, 34, true, m.GOLD)
+		m._label(v, "Masukkan kode ini di HP lain atau di versi web untuk memakai akun yang sama. RAHASIAKAN.", 16, true, Color("fda4af"))
+		var row: BoxContainer = m._box(v, false)
+		m._button(row, "Salin kode", func():
+			DisplayServer.clipboard_set(code)
+			m._toast("Kode disalin"), "", "blue")
+		m._button(row, "Cadangkan sekarang", func():
+			var end := cloud(m, false, "Menyimpan cadangan...")
+			backup(m, func(answer):
+				end.call(answer.has("ok"), "Tersimpan di server" if answer.has("ok") else ("Ada progres lebih baru di server" if str(answer.error) == "conflict" else str(answer.error)))), "", "main")
+		_twice(m, row, "Keluar akun", "Jadi mode tamu. Tekan lagi", logout.bind(m), "red")
+	m._label(v, "Masuk dengan kode akun lain:", 18, true)
 	var input := LineEdit.new()
 	input.placeholder_text = "XXXX-XXXX-XXXX-XXXX"
 	input.max_length = 19
 	v.add_child(input)
-	var armed := [false]  # tekan dua kali: pemulihan menimpa progres di HP ini
-	var load_btn: Button = m._button(v, "Pulihkan", func(): pass, "", "gold")
-	load_btn.pressed.connect(func():
-		if not armed[0]:
-			armed[0] = true
-			load_btn.text = "Progres di HP ini akan diganti. Tekan lagi"
-			return
-		armed[0] = false
-		load_btn.text = "Pulihkan"
-		status.text = "Mengambil cadangan..."
+	var status: Label
+	_twice(m, v, "Pulihkan", "Progres di perangkat ini akan diganti. Tekan lagi", func():
 		restore(m, input.text, func(answer):
 			if answer.has("error"):
 				if is_instance_valid(status):
 					status.text = str(answer.error)
 				return
-			sync_profile(m)
-			m.show_menu()
-			m._toast("Progres dipulihkan")))
-	status = m._label(v, "Cadangan juga terkirim otomatis tiap profil tersimpan ke server.", 15, true, m.DIM)
+			sync_profile(m)), "gold")
+	status = m._label(v, "Cadangan terkirim otomatis, dan progres dari perangkat lain diambil saat game dibuka.", 15, true, m.DIM)
 
 
 # Papan peringkat: kirim dulu angka terbaru, baru ambil daftarnya.
@@ -346,7 +498,7 @@ static func profile(m) -> void:
 		keep.call()
 		Screens.cosmetics(m), "trophy", "violet")
 	if URL != "":
-		m._button(more, "Cadangan", func():
+		m._button(more, "Akun & cadangan", func():
 			keep.call()
 			backup_popup(m), "", "gold")
 	if URL != "":

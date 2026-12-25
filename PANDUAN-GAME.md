@@ -1,7 +1,7 @@
-# Rimba Tycoon: Panduan Lengkap (v5.29.0)
+# Rimba Tycoon: Panduan Lengkap (v5.30.0)
 
 Dokumen ini menjelaskan cara bermain, fitur, dan cara kerja sistem. Tujuannya sebagai bahan diskusi dengan kolaborator dan AI.
-Terakhir diubah: Jumat, 25/12/2026 18:02 WIB. © 2026 Riyan.
+Terakhir diubah: Jumat, 25/12/2026 19:02 WIB. © 2026 Riyan.
 
 ## 1. Ringkasan
 
@@ -1126,6 +1126,16 @@ Saat pingsan ada pilihan **Dukung +1 Hati**: buka halaman dukungan, lalu **Lanju
 Game bisa dimainkan di browser: **https://rynnn10.github.io/rimba-tycoon-rilis/play/**. Tiap `rilis.py` menerbitkan APK, web ikut diterbitkan dengan versi yang sama (`godot/alat/web.py`, preset ekspor "Web" tanpa thread). Muat pertama mengunduh sekitar 60 MB; sesudahnya disimpan browser. Di HP pakai posisi mendatar.
 
 Beda dengan APK: tidak ada Mabar Wi-Fi/hotspot (Mabar online tetap ada), tidak ada update dari GitHub atau video cara update (cukup muat ulang halaman), **Bagikan** membagikan tautan web, tidak ada notifikasi dan lokasi GPS. Mode LIVE hanya bisa ke server `wss://` (atau `ws://localhost`). Kemajuan tersimpan di browser itu saja, terpisah dari APK. Belum diuji di browser HP.
+
+### 4.50 Akun di banyak perangkat, keluar akun, dan versi Play Store (v5.30.0)
+
+**Satu akun.** Akun = kode 16 huruf di **Profil > Akun & cadangan** (perlu mengisi nama). Masukkan kode itu di HP lain atau di versi web untuk memakai akun yang sama. Saat game dibuka atau kembali ke depan, progres yang lebih baru di server diambil otomatis. Bila perangkat ini juga punya perubahan yang belum terkirim, muncul **Progres berbeda**: pilih **Pakai server** atau **Pakai perangkat ini**. Server menolak cadangan yang akan menimpa versi lebih baru (game lama tetap menyimpan seperti dulu). Progres tidak digabung, hanya satu yang dipakai. Simpanan **Lanjutkan**, pengaturan, dan tata letak tombol tetap per perangkat.
+
+**Animasi cadangan.** Menyimpan: panah naik ke awan; memulihkan: panah turun; berakhir centang atau silang.
+
+**Keluar akun.** Tombol **Keluar akun** (dua kali tekan) menyimpan dulu ke server; tanpa internet tidak keluar. Sesudahnya mode tamu: profil kosong, tidak dikirim ke server. **Masuk lagi: nama** mengembalikan akun (progres tamu hilang); **Lupakan akun itu** menghapus jalan pintas itu (catat kodenya dulu). Mengisi nama di mode tamu membuat akun baru.
+
+**Versi Play Store** (`versi play store.aab` di folder utama, dibuat `rilis.py`): sama dengan APK kecuali tanpa Donasi dan **Dukung +1 Hati**, tanpa update dari GitHub dan video cara update, tanpa izin memasang APK, dan **Bagikan** memakai tautan Play Store. Belum diunggah ke Play.
 
 ## 5. Sosial
 

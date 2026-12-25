@@ -1,5 +1,10 @@
 # Riwayat versi
 
+## 5.30.0 (2026-12-25)
+- Progres APK dan web berjalan sendiri-sendiri => Satu akun dipakai di APK, web, dan HP lain
+- Menyimpan dan memulihkan hanya tulisan kecil => Animasi awan sampai berhasil atau gagal
+- Tidak bisa keluar dari akun => Keluar akun ke mode tamu, bisa masuk lagi
+
 ## 5.29.0 (2026-12-25)
 - Hanya bisa dimainkan lewat APK => Ada versi web, ikut versi yang sama tiap rilis
 

@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 25/12/2026 17:53 WIB
+# Update terakhir: Jumat, 25/12/2026 18:39 WIB
 # Menu, HUD, kontrol sentuh, popup. Aturan di game.gd, tampilan 3D di world.gd.
 extends Node
 
@@ -15,7 +15,7 @@ const Donasi := preload("res://donasi.gd")
 const Hias := preload("res://hias.gd")
 const Panduan := preload("res://panduan.gd")
 const BASE_FONT := preload("res://font/fredoka.ttf")
-const UPDATED := "Jumat, 25/12/2026 18:02 WIB"  # diisi otomatis oleh rilis.py
+const UPDATED := "Jumat, 25/12/2026 19:02 WIB"  # diisi otomatis oleh rilis.py
 const INK := Color("f8fafc")
 const DIM := Color("a5b4cf")
 const GOLD := Color("ffd166")
@@ -201,7 +201,7 @@ func _ready() -> void:
 		if not profile.tutor and profile.stats.is_empty():  # pemain baru: langsung tutorial
 			start(1, "ajar")
 		_intro()
-	Social.sync_profile(self)
+	Social.pull(self, func(): Social.sync_profile(self))
 	var gift := Meta.daily(profile, Screens.today())
 	if gift > 0:
 		save_profile()
@@ -413,6 +413,8 @@ func _graphics() -> void:
 
 
 func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_IN and is_node_ready() and not playing and profile.has("key"):
+		Social.pull(self)  # perangkat lain mungkin sudah menyimpan lebih baru
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
 		_back()
 	elif what == NOTIFICATION_APPLICATION_RESUMED:
@@ -1890,14 +1892,15 @@ func _finish(stars: int, fainted: bool) -> void:
 	await get_tree().create_timer(1.3).timeout  # beri waktu animasi menang/pingsan
 	if game != finished or playing:
 		return
-	if fainted and not racing and not mode in ["rantai", "api", "kilat"] and not game.s.revived:
+	if fainted and not racing and not mode in ["rantai", "api", "kilat"] and not game.s.revived and (not Update.play_store() or profile.coins >= Data.REVIVE_COST):
 		var v := popup("Kamu pingsan", 700, false)
 		_label(v, "Hidup lagi? Koin: 3 nyawa (koinmu %d). Dukung: +1 hati." % profile.coins, 22)
 		var choice := _footer()
 		_button(choice, "Selesai", _results.bind(stars, fainted), "x")
 		if profile.coins >= Data.REVIVE_COST:
 			_button(choice, "Hidup lagi (%d koin)" % Data.REVIVE_COST, _revive, "refresh-cw", "gold")
-		_button(choice, "Dukung +1 Hati", Donasi.popup.bind(self, true), "heart")
+		if not Update.play_store():
+			_button(choice, "Dukung +1 Hati", Donasi.popup.bind(self, true), "heart")
 		return
 	_results(stars, fainted)
 
@@ -2463,7 +2466,8 @@ func show_menu() -> void:
 	_in_group("atur", _corner_button.bind(20, 154, "Pengaturan", show_settings, "settings"))
 	_in_group("suara", _corner_button.bind(182, 132, "Tampilan", show_sound, "tampilan"))
 	_in_group("bagi", _corner_button.bind(322, 118, "Bagikan", Update.share_app, "share-2"))
-	_in_group("donasi", _corner_button.bind(448, 118, "Donasi", Donasi.popup.bind(self), "heart"))
+	if not Update.play_store():
+		_in_group("donasi", _corner_button.bind(448, 118, "Donasi", Donasi.popup.bind(self), "heart"))
 	_in_group("gudang", _menu_stock.bind(view))
 	_in_group("profil", _menu_card.bind(view))
 	_in_group("judul", _menu_logo)
@@ -2873,7 +2877,7 @@ func _menu_stock(view: Vector2) -> void:
 	more.custom_minimum_size = Vector2(46, 40)
 	more.size_flags_horizontal = Control.SIZE_SHRINK_END
 	# di tengah celah antara tombol kiri dan kartu profil
-	var left := 574.0  # sesudah tombol Donasi
+	var left := 450.0 if Update.play_store() else 574.0  # sesudah tombol Donasi
 	var right := view.x - 278.0  # sebelum kartu profil
 	var place := func():
 		var k := minf(1.0, (right - left) / maxf(board.size.x, 1.0))  # layar 16:9: dikecilkan supaya muat
@@ -4733,9 +4737,9 @@ func show_settings() -> void:
 	_button(g, "Pengaduan: bug, kritik, saran", _open_complaint, "flag", "gold")
 	_button(g, "Data uji HP (%d/50 sesi)" % telemetry_rows().size(), show_test_data, "info")
 	_button(g, "Riwayat versi (v%s)" % Update.version(), show_history, "book-open")
-	if not playing and not OS.has_feature("web"):
+	if not playing and not OS.has_feature("web") and not Update.play_store():
 		_button(g, "Cek versi terbaru", func(): Update.check(true), "refresh-cw")
-	if not OS.has_feature("web"):
+	if not OS.has_feature("web") and not Update.play_store():
 		_button(g, "Video cara update", Update.show_tutorial, "video")
 	_button(g, "Kredit aset", show_credits, "info")
 	if g.get_child_count() % 2 == 1:  # tombol terakhir yang sendirian melebar selebar dua kolom

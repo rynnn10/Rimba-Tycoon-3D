@@ -120,6 +120,12 @@ def main():
             env=env, timeout=1200)
         if not os.path.exists(apk):
             raise RuntimeError("APK tidak terbentuk")
+        aab = "../versi play store.aab"  # untuk diunggah ke Play Console: tanpa donasi dan update sendiri
+        if os.path.exists(aab):
+            os.remove(aab)
+        run(GODOT, "--headless", "--path", ".", "--export-release", "Play", aab, env=env, timeout=1200)
+        if not os.path.exists(aab):
+            raise RuntimeError("AAB Play Store tidak terbentuk")
     except BaseException:
         for p, text in before.items():
             write(p, text)

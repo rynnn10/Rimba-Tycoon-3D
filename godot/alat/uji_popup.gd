@@ -1,5 +1,5 @@
 extends RefCounted
-# Update terakhir: Jumat, 25/12/2026 11:13 WIB
+# Update terakhir: Jumat, 25/12/2026 18:39 WIB
 # Tiap popup harus utuh di area aman pada lima ukuran layar. Dipanggil uji_ui.gd (atau: ... alat/uji_ui.tscn -- --popup).
 
 const Screens := preload("res://screens.gd")
@@ -203,6 +203,8 @@ func _all(results_fit: bool) -> void:
 			Sfx.opt.name = name_before,
 		"mabar": Social.lobby.bind(m),
 		"donasi": load("res://donasi.gd").popup.bind(m),
+		"akun dan cadangan": Social.backup_popup.bind(m),
+		"progres berbeda": Social.conflict_popup.bind(m, {"profile": {}, "unlocked": 3}, "0123456789abcdef", "x"),
 		"donasi pingsan": load("res://donasi.gd").popup.bind(m, true, true),
 	}
 	for tab in Panduan.INFO_TABS.size():

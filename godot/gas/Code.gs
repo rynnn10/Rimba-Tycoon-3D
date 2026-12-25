@@ -1,4 +1,4 @@
-// Update terakhir: Senin, 21/12/2026 00:52 WIB
+// Update terakhir: Jumat, 25/12/2026 18:39 WIB
 // Server profil dan pertemanan Rimba Tycoon. Data tersimpan di Script Properties dan disalin ke Google Sheet.
 // "p_<kunci>" = sidik data terakhir pemain, "c_<kode teman>" = data publik yang boleh dicari orang lain.
 // Lembar: Profil (keadaan terbaru), Riwayat (tiap perubahan), Cadangan (progres untuk dipulihkan).
@@ -204,8 +204,15 @@ function backup(q) {
   var lock = LockService.getScriptLock();
   lock.waitLock(10000);
   try {
-    put(tab('Cadangan', ['ID', 'Diperbarui', 'Data']), [fingerprint(q.key), new Date().toISOString(), data]);
-    return { ok: true };
+    var sh = tab('Cadangan', ['ID', 'Diperbarui', 'Data']);
+    var row = find_row(sh, fingerprint(q.key));
+    // base = cap waktu yang terakhir dilihat perangkat pengirim. Beda = perangkat lain sudah menyimpan lebih baru.
+    // Game lama tidak mengirim base: tetap menimpa seperti dulu.
+    var stored = row ? String(sh.getRange(row, 2).getValue()) : '';
+    if (q.base !== undefined && row && q.base !== stored) return { error: 'conflict', updated: stored };
+    var now = new Date().toISOString();
+    put(sh, [fingerprint(q.key), now, data]);
+    return { ok: true, updated: now };
   } finally {
     lock.releaseLock();
   }
@@ -216,7 +223,9 @@ function restore(q) {
   var sh = tab('Cadangan', ['ID', 'Diperbarui', 'Data']);
   var row = find_row(sh, fingerprint(q.key));
   if (!row) return { error: 'Cadangan tidak ditemukan' };
-  return { data: String(sh.getRange(row, 3).getValue()) };
+  var updated = String(sh.getRange(row, 2).getValue());
+  if (q.since && q.since === updated) return { same: true, updated: updated };
+  return { data: String(sh.getRange(row, 3).getValue()), updated: updated };
 }
 
 // Laporan aplikasi tertutup sendiri: sebab dari Android, layar terakhir, dan baris galat.

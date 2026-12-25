@@ -1,4 +1,4 @@
-# Update terakhir: Senin, 21/12/2026 00:30 WIB
+# Update terakhir: Jumat, 25/12/2026 18:39 WIB
 # Gambar 2D buatan sendiri: hiasan tombol, animasi menunggu, dan peta kecil.
 extends RefCounted
 
@@ -681,6 +681,48 @@ class WifiScan extends Control:
 		draw_circle(c, 15.0, GOLD)  # kita
 		draw_circle(c, 9.0, Color("101a3a"))
 		draw_arc(c, 5.0, PI * 1.2, PI * 1.8, 8, GOLD, 2.0)
+
+
+# Animasi cadangan: awan dengan panah naik (menyimpan) atau turun (memulihkan), lalu centang atau silang.
+class Cloud extends Control:
+	var down := false
+	var state := ""  # "" sedang jalan, "ok", "gagal"
+	var t := 0.0
+	var done_t := 0.0
+
+	func _ready() -> void:
+		custom_minimum_size = Vector2(260, 190)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _process(delta: float) -> void:
+		t += delta
+		if state != "":
+			done_t += delta
+		queue_redraw()
+
+	func _draw() -> void:
+		var c := Vector2(size.x / 2, 62 + sin(t * 3.0) * 4.0)
+		var white := Color("e0f2fe")
+		for ball in [Vector3(-46, 10, 28), Vector3(-12, -10, 40), Vector3(30, -2, 32), Vector3(52, 16, 22)]:
+			draw_circle(c + Vector2(ball.x, ball.y), ball.z, white)
+		draw_rect(Rect2(c + Vector2(-46, 10), Vector2(98, 28)), white)
+		if state == "":
+			for i in 3:  # panah berurutan: ke awan atau ke perangkat
+				var p := fposmod(t * 0.9 + i / 3.0, 1.0)
+				var at := Vector2(size.x / 2, lerpf(178.0, 82.0, 1.0 - p if down else p))
+				var way := 1.0 if down else -1.0
+				var col := Color(0.29, 0.87, 0.5, sin(p * PI))
+				draw_line(at - Vector2(0, 14 * way), at + Vector2(0, 10 * way), col, 9.0, true)
+				draw_colored_polygon(PackedVector2Array([at + Vector2(-15, 4 * way), at + Vector2(15, 4 * way), at + Vector2(0, 22 * way)]), col)
+			return
+		var mid := Vector2(size.x / 2, 146)
+		var r := 32.0 * clampf(done_t * 5.0, 0.0, 1.0)
+		draw_circle(mid, r, Color("22c55e") if state == "ok" else Color("f43f5e"))
+		if state == "ok":
+			draw_polyline(PackedVector2Array([mid + Vector2(-15, 1), mid + Vector2(-4, 12), mid + Vector2(16, -11)]), Color.WHITE, 8.0, true)
+		else:
+			draw_line(mid + Vector2(-11, -11), mid + Vector2(11, 11), Color.WHITE, 8.0, true)
+			draw_line(mid + Vector2(11, -11), mid + Vector2(-11, 11), Color.WHITE, 8.0, true)
 
 
 class Busy extends Control:

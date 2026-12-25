@@ -38,3 +38,4 @@ godot/__pycache__/
 VIDEO-FITUR.mp4
 godot/android/
 __pycache__/
+*.aab

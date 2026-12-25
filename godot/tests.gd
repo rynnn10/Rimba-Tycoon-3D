@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 25/12/2026 11:13 WIB
+# Update terakhir: Jumat, 25/12/2026 18:39 WIB
 # godot --headless --path . --script tests.gd
 extends SceneTree
 
@@ -1858,6 +1858,7 @@ func _init() -> void:
 	_uji_525()
 	_uji_526()
 	_uji_527()
+	_uji_530()
 
 	if not "--tanpa-ui" in OS.get_cmdline_user_args():  # uji layar boleh dijalankan terpisah, bersamaan
 		var popups := _start_popups()  # lima ukuran layar, jalan bersamaan dengan uji layar lain
@@ -2155,3 +2156,12 @@ func _uji_527() -> void:
 	check(r.state == "mati" and r.queue.is_empty() and not r.wanted and r.peer == null, "stop: antrean kosong, tidak menyambung lagi")
 	check(not r.start("ws://8.8.8.8:1", "1", "a") and r.state == "putus" and not r.wanted, "alamat publik tanpa wss:// ditolak")
 	r.free()
+
+
+func _uji_530() -> void:  # satu akun di banyak perangkat
+	var meta = load("res://meta.gd")
+	var a: String = meta.sync_mark({"a": 1, "b": {"c": 2, "d": 3}})
+	check(a == meta.sync_mark({"b": {"d": 3, "c": 2}, "a": 1}), "sidik tidak bergantung urutan")
+	check(meta.sync_decide("s", "s", "x") == "diam", "isi sama: tidak perlu apa-apa")
+	check(meta.sync_decide("s", "l", "l") == "ambil", "perangkat ini tidak berubah: ambil dari server")
+	check(meta.sync_decide("s", "l", "lama") == "tanya", "dua-duanya berubah: tanya pemain")

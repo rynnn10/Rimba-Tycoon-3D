@@ -1,4 +1,4 @@
-# Update terakhir: Senin, 21/12/2026 00:30 WIB
+# Update terakhir: Jumat, 25/12/2026 18:39 WIB
 # Profil pemain di luar babak: koin, barang, upgrade, karakter, misi, rekor. Murni data.
 class_name Meta
 extends RefCounted
@@ -1116,6 +1116,18 @@ static func jurus_name(p: Dictionary) -> String:
 	if hero.has("power"):
 		return hero.power.jurus_name
 	return "Putaran " + {"kapak": "Kapak", "pedang": "Pedang", "belati": "Belati", "sihir": "Tongkat", "busur": "Panah"}[Data.WEAPONS[usable(int(p.char), int(p.weapon))].kind]
+
+
+# Sidik isi cadangan (urutan kunci tidak berpengaruh): untuk tahu apakah perangkat ini punya perubahan.
+static func sync_mark(data: Dictionary) -> String:
+	return JSON.stringify(data, "", true).md5_text()
+
+
+# Server punya cadangan yang belum dilihat perangkat ini: "ambil" diam-diam, atau "tanya" bila di sini juga berubah.
+static func sync_decide(server_mark: String, local_mark: String, last_mark: String) -> String:
+	if server_mark == local_mark:
+		return "diam"
+	return "ambil" if local_mark == last_mark else "tanya"
 
 
 # Cadangan progres <-> teks padat untuk server.

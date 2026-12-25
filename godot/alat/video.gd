@@ -1786,6 +1786,66 @@ func _seg_modelive() -> void:
 	await wait(0.5)
 
 
+func _akun_contoh() -> void:  # akun buatan untuk adegan akun; tidak ada data yang dikirim
+	m.show_menu()
+	_lift(false)
+	Sfx.set_opt("name", "Rani")
+	m.profile.coins = 4200
+
+
+func _seg_akunbanyak() -> void:
+	_akun_contoh()
+	m.Social.backup_popup(m)
+	_sub("Satu akun: masukkan kode ini di HP lain atau di web (contoh)")
+	await wait(2.6)
+	var end = m.Social.cloud(m, true, "Mengambil progres dari perangkat lain...")
+	_sub("Game dibuka: progres dari perangkat lain diambil (simulasi server)")
+	await wait(1.8)
+	end.call(true, "Progres diperbarui")
+	await wait(1.6)
+	var other = m.profile.duplicate(true)
+	other.coins = 6100
+	m.Social.conflict_popup(m, {"profile": other, "unlocked": 7}, m.profile.key, "contoh")
+	_sub("Bila dua-duanya berubah, kamu yang memilih (simulasi)")
+	await wait(3.2)
+	m.close_popup()
+	await wait(0.4)
+
+
+func _seg_animasicadangan() -> void:
+	_akun_contoh()
+	var up = m.Social.cloud(m, false, "Menyimpan cadangan...")
+	_sub("Menyimpan: panah naik ke awan (simulasi server)")
+	await wait(2.2)
+	up.call(true, "Tersimpan di server")
+	await wait(1.7)
+	var down = m.Social.cloud(m, true, "Memulihkan cadangan...")
+	_sub("Memulihkan: panah turun ke perangkat, lalu centang")
+	await wait(2.2)
+	down.call(true, "Progres dipulihkan")
+	await wait(1.8)
+
+
+func _seg_keluarakun() -> void:
+	_akun_contoh()
+	m.Social.backup_popup(m)
+	_sub("Tombol Keluar akun di Akun & cadangan (ditekan dua kali)")
+	for b in _buttons("Keluar akun"):
+		load("res://hias.gd").spotlight(b)
+	await wait(2.4)
+	var end = m.Social.cloud(m, false, "Menyimpan cadangan sebelum keluar...")
+	_sub("Disimpan dulu ke server, baru keluar (simulasi)")
+	await wait(1.6)
+	m.Social.become_guest(m)
+	end.call(true, "Tersimpan. Sekarang mode tamu")
+	await wait(1.8)
+	m.Social.backup_popup(m)
+	_sub("Mode tamu: profil baru. Tombol Masuk lagi tersedia")
+	await wait(2.6)
+	m.close_popup()
+	await wait(0.4)
+
+
 func _seg_versiweb() -> void:
 	m.show_menu()
 	_lift(false)

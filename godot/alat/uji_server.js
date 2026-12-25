@@ -1,4 +1,4 @@
-// Update terakhir: Senin, 21/12/2026 00:52 WIB
+// Update terakhir: Jumat, 25/12/2026 18:39 WIB
 // Cek saringan dan papan peringkat gas/Code.gs tanpa server: node alat/uji_server.js
 const vm = require('vm'), fs = require('fs'), path = require('path'), assert = require('assert');
 const cache = {};
@@ -26,4 +26,21 @@ assert.deepStrictEqual(Array.from(top.rows, r => r.name), ['Jujur', 'Lama']);
 const save = () => { try { return gs.save({ key: '0123456789abcdef', code: 'AAAAAA' }); } catch (e) { return e.message; } };
 for (let i = 0; i < 20; i++) assert.strictEqual(save(), 'lewat saringan');
 assert.strictEqual(save().error, 'Terlalu sering, coba sebentar lagi');
+// sinkron antar perangkat: cadangan lama tidak boleh menimpa yang lebih baru
+const rows = {};
+gs.LockService = { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) };
+gs.fingerprint = k => k.slice(0, 8);
+gs.tab = () => ({ getRange: (r, c) => ({ getValue: () => rows[r][c - 1] }) });
+gs.find_row = (sh, id) => Object.keys(rows).map(Number).find(n => rows[n][0] === id) || 0;
+gs.put = (sh, row) => { rows[1] = row; };
+const key = '0123456789abcdef';
+const first = gs.backup({ key, data: 'H4sIaaaa', base: '' });
+assert.ok(first.ok && first.updated);
+assert.strictEqual(gs.restore({ key, since: first.updated }).same, true);
+rows[1][1] = 'baru';
+assert.strictEqual(gs.backup({ key, data: 'H4sIbbbb', base: first.updated }).error, 'conflict');
+assert.strictEqual(rows[1][2], 'H4sIaaaa');
+assert.ok(gs.backup({ key, data: 'H4sIbbbb', base: 'baru' }).ok);
+assert.ok(gs.backup({ key, data: 'H4sIcccc' }).ok, 'game lama tetap bisa menyimpan');
+assert.strictEqual(gs.restore({ key, since: 'x' }).data, 'H4sIcccc');
 console.log('SERVER GAGAL: 0');

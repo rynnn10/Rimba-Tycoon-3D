@@ -1,4 +1,4 @@
-# Update terakhir: Minggu, 20/12/2026 18:31 WIB
+# Update terakhir: Jumat, 25/12/2026 18:39 WIB
 # Suara, musik, dan pengaturan + rekor yang disimpan (pola sfx.gd Nusapoli).
 extends Node
 
@@ -153,7 +153,7 @@ func duck() -> void:
 	ducking.tween_property(music, "volume_db", full, 0.4)
 
 var opt := {"sfx": true, "music": true, "vibe": true, "mute": false, "sfx_vol": 1.0, "music_vol": 0.7,
-	"name": "", "unlocked": 1, "best": {}, "stars": {}, "profile": {}, "fps": false, "lite": false, "gfx": 0, "cap30": false, "weather": true, "sky": 0, "meter": true, "shake": true, "notif": false, "assist": true, "crash": "", "crash_seen": 0, "hud": {}, "menu": {}}
+	"name": "", "unlocked": 1, "best": {}, "stars": {}, "profile": {}, "fps": false, "lite": false, "gfx": 0, "cap30": false, "weather": true, "sky": 0, "meter": true, "shake": true, "notif": false, "assist": true, "crash": "", "crash_seen": 0, "sync": {}, "akun": {}, "hud": {}, "menu": {}}
 var streams := {}
 var players: Array[AudioStreamPlayer] = []
 var music: AudioStreamPlayer
