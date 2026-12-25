@@ -1,7 +1,7 @@
-# Rimba Tycoon: Panduan Lengkap (v5.30.0)
+# Rimba Tycoon: Panduan Lengkap (v5.31.0)
 
 Dokumen ini menjelaskan cara bermain, fitur, dan cara kerja sistem. Tujuannya sebagai bahan diskusi dengan kolaborator dan AI.
-Terakhir diubah: Jumat, 25/12/2026 19:02 WIB. © 2026 Riyan.
+Terakhir diubah: Jumat, 25/12/2026 21:02 WIB. © 2026 Riyan.
 
 ## 1. Ringkasan
 
@@ -1136,6 +1136,14 @@ Beda dengan APK: tidak ada Mabar Wi-Fi/hotspot (Mabar online tetap ada), tidak a
 **Keluar akun.** Tombol **Keluar akun** (dua kali tekan) menyimpan dulu ke server; tanpa internet tidak keluar. Sesudahnya mode tamu: profil kosong, tidak dikirim ke server. **Masuk lagi: nama** mengembalikan akun (progres tamu hilang); **Lupakan akun itu** menghapus jalan pintas itu (catat kodenya dulu). Mengisi nama di mode tamu membuat akun baru.
 
 **Versi Play Store** (`versi play store.aab` di folder utama, dibuat `rilis.py`): sama dengan APK kecuali tanpa Donasi dan **Dukung +1 Hati**, tanpa update dari GitHub dan video cara update, tanpa izin memasang APK, dan **Bagikan** memakai tautan Play Store. Belum diunggah ke Play.
+
+### 4.51 Masuk dengan Google dan Hapus akun (v5.31.0)
+
+**Masuk dengan Google.** Buka **Profil > Akun & cadangan > Masuk dengan Google**. Browser membuka halaman login; pilih akun Google, salin **kode 8 huruf**, ketik di game, tekan **Pakai kode**. Kode sekali pakai, berlaku 5 menit; jangan diberikan ke orang lain. Akun Google yang belum terhubung akan dihubungkan ke akun yang sedang dipakai (perlu nama). Yang sudah terhubung membuat perangkat ini masuk ke akunnya: akun sebelumnya disimpan dulu (kodenya ditampilkan, bisa **Masuk lagi**), sedangkan progres tamu diganti. **Kode pemulihan lama tetap bekerja seperti biasa.** Server hanya menyimpan sidik acak ID Google, bukan nama atau email, beserta kunci akun yang terhubung.
+
+**Hapus akun.** Tombol **Hapus akun** (dua kali tekan) di bawah popup yang sama menghapus profil, cadangan, laporan, dan hubungan Google dari server, lalu perangkat jadi tamu. Tidak bisa dibatalkan. Bisa juga dari halaman login: lewat Google, atau dengan kode pemulihan.
+
+**Game lain** bisa memakai server dan halaman yang sama dengan nama sendiri (`?game=...`); akunnya terpisah per game.
 
 ## 5. Sosial
 

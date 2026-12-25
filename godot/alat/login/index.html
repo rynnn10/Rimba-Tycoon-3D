@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<!-- Update terakhir: Jumat, 25/12/2026 19:40 WIB -->
+<!-- Halaman "Masuk dengan Google" untuk game. __SERVER__ diisi alat/web.py saat diunggah. -->
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Masuk ke game</title>
+<style>
+body{font-family:system-ui,sans-serif;background:#1e2547;color:#fff;max-width:420px;margin:0 auto;padding:24px;text-align:center}
+button{font:inherit;font-weight:700;border:0;border-radius:12px;padding:12px 20px;margin:6px;cursor:pointer;background:#f59e0b;color:#111}
+button.hapus{background:#f43f5e;color:#fff}
+input{font:inherit;padding:10px;border-radius:10px;border:0;width:100%;box-sizing:border-box;text-align:center}
+#kode{font-size:2rem;font-weight:800;letter-spacing:.15em;color:#ffd166;margin:12px}
+#google{display:flex;justify-content:center;margin:20px 0}
+small{color:#a5b4fc}
+</style>
+</head>
+<body>
+<h1>Masuk ke game</h1>
+<p id="status">Menyiapkan...</p>
+<div id="google"></div>
+<div id="hasil" hidden>
+  <p>Ketik kode ini di dalam game. Berlaku 5 menit.</p>
+  <div id="kode"></div>
+  <button id="salin">Salin kode</button>
+  <p><small>Jangan berikan kode ini kepada siapa pun.</small></p>
+  <hr>
+  <button class="hapus" id="hapus">Hapus akun game ini</button>
+</div>
+<details>
+  <summary>Hapus akun tanpa Google</summary>
+  <p>Masukkan kode pemulihan 16 huruf dari game. Semua data akun di server dihapus permanen.</p>
+  <input id="pulih" placeholder="XXXX-XXXX-XXXX-XXXX" autocomplete="off">
+  <button class="hapus" id="hapuskode">Hapus permanen</button>
+</details>
+<p><small>Yang disimpan server dari akun Google hanya sidik acak ID akun, bukan nama atau email.</small></p>
+<script>
+const SERVER = "__SERVER__";
+const game = new URLSearchParams(location.search).get("game") || "rimba";
+const $ = id => document.getElementById(id);
+const say = text => $("status").textContent = text;
+let token = "";
+// POST teks biasa: token tidak masuk alamat, dan Apps Script tidak perlu preflight CORS.
+const ask = body => fetch(SERVER, {method: "POST", body: JSON.stringify({game, ...body})}).then(r => r.json())
+  .catch(() => ({error: "Server tidak bisa dihubungi"}));
+
+async function masuk(response) {
+  token = response.credential;
+  say("Memeriksa akun...");
+  const a = await ask({action: "glogin", token});
+  if (a.error) return say(a.error);
+  say("Berhasil.");
+  $("kode").textContent = a.code;
+  $("hasil").hidden = false;
+  $("google").hidden = true;
+}
+
+function sekali(button, action) {  // tekan dua kali untuk hal yang tidak bisa dibatalkan
+  let armed = false;
+  button.onclick = () => {
+    if (armed) return action();
+    armed = true;
+    button.textContent = "Tidak bisa dibatalkan. Tekan lagi";
+  };
+}
+
+$("salin").onclick = () => navigator.clipboard.writeText($("kode").textContent).then(() => say("Kode disalin."));
+sekali($("hapus"), async () => {
+  const a = await ask({action: "gdelete", token});
+  say(a.error || "Akun dihapus dari server.");
+});
+sekali($("hapuskode"), async () => {
+  const key = $("pulih").value.replace(/[-\s]/g, "").toLowerCase();
+  const a = await ask({action: "delete", key});
+  say(a.error || "Akun dihapus dari server.");
+});
+
+async function mulai() {
+  const a = await ask({action: "gconfig"});
+  if (!a.client) return say(a.error || "Masuk dengan Google belum dinyalakan.");
+  const s = document.createElement("script");
+  s.src = "https://accounts.google.com/gsi/client";
+  s.onload = () => {
+    google.accounts.id.initialize({client_id: a.client, callback: masuk});
+    google.accounts.id.renderButton($("google"), {theme: "filled_blue", size: "large", text: "signin_with"});
+    say("Pilih akun Google-mu.");
+  };
+  s.onerror = () => say("Google tidak bisa dimuat.");
+  document.head.appendChild(s);
+}
+mulai();
+</script>
+</body>
+</html>

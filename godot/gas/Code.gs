@@ -9,6 +9,8 @@ var COLUMNS = ['ID', 'Kode teman', 'Nama', 'Karakter', 'Kota', 'Semboyan', 'Koin
 // jadi ini hanya menyaring angka ngawur. Disaring saat papan dibaca; data tersimpan tidak diubah.
 var LIMITS = { best: [0, 1000000], hunt: [0, 30], kills: [0, 1000000], chain0: [15, 7200], chain1: [30, 7200], fire: [1, 200] };
 var SAVES_PER_MINUTE = 20;
+// Client ID "Web application" dari Google Cloud (bukan rahasia). Kosong = Masuk dengan Google mati.
+var GOOGLE_CLIENT_ID = '869262897046-5l90nova1rguu876hkqie10mu9q01nnn.apps.googleusercontent.com';
 
 function sane(by, value) {
   return value >= LIMITS[by][0] && value <= LIMITS[by][1];
@@ -28,11 +30,128 @@ function doGet(e) {
     else if (q.action === 'request') out = request(q);
     else if (q.action === 'inbox') out = inbox(q);
     else if (q.action === 'answer') out = answer(q);
+    else if (q.action === 'gconfig') out = gconfig();
+    else if (q.action === 'claim') out = claim(q);
+    else if (q.action === 'delete') out = remove(q.key);
     else out = { error: 'Perintah tidak dikenal' };
   } catch (err) {
     out = { error: 'Server sibuk, coba lagi' };
   }
+  return reply(out);
+}
+
+function reply(out) {
   return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
+}
+
+// Dipakai halaman login: token Google lewat badan permintaan, bukan alamat.
+function doPost(e) {
+  var out;
+  try {
+    var q = JSON.parse(e.postData.contents);
+    if (q.action === 'gconfig') out = gconfig();
+    else if (q.action === 'glogin') out = glogin(q);
+    else if (q.action === 'gdelete') out = gdelete(q);
+    else if (q.action === 'delete') out = remove(q.key);
+    else out = { error: 'Perintah tidak dikenal' };
+  } catch (err) {
+    out = { error: 'Server sibuk, coba lagi' };
+  }
+  return reply(out);
+}
+
+// ---------- Masuk dengan Google (bisa dipakai lebih dari satu game: parameter `game`) ----------
+// "g_<game>_<sidik akun Google>" = kunci akun game. Kode sekali pakai disimpan 5 menit di cache.
+
+function gconfig() {
+  return { client: GOOGLE_CLIENT_ID };
+}
+
+function game_name(v) {
+  return /^[a-z0-9-]{2,20}$/.test(v || '') ? v : '';
+}
+
+// Sidik akun Google dari token yang sah untuk client kita; kosong bila tidak sah.
+function google_user(token) {
+  var client = gconfig().client;
+  if (!client || !token || String(token).length > 4096) return '';
+  var res = UrlFetchApp.fetch('https://oauth2.googleapis.com/tokeninfo?id_token=' + encodeURIComponent(token), { muteHttpExceptions: true });
+  if (res.getResponseCode() !== 200) return '';
+  var t = JSON.parse(res.getContentText());
+  var ok = t.aud === client && /^(https:\/\/)?accounts\.google\.com$/.test(t.iss) && Number(t.exp) * 1000 > Date.now() && t.sub;
+  return ok ? hash('google:' + t.sub) : '';
+}
+
+function glogin(q) {
+  var game = game_name(q.game);
+  var uid = game && google_user(q.token);
+  if (!uid) return { error: 'Login Google tidak sah' };
+  var chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  var code = hash(Utilities.getUuid()).match(/../g).slice(0, 8).map(function (h) { return chars[parseInt(h, 16) % 32]; }).join('');
+  CacheService.getScriptCache().put('lg_' + code, game + '|' + uid, 300);
+  return { code: code };
+}
+
+// Game menukar kode: akun Google sudah terhubung = dapat kunci akunnya; belum = hubungkan ke kunci yang dikirim.
+function claim(q) {
+  var cache = CacheService.getScriptCache();
+  var tries = Number(cache.get('claim_fail')) || 0;
+  if (tries >= 30) return { error: 'Terlalu sering, coba sebentar lagi' };
+  var code = String(q.code || '').toUpperCase();
+  var saved = /^[A-Z2-9]{8}$/.test(code) && cache.get('lg_' + code);
+  if (!saved || saved.split('|')[0] !== q.game) {
+    cache.put('claim_fail', String(tries + 1), 60);
+    return { error: 'Kode salah atau sudah kedaluwarsa' };
+  }
+  var props = PropertiesService.getScriptProperties();
+  var link = 'g_' + q.game + '_' + saved.split('|')[1];
+  var key = props.getProperty(link);
+  if (key) {
+    cache.remove('lg_' + code);
+    return { key: key };
+  }
+  if (!/^[0-9a-f]{16}$/.test(q.key || '')) return { error: 'Akun Google ini belum terhubung. Isi nama di Profil, lalu hubungkan.' };
+  cache.remove('lg_' + code);
+  props.setProperty(link, q.key);
+  return { linked: true };
+}
+
+function gdelete(q) {
+  var game = game_name(q.game);
+  var uid = game && google_user(q.token);
+  if (!uid) return { error: 'Login Google tidak sah' };
+  var key = PropertiesService.getScriptProperties().getProperty('g_' + game + '_' + uid);
+  return key ? remove(key) : { error: 'Akun Google ini belum terhubung ke akun game' };
+}
+
+// Hapus akun: semua data pemilik kunci, termasuk hubungan Google-nya.
+function remove(key) {
+  if (!/^[0-9a-f]{16}$/.test(key || '')) return { error: 'Kode pemulihan tidak valid' };
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var id = fingerprint(key);
+    var props = PropertiesService.getScriptProperties();
+    var all = props.getProperties();
+    Object.keys(all).forEach(function (name) {
+      var mine = (name.indexOf('g_') === 0 && all[name] === key) || name === 'p_' + key;
+      if (name.indexOf('c_') === 0 && JSON.parse(all[name]).owner === id) {
+        mine = true;
+        props.deleteProperty('i_' + name.slice(2));
+      }
+      if (mine) props.deleteProperty(name);
+    });
+    var book = sheet().getParent();
+    ['Profil', 'Riwayat', 'Cadangan', 'Laporan'].forEach(function (name) {
+      var sh = book.getSheetByName(name);
+      if (!sh) return;
+      var ids = sh.getRange(1, 1, sh.getLastRow(), 1).getValues();
+      for (var i = ids.length - 1; i > 0; i--) if (String(ids[i][0]) === id) sh.deleteRow(i + 1);
+    });
+    return { ok: true };
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 // Teks dari pemain: dibersihkan dan dipotong.
@@ -306,5 +425,6 @@ function sheetRow(d, changed) {
 
 // Jalankan SEKALI dari editor Apps Script: memberi izin Sheet dan membuat lembarnya. Alamatnya muncul di log.
 function siapkan() {
+  UrlFetchApp.fetch('https://oauth2.googleapis.com/tokeninfo?id_token=x', { muteHttpExceptions: true });  // minta izin memeriksa login Google
   Logger.log('Lembar: ' + sheet().getParent().getUrl());
 }

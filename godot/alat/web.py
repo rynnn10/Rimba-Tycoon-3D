@@ -22,7 +22,11 @@ def main(upload=False, version=""):
     subprocess.run(["git", "-C", site, "pull", "-q", "--ff-only"], check=True)
     shutil.rmtree(site + "/play", ignore_errors=True)
     shutil.copytree("build/web", site + "/play")
-    subprocess.run(["git", "-C", site, "add", "-A", "play"], check=True)
+    os.makedirs(site + "/login", exist_ok=True)  # halaman "Masuk dengan Google"
+    page = open("alat/login/index.html", encoding="utf-8").read()
+    server = open("server_gas.txt", encoding="utf-8").read().strip()  # alamat ini sudah ada di dalam index.pck web
+    open(site + "/login/index.html", "w", encoding="utf-8", newline="\n").write(page.replace("__SERVER__", server))
+    subprocess.run(["git", "-C", site, "add", "-A", "play", "login"], check=True)
     if subprocess.run(["git", "-C", site, "diff", "--cached", "--quiet"]).returncode:
         subprocess.run(["git", "-C", site, "commit", "-q", "-m", "web: " + (version or "build") + os.environ.get("COMMIT_TRAILER", "")], check=True)
         subprocess.run(["git", "-C", site, "push", "-q"], check=True)

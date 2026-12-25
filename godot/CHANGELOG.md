@@ -1,5 +1,9 @@
 # Riwayat versi
 
+## 5.31.0 (2026-12-25)
+- Pindah perangkat harus ketik kode 16 huruf => Cukup masuk Google, kode lama tetap bisa
+- Akun di server tidak bisa dihapus sendiri => Tombol Hapus akun di game dan halaman login
+
 ## 5.30.0 (2026-12-25)
 - Progres APK dan web berjalan sendiri-sendiri => Satu akun dipakai di APK, web, dan HP lain
 - Menyimpan dan memulihkan hanya tulisan kecil => Animasi awan sampai berhasil atau gagal

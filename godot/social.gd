@@ -11,6 +11,9 @@ const Hias := preload("res://hias.gd")
 static var URL := FileAccess.get_file_as_string("res://server_gas.txt").strip_edges()
 
 
+const LOGIN_URL := "https://rynnn10.github.io/rimba-tycoon-rilis/login/?game=rimba"
+
+
 # Panggil server; `done` menerima Dictionary (berisi "error" bila gagal).
 static func ask(m, params: Dictionary, done: Callable, wait := 25.0) -> void:
 	var http := HTTPRequest.new()
@@ -226,6 +229,73 @@ static func become_guest(m) -> void:
 	m.show_menu()
 
 
+# Masuk dengan Google lewat halaman di browser; kode 8 huruf dari sana ditukar di sini.
+# Bagian ini hanya muncul bila server sudah diberi Client ID Google.
+static func _google(m, box: VBoxContainer) -> void:
+	if URL == "":
+		return
+	ask(m, {"action": "gconfig"}, func(answer):
+		if is_instance_valid(box) and str(answer.get("client", "")) != "":
+			_google_box(m, box))
+
+
+static func _google_box(m, box: VBoxContainer) -> void:  # juga dipakai video fitur (tanpa server)
+		var guest: bool = Sfx.opt.name == ""
+		m._label(box, "Akun Google", 18, true)
+		m._button(box, "Masuk dengan Google", func(): OS.shell_open(LOGIN_URL), "", "blue")
+		var row: BoxContainer = m._box(box, false)
+		var input := LineEdit.new()
+		input.placeholder_text = "Kode 8 huruf dari halaman Google"
+		input.max_length = 8
+		input.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(input)
+		var status: Label = m._label(box, "Progres tamu di perangkat ini diganti bila akun Google sudah punya progres." if guest else "Menghubungkan akun ini ke Google, atau masuk ke akun yang sudah terhubung.", 15, true, m.DIM)
+		m._button(row, "Pakai kode", func(): claim(m, input.text, func(why):
+			if is_instance_valid(status):
+				status.text = why), "", "main")
+
+
+static func claim(m, code: String, say: Callable) -> void:
+	say.call("Memeriksa kode...")
+	var params := {"action": "claim", "game": "rimba", "code": code.strip_edges().to_upper()}
+	if Sfx.opt.name != "":
+		params.key = m.profile.key
+	ask(m, params, func(answer):
+		if answer.has("error"):
+			say.call(str(answer.error))
+			return
+		var key := str(answer.get("key", ""))
+		if answer.has("linked") or key == m.profile.key:
+			say.call("Akun Google terhubung")
+			sync_profile(m)
+			return
+		var enter := func(): restore(m, key, func(result):
+			if result.has("error"):
+				say.call(str(result.error)))
+		if Sfx.opt.name == "":
+			enter.call()
+			return
+		backup(m, func(saved):  # akun yang sekarang disimpan dulu, lalu bisa "Masuk lagi" lewat kodenya
+			if not saved.has("ok"):
+				say.call("Belum pindah: progres akun ini belum tersimpan")
+				return
+			say.call("Akun sebelumnya tersimpan. Kodenya: " + m.profile.key.to_upper())
+			Sfx.set_opt("akun", {"key": m.profile.key, "name": Sfx.opt.name})
+			enter.call()))
+
+
+# Hapus akun: semua data di server hilang, perangkat ini jadi tamu.
+static func delete_account(m) -> void:
+	var end := cloud(m, false, "Menghapus akun dari server...")
+	ask(m, {"action": "delete", "key": m.profile.key}, func(answer):
+		if not answer.has("ok"):
+			end.call(false, str(answer.get("error", "Akun belum terhapus")))
+			return
+		become_guest(m)
+		Sfx.set_opt("akun", {})
+		end.call(true, "Akun dihapus"))
+
+
 # Tombol yang harus ditekan dua kali.
 static func _twice(m, parent: Node, text: String, sure: String, action: Callable, kind: String) -> Button:
 	var armed := [false]
@@ -265,6 +335,7 @@ static func backup_popup(m) -> void:
 			backup(m, func(answer):
 				end.call(answer.has("ok"), "Tersimpan di server" if answer.has("ok") else ("Ada progres lebih baru di server" if str(answer.error) == "conflict" else str(answer.error)))), "", "main")
 		_twice(m, row, "Keluar akun", "Jadi mode tamu. Tekan lagi", logout.bind(m), "red")
+	_google(m, m._box(v, true))
 	m._label(v, "Masuk dengan kode akun lain:", 18, true)
 	var input := LineEdit.new()
 	input.placeholder_text = "XXXX-XXXX-XXXX-XXXX"
@@ -279,6 +350,8 @@ static func backup_popup(m) -> void:
 				return
 			sync_profile(m)), "gold")
 	status = m._label(v, "Cadangan terkirim otomatis, dan progres dari perangkat lain diambil saat game dibuka.", 15, true, m.DIM)
+	if Sfx.opt.name != "" and URL != "":
+		_twice(m, v, "Hapus akun", "Hapus PERMANEN dari server, tidak bisa dibatalkan. Tekan lagi", delete_account.bind(m), "red")
 
 
 # Papan peringkat: kirim dulu angka terbaru, baru ambil daftarnya.

@@ -1793,6 +1793,52 @@ func _akun_contoh() -> void:  # akun buatan untuk adegan akun; tidak ada data ya
 	m.profile.coins = 4200
 
 
+func _seg_masukgoogle() -> void:
+	_akun_contoh()
+	m.Social.backup_popup(m)
+	var box = m.overlay.find_children("*", "VBoxContainer", true, false)
+	var at: VBoxContainer = VBoxContainer.new()
+	var title = box.filter(func(b): return b.get_children().any(func(c): return c is LineEdit))[0]
+	title.add_child(at)
+	title.move_child(at, 4)
+	m.Social._google_box(m, at)
+	_sub("Masuk dengan Google ada di Akun & cadangan (contoh)")
+	for b in _buttons("Masuk dengan Google"):
+		load("res://hias.gd").spotlight(b)
+	await wait(3.2)
+	var field = at.find_children("*", "LineEdit", true, false)[0]
+	_sub("Pilih akun di browser, lalu ketik kode 8 huruf (simulasi)")
+	for i in "K7MQ4TZP".length():
+		field.text = "K7MQ4TZP".left(i + 1)
+		await wait(0.2)
+	await wait(1.2)
+	var end = m.Social.cloud(m, true, "Memulihkan cadangan...")
+	await wait(1.4)
+	end.call(true, "Progres dipulihkan")
+	await wait(1.6)
+	m.close_popup()
+	await wait(0.4)
+
+
+func _seg_hapusakun() -> void:
+	_akun_contoh()
+	m.Social.URL = "http://127.0.0.1:9/x"  # alamat mati di komputer ini: tombol server tampil, tidak ada data terkirim
+	m.Social.backup_popup(m)
+	m.Social.URL = ""
+	_sub("Hapus akun ada paling bawah, ditekan dua kali")
+	var scroll = m.overlay.find_children("*", "ScrollContainer", true, false)[0]
+	create_tween().tween_property(scroll, "scroll_vertical", 600, 1.2)
+	await wait(1.8)
+	for b in _buttons("Hapus akun"):
+		load("res://hias.gd").spotlight(b)
+		await wait(1.4)
+		b.pressed.emit()
+	_sub("Peringatan dulu: penghapusan tidak bisa dibatalkan")
+	await wait(2.6)
+	m.close_popup()
+	await wait(0.4)
+
+
 func _seg_akunbanyak() -> void:
 	_akun_contoh()
 	m.Social.backup_popup(m)

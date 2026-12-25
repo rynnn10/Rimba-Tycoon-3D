@@ -43,4 +43,33 @@ assert.strictEqual(rows[1][2], 'H4sIaaaa');
 assert.ok(gs.backup({ key, data: 'H4sIbbbb', base: 'baru' }).ok);
 assert.ok(gs.backup({ key, data: 'H4sIcccc' }).ok, 'game lama tetap bisa menyimpan');
 assert.strictEqual(gs.restore({ key, since: 'x' }).data, 'H4sIcccc');
+// masuk dengan Google: kode sekali pakai, hubungkan, ambil di perangkat lain, hapus akun
+const store = {};
+gs.GOOGLE_CLIENT_ID = 'klien';
+const books = { Profil: [['ID'], ['01234567'], ['lain0000']], Cadangan: [['ID'], ['01234567']] };
+gs.PropertiesService = { getScriptProperties: () => ({ getProperty: k => store[k] || null, setProperty: (k, v) => { store[k] = v; },
+  deleteProperty: k => { delete store[k]; }, getProperties: () => ({ ...store }) }) };
+gs.CacheService = { getScriptCache: () => ({ get: k => cache[k], put: (k, v) => { cache[k] = v; }, remove: k => { delete cache[k]; } }) };
+gs.hash = v => require('crypto').createHash('sha256').update(v).digest('hex');
+gs.Utilities = { getUuid: () => require('crypto').randomUUID() };
+let token = { aud: 'klien', iss: 'https://accounts.google.com', exp: 4e9, sub: '1' };
+gs.UrlFetchApp = { fetch: () => ({ getResponseCode: () => 200, getContentText: () => JSON.stringify(token) }) };
+gs.sheet = () => ({ getParent: () => ({ getSheetByName: n => books[n] && {
+  getLastRow: () => books[n].length, getRange: () => ({ getValues: () => books[n] }), deleteRow: i => books[n].splice(i - 1, 1) } }) });
+const login = () => gs.glogin({ game: 'rimba', token: 't' }).code;
+assert.ok(gs.claim({ game: 'rimba', code: login() }).error, 'tamu belum bisa menghubungkan');
+let code = login();
+assert.strictEqual(gs.claim({ game: 'rimba', code, key }).linked, true);
+assert.ok(gs.claim({ game: 'rimba', code }).error, 'kode sekali pakai');
+assert.strictEqual(gs.claim({ game: 'rimba', code: login() }).key, key);
+assert.ok(gs.claim({ game: 'lain', code: login(), key }).error, 'kode satu game tidak berlaku di game lain');
+token = { ...token, aud: 'orang-lain' };
+assert.ok(gs.glogin({ game: 'rimba', token: 't' }).error, 'token untuk aplikasi lain ditolak');
+token = { ...token, aud: 'klien' };
+store['c_AAAAAA'] = JSON.stringify({ owner: '01234567' });
+store['i_AAAAAA'] = '[]';
+store['c_BBBBBB'] = JSON.stringify({ owner: 'lain0000' });
+assert.ok(gs.gdelete({ game: 'rimba', token: 't' }).ok);
+assert.deepStrictEqual(Object.keys(store).sort(), ['c_BBBBBB']);
+assert.deepStrictEqual([books.Profil.length, books.Cadangan.length], [2, 1]);
 console.log('SERVER GAGAL: 0');

@@ -1,9 +1,8 @@
 {
-  "versi": "5.30.0",
+  "versi": "5.31.0",
   "tanggal": "25 Desember 2026",
   "fitur": [
-    {"id": "akunbanyak", "judul": "Satu akun banyak perangkat", "sebelum": "Progres APK dan web berjalan sendiri-sendiri", "sesudah": "Satu akun dipakai di APK, web, dan HP lain", "durasi": 10.0},
-    {"id": "animasicadangan", "judul": "Animasi cadangan", "sebelum": "Menyimpan dan memulihkan hanya tulisan kecil", "sesudah": "Animasi awan sampai berhasil atau gagal", "durasi": 8.0},
-    {"id": "keluarakun", "judul": "Keluar akun", "sebelum": "Tidak bisa keluar dari akun", "sesudah": "Keluar akun ke mode tamu, bisa masuk lagi", "durasi": 9.0}
+    {"id": "masukgoogle", "judul": "Masuk dengan Google", "sebelum": "Pindah perangkat harus ketik kode 16 huruf", "sesudah": "Cukup masuk Google, kode lama tetap bisa", "durasi": 10.0},
+    {"id": "hapusakun", "judul": "Hapus akun", "sebelum": "Akun di server tidak bisa dihapus sendiri", "sesudah": "Tombol Hapus akun di game dan halaman login", "durasi": 8.0}
   ]
 }
