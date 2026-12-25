@@ -37,3 +37,4 @@ godot/gas/.clasp.json
 godot/__pycache__/
 VIDEO-FITUR.mp4
 godot/android/
+__pycache__/
