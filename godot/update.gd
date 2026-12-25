@@ -1,4 +1,4 @@
-# Update terakhir: Senin, 21/12/2026 00:30 WIB
+# Update terakhir: Jumat, 25/12/2026 17:53 WIB
 extends Node
 const Hias := preload("res://hias.gd")
 # Update dari GitHub Releases (repo publik berisi APK) dan "Bagikan aplikasi".
@@ -64,6 +64,8 @@ static func pick(releases, current: String) -> Dictionary:
 
 
 func check(manual := false) -> void:
+	if OS.has_feature("web"):  # web selalu versi terbaru: muat ulang halaman
+		return
 	if checking or layer:
 		return
 	checking = true
@@ -404,6 +406,9 @@ func _send(activity, mime: String, text: String, title: String, file := "", pack
 # Salin APK yang terpasang (aslinya bernama base.apk) dengan nama game, lalu buka lembar "Bagikan" Android.
 # Bila berkasnya gagal dikirim, yang dibagikan tautan unduhnya.
 func share_app() -> void:
+	if OS.has_feature("web"):
+		share_text("Ayo main Rimba Tycoon di browser: " + WEB_URL)
+		return
 	var activity = _activity()
 	if activity == null:
 		message.emit("Bagikan hanya bisa di aplikasi HP.")
@@ -426,6 +431,9 @@ func share_app() -> void:
 			return
 	share_text("Ayo main Rimba Tycoon! Unduh APK terbaru:\n" + latest_url())  # ponytail: cadangan, tautan saja
 	message.emit("Berkas APK gagal dikirim, tautan unduh dibagikan. " + failed.left(100))
+
+
+const WEB_URL := "https://rynnn10.github.io/rimba-tycoon-rilis/play/"
 
 
 static func latest_url() -> String:

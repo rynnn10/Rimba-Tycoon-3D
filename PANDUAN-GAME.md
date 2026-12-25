@@ -1,7 +1,7 @@
-# Rimba Tycoon: Panduan Lengkap (v5.28.1)
+# Rimba Tycoon: Panduan Lengkap (v5.29.0)
 
 Dokumen ini menjelaskan cara bermain, fitur, dan cara kerja sistem. Tujuannya sebagai bahan diskusi dengan kolaborator dan AI.
-Terakhir diubah: Jumat, 25/12/2026 12:27 WIB. © 2026 Riyan.
+Terakhir diubah: Jumat, 25/12/2026 18:02 WIB. © 2026 Riyan.
 
 ## 1. Ringkasan
 
@@ -1120,6 +1120,12 @@ Rentang dan aturan khusus per `giftId` ada di `live-server/config/efek.json` (di
 Sama seperti Momo Games. Di halaman utama ada tombol **Donasi** di samping **Bagikan**, desainnya sama (v5.28.1; di layar 16:9 papan gudang sedikit dikecilkan supaya muat) (bisa dipindah atau disembunyikan di Atur halaman utama). Popup-nya berisi hati beranimasi (diam pada GRAFIS Hemat), QR, alamat `saweria.co/rynnnn10`, tombol **Dukung** (membuka browser) dan **Salin Link**.
 
 Saat pingsan ada pilihan **Dukung +1 Hati**: buka halaman dukungan, lalu **Lanjut Main +1 Hati** (hidup dengan 1 nyawa). Sekali per ronde, berbagi jatah dengan **Hidup lagi** berbayar koin (3 nyawa). Berlaku di mode yang sama dengan Hidup lagi: tidak di Mabar, Rantai Bos, Jaga Api, Tantangan Kilat, dan sesi LIVE. Karena itu layar pingsan sekarang muncul walau koin tidak cukup. Game tidak bisa memeriksa pembayaran: hati diberikan setelah halaman dibuka.
+
+### 4.49 Versi web (v5.29.0)
+
+Game bisa dimainkan di browser: **https://rynnn10.github.io/rimba-tycoon-rilis/play/**. Tiap `rilis.py` menerbitkan APK, web ikut diterbitkan dengan versi yang sama (`godot/alat/web.py`, preset ekspor "Web" tanpa thread). Muat pertama mengunduh sekitar 60 MB; sesudahnya disimpan browser. Di HP pakai posisi mendatar.
+
+Beda dengan APK: tidak ada Mabar Wi-Fi/hotspot (Mabar online tetap ada), tidak ada update dari GitHub atau video cara update (cukup muat ulang halaman), **Bagikan** membagikan tautan web, tidak ada notifikasi dan lokasi GPS. Mode LIVE hanya bisa ke server `wss://` (atau `ws://localhost`). Kemajuan tersimpan di browser itu saja, terpisah dari APK. Belum diuji di browser HP.
 
 ## 5. Sosial
 

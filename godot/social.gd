@@ -1,4 +1,4 @@
-# Update terakhir: Rabu, 23/12/2026 23:19 WIB
+# Update terakhir: Jumat, 25/12/2026 17:53 WIB
 # Profil, teman, dan lobi mabar. `m` = main.gd.
 extends RefCounted
 
@@ -648,9 +648,11 @@ static func lobby(m) -> void:
 	if not mabar.busy():
 		m._label(page, "Lomba Tebang (skor tertinggi menang) atau Lawan Bos Bersama (kalahkan satu bos berdua sampai berempat). Maksimal 4 orang.", 19, true, m.DIM)
 		var make: BoxContainer = m._box(page, false)
-		m._button(make, "Buat room Wi-Fi / hotspot", func():
-			mabar.host(false, me(m))
-			lobby(m), "", "main")
+		var web := OS.has_feature("web")  # browser tidak bisa jaringan Wi-Fi langsung
+		if not web:
+			m._button(make, "Buat room Wi-Fi / hotspot", func():
+				mabar.host(false, me(m))
+				lobby(m), "", "main")
 		if Fire.HOST != "":  # online hanya bila server.txt ikut dibangun
 			m._button(make, "Buat room online", func():
 				mabar.host(true, me(m))
@@ -660,7 +662,7 @@ static func lobby(m) -> void:
 		paste.name = "Tempel"
 		var join: BoxContainer = m._box(page, false)
 		var target := LineEdit.new()
-		target.placeholder_text = "IP host, atau tekan Cari room" if Fire.HOST == "" else "Kode room 6 angka, atau IP host (Wi-Fi)"
+		target.placeholder_text = "Kode room 6 angka" if web else "IP host, atau tekan Cari room" if Fire.HOST == "" else "Kode room 6 angka, atau IP host (Wi-Fi)"
 		target.text = m.found_host
 		target.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		join.add_child(target)
@@ -674,12 +676,13 @@ static func lobby(m) -> void:
 			lobby(m), "", "gold")
 		go.size_flags_horizontal = Control.SIZE_SHRINK_END
 		go.custom_minimum_size.x = 200
-		m._button(page, "Cari room di Wi-Fi ini", func():
-			m.searching = true
-			m.found_hosts.clear()
-			m.found_host = ""
-			net.search_lan()
-			lobby(m), "search")
+		if not web:
+			m._button(page, "Cari room di Wi-Fi ini", func():
+				m.searching = true
+				m.found_hosts.clear()
+				m.found_host = ""
+				net.search_lan()
+				lobby(m), "search")
 		return
 	var info := "Menghubungkan..."
 	var ips := []

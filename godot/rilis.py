@@ -146,6 +146,9 @@ def main():
                 f"release: v{version} - {notes}" + os.environ.get("COMMIT_TRAILER", ""))
         run("git", "push", "-q")
         print(f"terbit: https://github.com/{REPO}/releases/tag/v{version}")
+        sys.path.insert(0, "alat")
+        import web  # versi web ikut versi yang sama
+        web.main(True, f"v{version}")
 
 
 if __name__ == "__main__":

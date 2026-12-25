@@ -1,5 +1,5 @@
 extends Node
-# Update terakhir: Rabu, 23/12/2026 23:19 WIB
+# Update terakhir: Jumat, 25/12/2026 17:53 WIB
 # Video fitur tiap rilis. Daftar segmen = baru.json; tiap "id" wajib punya fungsi _seg_<id> di bawah.
 #   python alat/video.py
 # Hasilnya ../VIDEO-FITUR.mp4 (ditimpa tiap update), ikut diunggah rilis.py bersama APK.
@@ -1784,6 +1784,26 @@ func _seg_modelive() -> void:
 	m.show_menu()
 	m._live_switch(false)
 	await wait(0.5)
+
+
+func _seg_versiweb() -> void:
+	m.show_menu()
+	_lift(false)
+	var layer := CanvasLayer.new()
+	layer.layer = 8
+	add_child(layer)
+	var pic := TextureRect.new()
+	pic.texture = ImageTexture.create_from_image(Image.load_from_file(ProjectSettings.globalize_path("res://alat/web_shot.jpg")))
+	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	pic.size = Vector2(1280, 720)
+	pic.pivot_offset = Vector2(640, 360)
+	layer.add_child(pic)
+	_sub("Tangkapan layar versi web di Chrome: tanpa pasang apa pun")
+	pic.create_tween().tween_property(pic, "scale", Vector2(1.12, 1.12), 7.5)
+	await wait(3.8)
+	_sub("Alamat: rynnn10.github.io/rimba-tycoon-rilis/play")
+	await wait(4.0)
+	layer.queue_free()
 
 
 func _seg_posisidonasi() -> void:

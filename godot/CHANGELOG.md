@@ -1,5 +1,8 @@
 # Riwayat versi
 
+## 5.29.0 (2026-12-25)
+- Hanya bisa dimainkan lewat APK => Ada versi web, ikut versi yang sama tiap rilis
+
 ## 5.28.1 (2026-12-25)
 - Donasi di kanan bawah jam, warna merah => Di samping Bagikan, desain sama dengan tombol atas
 

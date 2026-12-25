@@ -1,4 +1,4 @@
-# Update terakhir: Rabu, 23/12/2026 23:19 WIB
+# Update terakhir: Jumat, 25/12/2026 17:53 WIB
 # Popup di luar babak: toko, misi, karakter, rekor. `m` = main.gd (pembantu tombol/label ada di sana).
 extends RefCounted
 
@@ -238,7 +238,7 @@ static func stage(m, parent: Node, size: Vector2) -> SubViewport:
 	view.own_world_3d = true
 	view.transparent_bg = true
 	# MSAA di HP membocorkan memori (godot#126228)
-	view.msaa_3d = Viewport.MSAA_DISABLED if Sfx.low() or OS.has_feature("mobile") else Viewport.MSAA_2X
+	view.msaa_3d = Viewport.MSAA_DISABLED if Sfx.low() or OS.has_feature("mobile") or OS.has_feature("web") else Viewport.MSAA_2X
 	box.add_child(view)
 	var env := WorldEnvironment.new()
 	env.environment = Environment.new()

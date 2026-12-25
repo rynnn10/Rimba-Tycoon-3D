@@ -35,6 +35,7 @@ Godot is at `~/Godot472/bin/Godot_v4.7.2-stable_win64_console.exe`.
 - Server test (no network): `node godot/alat/uji_server.js`, must print SERVER GAGAL: 0.
 - Server changes: `cd gas; clasp push -f; clasp deploy -i <existing deployment id>` (keeps the URL).
 - Mode LIVE (TikTok, build uji): `live.gd` (WebSocket client, queue, `Live.check`, `live.json` store) lives only while the BIASA|LIVE switch is on LIVE; `game.gd` `_live()` is the only entry (`apply({"t":"live",...})`, effect names in `Game.LIVE_FX`); `main.gd` swaps `profile` for a copy in LIVE rounds (`live_run`, `real_profile`, restored in `show_menu`) and `save_profile`/`keep`/`forget`/`Social.sync_profile` are guarded. `../live-server/` (Node/TypeScript, not in the APK): `npm test`, `npm run check`; effect rules in `live-server/config/efek.json`. Tests: `tests.gd` `_uji_527`, `alat/uji_ui.gd -- --live` (6th parallel process), server `npm test`.
+- `alat/web.py` — exports the "Web" preset to `build/web`; `--unggah` puts it in `play/` of the releases repo (`rilis.py` calls it). Guard Android-only features with `OS.has_feature("web")`.
 - `world.gd` — 3D view only. `main.gd` — menu, HUD, touch controls, popups (settings, complaint, history).
 - `update.gd` — auto update from GitHub Releases (`rynnn10/rimba-tycoon-rilis`), share APK, WhatsApp complaint.
 - `sfx.gd` — sound, music, saved options and records. `alat/tutorial.gd` — records `media/cara-update.ogv`.

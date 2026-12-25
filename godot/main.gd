@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 25/12/2026 11:13 WIB
+# Update terakhir: Jumat, 25/12/2026 17:53 WIB
 # Menu, HUD, kontrol sentuh, popup. Aturan di game.gd, tampilan 3D di world.gd.
 extends Node
 
@@ -15,7 +15,7 @@ const Donasi := preload("res://donasi.gd")
 const Hias := preload("res://hias.gd")
 const Panduan := preload("res://panduan.gd")
 const BASE_FONT := preload("res://font/fredoka.ttf")
-const UPDATED := "Jumat, 25/12/2026 12:27 WIB"  # diisi otomatis oleh rilis.py
+const UPDATED := "Jumat, 25/12/2026 18:02 WIB"  # diisi otomatis oleh rilis.py
 const INK := Color("f8fafc")
 const DIM := Color("a5b4cf")
 const GOLD := Color("ffd166")
@@ -3107,6 +3107,8 @@ func show_live() -> void:
 	last_popup = "live"
 	var list := _scroll(v, 360)
 	_label(list, "Hubungkan ke live-server di laptop (lihat live-server/README.md). Alamat dan username tersimpan; kode pairing hanya di layar ini.", 17, true, DIM)
+	if OS.has_feature("web"):
+		_label(list, "Versi web: browser menolak ws:// ke IP lain. Pakai wss://, atau ws://localhost di laptop server.", 15, true, GOLD)
 	var fields := {}
 	for row in [["url", "Alamat server (ws://IP:8080 atau wss://...)", live_store.url], ["code", "Kode pairing (dari layar server)", live.code], ["user", "Username TikTok (tanpa @)", live_store.user]]:
 		_label(list, row[1], 15, false, DIM)
@@ -4731,9 +4733,10 @@ func show_settings() -> void:
 	_button(g, "Pengaduan: bug, kritik, saran", _open_complaint, "flag", "gold")
 	_button(g, "Data uji HP (%d/50 sesi)" % telemetry_rows().size(), show_test_data, "info")
 	_button(g, "Riwayat versi (v%s)" % Update.version(), show_history, "book-open")
-	if not playing:
+	if not playing and not OS.has_feature("web"):
 		_button(g, "Cek versi terbaru", func(): Update.check(true), "refresh-cw")
-	_button(g, "Video cara update", Update.show_tutorial, "video")
+	if not OS.has_feature("web"):
+		_button(g, "Video cara update", Update.show_tutorial, "video")
 	_button(g, "Kredit aset", show_credits, "info")
 	if g.get_child_count() % 2 == 1:  # tombol terakhir yang sendirian melebar selebar dua kolom
 		var last := g.get_child(-1)

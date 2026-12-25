@@ -1,7 +1,7 @@
 {
-  "versi": "5.28.1",
+  "versi": "5.29.0",
   "tanggal": "25 Desember 2026",
   "fitur": [
-    {"id": "posisidonasi", "judul": "Tombol Donasi pindah", "sebelum": "Donasi di kanan bawah jam, warna merah", "sesudah": "Di samping Bagikan, desain sama dengan tombol atas", "durasi": 6.0}
+    {"id": "versiweb", "judul": "Main di browser", "sebelum": "Hanya bisa dimainkan lewat APK", "sesudah": "Ada versi web, ikut versi yang sama tiap rilis", "durasi": 8.0}
   ]
 }
