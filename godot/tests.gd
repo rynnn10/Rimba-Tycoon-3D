@@ -1,4 +1,4 @@
-# Update terakhir: Senin, 21/12/2026 10:58 WIB
+# Update terakhir: Jumat, 25/12/2026 11:13 WIB
 # godot --headless --path . --script tests.gd
 extends SceneTree
 
@@ -564,6 +564,12 @@ func _init() -> void:
 	f.s.over = true
 	f.s.hearts = 0
 	check(not f.revive(), "hidup lagi hanya sekali")
+	f.s.revived = false
+	f.s.over = true
+	f.s.hearts = 0
+	check(f.revive(1) and f.s.hearts == 1 and not f.revive(1), "dukungan: +1 hati, sekali per ronde")
+	var dona = load("res://donasi.gd")
+	check(dona.URL.length() <= 32 and dona.matrix(dona.URL).size() == dona.N, "dukungan: link Saweria muat di QR")
 	var boss := new_game(3)
 	boss.apply({"t": "tick", "dt": 25.0, "at": Vector2.ZERO})
 	boss.apply({"t": "tick", "dt": 0.1, "at": Vector2.ZERO})
@@ -1851,6 +1857,7 @@ func _init() -> void:
 
 	_uji_525()
 	_uji_526()
+	_uji_527()
 
 	if not "--tanpa-ui" in OS.get_cmdline_user_args():  # uji layar boleh dijalankan terpisah, bersamaan
 		var popups := _start_popups()  # lima ukuran layar, jalan bersamaan dengan uji layar lain
@@ -1870,13 +1877,13 @@ func _init() -> void:
 func _start_popups() -> Array:
 	var before := OS.get_environment("APPDATA")
 	var out := []
-	for i in 5:
+	for i in 6:  # 0-4: popup per ukuran layar, 5: Mode LIVE (profil, simpanan, saklar)
 		var home := OS.get_cache_dir().path_join("rimba_uji_popup%d" % i)
 		DirAccess.make_dir_recursive_absolute(home)
 		var report := home.path_join("hasil.txt")
 		DirAccess.remove_absolute(report)
 		OS.set_environment("APPDATA", home)
-		out.append([OS.create_process(OS.get_executable_path(), ["--headless", "--log-file", report, "--path", ProjectSettings.globalize_path("res://"), "alat/uji_ui.tscn", "--", "--popup", "--layar=%d" % i]), report])
+		out.append([OS.create_process(OS.get_executable_path(), ["--headless", "--log-file", report, "--path", ProjectSettings.globalize_path("res://"), "alat/uji_ui.tscn", "--"] + (["--popup", "--layar=%d" % i] if i < 5 else ["--live"])), report])
 	OS.set_environment("APPDATA", before)
 	return out
 
@@ -1985,3 +1992,166 @@ func _uji_525() -> void:
 	var long := JSON.stringify(foes.map(func(f): return f.map(func(x): return {"v2": [x.x, x.y]} if x is Vector2 else x)))
 	print("paket 20 musuh: ", long.length(), " -> ", short.length(), " byte")
 	check(short.length() < long.length() * 0.8, "paket online lebih pendek")
+
+
+# Mode LIVE (v5.28): aturan murni, pemeriksaan pesan, antrean. Layar dan profil ada di alat/uji_ui.gd (uji_527).
+func _uji_527() -> void:
+	var Live = load("res://live.gd")
+	# Mode Biasa tidak berubah: aksi dan benih tetap memberi hasil yang sama dengan sebelum mode LIVE ada (sidik dicatat sebelum perubahan)
+	var sidik := {"bertahan": "d6b33ea06c3d8e0277df24b2ac2a22c7", "api": "84d7437cea843e84484f6fe6878e1fbe", "buru": "1eefd753e111c22cbb383dfe8add7132"}
+	for how in sidik:
+		var g := Game.new()
+		g.setup(1 if how != "api" else 0, 123, {"coop": 0}, how)
+		for i in 1500:
+			var at := Vector2.from_angle(i * 0.013) * 4.0
+			g.apply({"t": "tick", "dt": 0.1, "at": at, "air": false})
+			if i % 4 == 0:
+				g.apply({"t": "attack", "at": at})
+			if i % 50 == 25:
+				g.apply({"t": "skill", "at": at})
+		var d: Dictionary = g.s.duplicate(true)
+		d.erase("live")
+		d.erase("live_n")
+		check(var_to_str(d).md5_text() == sidik[how], "Mode Biasa tidak berubah: %s" % how)
+
+	for how in ["bertahan", "api", "buru"]:
+		var off := Game.new()
+		off.setup(1 if how == "bertahan" else 0, 5, {}, how)
+		var before := var_to_str(off.s)
+		check(off.apply({"t": "live", "fx": "senjata_emas", "user": "A"}).is_empty() and var_to_str(off.s) == before, "tanpa s.live efek ditolak (%s)" % how)
+
+		var g := Game.new()
+		g.setup(1 if how == "bertahan" else 0, 5, {}, how)
+		g.s.live = true
+		g.s.rage = 0.0
+		g.apply({"t": "live", "fx": "jurus_10", "user": "A"})
+		check(is_equal_approx(g.s.rage, 10.0), "jurus_10 mengisi 10%% (%s)" % how)
+		g.s.hearts = 1
+		if how == "api":
+			g.s.fire.hp = 50.0
+			g.apply({"t": "live", "fx": "nyawa", "user": "A"})
+			check(is_equal_approx(g.s.fire.hp, 55.0) and g.s.hearts == 1, "nyawa di Jaga Api: api pulih 5%")
+		else:
+			g.apply({"t": "live", "fx": "nyawa", "user": "A"})
+			check(g.s.hearts == 2, "nyawa pulih 1 (%s)" % how)
+		g.apply({"t": "live", "fx": "senjata_emas", "user": "A", "dur": 99})
+		check(is_equal_approx(g.s.golden, 15.0), "durasi dijepit 15 detik")
+		g.s.golden = 0.0
+		g.apply({"t": "live", "fx": "senjata_emas", "user": "A"})
+		check(is_equal_approx(g.s.golden, 8.0), "Senjata Emas 8 detik")
+		g.s.shield = 0.0
+		var out := g.apply({"t": "live", "fx": "bom_perisai", "user": "A", "at": Vector2.ZERO})
+		check(g.s.shield >= 8.0 and out.any(func(e): return e.e == "item" and e.type == "bom"), "bom area dan perisai")
+		g.s.fever = 0.0
+		out = g.apply({"t": "live", "fx": "demam_rimba", "user": "A"})
+		check(g.s.fever >= 8.0 and is_equal_approx(g.s.rage, Game.RAGE) and out.any(func(e): return e.e == "demam"), "Demam Rimba dan JURUS penuh")
+		g.apply({"t": "live", "fx": "magnet", "user": "A"})
+		g.s.shield = 0.0
+		g.apply({"t": "live", "fx": "perisai", "user": "A"})
+		g.apply({"t": "live", "fx": "jam_beku", "user": "A"})
+		check(g.s.magnet >= 8.0 and g.s.shield >= 8.0 and g.s.frozen >= 5.0, "magnet, perisai, jam beku")
+		check(g.apply({"t": "live", "fx": "bom_nuklir", "user": "A"}).is_empty() and g.apply({"t": "live", "fx": "", "user": "A"}).is_empty(), "efek tak dikenal ditolak")
+
+		var mine := Game.new()
+		mine.setup(1 if how == "bertahan" else 0, 5, {}, how)
+		mine.s.live = true
+		mine.s.enemies.clear()
+		out = mine.apply({"t": "live", "fx": "kera_penjarah", "user": "Z".repeat(40), "at": Vector2.ZERO})
+		var kera: Dictionary = mine.s.enemies[0]
+		check(kera.kind == "kera" and kera.nick.length() == 20 and kera.live and out.any(func(e): return e.e == "spawn"), "Kera Penjarah bernama pengirim (maks 20 huruf)")
+		out = mine.apply({"t": "live", "fx": "musuh_elit", "user": "Boss", "at": Vector2.ZERO})
+		var elit: Dictionary = mine.s.enemies[1]
+		check(elit.get("elite", false) and elit.live_elite and elit.nick == "Boss", "MUSUH elit bernama pengirim")
+		mine.s.hearts = 1
+		mine._reward(elit, 1.0)
+		check(mine.s.hearts == mine.s.max_hearts, "elit LIVE kalah: nyawa penuh")
+		mine.s.enemies.clear()
+		for i in 6:
+			mine.apply({"t": "live", "fx": "kera_penjarah", "user": "B%d" % i, "at": Vector2.ZERO})
+		check(mine.s.enemies.filter(func(f): return f.get("live", false)).size() == 3, "paling banyak 3 MUSUH LIVE hidup (%s)" % how)
+		check(mine.apply({"t": "live", "fx": "kera_penjarah", "user": "X", "at": Vector2.ZERO})[0].e == "live_wait", "MUSUH keempat menunggu")
+		mine.s.enemies.clear()
+		for i in 15:
+			mine.spawn_foe("kroco", Vector2(i, 1))
+		check(mine.apply({"t": "live", "fx": "musuh_elit", "user": "X", "at": Vector2.ZERO})[0].e == "live_wait" and mine.s.enemies.size() == 15, "total MUSUH 15: elit menunggu")
+		mine.s.coop = 2
+		check(mine.apply({"t": "live", "fx": "magnet", "user": "A"}).is_empty(), "Mabar tidak menerima efek LIVE")
+		mine.s.coop = 1
+		mine.s.down = 3.0
+		check(mine.apply({"t": "live", "fx": "magnet", "user": "A"})[0].e == "live_wait", "pemain pingsan: efek menunggu")
+	var other := Game.new()
+	other.setup(1, 5, {}, "babak")
+	other.s.live = true
+	check(other.apply({"t": "live", "fx": "magnet", "user": "A"}).is_empty(), "mode di luar Bertahan, Jaga Api, Perburuan Bos tidak menerima efek")
+
+	# pesan dari server
+	var ok := {"v": 1, "id": "a1", "type": "gift", "user": "Nama", "gift": "Mawar", "count": 5, "coins": 50, "effect": "senjata_emas", "params": {"dur": 8}}
+	var mix := func(extra: Dictionary) -> Dictionary: return ok.merged(extra, true)
+	check(Live.check(ok).effect == "senjata_emas" and Live.check(ok).count == 5, "pesan sah diterima")
+	for bad in [null, "x", 5, [], {}, mix.call({"v": 2}), mix.call({"id": ""}), mix.call({"id": "x".repeat(65)}), mix.call({"effect": "bom_nuklir"}), mix.call({"type": "hadiah"})]:
+		check(Live.check(bad).is_empty(), "pesan rusak ditolak: %s" % str(bad).left(30))
+	var wild: Dictionary = Live.check(mix.call({"count": 99999999, "coins": -5, "user": "A\u0001B" + "C".repeat(40), "params": {"dur": 9999}}))
+	check(wild.count == 9999 and wild.coins == 0 and wild.dur == 15.0 and wild.user.length() == 20 and not "\u0001" in wild.user, "angka dijepit, nama dibersihkan dan dipotong")
+	check(Live.check(mix.call({"count": "abc", "params": "x"})).count == 1, "angka rusak tidak membuat macet")
+	for url in ["wss://live.contoh.com", "ws://localhost:8080", "ws://127.0.0.1", "ws://192.168.1.5:8080", "ws://10.0.0.2", "ws://172.16.0.1", "ws://100.64.1.2:9", "ws://100.127.0.1", "ws://pc.local:1"]:
+		check(Live.url_ok(url), "alamat boleh: " + url)
+	for url in ["", "ws://", "ws://contoh.com", "ws://8.8.8.8", "ws://172.32.0.1", "ws://100.128.0.1", "ws://100.63.0.1", "http://localhost", "wss://", "localhost:8080"]:
+		check(not Live.url_ok(url), "alamat ditolak: " + url)
+
+	# antrean
+	var q = Live.new()
+	check(q.push(ok) and not q.push(ok) and q.counts.ganda == 1 and q.queue.size() == 1, "ID ganda ditolak")
+	check(not q.push({"v": 1}) and q.counts.rusak == 1, "pesan rusak dihitung, tidak membuat macet")
+	q.queue.clear()
+	q.seen.clear()
+	q.push(mix.call({"id": "s50", "count": 50, "coins": 500, "effect": "demam_rimba"}))
+	check(q.queue.size() == 1 and q.queue[0].count == 50, "streak x50: satu proses berjumlah 50")
+	q.queue.clear()
+	for i in 3:
+		q.push(mix.call({"id": "m%d" % i}))
+	check(q.queue.size() == 1 and q.counts.gabung == 2, "efek sejenis yang menunggu digabung")
+	q.queue.clear()
+	q.counts = {"masuk": 0, "ganda": 0, "rusak": 0, "gabung": 0, "ganti": 0}
+	var names := ["senjata_emas", "magnet", "perisai", "musuh_elit", "kera_penjarah", "jurus_10", "demam_rimba"]
+	for i in 200:  # banjir 200 gift
+		q.push(mix.call({"id": "f%d" % i, "effect": names[i % names.size()]}))
+	check(q.queue.size() <= Live.MAX_QUEUE and q.counts.masuk == 200, "banjir 200 gift: antrean dibatasi")
+	check(q.queue.size() + q.counts.gabung + q.counts.ganti == 200, "banjir 200 gift: tidak ada yang hilang diam-diam")
+	var applied := 0
+	var shots := 0
+	var game := Game.new()
+	game.setup(1, 9, {}, "bertahan")
+	game.s.live = true
+	game.s.enemies.clear()
+	var guard := 0
+	while (not q.queue.is_empty() or q.spill > 0) and guard < 5000:  # tiap langkah 0,5 detik: paling banyak 2 efek per detik
+		guard += 1
+		q.gap = 0.0
+		var item: Dictionary = q.take(false)
+		if item.is_empty():
+			break
+		var res := game.apply({"t": "live", "fx": item.effect, "user": item.user, "dur": item.dur, "at": Vector2.ZERO})
+		if res.size() > 0 and res[0].e == "live_wait":
+			q.hold(item)
+			game.s.enemies.clear()  # MUSUH dikalahkan: antrean jalan lagi
+			continue
+		applied += 1
+		shots = maxi(shots, game.s.enemies.filter(func(f): return f.get("live", false)).size())
+	check(guard < 5000 and shots <= 3 and applied > 0, "banjir 200 gift: habis diproses, MUSUH LIVE paling banyak 3")
+	check(q.take(true).is_empty(), "efek menunggu saat permainan sibuk")
+	q.push(mix.call({"id": "w1"}))
+	q.gap = 0.0
+	check(q.take(false).effect == "senjata_emas" and q.take(false).is_empty(), "paling banyak 2 efek per detik")
+	q.free()
+	var r = Live.new()
+	r.wanted = true
+	var waits := []
+	for i in 7:
+		r._lost()
+		waits.append(r.retry_in)
+	check(waits == [1.0, 2.0, 4.0, 8.0, 16.0, 30.0, 30.0], "sambung ulang dengan jeda bertahap: %s" % str(waits))
+	r.push(ok)
+	r.stop()
+	check(r.state == "mati" and r.queue.is_empty() and not r.wanted and r.peer == null, "stop: antrean kosong, tidak menyambung lagi")
+	check(not r.start("ws://8.8.8.8:1", "1", "a") and r.state == "putus" and not r.wanted, "alamat publik tanpa wss:// ditolak")
+	r.free()

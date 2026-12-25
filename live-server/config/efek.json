@@ -1,0 +1,18 @@
+{
+  "tiers": [
+    { "min": 1, "max": 9, "effect": "jurus_10" },
+    { "min": 10, "max": 49, "effect": "nyawa" },
+    { "min": 50, "max": 99, "effect": "senjata_emas", "params": { "dur": 8 } },
+    { "min": 100, "max": 499, "effect": "bom_perisai" },
+    { "min": 500, "max": 999, "effect": "demam_rimba", "params": { "dur": 8 } },
+    { "min": 1000, "max": null, "effect": "musuh_elit" }
+  ],
+  "gifts": {},
+  "like": { "every": 100, "effect": "magnet" },
+  "follow": { "effect": "perisai", "oncePerUser": true },
+  "comments": [
+    { "word": "kera", "effect": "kera_penjarah", "perUserMs": 15000, "globalMs": 5000 },
+    { "word": "beku", "effect": "jam_beku", "perUserMs": 0, "globalMs": 60000 }
+  ],
+  "streakIdleMs": 10000
+}

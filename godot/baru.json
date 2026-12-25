@@ -1,8 +1,8 @@
 {
-  "versi": "5.27.0",
-  "tanggal": "21 Desember 2026",
+  "versi": "5.28.0",
+  "tanggal": "23 Desember 2026",
   "fitur": [
-    {"id": "pindahhost", "judul": "Host online pindah", "sebelum": "Host online keluar, room tutup", "sesudah": "Pemain tertua jadi host, room lanjut", "durasi": 11.0},
-    {"id": "misibersama", "judul": "Misi bersama", "sebelum": "Ekspedisi dan Gua hanya sendiri", "sesudah": "Main bersama sampai empat orang, bos dibagi", "durasi": 13.0}
+    {"id": "modelive", "judul": "Mode LIVE TikTok", "sebelum": "Game hanya dimainkan sendiri", "sesudah": "Gift, like, dan komentar penonton memengaruhi ronde (profil tetap aman)", "durasi": 14.0},
+    {"id": "donasi", "judul": "Donasi Saweria", "sebelum": "Tak ada cara mendukung pengembang", "sesudah": "Tombol Donasi dengan QR, dan Dukung +1 Hati saat pingsan", "durasi": 8.0}
   ]
 }

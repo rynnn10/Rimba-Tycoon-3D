@@ -1,5 +1,5 @@
 extends RefCounted
-# Update terakhir: Senin, 21/12/2026 10:58 WIB
+# Update terakhir: Jumat, 25/12/2026 11:13 WIB
 # Tiap popup harus utuh di area aman pada lima ukuran layar. Dipanggil uji_ui.gd (atau: ... alat/uji_ui.tscn -- --popup).
 
 const Screens := preload("res://screens.gd")
@@ -202,6 +202,8 @@ func _all(results_fit: bool) -> void:
 			m.open_link({"t": "lan", "ip": "192.168.1.2", "p": 7777, "m": "", "v": "", "k": ""})
 			Sfx.opt.name = name_before,
 		"mabar": Social.lobby.bind(m),
+		"donasi": load("res://donasi.gd").popup.bind(m),
+		"donasi pingsan": load("res://donasi.gd").popup.bind(m, true, true),
 	}
 	for tab in Panduan.INFO_TABS.size():
 		list["info %d" % tab] = Panduan.info.bind(m, tab)
@@ -240,6 +242,42 @@ func _all(results_fit: bool) -> void:
 		mb.coop = false
 		mb.api = false
 		mb.net.set_process(true)
+	# Mode LIVE: pengaturan, tes efek, tawaran beralih, kartu mode, hasil sesi, jeda
+	var berkas: String = load("res://live.gd").STORE
+	var lama = FileAccess.get_file_as_bytes(berkas) if FileAccess.file_exists(berkas) else null
+	m.close_popup()
+	m.show_menu()
+	await m.get_tree().process_frame
+	m._live_switch(true)
+	await _one("pengaturan LIVE", m.show_live)
+	await _one("tes efek LIVE", m.show_live_test)
+	await _one("hanya mode biasa", m.live_ask.bind("Mabar"))
+	await _one("main (LIVE aktif)", Screens.play_menu.bind(m))
+	for how in ["bertahan", "api", "buru"]:
+		for won in [false, true]:
+			m.close_popup()
+			m.start(1 if how == "bertahan" else 0, how)
+			await m.get_tree().process_frame
+			m.live_stats = {"who": {"Penonton Dengan Nama Panjang Sekali": 123456, "Budi": 2, "Cici": 1, "Dedi": 1}, "fx": {"perisai": 4, "musuh_elit": 2, "magnet": 1}}
+			m.game.s.score = 99999 if won else 100
+			m.game.s.live_n = 7
+			m.playing = false
+			m.game.s.over = true
+			m._live_results(3 if won else 0, not won)
+			for i in 5:
+				await m.get_tree().process_frame
+			await _check("hasil LIVE %s %s" % [how, "menang" if won else "kalah"], results_fit)
+			m.show_menu()
+			await m.get_tree().process_frame
+	m.start(1, "bertahan")
+	await m.get_tree().process_frame
+	await _one("jeda LIVE", m.show_pause)
+	m.show_menu()
+	m._live_switch(false)
+	if lama != null:
+		FileAccess.open(berkas, FileAccess.WRITE).store_buffer(lama)
+	else:
+		DirAccess.remove_absolute(berkas)
 	# jeda, berkah, keluar sesi, lanjutkan, hidup lagi, bertumpuk di atas hasil
 	m.close_popup()
 	m.start(1)

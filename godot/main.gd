@@ -1,4 +1,4 @@
-# Update terakhir: Senin, 21/12/2026 10:58 WIB
+# Update terakhir: Jumat, 25/12/2026 11:13 WIB
 # Menu, HUD, kontrol sentuh, popup. Aturan di game.gd, tampilan 3D di world.gd.
 extends Node
 
@@ -10,10 +10,12 @@ const Mabar := preload("res://mabar.gd")
 const Lokasi := preload("res://lokasi.gd")
 const Lapor := preload("res://lapor.gd")
 const Pengingat := preload("res://pengingat.gd")
+const Live := preload("res://live.gd")
+const Donasi := preload("res://donasi.gd")
 const Hias := preload("res://hias.gd")
 const Panduan := preload("res://panduan.gd")
 const BASE_FONT := preload("res://font/fredoka.ttf")
-const UPDATED := "Senin, 21/12/2026 11:00 WIB"  # diisi otomatis oleh rilis.py
+const UPDATED := "Jumat, 25/12/2026 11:40 WIB"  # diisi otomatis oleh rilis.py
 const INK := Color("f8fafc")
 const DIM := Color("a5b4cf")
 const GOLD := Color("ffd166")
@@ -84,6 +86,16 @@ var mabar: Node
 var racing := false  # babak ini lomba mabar
 var team_run := ""  # misi bersama yang sedang jalan ("ekspedisi" / "gua"); tetap terisi saat pindah zona / ruang
 var team_seed := 0
+var live_mode := false  # saklar BIASA | LIVE di menu utama (selalu mulai BIASA; tidak disimpan)
+var live: Node  # penghubung LIVE: hanya ada selama saklar LIVE menyala
+var live_run := false  # ronde yang sedang jalan adalah sesi LIVE (dikunci saat ronde mulai)
+var real_profile := {}  # profil asli selama sesi LIVE; sesi memakai salinan yang dibuang sesudahnya
+var live_fx_on := true  # saklar Efek LIVE di menu Jeda
+var live_store := {"url": "", "user": "", "best": {}, "feed": true}
+var live_stats := {"who": {}, "fx": {}}  # hanya di memori, hilang saat ronde berikutnya
+var live_feed: Array = []
+var live_panel: Control
+var live_rows: Array = []
 var online_run := false  # lomba lewat internet: angka dari HP teman tidak bisa dipercaya
 var found_host := ""  # IP room yang ditemukan di Wi-Fi
 var found_hosts := {}  # ip -> nama host, semua room yang ketemu selama mencari
@@ -463,7 +475,7 @@ func _ask_quit() -> void:
 
 # Gua Rahasia, World Boss, dan Mabar hilang begitu ditinggalkan.
 func _unsaved() -> bool:
-	return playing and game != null and not game.s.over and (racing or mode in ["gua", "raya", "rantai", "api", "kilat"])
+	return playing and game != null and not game.s.over and (racing or live_run or mode in ["gua", "raya", "rantai", "api", "kilat"])
 
 
 func _leave() -> void:
@@ -492,6 +504,14 @@ func start(level: int, how := "babak", carry := {}, seed_value := 0) -> void:
 	save_wait = 3.0
 	if team_run != "" and how != team_run:
 		team_run = ""
+	_live_end()
+	live_run = live_mode and how in Game.LIVE_MODES and seed_value == 0 and team_run == "" and not carry.has("resume")
+	if live_run:  # profil asli aman di real_profile; ronde ini bekerja di salinan
+		real_profile = profile
+		profile = profile.duplicate(true)
+		live_stats = {"who": {}, "fx": {}}
+		live_feed.clear()
+		live_fx_on = true
 	if team_run != "" and seed_value == 0:  # pindah zona / ruang dalam misi bersama
 		seed_value = team_seed + 977 * int(carry.get("room", carry.get("zone", 0)))
 	racing = (how in ["babak", "buru", "api"] and seed_value != 0) or team_run != ""
@@ -500,6 +520,8 @@ func start(level: int, how := "babak", carry := {}, seed_value := 0) -> void:
 	mode = how
 	game = Game.new()
 	look = profile.duplicate(true)
+	if live_run:
+		look.meal = ""  # bekal tidak terpakai di sesi LIVE
 	if how == "latih":
 		trial = carry
 		look.char = carry.char
@@ -525,10 +547,11 @@ func start(level: int, how := "babak", carry := {}, seed_value := 0) -> void:
 		look.gaya = carry.get("gaya", [0, 0, 0])
 		look.buffs = carry.get("buffs", [])
 	look.now = int(Time.get_unix_time_from_system())
-	look.mods = mods.filter(func(id): return how in Data.CHALLENGES[id].modes) if not racing else []
+	look.mods = mods.filter(func(id): return how in Data.CHALLENGES[id].modes) if not (racing or live_run) else []
 	look.coop = mabar.seats.size() if racing and mabar.coop else 0
 	Meta.tasks(profile, Screens.today())
 	game.setup(level, seed_value, look, how)
+	game.s.live = live_run
 	if racing:
 		mabar.mine.area = _area()
 	sim_tick = 0.0
@@ -946,7 +969,7 @@ func level_arg() -> int:
 
 
 func keep() -> void:
-	if not game or not playing or racing or game.s.over or mode in ["latih", "ajar", "gua", "desa", "raya", "rantai", "api", "kilat"]:  # tidak bisa dilanjutkan
+	if not game or not playing or racing or live_run or game.s.over or mode in ["latih", "ajar", "gua", "desa", "raya", "rantai", "api", "kilat"]:  # tidak bisa dilanjutkan
 		return
 	var f := FileAccess.open(save_path(mode), FileAccess.WRITE)
 	if f:
@@ -965,11 +988,16 @@ func saved(how: String) -> Dictionary:
 
 
 func forget(how: String) -> void:
+	if live_run:  # simpanan Mode Biasa tidak disentuh
+		return
 	DirAccess.remove_absolute(save_path(how))
 
 
 # Kartu mode: tawarkan melanjutkan bila ada simpanan, kalau tidak langsung jalan.
 func enter(how: String, fresh: Callable) -> void:
+	if live_mode and how in Game.LIVE_MODES:  # sesi LIVE tidak bisa dilanjutkan dan tidak menyentuh simpanan
+		fresh.call()
+		return
 	var data := saved(how)
 	if data.is_empty():
 		fresh.call()
@@ -1019,6 +1047,8 @@ func _announce_level() -> void:
 
 
 func save_profile() -> void:
+	if live_run:  # satu pintu: sesi LIVE tidak pernah menulis profil
+		return
 	_announce_level()
 	Sfx.set_opt("profile", profile.duplicate(true))
 	_sync_menu.call_deferred()
@@ -1082,6 +1112,10 @@ func _process(delta: float) -> void:
 		if pending.wait <= 0.0:
 			_react(game.apply(pending.action))
 			pending = {}
+	if live_run and live_fx_on and not game.s.over:
+		var gift: Dictionary = live.take(false) if live else {}
+		if not gift.is_empty():
+			_live_apply(gift)
 	_react(game.apply({"t": "tick", "dt": delta, "at": world.pos2(), "air": world.airborne()}))
 	_puzzle_near()
 	if mode == "desa":
@@ -1703,6 +1737,8 @@ func _react(events: Array) -> void:
 			"sabotage":
 				Sfx.play("lose", 0.8, 1.3)
 				_toast({"musuh": "Lawan mengirim MUSUH!", "kabut": "Kabut dari lawan!", "beku": "Kakimu beku! Ketuk SERANG atau LOMPAT"}[ev.kind])
+			"live":
+				Sfx.play("bintang", 1.0, 1.5)
 			"demam":
 				Sfx.play("power", 1.0, 1.6)
 				Sfx.vibrate(200)
@@ -1832,6 +1868,14 @@ func _finish(stars: int, fainted: bool) -> void:
 	touches.clear()
 	pending = {}
 	_log_session()
+	if live_run:
+		world.celebrate(stars > 0 or (mode == "bertahan" and not fainted))
+		var done_run := game
+		await get_tree().create_timer(1.3).timeout
+		if game != done_run or playing:
+			return
+		_live_results(stars, fainted)
+		return
 	if mode == "ajar":
 		world.celebrate(true)
 		Sfx.play("win")
@@ -1846,12 +1890,14 @@ func _finish(stars: int, fainted: bool) -> void:
 	await get_tree().create_timer(1.3).timeout  # beri waktu animasi menang/pingsan
 	if game != finished or playing:
 		return
-	if fainted and not racing and not mode in ["rantai", "api", "kilat"] and not game.s.revived and profile.coins >= Data.REVIVE_COST:
+	if fainted and not racing and not mode in ["rantai", "api", "kilat"] and not game.s.revived:
 		var v := popup("Kamu pingsan", 700, false)
-		_label(v, "Hidup lagi dengan 3 nyawa? Koinmu: %d" % profile.coins, 22)
+		_label(v, "Hidup lagi? Koin: 3 nyawa (koinmu %d). Dukung: +1 hati." % profile.coins, 22)
 		var choice := _footer()
 		_button(choice, "Selesai", _results.bind(stars, fainted), "x")
-		_button(choice, "Hidup lagi (%d koin)" % Data.REVIVE_COST, _revive, "refresh-cw", "gold")
+		if profile.coins >= Data.REVIVE_COST:
+			_button(choice, "Hidup lagi (%d koin)" % Data.REVIVE_COST, _revive, "refresh-cw", "gold")
+		_button(choice, "Dukung +1 Hati", Donasi.popup.bind(self, true), "heart")
 		return
 	_results(stars, fainted)
 
@@ -1937,6 +1983,14 @@ func _revive() -> void:
 		return
 	profile.coins -= Data.REVIVE_COST
 	save_profile()
+	close_popup()
+	world.reset_pose()
+	playing = true
+
+
+func _donation_revive() -> void:
+	if not game.revive(1):
+		return
 	close_popup()
 	world.reset_pose()
 	playing = true
@@ -2281,6 +2335,11 @@ func show_pause() -> void:
 		items.append(["Salin Undangan", "Tautan, kode, dan catatan jaringan", "share-2", "blue", func():
 			DisplayServer.clipboard_set(Social.room_message(self))
 			_toast("Undangan disalin")])
+	if live_run:
+		items.append(["Efek LIVE: %s" % ("nyala" if live_fx_on else "mati"), "Ronde tetap tercatat sebagai LIVE", "video", "violet", func():
+			live_fx_on = not live_fx_on
+			show_pause()])
+		items.append(["Tes Efek", "Coba tiap efek tanpa server", "flame", "violet", show_live_test])
 	items.append(["Pengaturan", "Suara, GRAFIS, tombol, cara main", "settings", "blue", show_settings])
 	items.append(["Menu utama", "Sesi ini tidak bisa dilanjutkan" if _unsaved() else "Permainan bisa dilanjutkan dari MAIN", "arrow-left", "red", _leave])
 	var v := Screens.category(self, "Jeda", items)
@@ -2358,6 +2417,7 @@ func show_menu() -> void:
 	_bank_trip()
 	keep()
 	save_profile()
+	_live_end()  # sesudah dua baris di atas (keduanya masih dijaga): profil asli kembali
 	racing = false
 	team_run = ""
 	playing = false
@@ -2403,11 +2463,13 @@ func show_menu() -> void:
 	_in_group("atur", _corner_button.bind(20, 154, "Pengaturan", show_settings, "settings"))
 	_in_group("suara", _corner_button.bind(182, 132, "Tampilan", show_sound, "tampilan"))
 	_in_group("bagi", _corner_button.bind(322, 118, "Bagikan", Update.share_app, "share-2"))
+	_in_group("donasi", _menu_donate.bind(view))
 	_in_group("gudang", _menu_stock.bind(view))
 	_in_group("profil", _menu_card.bind(view))
 	_in_group("judul", _menu_logo)
 	_in_group("papan", _menu_board.bind(view))
 	_in_group("main", _menu_play.bind(view))
+	_in_group("live", _menu_live.bind(view))
 	_in_group("jam", _menu_clock.bind(view))
 	var parts := Meta.ready_parts(profile, Screens.today(), Screens.week(), Screens.day(), int(Time.get_unix_time_from_system()))
 	var ready := 0
@@ -2511,7 +2573,7 @@ func _menu_clock(view: Vector2) -> void:
 
 # Bagian halaman utama yang bisa diatur pemain: kunci -> [nama, boleh disembunyikan].
 const MENU_PARTS := {"jam": ["Jam & tanggal", true], "atur": ["Pengaturan", false], "suara": ["Tampilan", true], "bagi": ["Bagikan", true], "info": ["Info FPS", true], "gudang": ["Gudang", true],
-	"profil": ["Kartu profil", true], "judul": ["Judul", true], "papan": ["Papan tombol", true], "main": ["MAIN", false], "versi": ["Versi", true]}
+	"profil": ["Kartu profil", true], "judul": ["Judul", true], "papan": ["Papan tombol", true], "main": ["MAIN", false], "live": ["Saklar BIASA | LIVE", true], "donasi": ["Donasi", true], "versi": ["Versi", true]}
 
 
 # [geser x, geser y, besar, tampil] sebuah bagian; bawaan bila belum pernah diatur.
@@ -2927,6 +2989,246 @@ func _menu_play(view: Vector2) -> void:
 	start_text.add_theme_constant_override("outline_size", 9)
 
 
+# ---------- Mode LIVE: saklar, pengaturan, hasil ----------
+const LIVE_NAMES := {"bertahan": "Bertahan", "api": "Jaga Api Unggun", "buru": "Perburuan Bos"}
+const LIVE_FX_NAMES := {"jurus_10": "JURUS +10%", "nyawa": "Nyawa pulih", "senjata_emas": "Senjata Emas", "bom_perisai": "Bom + Perisai", "demam_rimba": "Demam Rimba",
+	"musuh_elit": "MUSUH elit", "magnet": "Magnet", "perisai": "Perisai", "kera_penjarah": "Kera Penjarah", "jam_beku": "Jam beku"}
+const LIVE_DOT := {"mati": Color("94a3b8"), "menghubungkan": Color("fbbf24"), "terhubung": Color("4ade80"), "putus": Color("f87171")}
+
+
+# Di kanan, di bawah jam: baris atas sudah penuh (tombol sudut dan gudang).
+func _menu_donate(view: Vector2) -> void:
+	var b := _button(root, "Donasi", Donasi.popup.bind(self), "heart", "red")
+	b.name = "Donasi"
+	b.position = Vector2(view.x - 182, 322)
+	b.size = Vector2(170, 54)
+
+
+func _menu_live(view: Vector2) -> void:
+	var x := view.x - 326.0
+	var y := view.y - 212.0
+	var state: String = live.state if live else "mati"
+	var line := _label(root, "", 15, false, DIM)
+	line.autowrap_mode = TextServer.AUTOWRAP_OFF
+	line.position = Vector2(x + 4, y - 24)
+	line.size = Vector2(296, 22)
+	if live_mode:
+		line.text = "● %s%s" % [Live.STATES[state], "  ·  " + str(live.error) if live and live.error != "" else ""]
+		line.add_theme_color_override("font_color", LIVE_DOT[state])
+		line.add_theme_constant_override("outline_size", 6)
+		line.add_theme_color_override("font_outline_color", Color.BLACK)
+	var plain := _button(root, "BIASA", _live_switch.bind(false), "", "soft" if live_mode else "main")
+	var feed := _button(root, "LIVE", _live_switch.bind(true), "video", "red" if live_mode else "soft")
+	var gear := _button(root, "", show_live, "settings", "soft")
+	gear.disabled = not live_mode
+	plain.name = "Biasa"
+	feed.name = "Live"
+	gear.name = "AturLive"
+	for part in [[plain, 0.0, 112.0], [feed, 118.0, 112.0], [gear, 236.0, 64.0]]:
+		part[0].position = Vector2(x + part[1], y)
+		part[0].size = Vector2(part[2], 50)
+
+
+func _live_sync() -> void:
+	if playing:
+		_live_board()
+		return
+	var wrap = menu_groups.get("live")
+	if not is_instance_valid(wrap):
+		return
+	for old in wrap.get_children():
+		wrap.remove_child(old)
+		old.queue_free()
+	var real := root
+	root = wrap
+	_menu_live(real.get_viewport_rect().size)
+	root = real
+	var box := Rect2()
+	var first := true
+	for child in wrap.get_children():
+		if child is Control:
+			var r := Rect2(child.position, child.size.max(child.get_combined_minimum_size()))
+			box = r if first else box.merge(r)
+			first = false
+	wrap.set_meta("bounds", box)
+	wrap.pivot_offset = box.get_center()
+
+
+# Hanya di menu utama; ronde yang berjalan tidak bisa berganti sisi.
+func _live_switch(on: bool) -> void:
+	if playing or on == live_mode:
+		return
+	Sfx.play("sakelar")
+	if not on:
+		_live_off()
+		return
+	live_mode = true
+	live_store = Live.load_store()
+	live = Live.new()
+	live.name = "Live"
+	live.changed.connect(_live_sync)
+	add_child(live)
+	_live_sync()
+	show_live()
+
+
+# Kembali ke BIASA: sambungan ditutup, antrean kosong, tidak ada node yang tersisa.
+func _live_off() -> void:
+	live_mode = false
+	if live:
+		live.stop()
+		live.queue_free()
+		live = null
+	live_feed.clear()
+	live_stats = {"who": {}, "fx": {}}
+	if overlay and last_popup.begins_with("live"):
+		close_popup()
+	_live_sync()
+
+
+func _live_end() -> void:
+	live_run = false
+	if not real_profile.is_empty():
+		profile = real_profile
+		real_profile = {}
+
+
+# Kartu mode yang belum didukung LIVE: tawarkan pindah ke BIASA.
+func live_ask(title: String) -> void:
+	var v := popup("Hanya Mode Biasa", 640)
+	last_popup = "live_ask"
+	_label(v, "%s belum tersedia di Mode LIVE (yang ada: Bertahan, Jaga Api Unggun, Perburuan Bos). Beralih ke BIASA?" % title, 20)
+	var row := _footer()
+	_button(row, "Batal", close_popup, "x")
+	_button(row, "Beralih ke BIASA", func():
+		close_popup()
+		_live_switch(false), "play", "main")
+
+
+func show_live() -> void:
+	if not live_mode or not live:
+		return
+	var v := popup("Pengaturan LIVE", 840)
+	last_popup = "live"
+	var list := _scroll(v, 360)
+	_label(list, "Hubungkan ke live-server di laptop (lihat live-server/README.md). Alamat dan username tersimpan; kode pairing hanya di layar ini.", 17, true, DIM)
+	var fields := {}
+	for row in [["url", "Alamat server (ws://IP:8080 atau wss://...)", live_store.url], ["code", "Kode pairing (dari layar server)", live.code], ["user", "Username TikTok (tanpa @)", live_store.user]]:
+		_label(list, row[1], 15, false, DIM)
+		var edit := LineEdit.new()
+		edit.name = row[0]
+		edit.text = str(row[2])
+		edit.max_length = 200 if row[0] == "url" else 40
+		edit.custom_minimum_size.y = 46
+		list.add_child(edit)
+		fields[row[0]] = edit
+	var status := _label(list, "", 18, true, GOLD)
+	var refresh := func():
+		status.text = "Status: %s%s" % [Live.STATES[live.state], "  ·  " + str(live.error) if live.error != "" else ""]
+	refresh.call()
+	live.changed.connect(refresh)
+	status.tree_exiting.connect(func():
+		if live and live.changed.is_connected(refresh):
+			live.changed.disconnect(refresh))
+	_label(list, "Saran saat siaran: GRAFIS Hemat dan 30 FPS (Pengaturan > Tampilan). Tidak diubah otomatis.", 16, true, DIM)
+	var row := _footer()
+	_button(row, "Hubungkan", func():
+		live_store.url = fields.url.text.strip_edges()
+		live_store.user = fields.user.text.strip_edges().trim_prefix("@")
+		Live.save_store(live_store)
+		live.start(live_store.url, fields.code.text, live_store.user)
+		_live_sync(), "play", "main")
+	_button(row, "Putuskan", func():
+		live.stop()
+		_live_sync(), "x", "red")
+	_button(row, "Tes Efek", show_live_test, "flame", "violet")
+
+
+func show_live_test() -> void:
+	if not live:
+		return
+	var v := popup("Tes Efek", 760)
+	last_popup = "live_test"
+	var list := _scroll(v, 380)
+	_label(list, "Mencoba efek tanpa server. Efek masuk antrean yang sama dengan penonton asli dan jalan saat ronde LIVE sedang bermain.", 17, true, DIM)
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 10)
+	grid.add_theme_constant_override("v_separation", 10)
+	list.add_child(grid)
+	for fx in Game.LIVE_FX:
+		var b := _button(grid, LIVE_FX_NAMES[fx], func():
+			live.push({"v": 1, "id": "tes-%d" % Time.get_ticks_msec(), "type": "gift", "user": "Tes", "gift": "Tes", "count": 1, "coins": 0, "effect": fx, "params": {"dur": 8}})
+			_toast("%s masuk antrean%s" % [LIVE_FX_NAMES[fx], "" if live_run else " (jalan saat ronde LIVE)"]), "", "soft")
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.custom_minimum_size.y = 52
+
+
+# Satu efek penonton masuk ke aturan; ditunda bila batas MUSUH penuh.
+func _live_apply(item: Dictionary) -> void:
+	var out := game.apply({"t": "live", "fx": item.effect, "user": item.user, "dur": item.dur, "at": world.pos2()})
+	if out.any(func(e): return e.e == "live_wait"):
+		live.hold(item)
+		return
+	for i in int(item.n) - 1:  # JURUS yang digabung
+		game.apply({"t": "live", "fx": item.effect, "user": item.user, "dur": item.dur, "at": world.pos2()})
+	_react(out)
+	var who: String = item.user if item.user != "" else "Penonton"
+	if live_stats.who.has(who) or live_stats.who.size() < 200:
+		live_stats.who[who] = int(live_stats.who.get(who, 0)) + maxi(int(item.coins), 1)
+	live_stats.fx[item.effect] = int(live_stats.fx.get(item.effect, 0)) + 1
+	var what: String = {"gift": "%s x%d" % [item.gift, item.count], "like": "Like", "follow": "Follow", "comment": "Komentar"}[item.type]
+	live_feed.push_front("%s · %s · %s" % [who.left(12), what.left(18), LIVE_FX_NAMES[item.effect]])
+	if live_feed.size() > 3:
+		live_feed.pop_back()
+	_live_board()
+
+
+# Papan Kabar LIVE di HUD: baris atas status dan 3 pendukung teratas, tiga baris kabar terbaru.
+func _live_board() -> void:
+	if live_rows.is_empty() or not is_instance_valid(live_rows[0]):
+		return
+	var state: String = live.state if live else "mati"
+	var top: Array = live_stats.who.keys()
+	top.sort_custom(func(a, b): return live_stats.who[a] > live_stats.who[b])
+	var line := "● %s" % Live.STATES[state]
+	if not live_fx_on:
+		line += " · jeda"
+	if not top.is_empty():
+		line += "  ·  " + " ".join(top.slice(0, 3).map(func(n): return "%s %d" % [str(n).left(7), live_stats.who[n]]))
+	live_rows[0].text = line
+	live_rows[0].add_theme_color_override("font_color", LIVE_DOT[state])
+	for i in 3:
+		live_rows[i + 1].text = live_feed[i] if i < live_feed.size() else ""
+
+
+func _live_results(stars: int, fainted: bool) -> void:
+	var s: Dictionary = game.s
+	var how := mode
+	var before := int(live_store.best.get(how, 0))
+	var record: bool = int(s.score) > before
+	if record:
+		live_store.best[how] = int(s.score)
+		Live.save_store(live_store)
+	Sfx.play("win" if (stars > 0 or how == "bertahan") and not fainted else "lose")
+	var v := popup("Sesi LIVE selesai", 780, false)
+	last_popup = "live_hasil"
+	_label(v, "%s  ·  skor %d%s" % [LIVE_NAMES[how], s.score, "  ·  REKOR LIVE BARU" if record else "  ·  rekor LIVE %d" % before], 24, true, GOLD)
+	_label(v, "Lama %d detik  ·  MUSUH kalah %d  ·  efek penonton %d" % [int(s.elapsed), s.kills, s.live_n], 19, true, INK)
+	var top: Array = live_stats.who.keys()
+	top.sort_custom(func(a, b): return live_stats.who[a] > live_stats.who[b])
+	_label(v, "Pendukung teratas", 18, false, DIM)
+	for i in 3:
+		_label(v, "%d. %s  ·  %d" % [i + 1, str(top[i]), live_stats.who[top[i]]] if i < top.size() else "%d. -" % (i + 1), 20, false)
+	var fx_top: Array = live_stats.fx.keys()
+	fx_top.sort_custom(func(a, b): return live_stats.fx[a] > live_stats.fx[b])
+	_label(v, "Efek terbanyak: %s" % ("%s (%d×)" % [LIVE_FX_NAMES[fx_top[0]], live_stats.fx[fx_top[0]]] if not fx_top.is_empty() else "belum ada"), 19, true, INK)
+	_label(v, "Sesi LIVE: progres biasa tidak berubah", 19, true, Color("5eead4"))
+	var row := _footer()
+	_button(row, "Menu", show_menu, "arrow-left")
+	_button(row, "Main lagi", start.bind(level_arg(), how), "refresh-cw", "main")
+
+
 # Segarkan angka, nama, dan lencana menu (sesudah belanja, ambil hadiah, atau seiring waktu).
 func _sync_menu() -> void:
 	if playing or not menu_refs.has("name") or not is_instance_valid(menu_refs.name):
@@ -3039,7 +3341,7 @@ func _plate(radius: int) -> StyleBoxFlat:
 
 
 # Bagian HUD yang bisa diatur: [nama, boleh disembunyikan].
-const HUD_PARTS := {"stick": ["Joystick", false], "chop": ["SERANG", false], "pause": ["Jeda", false], "skill": ["JURUS", true], "dash": ["HINDAR", true],
+const HUD_PARTS := {"live": ["Kabar LIVE", true], "stick": ["Joystick", false], "chop": ["SERANG", false], "pause": ["Jeda", false], "skill": ["JURUS", true], "dash": ["HINDAR", true],
 	"jump": ["LOMPAT", true], "nyawa": ["Nyawa & SERANG", true], "pita": ["Pita Tujuan & Skor", true], "bos": ["Bilah Nyawa Bos", true], "peta": ["Peta Kecil", true],
 	"fps": ["Info FPS & RAM", true], "pesan": ["Pesan Pita", true], "toko": ["TOKO / CHAT / INFO", true]}
 const HUD_CONTEXTS := ["Standar", "Lawan Bos", "Mabar & Toko"]
@@ -3132,7 +3434,7 @@ func _hud_apply(key: String) -> void:
 		var half: Vector2 = box.size * cfg[2] / 2.0
 		var centre: Vector2 = (box.get_center() + Vector2(cfg[0], cfg[1])).clamp(half, (view - half).max(half))
 		wrap.position = centre - box.get_center()
-		wrap.visible = shown
+		wrap.visible = shown and (key != "live" or live_run or hud_edit)
 		wrap.modulate.a = 1.0 if cfg[3] else 0.35
 
 
@@ -3327,8 +3629,15 @@ func _hud() -> void:
 	for part in [stick_base, stick_knob]:
 		part.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		root.add_child(part)
+	live_panel = _art(root, Vector2(16, 176), Vector2(310, 104), func(c: Control): c.draw_style_box(_plate(10), Rect2(Vector2.ZERO, c.size)))
+	live_rows = []
+	for i in 4:
+		var row: Label = _text(live_panel, Vector2(10, 4 + 24 * i), Vector2(292, 22), 15, GOLD if i == 0 else INK)
+		row.autowrap_mode = TextServer.AUTOWRAP_OFF
+		row.clip_text = true
+		live_rows.append(row)
 	hud_groups = {}
-	for group in [["nyawa", nyawa_parts], ["pita", [banner, strip, goal_bar, hud_power]], ["bos", [boss_bar]], ["peta", [radar]],
+	for group in [["live", [live_panel]], ["nyawa", nyawa_parts], ["pita", [banner, strip, goal_bar, hud_power]], ["bos", [boss_bar]], ["peta", [radar]],
 			["pause", [pause]], ["toko", toko_parts + [puzzle_btn]]]:
 		var wrap := Control.new()
 		wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -3340,6 +3649,11 @@ func _hud() -> void:
 	_refresh_hud()
 	for key in HUD_PARTS:
 		_hud_apply(key)
+	if hud_edit or not live_run:
+		for i in 4:
+			live_rows[i].text = ["● Terhubung  ·  Ayu 120 Budi 50", "Ayu · Mawar x5 · Senjata Emas", "Budi · Like · Magnet", "Cici · Follow · Perisai"][i] if hud_edit else ""
+	else:
+		_live_board()
 
 
 # Editor HUD: semua bagian bisa dipilih, digeser, diubah ukuran, dan disembunyikan (cara pakai sama dengan Atur halaman utama).

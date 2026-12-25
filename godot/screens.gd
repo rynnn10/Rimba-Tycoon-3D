@@ -1,4 +1,4 @@
-# Update terakhir: Senin, 21/12/2026 00:52 WIB
+# Update terakhir: Rabu, 23/12/2026 23:19 WIB
 # Popup di luar babak: toko, misi, karakter, rekor. `m` = main.gd (pembantu tombol/label ada di sana).
 extends RefCounted
 
@@ -1351,6 +1351,10 @@ static func play_menu(m) -> void:
 		["mabar", "Mabar", "Lomba bareng teman", "red", m.Social.lobby.bind(m)],
 		["raya", "World Boss", "Bos minggu ini", "red", raya.bind(m)],
 		["desa", "Desa Rimba", "Jalan-jalan, temui warga", "gold", m.start.bind(0, "desa")]]
+	if m.live_mode:  # kartu di luar tiga mode LIVE tetap terlihat, ketukannya menawarkan beralih ke BIASA
+		for card in cards:
+			if not card[0] in Game.LIVE_MODES:
+				card[4] = m.live_ask.bind(card[1])
 	var shown := 0
 	var pins: Array = m.profile.pins
 	var groups := [["★ Favorit", pins]]
@@ -1856,12 +1860,16 @@ static func _mode_card(m, parent: Node, card: Array, index: int) -> void:
 	b.add_child(band)
 	b.add_child(words)
 	m._label(words, card[1], 24)
-	var waiting: bool = card.size() > 5 and not m.saved(card[5]).is_empty()
+	var live_off: bool = m.live_mode and not card[0] in Game.LIVE_MODES
+	var waiting: bool = card.size() > 5 and not m.saved(card[5]).is_empty() and not m.live_mode
 	var lock := Meta.mode_lock(m.profile, card[0])
 	var best := Meta.mode_best(m.profile, card[0], Sfx.opt.stars)
 	var note: Label = m._label(words, "Terkunci: " + lock if lock != "" else (best if best != "" else card[2]), 16, true, m.GOLD if best != "" or lock != "" else m.INK)
 	note.autowrap_mode = TextServer.AUTOWRAP_OFF
 	note.clip_text = true
+	if live_off:
+		b.modulate = Color(1, 1, 1, 0.55)
+		_mode_tag(b, "Hanya Mode Biasa", Color("fda4af"), Vector2(14, 96))
 	var tag := "▶ Lanjutkan" if waiting and lock == "" else ("Target berikutnya" if lock != "" and card[0] in m.profile.pins else "")
 	if tag != "":
 		_mode_tag(b, tag, Color("bbf7d0") if waiting else Color("fde68a"), Vector2(14, 14))

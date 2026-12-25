@@ -1,5 +1,5 @@
 extends Node
-# Update terakhir: Senin, 21/12/2026 10:58 WIB
+# Update terakhir: Rabu, 23/12/2026 23:19 WIB
 # Video fitur tiap rilis. Daftar segmen = baru.json; tiap "id" wajib punya fungsi _seg_<id> di bawah.
 #   python alat/video.py
 # Hasilnya ../VIDEO-FITUR.mp4 (ditimpa tiap update), ikut diunggah rilis.py bersama APK.
@@ -1755,6 +1755,47 @@ func _seg_retak() -> void:
 	other.chill = 4.0
 	_sub("Tulisan BAKAR dan BEKU lebih besar")
 	await wait(3.0)
+
+
+func _seg_modelive() -> void:
+	m.show_menu()
+	_lift(false)
+	m.live_store.url = "ws://192.168.1.5:8080"
+	m.live_store.user = "penebang_rimba"
+	_sub("Menu utama: saklar BIASA | LIVE di atas MAIN")
+	for b in m.find_children("Live", "Button", true, false):
+		load("res://hias.gd").spotlight(b)
+	await wait(2.4)
+	m._live_switch(true)
+	_sub("Pengaturan LIVE: alamat, kode pairing, username (simulasi)")
+	await wait(2.8)
+	m.close_popup()
+	m.start(1, "bertahan")
+	await wait(0.4)
+	m.game.s.safe = 99.0
+	_sub("Ronde LIVE: gift, like, dan komentar jadi efek (penonton simulasi)")
+	var fans := [["Mawar", "senjata_emas", "Ayu", 5, 60], ["Like", "perisai", "Budi", 1, 0], ["Komentar", "kera_penjarah", "Cici", 1, 0], ["Roket", "musuh_elit", "Dedi", 1, 1500]]
+	for i in fans.size():
+		var row: Array = fans[i]
+		m.live.push({"v": 1, "id": "video-%d" % i, "type": "gift" if row[4] > 0 else ("like" if i == 1 else "comment"), "user": row[2], "gift": row[0], "count": row[3], "coins": row[4], "effect": row[1], "params": {"dur": 8}})
+		await _hit(2, 0.6)
+	_sub("Kabar LIVE dan pendukung teratas di layar; profil biasa tidak berubah")
+	await _hit(4, 0.6)
+	m.show_menu()
+	m._live_switch(false)
+	await wait(0.5)
+
+
+func _seg_donasi() -> void:
+	m.show_menu()
+	_lift(false)
+	_sub("Menu utama: tombol Donasi")
+	await wait(1.2)  # menu dibangun ulang sesaat sesudah tampil
+	await _tap("Donasi", 2.6)
+	_sub("QR dan link Saweria; tombol Dukung dan Salin Link")
+	await _tap("Salin Link", 2.0)
+	m.close_popup()
+	await wait(0.6)
 
 
 func _seg_pindahhost() -> void:

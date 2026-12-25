@@ -1,4 +1,4 @@
-# Update terakhir: Senin, 21/12/2026 10:58 WIB
+# Update terakhir: Jumat, 25/12/2026 11:13 WIB
 # Aturan "Rimba Rush": seluruh keadaan satu Dictionary `s`, semua perubahan lewat apply(). Tanpa node.
 class_name Game
 extends RefCounted
@@ -69,7 +69,7 @@ func setup(level: int, seed_value := 0, profile := {}, mode := "babak") -> void:
 		"bag": {"wood": 0, "coal": 0, "gold": 0, "kristal": 0, "coins": 0}, "half": Vector2(ARENA, ARENA), "shared": seed_value != 0, "spectator": bool(profile.get("watch", false)), "sync": false, "puppet": false, "away": false,
 		"buff": bool(profile.get("buff", false)), "secret": false, "zone_kills": {}, "foes": [], "cleared": false, "quota": 0,
 		"fever": 0.0, "hold": 0.0, "streak": 0, "fevers": 0, "perfects": 0, "props": [], "prop_wait": 12.0,
-		"swing": 0, "swing_left": 0.0, "taken": 0, "curse": {}, "curse_wait": 35.0, "old_wait": 20.0, "jurus_forge": 1.0, "reaksi_cnt": {"meledak": 0, "pecah": 0, "uap": 0}}
+		"swing": 0, "swing_left": 0.0, "taken": 0, "curse": {}, "curse_wait": 35.0, "old_wait": 20.0, "jurus_forge": 1.0, "reaksi_cnt": {"meledak": 0, "pecah": 0, "uap": 0}, "live": false, "live_n": 0}
 	if "polos" in s.mods:
 		p.meal = ""
 		p.slots = []
@@ -587,6 +587,8 @@ func apply(a: Dictionary) -> Array:
 		s.hearts = mini(2, s.max_hearts)
 		s.safe = 2.5
 		return [{"e": "lift"}]
+	if a.get("t") == "live":  # efek penonton TikTok LIVE (hanya sesi LIVE; lihat _live)
+		return _live(a)
 	if s.down > 0.0 and a.get("t") != "tick":
 		return []
 	match a.get("t"):
@@ -648,7 +650,7 @@ func apply(a: Dictionary) -> Array:
 # Simpanan untuk melanjutkan permainan yang terputus.
 # Naikkan bila bentuk "s" berubah (kunci baru di musuh dsb.): simpanan "Lanjutkan" lama jadi dibuang.
 const SAVE_FMT := 1
-const NEW_KEYS := ["fever", "hold", "streak", "fevers", "perfects", "props", "prop_wait", "swing", "swing_left", "taken", "curse", "curse_wait", "old_wait", "jurus_forge", "reaksi_cnt"]
+const NEW_KEYS := ["fever", "hold", "streak", "fevers", "perfects", "props", "prop_wait", "swing", "swing_left", "taken", "curse", "curse_wait", "old_wait", "jurus_forge", "reaksi_cnt", "live", "live_n"]
 
 
 func snapshot() -> Dictionary:
@@ -673,13 +675,13 @@ func resume(data: Dictionary) -> bool:
 	return true
 
 
-# Sekali per babak, sesudah nyawa habis (bayarnya diurus layar).
-func revive() -> bool:
+# Sekali per babak, sesudah nyawa habis (bayar atau dukungan diurus layar).
+func revive(hearts := 3) -> bool:
 	if not s.over or s.hearts > 0 or s.revived:
 		return false
 	s.over = false
 	s.revived = true
-	s.hearts = 3
+	s.hearts = hearts
 	s.shield = 3.0
 	s.time = maxf(s.time, 15.0)
 	return true
@@ -1120,6 +1122,8 @@ func _reward(foe: Dictionary, damage: float) -> Dictionary:
 			s.hearts = mini(s.hearts + 1, s.max_hearts)
 	else:
 		_drop_coins(foe.pos, 1, maxi(int(Data.FOES[foe.kind].points) / 30, 1))
+	if foe.get("live_elite", false):  # MUSUH elit dari penonton LIVE: kalah = nyawa pulih penuh
+		s.hearts = s.max_hearts
 	if foe.get("elite", false):
 		_drop_coins(foe.pos, 8, 5)
 		if rng.randf() < 0.3:
@@ -2264,6 +2268,61 @@ func _use_item(type: String, at := Vector2.INF) -> Array:
 			for ore in s.ores.duplicate():  # bom juga memecahkan Pintu Retak di dekatnya
 				if ore.type == "retak" and ore.pos.distance_to(at) < 8.0:
 					out.append(_break(ore, at))
+	return out
+
+
+# ---------- Mode LIVE: efek dari penonton ----------
+# Hanya sesi dengan s.live (diputuskan main saat ronde mulai). Efek tetap, tanpa undian; angka dijepit.
+const LIVE_FX := ["jurus_10", "nyawa", "senjata_emas", "bom_perisai", "demam_rimba", "musuh_elit", "magnet", "perisai", "kera_penjarah", "jam_beku"]
+const LIVE_MODES := ["bertahan", "api", "buru"]
+const LIVE_FOES_MAX := 3  # MUSUH LIVE yang hidup bersamaan
+const LIVE_FOES_ALL := 15  # total MUSUH: lebih dari ini efek MUSUH menunggu
+
+
+func _live(a: Dictionary) -> Array:
+	var fx := str(a.get("fx", ""))
+	if not s.live or not s.mode in LIVE_MODES or int(s.coop) > 1 or s.puppet or not fx in LIVE_FX:
+		return []
+	if s.down > 0.0:
+		return [{"e": "live_wait", "fx": fx}]
+	var at: Vector2 = a.get("at", Vector2.ZERO)
+	var user := str(a.get("user", "")).left(20)
+	var dur := clampf(float(a.get("dur", 8.0)), 1.0, 15.0)
+	if fx in ["musuh_elit", "kera_penjarah"]:
+		if s.enemies.filter(func(f): return f.get("live", false)).size() >= LIVE_FOES_MAX or s.enemies.size() >= LIVE_FOES_ALL:
+			return [{"e": "live_wait", "fx": fx}]
+		var foe := spawn_foe("pendekar" if fx == "musuh_elit" else "kera", fit(at + Vector2.from_angle(s.live_n * 2.4) * 9.0, 0.5))
+		foe.live = true
+		foe.nick = user
+		if fx == "musuh_elit":
+			_make_elite(foe)
+			foe.live_elite = true
+		s.live_n += 1
+		return [{"e": "live", "fx": fx, "user": user}, {"e": "spawn", "id": foe.id}]
+	var out := [{"e": "live", "fx": fx, "user": user}]
+	match fx:
+		"jurus_10":
+			s.rage = minf(s.rage + RAGE * 0.1, RAGE)
+		"nyawa":
+			if s.mode == "api" and s.has("fire"):
+				s.fire.hp = minf(s.fire.hp + 5.0, 100.0)
+			else:
+				s.hearts = mini(s.hearts + 1, s.max_hearts)
+		"senjata_emas":
+			s.golden = maxf(s.golden, dur)
+			out.append({"e": "item", "type": "kapak"})
+		"bom_perisai":
+			out.append_array(_use_item("bom", at))
+			out.append_array(_use_item("perisai", at))
+		"demam_rimba":
+			out.append_array(_start_fever())
+			s.fever = maxf(s.fever, dur)
+			s.rage = RAGE
+		"magnet", "perisai":
+			out.append_array(_use_item(fx, at))
+		"jam_beku":
+			out.append_array(_use_item("beku", at))
+	s.live_n += 1
 	return out
 
 

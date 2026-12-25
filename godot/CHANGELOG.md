@@ -1,5 +1,9 @@
 # Riwayat versi
 
+## 5.28.0 (2026-12-25)
+- Game hanya dimainkan sendiri => Gift, like, dan komentar penonton memengaruhi ronde (profil tetap aman)
+- Tak ada cara mendukung pengembang => Tombol Donasi dengan QR, dan Dukung +1 Hati saat pingsan
+
 ## 5.27.0 (2026-12-21)
 - Host online keluar, room tutup => Pemain tertua jadi host, room lanjut
 - Ekspedisi dan Gua hanya sendiri => Main bersama sampai empat orang, bos dibagi

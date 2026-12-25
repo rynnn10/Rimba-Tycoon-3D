@@ -73,7 +73,7 @@ def main():
     key = dict(line.split("=", 1) for line in read("kunci/keystore.properties").split())
 
     test = subprocess.run([GODOT, "--headless", "--path", ".", "--script", "tests.gd"],
-                          capture_output=True, text=True, timeout=300)
+                          capture_output=True, text=True, timeout=900)
     if "GAGAL: 0" not in test.stdout or test.returncode != 0:
         sys.exit(test.stdout + test.stderr + "\nTes gagal, rilis dibatalkan.")
 

@@ -1,5 +1,5 @@
 extends Node
-# Update terakhir: Senin, 21/12/2026 00:30 WIB
+# Update terakhir: Rabu, 23/12/2026 23:19 WIB
 # Uji layar (butuh autoload), dipanggil tests.gd:  godot --headless --path . alat/uji_ui.tscn
 
 var fail := 0
@@ -331,6 +331,113 @@ func uji_518(tombol: Callable) -> void:
 	m.profile = profil
 
 
+# Mode LIVE: profil asli tidak tersentuh, simpanan Mode Biasa aman, pindah sisi 20 kali tanpa sisa, kartu mode, papan HUD.
+func uji_527(tombol: Callable) -> void:
+	var Layar = load("res://screens.gd")
+	var berkas: String = load("res://live.gd").STORE
+	var lama_live = FileAccess.get_file_as_bytes(berkas) if FileAccess.file_exists(berkas) else null
+	var jejak := "user://lanjut_bertahan.save"
+	var lama_lanjut = FileAccess.get_file_as_bytes(jejak) if FileAccess.file_exists(jejak) else null
+	var tanda := PackedByteArray([7, 7, 7])
+	FileAccess.open(jejak, FileAccess.WRITE).store_buffer(tanda)
+	m.close_popup()
+	m.show_menu()
+	await wait(0.2)
+	check(m.live == null and not m.live_mode and m.get_node_or_null("Live") == null, "bawaan Mode Biasa: tanpa koneksi LIVE")
+	var profil := var_to_str(m.profile)
+	var opsi := var_to_str([Sfx.opt.best, Sfx.opt.stars, Sfx.opt.unlocked, Sfx.opt.get("profile")])
+	for how in ["bertahan", "api", "buru"]:
+		for akhir in ["menang", "kalah", "keluar", "efek mati"]:
+			m._live_switch(true)
+			await wait(0.1)
+			m.close_popup()
+			m.start(1 if how == "bertahan" else 0, how)
+			await wait(0.3)
+			var tag := "%s %s" % [how, akhir]
+			check(m.live_run and m.game.s.live and not is_same(m.real_profile, m.profile), "sesi LIVE bekerja di salinan profil (%s)" % tag)
+			m.profile.coins += 999
+			m.profile.wood += 5
+			m.profile.hunt += 3
+			m.profile.stats["kills"] = int(m.profile.stats.get("kills", 0)) + 77
+			m.profile.meal = "sup"
+			if akhir == "efek mati":
+				m.live_fx_on = false
+			m.live.push({"v": 1, "id": "u-%s" % tag, "type": "gift", "user": "Ayu", "gift": "Mawar", "count": 1, "coins": 5, "effect": "magnet", "params": {"dur": 8}})
+			await wait(1.2)
+			if akhir == "efek mati":
+				check(m.game.s.magnet <= 0.0 and m.game.s.live and m.live.queue.size() == 1, "Efek LIVE mati: tidak ada efek, ronde tetap LIVE")
+				m.game.s.over = true
+				m._finish(3, false)
+				await wait(1.8)
+				check(not m.overlay.find_children("*", "Label", true, false).filter(func(l): return "Sesi LIVE: progres biasa tidak berubah" in l.text).is_empty(), "hasil LIVE sesudah Efek LIVE dimatikan")
+			else:
+				check(m.game.s.magnet > 0.0 and m.game.s.live_n >= 1, "efek penonton jalan (%s)" % tag)
+			if akhir in ["menang", "kalah"]:
+				m.game.s.over = true
+				m._finish(3 if akhir == "menang" else 0, akhir == "kalah")
+				await wait(1.8)
+				check(not m.overlay.find_children("*", "Label", true, false).filter(func(l): return "Sesi LIVE: progres biasa tidak berubah" in l.text).is_empty(), "layar hasil LIVE (%s)" % tag)
+				check(m.live.queue.size() <= 1 and not m.playing, "ronde selesai: tidak ada efek berjalan")
+			m.show_menu()
+			await wait(0.2)
+			check(var_to_str(m.profile) == profil and m.real_profile.is_empty() and not m.live_run, "profil sama sesudah sesi LIVE (%s)" % tag)
+			check(var_to_str([Sfx.opt.best, Sfx.opt.stars, Sfx.opt.unlocked, Sfx.opt.get("profile")]) == opsi, "rekor biasa dan simpanan profil tidak berubah (%s)" % tag)
+			check(FileAccess.get_file_as_bytes(jejak) == tanda, "simpanan Lanjutkan Mode Biasa tidak tertimpa (%s)" % tag)
+			m._live_switch(false)
+	# kartu mode saat LIVE menyala
+	m._live_switch(true)
+	await wait(0.1)
+	m.close_popup()
+	Layar.play_menu(m)
+	await wait(0.3)
+	var tanda_biasa: Array = m.overlay.find_children("*", "Label", true, false).filter(func(l): return "Hanya Mode Biasa" in l.text)
+	check(tanda_biasa.size() == 10, "10 kartu bertanda Hanya Mode Biasa (%d)" % tanda_biasa.size())
+	var kartu: Array = m.overlay.find_children("*", "Button", true, false).filter(func(b): return not b.find_children("*", "Label", false, false).is_empty() and b.find_children("*", "Label", false, false).any(func(l): return "Hanya Mode Biasa" in l.text))
+	kartu[0].pressed.emit()
+	await wait(0.2)
+	check(not tombol.call("Beralih ke BIASA").is_empty(), "ketuk kartu lain: tawaran beralih ke BIASA")
+	tombol.call("Beralih ke BIASA")[0].pressed.emit()
+	await wait(0.2)
+	check(not m.live_mode and m.live == null, "beralih dari tawaran: kembali ke BIASA")
+	# pindah sisi 20 kali: tidak ada node atau sambungan tersisa
+	var anak: int = m.get_child_count()
+	var yatim := int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+	for i in 20:
+		m._live_switch(true)
+		await wait(0.05)
+		m.live.start("ws://127.0.0.1:1", "000000", "x")
+		m.close_popup()
+		m._live_switch(false)
+		await wait(0.05)
+	await wait(0.6)
+	check(m.live == null and not m.live_mode and m.get_child_count() == anak and m.get_node_or_null("Live") == null, "20 kali BIASA-LIVE-BIASA: tidak ada node tersisa")
+	check(int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT)) <= yatim + 3, "20 kali BIASA-LIVE-BIASA: tidak ada node yatim")
+	# papan Kabar LIVE tidak menutupi kontrol, bilah bos, atau peta di tiga ukuran
+	for lebar in [1280, 1600, 1560]:
+		get_tree().root.content_scale_size = Vector2i(lebar, 720)
+		get_tree().root.size = Vector2i(lebar, 720)
+		m._live_switch(true)
+		m.close_popup()
+		m.start(0, "buru")
+		await wait(0.3)
+		for lain in m.HUD_PARTS.keys():
+			if lain != "live" and lain != "fps":
+				check(m.hud_clash(["live", lain]).is_empty(), "Kabar LIVE tidak menumpuk %s di %d" % [lain, lebar])
+		m.show_menu()
+		await wait(0.1)
+		m._live_switch(false)
+	check(m.HUD_PARTS.has("live") and m.MENU_PARTS.has("live"), "Kabar LIVE dan saklar ada di pengatur HUD dan halaman utama")
+	if lama_live != null:
+		FileAccess.open(berkas, FileAccess.WRITE).store_buffer(lama_live)
+	else:
+		DirAccess.remove_absolute(berkas)
+	if lama_lanjut != null:
+		FileAccess.open(jejak, FileAccess.WRITE).store_buffer(lama_lanjut)
+	else:
+		DirAccess.remove_absolute(jejak)
+	m.show_menu()
+	await wait(0.2)
+
 func wait(s := 0.3) -> void:
 	await get_tree().create_timer(s).timeout
 
@@ -367,6 +474,10 @@ func _ready() -> void:
 		return
 	var tombol := func(awal: String) -> Array:
 		return m.find_children("*", "Button", true, false).filter(func(b): return b.text.begins_with(awal) and b.is_visible_in_tree() and not b.is_queued_for_deletion())
+	if "--live" in OS.get_cmdline_user_args():  # uji Mode LIVE berjalan di prosesnya sendiri, bersamaan dengan uji layar lain
+		await uji_527(tombol)
+		_finish(path, saved)
+		return
 	check(tombol.call("Uji Notifikasi").is_empty() and tombol.call("Buka Pengaturan Notifikasi").is_empty(), "tanpa tombol uji; di PC tidak diblokir")
 	m.Pengingat.simulate = true
 	m.notification(Node.NOTIFICATION_APPLICATION_RESUMED)

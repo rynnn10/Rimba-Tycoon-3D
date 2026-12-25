@@ -98,3 +98,25 @@ Game tetap bisa dimainkan tanpa izin lokasi.
 | Lokasi berhasil (provinsi tampil) | | |
 | Izin ditolak: game tetap jalan | | |
 | GPS dimatikan: game tetap jalan | | |
+
+## Mode LIVE (build uji, butuh laptop dengan live-server)
+
+| Cek | Lulus / Gagal | Catatan |
+|---|---|---|
+| Game dibuka: saklar di BIASA, tidak ada koneksi | | |
+| Pilih LIVE: Pengaturan LIVE terbuka; alamat dan username tersimpan, kode tidak | | |
+| Hubungkan ke server tiruan (`npm run dev`) lewat Wi-Fi: status Terhubung | | |
+| Kode pairing salah: pesan jelas, tidak menyambung ulang terus | | |
+| Simulator: gift 1, 10, 50, 100, 500, 1000 koin memberi efek sesuai tabel | | |
+| Simulator: streak x50 = satu efek; ID ganda = satu efek | | |
+| Simulator: banjir 200 gift, game tetap lancar, MUSUH LIVE paling banyak 3 | | FPS saat banjir: |
+| Like +100, follow, komentar "kera" dan "beku" | | |
+| Putuskan koneksi: game jalan terus, sambung ulang sendiri | | |
+| Jeda: Efek LIVE mati lalu nyala; Tes Efek jalan tanpa server | | |
+| Kabar LIVE terbaca dan tidak menutupi tombol, bilah bos, peta | | |
+| Selesai ronde LIVE: layar hasil benar; koin, rekor, misi biasa TIDAK berubah | | |
+| Simpanan Lanjutkan Mode Biasa tidak tertimpa sesudah sesi LIVE | | |
+| Kartu mode lain bertanda Hanya Mode Biasa; ketuk menawarkan beralih | | |
+| BIASA -> LIVE -> BIASA beberapa kali: tidak ada sambungan tersisa (server: jumlah klien 0) | | |
+| FPS saat LIVE (GRAFIS Hemat 30 FPS dan Normal) | | |
+| TikTok LIVE sungguhan (butuh akun yang sedang siaran) | | belum pernah diuji |

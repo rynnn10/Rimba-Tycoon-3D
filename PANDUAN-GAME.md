@@ -1,7 +1,7 @@
-# Rimba Tycoon: Panduan Lengkap (v5.27.0)
+# Rimba Tycoon: Panduan Lengkap (v5.28.0)
 
 Dokumen ini menjelaskan cara bermain, fitur, dan cara kerja sistem. Tujuannya sebagai bahan diskusi dengan kolaborator dan AI.
-Terakhir diubah: Senin, 21/12/2026 11:00 WIB. © 2026 Riyan.
+Terakhir diubah: Jumat, 25/12/2026 11:40 WIB. © 2026 Riyan.
 
 ## 1. Ringkasan
 
@@ -1078,6 +1078,49 @@ Peti Terkutuk dan Pohon Kuno tidak muncul di lomba Mabar.
 
 **Uji otomatis:** 94 popup diperiksa pada 1280x720, 1600x720, 2340x1080 berponi, 2400x1080 berponi, dan layar mini setinggi 540.
 
+### 4.47 Mode LIVE: gift, like, follow, dan komentar TikTok (build uji, direncanakan v5.28.0)
+
+Belum dirilis: versi di `project.godot` masih 5.27.0 dan yang dibuat hanya APK uji (`python rilis.py sama x --tanpa-unggah` -> `build/uji.apk`).
+
+**Dua sisi.** Di menu utama, di atas tombol MAIN, ada saklar **BIASA | LIVE** (bagian "Saklar BIASA | LIVE" di Atur halaman utama) dengan status Mati, Menghubungkan, Terhubung, atau Putus. Bawaan selalu BIASA, tiap kali game dibuka (pilihan sisi tidak disimpan). Selama BIASA tidak ada koneksi apa pun: penghubung `live.gd` baru dibuat saat LIVE dipilih dan dibuang lagi saat kembali ke BIASA (sambungan ditutup, antrean kosong). Memilih LIVE membuka **Pengaturan LIVE**: alamat server, kode pairing, username TikTok, Hubungkan, Putuskan, Tes Efek. Alamat dan username disimpan di `user://live.json`; kode pairing hanya di memori, tidak ikut simpanan atau cadangan server.
+
+**Mode yang menerima efek:** Bertahan, Jaga Api Unggun (sendiri), dan Perburuan Bos. Saat LIVE menyala, ketiganya otomatis menjadi sesi LIVE. Kartu lain tetap tampil, redup, bertanda "Hanya Mode Biasa"; diketuk, game menawarkan beralih ke BIASA. Mabar, tutorial, dan latihan tidak pernah menerima efek. Sesi dikunci saat ronde mulai (`s.live`), jadi tidak bisa berubah di tengah jalan. Menu Jeda punya **Efek LIVE** (nyala/mati) dan **Tes Efek**; mematikannya menghentikan efek tetapi ronde tetap LIVE. Koneksi putus: permainan jalan terus dan `live.gd` menyambung ulang sendiri (jeda 1, 2, 4, 8, 16, lalu 30 detik).
+
+**Efek (tetap, tanpa undian; total koin = nilai koin x jumlah):**
+
+| Pemicu | Efek |
+|---|---|
+| Gift 1-9 koin | JURUS terisi 10% |
+| Gift 10-49 | Pulih 1 nyawa (Jaga Api: api pulih 5%) |
+| Gift 50-99 | Senjata Emas 8 detik |
+| Gift 100-499 | Bom area dan Perisai |
+| Gift 500-999 | Demam Rimba 8 detik dan JURUS penuh |
+| Gift 1000+ | MUSUH elit bernama pengirim; kalah = nyawa pulih penuh |
+| Tiap 100 like (total) | Magnet |
+| Follow | Perisai, sekali per user per sesi |
+| Komentar "kera" | Kera Penjarah bernama pengirim (jeda 15 detik per user, 5 detik global) |
+| Komentar "beku" | Jam beku (jeda 60 detik global) |
+
+Rentang dan aturan khusus per `giftId` ada di `live-server/config/efek.json` (dimuat ulang tanpa memulai ulang server, tanpa membuat APK). Server memilih efek; game hanya menerima nama dari daftar yang dikenal (`Game.LIVE_FX`) dan menjepit semua angka (durasi 1-15 detik).
+
+**Batas beban.** Paling banyak 3 MUSUH LIVE hidup bersamaan; bila total MUSUH sudah 15 efek MUSUH menunggu di antrean. Paling banyak 2 efek diproses per detik. Antrean 30 efek; efek sejenis yang menunggu digabung; bila penuh, efek jadi isi JURUS (dihitung, dicatat, tidak dibuang diam-diam). Efek menunggu saat jeda atau popup terbuka dan tidak jalan setelah ronde selesai. Saran GRAFIS Hemat dan 30 FPS muncul di Pengaturan LIVE, tidak diubah otomatis. Catatan HP nyata (bagian 4.34, v5.17.0) hanya 16 sampai 22 FPS dan siaran menambah beban: belum diukur dengan LIVE.
+
+**Hasil sesi LIVE terpisah.** Sesi bekerja di salinan profil yang dibuang sesudahnya, ditambah penjaga di satu pintu penulisan (`save_profile`, `keep`, `forget`, `Social.sync_profile`). Tidak berubah: koin, gudang, kristal, taring, EXP, misi, Penguasaan, Koleksi, bintang, peta terbuka, gelar, rekor, papan rekor online, bekal, dan stok ramuan. Sesi LIVE tidak bisa dilanjutkan dan tidak menyentuh `lanjut_<mode>.save`. Rekor LIVE per mode ada di `user://live.json`; nama penonton tidak disimpan. Layar hasil: skor, 3 pendukung teratas (nama hanya di memori), efek terbanyak, dan "Sesi LIVE: progres biasa tidak berubah".
+
+**Tampilan.** Bagian HUD baru **Kabar LIVE** (3 baris kabar terbaru + baris status/pendukung, bisa dipindah dan disembunyikan di Atur HUD & tombol). Tanpa logo TikTok atau gambar gift asli.
+
+**Server perantara (`live-server/`, tidak ikut APK).** TikTok LIVE -> Node.js -> WebSocket -> `live.gd`. Node 22.6+, TypeScript dijalankan langsung (`--experimental-strip-types`), `ws`, `zod`, `tiktok-live-connector` 2.6.0. Cara pakai pemula ada di `live-server/README.md`. Kode pairing 6 angka acak dibuat tiap server mulai (maks 5 salah per alamat, lalu diblokir 60 detik). `ws://` hanya untuk jaringan sendiri (localhost, LAN, Tailscale 100.64-127.x); internet wajib `wss://` (`PUBLIC=1` menolak start tanpa TLS). Gift beruntun diproses sekali saat streak selesai (gift yang streak-nya tidak pernah ditutup tetap dibayar sekali setelah 10 detik diam); ID unik mencegah peristiwa ganda; peristiwa lama saat baru tersambung diabaikan; nilai koin tidak tersedia memakai efek terkecil dan dicatat; nama penonton dibersihkan, dipotong 20 huruf, dan kata kasar disamarkan. Pesan ke game: `{"v":1,"id","type","user","gift","count","coins","effect","params":{"dur"}}`. Halaman `/simulator` (hanya `npm run dev`, hanya dari komputer yang sama) mengirim gift tiap tingkat, streak x50, ID ganda, banjir 200 gift, like, follow, komentar, dan putus koneksi lewat jalur yang sama dengan TikTok asli.
+
+**Beda panduan dan kode.** Dicek yang menyentuh fitur ini: Demam Rimba 8 detik (4.35, `Data.FEVER_TIME` = 8.0), Peti Terkutuk 35/70 detik dan Pohon Kuno 20/75 detik (4.40, `curse_wait`/`old_wait`), Bos Mini Jaga Api 12 kayu, 6 bara, 60 koin, api 15% (4.37, `Data.FIRE_MINI`): semuanya sama dengan kode. Catatan HP nyata "16 sampai 22 FPS" ada di bawah 4.35 dengan label v5.17.0 (bukan di bagian 7); belum ada pengukuran yang lebih baru. Bagian 4.37, 4.40, 6, dan 7 tidak dibaca baris demi baris untuk fitur yang tidak berhubungan dengan LIVE, jadi perbedaan di sana mungkin belum ketahuan.
+
+**Belum diuji:** LIVE TikTok sungguhan (adaptor ditulis dari README dan tipe `.d.ts` library; contoh README memakai `user.uniqueId` dan `comment`, tipenya `user.nickname` dan `content`, adaptor membaca keduanya) dan HP sungguhan. Yang diuji: 24 tes server, tes aturan dan layar di `tests.gd`, dan uji ujung ke ujung klien Godot ke server tiruan (pairing, streak x50 = satu pesan, ID ganda, putus dan sambung ulang).
+
+### 4.48 Donasi Saweria (direncanakan v5.28.0, belum dirilis)
+
+Sama seperti Momo Games. Di halaman utama ada tombol **Donasi** (bisa dipindah atau disembunyikan di Atur halaman utama). Popup-nya berisi hati beranimasi (diam pada GRAFIS Hemat), QR, alamat `saweria.co/rynnnn10`, tombol **Dukung** (membuka browser) dan **Salin Link**.
+
+Saat pingsan ada pilihan **Dukung +1 Hati**: buka halaman dukungan, lalu **Lanjut Main +1 Hati** (hidup dengan 1 nyawa). Sekali per ronde, berbagi jatah dengan **Hidup lagi** berbayar koin (3 nyawa). Berlaku di mode yang sama dengan Hidup lagi: tidak di Mabar, Rantai Bos, Jaga Api, Tantangan Kilat, dan sesi LIVE. Karena itu layar pingsan sekarang muncul walau koin tidak cukup. Game tidak bisa memeriksa pembayaran: hati diberikan setelah halaman dibuka.
+
 ## 5. Sosial
 
 - **Profil**: nama, semboyan, provinsi, kota, kode teman 6 huruf, statistik, serta koin, kayu, batu bara, emas, dan kristal yang dimiliki. Provinsi dan kota bisa diisi otomatis dari lokasi HP (izin lokasi Android; koordinat tidak disimpan atau dikirim) dengan animasi radar selama mencari, atau lewat **Pilih dari daftar** (38 provinsi, 514 kabupaten/kota).
@@ -1186,6 +1229,8 @@ godot --path . alat/foto.tscn -- <folder>        # tangkapan layar
 python rilis.py patch "sebelum => sesudah"       # bangun dan terbitkan
 ```
 
+**Mode LIVE (4.47):** aturan LIVE masuk lewat satu aksi `apply({"t": "live", "fx", "user", "dur", "at"})` di `game.gd` (tolak bila `s.live` mati, mode bukan Bertahan/Jaga Api/Perburuan Bos, Mabar, atau efek tak dikenal). `main.gd` memutuskan `live_run` saat `start()`, menukar `profile` dengan salinan, dan mengembalikan profil asli di `show_menu()`. `live.gd` (WebSocket) memeriksa pesan, menolak ID ganda, mengantre, dan membatasi 2 efek per detik.
+
 ## 7. Keterbatasan saat ini
 
 - Belum diuji menyeluruh di berbagai HP (sentuh, kelancaran, rotasi). Yang sudah: Infinix Note 30 Pro (Android 14): pasang, buka, izin notifikasi, notifikasi saat game dimatikan dari latar belakang. Belum: sesudah HP dinyalakan ulang, izin ditolak, tombol Buka Pengaturan Notifikasi HP, Uji Performa, hemat baterai, dan HP lain.
@@ -1197,6 +1242,7 @@ python rilis.py patch "sebelum => sesudah"       # bangun dan terbitkan
 - Diukur di PC untuk v5.23.0 (grafis Normal, draw call): menu 399, Mau main apa 597, Markas 535, Babak 295, Bertahan 20 musuh 586, World Boss 189, Desa 239, Jaga Api 20 musuh 639. Ganti mode 60 kali: jumlah node tetap 750 sejak putaran ke-12 sampai ke-60, node yatim 0.
 - Diukur di PC untuk v5.25.0: draw call sama dengan v5.24.0 (menu 399, Mau main apa 597, Markas 535, Babak sekitar 315, Bertahan 20 musuh sekitar 600, Jaga Api 20 musuh sekitar 640), node yatim 0. Ganti mode 24 kali dengan efek ramai: node tetap 595, di antaranya 30 node efek daur ulang. Jadi selisih node dari 487 (v5.0.1) bukan hanya daur ulang efek; sebagian besar adalah isi yang ditambah sejak itu, dan jumlahnya tidak terus naik. FPS PC sesi ini tidak dipakai karena laptop sedang sibuk.
 - Undangan lewat tautan diuji di HP (buka dari mati dan dari latar belakang); gabung room sungguhan antar dua HP belum diuji.
+- Mode LIVE (build uji, 4.47): belum diuji dengan TikTok LIVE sungguhan dan belum di HP; efek, batas beban, dan profil aman diuji di PC lewat tes otomatis dan server tiruan. Library `tiktok-live-connector` tidak resmi: nama event atau field bisa berubah antar versi dan TikTok bisa memblokir penyambungan.
 - Mabar online: pindah host baru berjalan sejak v5.27.0 dan belum pernah diuji antar dua HP lewat internet sungguhan. Host lama yang sebenarnya hidup tetapi sempat putus lebih dari 45 detik bisa membuat dua host; yang dipakai teman adalah yang menulis room terakhir.
 - Keseimbangan angka (harga, tantangan, pasif, pet, jurus bos) belum diuji oleh pemain.
 - Model musuh baru (kelelawar, boneka salju, kaktus, golem, Golem Akar, Kera) dan pet, serta pakaian Pawana dan Togar, dirakit dari bentuk dasar dan belum semirip gambar rancangan.
@@ -1242,6 +1288,7 @@ Sudah selesai: simpanan aman, level dan skill, bos bertahap, Bengkel, Gua Rahasi
 | 5.25.0 | Semua popup muat di layar, layar hasil dua kolom, sebab kalah, MVP Tim, papan rekor dirapikan, paket online lebih pendek (selesai) |
 | 5.26.0 | Potret dan bintang di papan rekor, saringan angka di server (selesai) |
 | 5.27.0 | Pindah host online, Misi bersama Ekspedisi dan Gua, ukuran ekonomi (selesai; model musuh baru belum) |
+| 5.28.0 | Mode LIVE TikTok: saklar BIASA/LIVE, efek penonton, server perantara (build uji, belum dirilis) |
 
 Belum dijadwalkan: penyeimbangan karakter dan senjata (perlu data dari main sungguhan), matchmaking, server pemegang aturan.
 

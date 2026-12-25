@@ -1,4 +1,4 @@
-# Update terakhir: Senin, 21/12/2026 10:58 WIB
+# Update terakhir: Rabu, 23/12/2026 23:19 WIB
 # Profil, teman, dan lobi mabar. `m` = main.gd.
 extends RefCounted
 
@@ -30,7 +30,7 @@ static func ask(m, params: Dictionary, done: Callable, wait := 25.0) -> void:
 
 # Kirim profil ke server. Hanya sesudah pemain mengisi nama (tanda setuju).
 static func sync_profile(m, retry := true, then := Callable()) -> void:
-	if URL == "" or Sfx.opt.name == "":
+	if URL == "" or Sfx.opt.name == "" or m.live_run:  # sesi LIVE tidak mengirim profil ke papan rekor
 		if then.is_valid():
 			then.call()
 		return
