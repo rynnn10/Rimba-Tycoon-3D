@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 25/12/2026 18:39 WIB
+# Update terakhir: Minggu, 27/12/2026 01:58 WIB
 # Suara, musik, dan pengaturan + rekor yang disimpan (pola sfx.gd Nusapoli).
 extends Node
 
@@ -78,7 +78,7 @@ const STEADY := ["win", "lose", "fanfare_bos", "fanfare_raya", "jurus_penuh", "p
 const MATERIAL := {"kroco": "tulang", "zombie": "daging", "hantu": "hantu", "lebah": "serangga", "kelelawar": "serangga",
 	"golem": "batu", "akar": "kayu", "kaktus": "kayu", "salju": "salju", "tameng": "tulang", "dukun": "hantu", "bos": "bos"}
 # Nada dasar tiap jurus: karakter tanpa senjata juga memakai ini saat menyerang.
-const TONES := {"putar": 392, "akar": 196, "koin": 988, "auman": 110, "isap": 233, "arwah": 659, "gempa": 73, "jerat": 165, "seismik": 55}
+const TONES := {"putar": 392, "akar": 196, "koin": 988, "auman": 110, "isap": 233, "arwah": 659, "gempa": 73, "jerat": 165, "seismik": 55, "keris": 880}
 
 
 static func hit_name(kind: String) -> String:

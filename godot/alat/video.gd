@@ -1,5 +1,5 @@
 extends Node
-# Update terakhir: Jumat, 25/12/2026 17:53 WIB
+# Update terakhir: Minggu, 27/12/2026 01:58 WIB
 # Video fitur tiap rilis. Daftar segmen = baru.json; tiap "id" wajib punya fungsi _seg_<id> di bawah.
 #   python alat/video.py
 # Hasilnya ../VIDEO-FITUR.mp4 (ditimpa tiap update), ikut diunggah rilis.py bersama APK.
@@ -439,6 +439,36 @@ func _seg_musuh() -> void:
 	await _slide(600, 1.2, 1)
 	await wait(1.0)
 	await _close()
+
+
+func _seg_jaka() -> void:
+	var i: int = Data.CHARS.size() - 1
+	m.profile.coins = 18000
+	Layar.characters(m, i)
+	_sub("Karakter premium di layar Karakter: 15000 koin")
+	await wait(2.6)
+	await _tap("Beli 15000 koin", 1.6)
+	_sub("Dibeli: keris, +1 nyawa, lari dan koin lebih tinggi")
+	await wait(2.0)
+	await _close()
+
+
+func _seg_jurusnaga() -> void:
+	m.profile.char = Data.CHARS.size() - 1
+	if not Data.CHARS.size() - 1 in m.profile.owned:
+		m.profile.owned.append(Data.CHARS.size() - 1)
+	await _mode("bertahan", 1)
+	for k in 4:
+		var e: Dictionary = m.game.spawn_foe("pendekar", m.world.pos2() + Vector2.from_angle(k * 1.6) * 2.4)
+		e.hp = 60.0
+		e.wake = 30.0
+	_sub("Serang: tebasan keris")
+	await _hit(5, 0.6)
+	m.game.s.rage = Game.RAGE
+	m._skill()
+	_sub("Jurus Tusuk Naga: musuh sekitar terkena dan kaget")
+	await wait(3.0)
+	_sub("")
 
 
 func _seg_karakter() -> void:

@@ -1,8 +1,8 @@
 {
-  "versi": "5.31.0",
-  "tanggal": "25 Desember 2026",
+  "versi": "5.32.0",
+  "tanggal": "27 Desember 2026",
   "fitur": [
-    {"id": "masukgoogle", "judul": "Masuk dengan Google", "sebelum": "Pindah perangkat harus ketik kode 16 huruf", "sesudah": "Cukup masuk Google, kode lama tetap bisa", "durasi": 10.0},
-    {"id": "hapusakun", "judul": "Hapus akun", "sebelum": "Akun di server tidak bisa dihapus sendiri", "sesudah": "Tombol Hapus akun di game dan halaman login", "durasi": 8.0}
+    {"id": "jaka", "judul": "Jaka Pendekar", "sebelum": "17 karakter, tanpa pendekar keris", "sesudah": "Karakter premium Jaka, 15000 koin", "durasi": 7.0},
+    {"id": "jurusnaga", "judul": "Jurus Tusuk Naga", "sebelum": "Belum ada serangan keris", "sesudah": "Tebasan keris cepat dan jurus Tusuk Naga", "durasi": 10.0}
   ]
 }

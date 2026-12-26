@@ -1,4 +1,4 @@
-# Update terakhir: Senin, 21/12/2026 00:30 WIB
+# Update terakhir: Minggu, 27/12/2026 01:58 WIB
 # Tampilan 3D: arena per tema, pemain, musuh, sumber daya, efek. Keadaan dibaca dari Game.s.
 extends Node3D
 
@@ -809,6 +809,8 @@ static func swings_of(i: int, weapon: int) -> Array:
 	var look: Dictionary = Data.CHARS[i]
 	if look.rig == "mini":
 		return RIGS.mini.swings
+	if look.has("swings"):
+		return look.swings
 	return SWING_SETS[Data.WEAPONS[Meta.usable(i, weapon)].swing]
 
 
@@ -838,6 +840,9 @@ func set_hero(i: int, weapon: int) -> void:
 	hero = i
 	arm = weapon
 	rig = RIGS[Data.CHARS[i].rig]
+	if Data.CHARS[i].has("spin"):
+		rig = rig.duplicate()
+		rig.spin = Data.CHARS[i].spin
 	if body:
 		body.queue_free()
 	golden = false
@@ -1367,7 +1372,14 @@ func face(at: Vector2) -> void:
 func _once(label: String, seconds: float) -> void:
 	busy = seconds
 	anim.stop()
-	anim.play(label, 0.05, maxf(anim.get_animation(label).length / seconds, 0.6))
+	var look: Dictionary = Data.CHARS[hero]
+	var length: float = anim.get_animation(label).length
+	if look.has("clip") and (label == look.spin or label in look.swings):  # gerakan keris: hanya bagian menyerang
+		var from: float = look.clip[0]
+		var to: float = length - look.clip[1]
+		anim.play_section(label, from, to, 0.05, (to - from) / seconds)
+		return
+	anim.play(label, 0.05, maxf(length / seconds, 0.6))
 
 
 func swing(at: Vector2) -> void:
@@ -1401,7 +1413,7 @@ func strike(at: Vector2, to: Vector2, boss: bool) -> void:
 
 # Jurus: gerakan memutar, cincin, lalu animasi khas tiap jurus.
 func spin(color := Color("fbbf24"), radius := Game.SKILL_REACH, kind := "putar", hit: Array = []) -> void:
-	_once(rig.spin, 0.8)
+	_once(rig.spin, 1.6 if Data.CHARS[hero].has("clip") else 0.8)
 	ring(pos2(), radius, color)
 	get_tree().create_timer(0.15).timeout.connect(func(): ring(pos2(), radius * 0.7, color.lightened(0.4)))
 	burst(pos2(), color, 40)

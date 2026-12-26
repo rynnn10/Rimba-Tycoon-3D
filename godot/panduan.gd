@@ -1,4 +1,4 @@
-# Update terakhir: Senin, 21/12/2026 10:58 WIB
+# Update terakhir: Minggu, 27/12/2026 01:58 WIB
 # Popup "Cara main": penjelasan bergambar 3D untuk karakter, senjata, sumber daya, musuh, dan item.
 extends RefCounted
 
@@ -172,7 +172,8 @@ const JURUS_NOTES := {"akar": "Duri akar tumbuh dan mengikat MUSUH 3 detik. Jang
 	"auman": "Gelombang suara: MUSUH kaget 2 detik, nyawa pulih 2. Jangkauan 5.5.", "isap": "Menyedot darah: pulih 1 nyawa per MUSUH, paling banyak 3. Jangkauan 5.5.",
 	"arwah": "Arwah pelindung: kebal 8 detik. Jangkauan 5.5.", "gempa": "Batu menyembul berlapis. Jangkauan 9.",
 	"jerat": "Akar menjerat semua MUSUH 3,5 detik dan melukai mereka pelan-pelan, plus 2-3 koin. Jangkauan 9.",
-	"seismik": "MUSUH terpental dan semua batu serta tambang di sekitar langsung pecah. Jangkauan 9."}
+	"seismik": "MUSUH terpental dan semua batu serta tambang di sekitar langsung pecah. Jangkauan 9.",
+	"keris": "Tiga tusukan keris: MUSUH di sekitar terluka berat dan kaget 2,5 detik, kamu kebal 3 detik. Jangkauan 9."}
 const RULES := [["Cara mengisi", ["JURUS terisi dari pohon tumbang, batu pecah, dan MUSUH kalah.", "Hindar Sempurna langsung mengisi 20%.", "Saat penuh, tekan tombol JURUS."]]]
 
 

@@ -1,4 +1,4 @@
-# Update terakhir: Minggu, 20/12/2026 22:13 WIB
+# Update terakhir: Minggu, 27/12/2026 01:58 WIB
 # Semua angka dan daftar game. Ubah keseimbangan permainan di sini.
 class_name Data
 extends RefCounted
@@ -487,6 +487,11 @@ const CHARS := [
 	{"name": "Togar", "perk": "tambang", "tool": "beliung", "dress": "togar", "model": "Rogue", "rig": "kaykit", "start": 6, "price": 4200,
 		"info": "Penambang Ulung. Beliung Baja berat dan melingkar. Jurus: Hantaman Seismik (MUSUH terpental, tambang pecah)", "hearts": 1, "speed": 0.95,
 		"power": {"damage": 1.8, "reach": 2.8, "wait": 0.62, "color": "fbbf24", "jurus": "seismik", "jurus_name": "Hantaman Seismik"}},
+	# Model dari E:/NGODING/PROJECT BLENDER/jaka. "clip" = [detik cabut keris, detik sarungkan] yang dilewati saat menyerang.
+	{"name": "Jaka Pendekar", "perk": "perisai", "model": "Jaka", "rig": "kaykit", "price": 15000,
+		"swings": ["Tebas_Keris", "Tebas_Miring_Keris"], "spin": "Jurus_Keris", "clip": [1.65, 1.55],
+		"info": "PREMIUM. Keris cepat. +1 nyawa. Jurus: Tusuk Naga (luas, MUSUH kaget, kebal 3 detik)", "hearts": 1, "speed": 1.08, "coin": 1.15, "rage": 1.2,
+		"power": {"damage": 1.6, "reach": 3.0, "wait": 0.34, "color": "fbbf24", "jurus": "keris", "jurus_name": "Jurus Tusuk Naga"}},
 ]
 
 

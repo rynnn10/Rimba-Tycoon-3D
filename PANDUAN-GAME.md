@@ -1,7 +1,7 @@
-# Rimba Tycoon: Panduan Lengkap (v5.31.0)
+# Rimba Tycoon: Panduan Lengkap (v5.32.0)
 
 Dokumen ini menjelaskan cara bermain, fitur, dan cara kerja sistem. Tujuannya sebagai bahan diskusi dengan kolaborator dan AI.
-Terakhir diubah: Jumat, 25/12/2026 21:02 WIB. © 2026 Riyan.
+Terakhir diubah: Minggu, 27/12/2026 02:13 WIB. © 2026 Riyan.
 
 ## 1. Ringkasan
 
@@ -145,6 +145,7 @@ Nama jurus melintas di layar. Karakter bersenjata: "Putaran <jenis senjata>" den
 | Isap Darah | Tetes merah tersedot dari musuh |
 | Tabir Arwah | Arwah berputar mengelilingi kubah pelindung |
 | Gempa | Batu menyembul berlapis dari dalam ke luar |
+| Tusuk Naga | Sembah keris lalu tiga tusukan, dengan bilah cahaya emas berputar |
 
 ### Cara main di dalam game
 Pengaturan, Cara main. Tujuh tab: Dasar, Karakter, Senjata, Jurus, Sumber daya, Musuh, Item. Selain Dasar, tiap isi punya gambar 3D dan angka lengkapnya. Tab Jurus memperagakan animasi tiap jurus berulang-ulang, dengan jangkauan dan efeknya. Daftar di kiri tidak melompat ke atas saat dipilih.
@@ -281,7 +282,7 @@ Di Prestasi, Papan Misi: 3 misi acak yang berganti tiap hari (misalnya pakai HIN
 **Prestasi, Koleksi**: 14 jenis musuh dan 7 bos, lengkap dengan model 3D dan jumlah dikalahkan. Yang belum pernah dikalahkan tampil sebagai bayangan "???". Latihan dan tutorial tidak dihitung.
 **Misi panjang** baru: Hindar Sempurna (25, 100) dan kumpulkan kristal (50, 200), selain kayu, emas, batu bara, musuh, bos, dan babak.
 
-- **17 karakter**. Sebagian memegang senjata pilihan. Karakter tanpa senjata punya serangan dan jurus sendiri:
+- **18 karakter**. Sebagian memegang senjata pilihan. Karakter tanpa senjata punya serangan dan jurus sendiri:
 
 | Karakter | Serangan | Jurus |
 |---|---|---|
@@ -293,6 +294,7 @@ Di Prestasi, Papan Misi: 3 misi acak yang berganti tiap hari (misalnya pakai HIN
 | Tengkorak Gembul | Lempar tulang | Gempa: area luas |
 | Pawana (Dukun Rimba, 3900 koin) | Tongkat Alam melontarkan daun hijau. Damage 12, jangkauan 4,5, sedang | Akar Penjerat: semua musuh dalam jangkauan 9 terikat 3,5 detik, terluka 0,4 per detik, dan jatuh 2-3 koin |
 | Togar (Penambang Ulung, 4200 koin) | Beliung Baja berat dan melingkar, kena semua musuh dalam jangkauan 2,8. Damage 18, lambat | Hantaman Seismik: musuh terpental 3 meter dan semua batu dan tambang dalam jangkauan 9 langsung pecah |
+| Jaka Pendekar (premium, 15000 koin) | Keris, tebasan cepat. Damage 16, jangkauan 3 | Jurus Tusuk Naga: musuh dalam jangkauan 9 terluka berat dan kaget 2,5 detik, kebal 3 detik |
 
 - **10 senjata** dalam 5 jenis (kapak, pedang, belati, sihir, busur). Tiap karakter bersenjata hanya melihat dan memakai jenis yang cocok, dan punya satu senjata bawaan gratis:
 
@@ -927,7 +929,7 @@ Batas waktu tetap 3 menit. Jatah hadiah penuh tetap **sekali sehari untuk semua 
 
 **Halaman utama** tidak lagi punya pita **Langkah Berikutnya** (mis. "Babak 12"). Pengingat tetap ada lewat lencana merah dan strip **Ambil semua**.
 
-**Asah Jurus** (Bekal, Karakter; juga tombol di layar Jurus): 8 karakter tanpa senjata (Penjaga Hutan, Karyawan Toko, Zombie Jinak, Vampir Tobat, Hantu Baik, Tengkorak Gembul, Pawana, Togar) bisa diasah sampai +5. Tiap tingkat menambah 5% kerusakan serangan dan jurus (maksimal +25%). Biayanya sama persis dengan Tempa Senjata (tabel di 4.38). Tombol menulis bahan yang kurang. Pemain lama mulai +0.
+**Asah Jurus** (Bekal, Karakter; juga tombol di layar Jurus): 9 karakter tanpa senjata (Penjaga Hutan, Karyawan Toko, Zombie Jinak, Vampir Tobat, Hantu Baik, Tengkorak Gembul, Pawana, Togar, Jaka Pendekar) bisa diasah sampai +5. Tiap tingkat menambah 5% kerusakan serangan dan jurus (maksimal +25%). Biayanya sama persis dengan Tempa Senjata (tabel di 4.38). Tombol menulis bahan yang kurang. Pemain lama mulai +0.
 
 **Sapuan Berat** (tanpa tombol baru): pukulan ke-3 beruntun yang mengenai musuh memberi kerusakan +40%, mendorong musuh biasa, memecahkan perisai, jejak tebasan emas lebih besar, bunyi berat, dan jeda kilat. Jarak dekat sedikit lebih lebar; jarak jauh menembus satu musuh tambahan di belakang jangkauan (sampai 3 langkah). Jeda lebih dari sekitar 0,9 detik mengulang dari pukulan pertama.
 
@@ -953,7 +955,7 @@ Peti Terkutuk dan Pohon Kuno tidak muncul di lomba Mabar.
 
 **Peringkat Gaya S, A, B, C** di layar hasil Babak, Perburuan Bos, Ekspedisi, Gua Rahasia, Rantai Bos, Jaga Api Unggun, dan Tantangan Kilat. Poin: target tercapai 40; kena pukul 0 kali 30, sampai 2 kali 20, sampai 5 kali 10; Hindar Sempurna 5 ke atas 20, 2 ke atas 12, 1 kali 6; pernah Demam Rimba 10; cepat 10 (Babak sisa 15 detik; Api gelombang 8; Kilat kena paling banyak 1; lainnya selesai dalam 150 detik). S mulai 85, A 65, B 45. Ada satu tips, dan rekor terbaik tiap mode disimpan. Hanya tampilan, hadiah tidak berubah. Di Ekspedisi yang dinilai zona terakhir; di Gua seluruh ruang.
 
-**Penguasaan Karakter** (17 karakter, Lv 1 sampai 5): tiap pohon tumbang, musuh kalah, dan bos kalah saat memakai karakter itu dihitung 1 aksi (bos dihitung sebagai musuh dan bos, jadi 2). Ambang: 50, 150, 350, 700, 1200 aksi. Hadiah koin sekali tiap naik: 50, 80, 120, 160, 250. Bintang tampil di daftar karakter dan di wajah profil. Tidak ada bonus kekuatan. Semua mulai dari 0.
+**Penguasaan Karakter** (18 karakter, Lv 1 sampai 5): tiap pohon tumbang, musuh kalah, dan bos kalah saat memakai karakter itu dihitung 1 aksi (bos dihitung sebagai musuh dan bos, jadi 2). Ambang: 50, 150, 350, 700, 1200 aksi. Hadiah koin sekali tiap naik: 50, 80, 120, 160, 250. Bintang tampil di daftar karakter dan di wajah profil. Tidak ada bonus kekuatan. Semua mulai dari 0.
 
 ## 4.41 Versi 5.22.0
 
@@ -1144,6 +1146,10 @@ Beda dengan APK: tidak ada Mabar Wi-Fi/hotspot (Mabar online tetap ada), tidak a
 **Hapus akun.** Tombol **Hapus akun** (dua kali tekan) di bawah popup yang sama menghapus profil, cadangan, laporan, dan hubungan Google dari server, lalu perangkat jadi tamu. Tidak bisa dibatalkan. Bisa juga dari halaman login: lewat Google, atau dengan kode pemulihan.
 
 **Game lain** bisa memakai server dan halaman yang sama dengan nama sendiri (`?game=...`); akunnya terpisah per game.
+
+### 4.52 Karakter premium Jaka Pendekar (v5.32.0)
+
+Dibeli di layar **Karakter** seharga **15000 koin** (termahal). Pendekar berikat kepala yang memakai keris sendiri, tidak memakai senjata toko. Nyawa 6 (+1), lari 108%, koin 115%, JURUS terisi 120%. Pasif: menahan 1 pukulan tiap 20 detik. Serangan: tebasan keris (damage 16, jangkauan 3, jeda 0,34 detik). Jurus **Tusuk Naga**: kerusakan besar ke semua musuh dalam jangkauan 9, musuh kaget 2,5 detik, pemain kebal 3 detik.
 
 ## 5. Sosial
 

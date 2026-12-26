@@ -1,5 +1,6 @@
 Semua aset berlisensi CC0 (domain publik), kecuali yang disebut.
 
+- Jaka Pendekar (`models/Jaka.glb`): badan dan keris buatan pemilik (skrip Blender), rangka dan animasi KayKit (CC0).
 - Karakter dan animasi: KayKit Adventurers 1.0, Kay Lousberg (kaylousberg.com), CC0.
   github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0
 - Musuh kerangka: KayKit Skeletons 1.0, Kay Lousberg, CC0.

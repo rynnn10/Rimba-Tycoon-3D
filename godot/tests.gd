@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 25/12/2026 18:39 WIB
+# Update terakhir: Minggu, 27/12/2026 01:58 WIB
 # godot --headless --path . --script tests.gd
 extends SceneTree
 
@@ -192,7 +192,7 @@ func _uji_521() -> void:
 	var M = load("res://meta.gd")
 	# Asah Jurus
 	var skill: Array = range(Data.CHARS.size()).filter(func(i): return Data.CHARS[i].has("power"))
-	check(skill.size() == 8, "8 karakter berjurus")
+	check(skill.size() == 9, "9 karakter berjurus")
 	var p: Dictionary = M.fresh()
 	for hero in skill:
 		p.owned.append(hero)
@@ -1859,6 +1859,7 @@ func _init() -> void:
 	_uji_526()
 	_uji_527()
 	_uji_530()
+	_uji_532()
 
 	if not "--tanpa-ui" in OS.get_cmdline_user_args():  # uji layar boleh dijalankan terpisah, bersamaan
 		var popups := _start_popups()  # lima ukuran layar, jalan bersamaan dengan uji layar lain
@@ -2165,3 +2166,20 @@ func _uji_530() -> void:  # satu akun di banyak perangkat
 	check(meta.sync_decide("s", "s", "x") == "diam", "isi sama: tidak perlu apa-apa")
 	check(meta.sync_decide("s", "l", "l") == "ambil", "perangkat ini tidak berubah: ambil dari server")
 	check(meta.sync_decide("s", "l", "lama") == "tanya", "dua-duanya berubah: tanya pemain")
+
+
+func _uji_532() -> void:  # karakter premium Jaka Pendekar
+	var Meta = load("res://meta.gd")
+	var i: int = Data.CHARS.size() - 1
+	var jaka: Dictionary = Data.CHARS[i]
+	check(jaka.name == "Jaka Pendekar" and jaka.price > Data.CHARS.slice(0, i).map(func(c): return c.price).max(), "Jaka paling mahal")
+	var p: Dictionary = Meta.fresh()
+	p.coins = jaka.price - 1
+	check(not Meta.pick_char(p, i), "koin kurang ditolak")
+	p.coins = jaka.price
+	check(Meta.pick_char(p, i) and p.coins == 0, "Jaka terbeli")
+	var body = load("res://assets/models/Jaka.glb").instantiate()
+	var anim: AnimationPlayer = body.find_children("*", "AnimationPlayer", true, false)[0]
+	for label in jaka.swings + [jaka.spin]:
+		check(anim.has_animation(label) and anim.get_animation(label).length > jaka.clip[0] + jaka.clip[1], "gerakan " + label)
+	body.free()

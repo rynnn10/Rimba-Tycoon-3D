@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 25/12/2026 11:13 WIB
+# Update terakhir: Minggu, 27/12/2026 01:58 WIB
 # Aturan "Rimba Rush": seluruh keadaan satu Dictionary `s`, semua perubahan lewat apply(). Tanpa node.
 class_name Game
 extends RefCounted
@@ -23,7 +23,7 @@ const PERFECT := 0.35  # hindar sempurna: sisa aba-aba maksimal (detik)
 const EVENT_EVERY := 90.0
 const RAGE_HASTE := 0.75  # bos mengamuk: ancang-ancang lebih singkat
 const CAST_TIME := {"terjang": 0.9, "meteor": 1.2, "gelombang": 0.9, "duri": 1.0}
-const WIDE_SKILLS := ["akar", "gempa", "jerat", "seismik"]  # jurus berjangkauan luas
+const WIDE_SKILLS := ["akar", "gempa", "jerat", "seismik", "keris"]  # jurus berjangkauan luas
 const THORN_R := 1.6  # lingkaran duri Golem Akar
 const CHARGE := 9.0  # panjang terjangan
 const METEOR_R := 1.8
@@ -916,8 +916,8 @@ func _skill(at: Vector2) -> Array:
 	var out := [{"e": "skill"}]
 	var reach := 9.0 if s.jurus in WIDE_SKILLS else SKILL_REACH
 	var base: float = s.damage / s.jurus_forge  # Asah Jurus dikalikan ke seluruh kerusakan jurus, bukan hanya bagian SERANG
-	var power: float = {"akar": 2.0 + base * 1.5, "auman": 3.0 + base, "gempa": 3.0 + base, "jerat": 1.0 + base, "seismik": 3.0 + base}.get(s.jurus, 4.0 + base * 2.0) * s.jurus_forge
-	var stun: float = {"akar": 3.0, "auman": 2.0, "jerat": 3.5}.get(s.jurus, 0.0)
+	var power: float = {"akar": 2.0 + base * 1.5, "auman": 3.0 + base, "gempa": 3.0 + base, "jerat": 1.0 + base, "seismik": 3.0 + base, "keris": 5.0 + base * 2.5}.get(s.jurus, 4.0 + base * 2.0) * s.jurus_forge
+	var stun: float = {"akar": 3.0, "auman": 2.0, "jerat": 3.5, "keris": 2.5}.get(s.jurus, 0.0)
 	var struck := 0
 	for foe in s.enemies.duplicate():
 		if at.distance_to(foe.pos) <= reach:
@@ -946,6 +946,8 @@ func _skill(at: Vector2) -> Array:
 			s.hearts = mini(s.hearts + mini(struck, 3), s.max_hearts)
 		"arwah":
 			s.shield = 8.0
+		"keris":
+			s.shield = 3.0
 		"jerat":
 			_drop_coins(at, 2 + rng.randi() % 2, 2)
 		"seismik":  # semua batu dan tambang di sekitar pecah

@@ -1,5 +1,9 @@
 # Riwayat versi
 
+## 5.32.0 (2026-12-27)
+- 17 karakter, tanpa pendekar keris => Karakter premium Jaka, 15000 koin
+- Belum ada serangan keris => Tebasan keris cepat dan jurus Tusuk Naga
+
 ## 5.31.0 (2026-12-25)
 - Pindah perangkat harus ketik kode 16 huruf => Cukup masuk Google, kode lama tetap bisa
 - Akun di server tidak bisa dihapus sendiri => Tombol Hapus akun di game dan halaman login
