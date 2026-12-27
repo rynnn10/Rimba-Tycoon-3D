@@ -37,7 +37,7 @@ def write(p, text):
     open(p, "w", encoding="utf-8", newline="\n").write(text)
 
 
-# Dokumentasi dalam game, panduan, dan video harus sudah membicarakan versi yang dirilis.
+# Dokumentasi dalam game dan panduan harus sudah membicarakan versi yang dirilis.
 def check_docs(version):
     news = json.loads(read("baru.json"))
     wrong = []
@@ -45,10 +45,6 @@ def check_docs(version):
         wrong.append(f'baru.json masih versi {news["versi"]} (Info Game dan Cara main)')
     if f"(v{version})" not in read("../PANDUAN-GAME.md").split("\n")[0]:
         wrong.append("judul PANDUAN-GAME.md belum versi ini")
-    record = json.loads(read("build/video_segmen.json")) if os.path.exists("build/video_segmen.json") else {}
-    ids = [s["id"] for s in record.get("segmen", []) if s["detik"] > 0]
-    if record.get("versi") != version or ids != [f["id"] for f in news["fitur"]] or not ids or not os.path.exists("../VIDEO-FITUR.mp4"):
-        wrong.append("video belum lengkap untuk versi ini (jalankan: python alat/video.py)")
     if wrong:
         sys.exit("RILIS DIHENTIKAN:\n- " + "\n- ".join(wrong))
 
@@ -139,11 +135,7 @@ def main():
     if upload:
         shutil.copyfile(apk, "rilis/RimbaTycoon.apk")  # nama tetap: tautan QR di video promosi
         shutil.copyfile(PICTURE, "rilis/sebelum-sesudah.jpg")
-        extra = []
-        if os.path.exists("../VIDEO-FITUR.mp4"):  # video fitur baru (python alat/video.py)
-            shutil.copyfile("../VIDEO-FITUR.mp4", "rilis/video-fitur.mp4")
-            extra = ["rilis/video-fitur.mp4"]
-        run("gh", "release", "create", f"v{version}", apk, "rilis/RimbaTycoon.apk", "rilis/sebelum-sesudah.jpg", *extra, "--repo", REPO,
+        run("gh", "release", "create", f"v{version}", apk, "rilis/RimbaTycoon.apk", "rilis/sebelum-sesudah.jpg", "--repo", REPO,
             "--title", f"Rimba Tycoon {version}", "--notes", notes)
         os.replace(PICTURE, f"riwayat/v{version}.jpg")
         run("git", "add", "-A", ".", GUIDE)  # folder godot/ dan panduan

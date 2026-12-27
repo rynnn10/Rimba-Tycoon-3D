@@ -12,7 +12,6 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 godot --path .                                   # play on PC
 godot --headless --path . --script tests.gd      # rule tests, must print GAGAL: 0
 godot --path . alat/foto.tscn -- <out-folder>    # screenshots of main screens
-python alat/video.py                              # feature video -> ../VIDEO-FITUR.mp4
 python rilis.py sama "x" --tanpa-unggah          # local signed APK: build/rimba.apk
 python rilis.py patch|minor|major "before => after; ..."   # publishes; do it after every change
 ```
@@ -43,22 +42,13 @@ Godot is at `~/Godot472/bin/Godot_v4.7.2-stable_win64_console.exe`.
 - `sfx.gd` — sound, music, saved options and records. `alat/tutorial.gd` — records `media/cara-update.ogv`.
 - `CHANGELOG.md` — read by the in-game history popup; `before => after` bullets show as two columns.
 - `riwayat/berikut.jpg` — before/after picture, required for each published release.
-- `baru.json` — this release's feature list (read by Info Game, Cara main, video and `rilis.py`); update it and add one `_seg_<id>()` per feature in `alat/video.gd`, run `python alat/video.py`, then `rilis.py minor baru` (it refuses if docs or video lag behind). The one file `VIDEO-FITUR.mp4` sits in the project root next to `PANDUAN-GAME.md`, is overwritten each update and is gitignored.
+- `baru.json` — this release's feature list (read by Info Game, Cara main and `rilis.py`); update it, then `rilis.py minor baru` (it refuses if docs lag behind). **No update video**: since 27/12/2026 the user does not want a feature video per release; do not run `alat/video.py`.
 - `alat/ukur.tscn` — measures FPS, draw calls, memory per screen on PC (`godot --disable-vsync --path . alat/ukur.tscn`, `-- hemat` for the low preset). `../CHECKLIST-UJI-HP.md` — manual phone test sheet.
 - `alat/simulasi.gd` — old vs smart bot play `game.gd` headless and print a markdown table (`-- ekonomi` for coin numbers); not a substitute for human playtests.
 - Online rooms share one Firebase database with other apps: keep `Net.ROOM_VER`.
 - `kunci/` — signing keystore, never commit.
 
 - Phone work over wireless debugging: give every `adb` command a timeout. If the connection drops, stop the phone steps at once and carry on with the release (it does not need the phone).
-
-## Feature video rules (every release)
-- `baru.json` is the only feature list: one real segment per item (1:1), nothing merged or dropped; subtitles and chips never promise what is not on screen.
-- Intro card: 2–2.5 s (N≤2) or 3–4.5 s (N≥3), fully opaque at frame 0. Outro 2–3 s, same chip grid, `© 2026 Riyan`. No empty subtitle bar; chips centred with no empty slot.
-- Segment length: toggle/label 4–6 s, popup 6–8 s, gameplay 8–14 s. Every segment shows a real action (tap, flip, scroll, play), never a frozen popup; show simulated OS/network parts and say so.
-- Subtitle: `[i/N] title` + one line (≤80 chars) for what is visible now; change or hide it when the scene changes. It must not cover footer, FPS or the "Ambil semua" strip.
-- Use a believable profile that matches the feature (beginner vs endgame). Music fades in 0.5 s and out 1–1.5 s; real game SFX.
-- Output `../VIDEO-FITUR.mp4`: H.264 yuv420p + AAC, +faststart, 1280×720. `alat/video.py` checks this; `rilis.py` refuses if it did not pass.
-- After recording, report version, length, size, the segment table and the check results.
 
 The same release workflow as Nusapoli (`E:\NGODING\BALAJAR GAME\APK GAME MONOPOLI`).
 

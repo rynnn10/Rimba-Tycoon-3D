@@ -1,8 +1,8 @@
 {
-  "versi": "5.32.0",
+  "versi": "5.33.0",
   "tanggal": "27 Desember 2026",
   "fitur": [
-    {"id": "jaka", "judul": "Jaka Pendekar", "sebelum": "17 karakter, tanpa pendekar keris", "sesudah": "Karakter premium Jaka, 15000 koin", "durasi": 7.0},
-    {"id": "jurusnaga", "judul": "Jurus Tusuk Naga", "sebelum": "Belum ada serangan keris", "sesudah": "Tebasan keris cepat dan jurus Tusuk Naga", "durasi": 10.0}
+    {"id": "petbaru", "judul": "Pet dan burung kurir baru", "sebelum": "Pet dan burung kurir dari bola polos", "sesudah": "Tupai, serigala, burung hantu, kurir lebih rinci", "durasi": 10.0},
+    {"id": "hewanbaru", "judul": "Lebah, kelelawar, dan kera baru", "sebelum": "Hewan musuh dari bentuk dasar", "sesudah": "Model baru dengan bulu, mata, dan sayap", "durasi": 10.0}
   ]
 }

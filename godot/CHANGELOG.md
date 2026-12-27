@@ -1,5 +1,9 @@
 # Riwayat versi
 
+## 5.33.0 (2026-12-27)
+- Pet dan burung kurir dari bola polos => Tupai, serigala, burung hantu, kurir lebih rinci
+- Hewan musuh dari bentuk dasar => Model baru dengan bulu, mata, dan sayap
+
 ## 5.32.0 (2026-12-27)
 - 17 karakter, tanpa pendekar keris => Karakter premium Jaka, 15000 koin
 - Belum ada serangan keris => Tebasan keris cepat dan jurus Tusuk Naga

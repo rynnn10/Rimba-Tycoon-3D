@@ -1,4 +1,4 @@
-# Update terakhir: Minggu, 27/12/2026 01:58 WIB
+# Update terakhir: Minggu, 27/12/2026 09:32 WIB
 # Tampilan 3D: arena per tema, pemain, musuh, sumber daya, efek. Keadaan dibaca dari Game.s.
 extends Node3D
 
@@ -1619,6 +1619,8 @@ func sync(s: Dictionary) -> void:
 	_match(npcs, [] if npc.is_empty() else [npc], _make_npc)
 	var bird: Dictionary = s.get("bird", {})
 	_match(birds, [] if bird.is_empty() else [{"id": bird.pos, "pos": bird.pos}], _make_bird)
+	for b in birds.values():
+		animate_critter(b.get_child(0), Time.get_ticks_msec() * 0.001, false)
 	_sync_pet(s)
 	_sync_puzzle(s)
 	for c in camps.values():  # api meredup sesudah dipakai
@@ -1690,73 +1692,48 @@ func _match(nodes: Dictionary, list: Array, make: Callable, pool := Callable()) 
 			nodes.erase(id)
 
 
-func _make_bee() -> Node3D:
+# Hewan buatan Blender (assets/models/hewan_*.glb). `tengah` = tinggi pusat badan di dalam model,
+# `angkat` = tinggi pusat itu di dunia. Bagian bernama di model dipasangkan ke nama yang dikenal animate_critter.
+const HEWAN := {
+	"bee": {"file": "lebah", "size": 1.2, "tengah": 0.6, "angkat": 1.3, "parts": {"kepala": "head", "sayap_l": "wing0_l", "sayap_r": "wing0_r"}},
+	"bat": {"file": "kelelawar", "size": 1.2, "tengah": 0.75, "angkat": 1.45, "parts": {"kepala": "head", "sayap_l": "wing_l", "sayap_r": "wing_r"}},
+	"ape": {"file": "kera", "size": 1.05, "tengah": 0.0, "angkat": 0.0, "parts": {"kepala": "head", "lengan_l": "arm_l", "lengan_r": "arm_r", "kaki_l": "leg_l", "kaki_r": "leg_r", "ekor": "tail"}},
+	"tupai": {"file": "tupai", "size": 0.8, "tengah": 0.0, "angkat": 0.0, "parts": {"kepala": "head", "ekor": "tail"}},
+	"serigala": {"file": "serigala", "size": 0.8, "tengah": 0.0, "angkat": 0.0, "parts": {"kepala": "head", "ekor": "tail", "kaki_dl": "leg_l", "kaki_dr": "leg_r", "kaki_bl": "leg2_l", "kaki_br": "leg2_r"}},
+	"burung": {"file": "burung_hantu", "size": 0.75, "tengah": 0.5, "angkat": 1.5, "parts": {"kepala": "head", "sayap_l": "wing_l", "sayap_r": "wing_r"}},
+	"kurir": {"file": "burung_kurir", "size": 1.35, "tengah": 0.6, "angkat": 1.6, "parts": {"kepala": "head", "sayap_l": "wing_l", "sayap_r": "wing_r"}},
+}
+
+
+static func critter_model(kind: String, size := 1.0) -> Node3D:
+	var info: Dictionary = HEWAN[kind]
 	var root := Node3D.new()
-	var bee := Node3D.new()
-	bee.position.y = 1.3
-	root.add_child(bee)
-	var black := Color("1f2937")
-	var abdomen := _ball(0.35, Color("facc15"), 0.4)
-	abdomen.scale = Vector3(1.0, 0.95, 1.35)
-	abdomen.position.z = -0.12
-	bee.add_child(abdomen)
-	for z in [-0.34, -0.12, 0.1]:  # pita hitam
-		var stripe := _ball(0.352, black)
-		stripe.scale = Vector3(1.0, 0.95, 0.16)
-		stripe.position = Vector3(0, 0, z)
-		bee.add_child(stripe)
-	var sting := _cyl(0.0, 0.07, 0.26, black)  # sengat
-	sting.rotation_degrees.x = -90
-	sting.position = Vector3(0, 0, -0.66)
-	bee.add_child(sting)
-	var head := _ball(0.25, black)
-	head.position = Vector3(0, 0.02, 0.38)
-	bee.add_child(head)
-	var eyes := []
-	for side in [-1.0, 1.0]:  # mata majemuk besar: bola biru gelap, kilau putih, dan pupil
-		var eye := _ball(0.15, Color("0ea5e9"), 0.35)
-		eye.position = Vector3(side * 0.16, 0.08, 0.52)
-		eye.scale = Vector3(0.9, 1.15, 0.9)
-		bee.add_child(eye)
-		var pupil := _ball(0.075, Color("0c0a09"))
-		pupil.position = Vector3(side * 0.18, 0.07, 0.63)
-		bee.add_child(pupil)
-		var glint := _ball(0.032, Color("ffffff"), 2.0)
-		glint.position = Vector3(side * 0.15, 0.13, 0.66)
-		bee.add_child(glint)
-		eyes.append(eye)
-		eyes.append(pupil)
-		eyes.append(glint)
+	var body_ := Node3D.new()
+	body_.position.y = info.angkat * size
+	body_.scale = Vector3.ONE * info.size * size
+	root.add_child(body_)
+	var shape := model("hewan_" + info.file)
+	shape.position.y = -info.tengah
+	body_.add_child(shape)
+	for mi in shape.find_children("*", "MeshInstance3D", true, false):  # impor tidak menyalakan warna titik
+		for i in mi.mesh.get_surface_count():
+			(mi.mesh.surface_get_material(i) as StandardMaterial3D).vertex_color_use_as_albedo = true
 	var parts := {}
-	for side in [-1.0, 1.0]:
-		var feeler := Node3D.new()  # sungut: ruas panjang dengan bola di ujung
-		feeler.position = Vector3(side * 0.08, 0.24, 0.56)
-		bee.add_child(feeler)
-		feeler.add_child(_limb(Vector3.ZERO, Vector3(side * 0.1, 0.3, 0.16), 0.02, _paint(black)))
-		var tip := _ball(0.045, Color("facc15"), 0.6)
-		tip.position = Vector3(side * 0.1, 0.33, 0.17)
-		feeler.add_child(tip)
-		parts["feeler_l" if side < 0 else "feeler_r"] = feeler
-		for k in 3:  # tiga pasang kaki kecil
-			var leg := _limb(Vector3(side * 0.14, -0.26, 0.2 - k * 0.2), Vector3(side * 0.24, -0.52, 0.24 - k * 0.2), 0.022, _paint(black))
-			bee.add_child(leg)
-		for pair in 2:  # dua pasang sayap: depan besar, belakang kecil
-			var wing_pivot := Node3D.new()
-			wing_pivot.position = Vector3(side * 0.18, 0.3, 0.08 - pair * 0.22)
-			bee.add_child(wing_pivot)
-			var wing := _ball(0.3 - pair * 0.07, Color(0.9, 0.97, 1.0, 0.62))
-			wing.position = Vector3(side * (0.28 - pair * 0.05), 0.04, 0.0)
-			wing.scale = Vector3(1.3, 0.1, 0.7)
-			wing_pivot.add_child(wing)
-			parts[("wing%d_l" if side < 0 else "wing%d_r") % pair] = wing_pivot
-	root.set_meta("crit", {"kind": "bee", "body": bee, "base_y": 1.3, "parts": parts, "eyes": eyes, "eye_scale": eyes.map(func(e): return e.scale)})
+	var eyes := []
+	for node in shape.find_children("*", "Node3D", true, false):
+		var name := str(node.name)
+		if info.parts.has(name):
+			parts[info.parts[name]] = node
+		elif name.begins_with("mata") and not node is MeshInstance3D:
+			eyes.append(node)
+	root.set_meta("crit", {"kind": kind, "body": body_, "base_y": body_.position.y, "base_scale": body_.scale, "parts": parts, "eyes": eyes, "eye_scale": eyes.map(func(e): return e.scale)})
 	return root
 
 
 # Musuh tanpa model jadi: dirakit dari bentuk dasar.
 func _make_critter(kind: String, size: float) -> Node3D:
-	if kind == "bee":
-		return _make_bee()
+	if HEWAN.has(kind):
+		return critter_model(kind, size)
 	var root := Node3D.new()
 	var body_ := Node3D.new()
 	root.add_child(body_)
@@ -1765,28 +1742,6 @@ func _make_critter(kind: String, size: float) -> Node3D:
 		node.scale = scale_
 		body_.add_child(node)
 	match kind:
-		"bat":
-			body_.position.y = 1.5
-			var coat := _fur(Color("3b1d5e"))
-			put.call(_skin(0.3, coat), Vector3.ZERO, Vector3(0.95, 1.15, 0.9))
-			put.call(_skin(0.19, _fur(Color("8b6bb0"))), Vector3(0, -0.07, 0.18), Vector3(1.0, 1.1, 0.6))  # bulu dada
-			put.call(_skin(0.23, coat), Vector3(0, 0.3, 0.12))  # kepala
-			put.call(_ball(0.09, Color("6b4a7a")), Vector3(0, 0.25, 0.33), Vector3(1.1, 0.8, 0.9))  # moncong
-			put.call(_ball(0.03, Color("f9a8d4")), Vector3(0, 0.29, 0.41), Vector3(1.6, 0.9, 0.6))  # hidung
-			put.call(_ball(0.06, Color("2a0a14")), Vector3(0, 0.18, 0.36), Vector3(1.5, 0.7, 0.6))  # mulut
-			for side in [-1.0, 1.0]:
-				put.call(_cyl(0.0, 0.035, 0.11, Color("fafaf9")), Vector3(side * 0.05, 0.15, 0.4), Vector3(1.0, -1.0, 1.0))  # taring
-				put.call(_ball(0.055, Color("f43f5e"), 3.0), Vector3(side * 0.1, 0.36, 0.31))
-				var ear := _cyl(0.0, 0.13, 0.42, Color("3b1d5e"))
-				ear.rotation.z = -side * 0.35
-				put.call(ear, Vector3(side * 0.17, 0.6, 0.08), Vector3(1.0, 1.0, 0.45))
-				var inner := _cyl(0.0, 0.07, 0.28, Color("f9a8d4"))
-				inner.rotation.z = -side * 0.35
-				put.call(inner, Vector3(side * 0.165, 0.57, 0.115), Vector3(1.0, 1.0, 0.3))
-				var wing := _bat_wing(side)
-				wing.position = Vector3(side * 0.31, 0.04, -0.05)
-				body_.add_child(wing)
-				put.call(_limb(Vector3.ZERO, Vector3(0, -0.16, 0.05), 0.025, _paint(Color("2e1065"))), Vector3(side * 0.1, -0.4, 0.04))  # kaki
 		"snow":
 			put.call(_ball(0.55, Color("f8fafc")), Vector3(0, 0.5, 0))
 			put.call(_ball(0.4, Color("f1f5f9")), Vector3(0, 1.22, 0))
@@ -1882,105 +1837,6 @@ func _make_critter(kind: String, size: float) -> Node3D:
 					put.call(_ball(0.1, Color("65a30d")), Vector3(side * (0.35 + leaf * 0.22), 2.05 - leaf * 0.28, 0.62 - leaf * 0.05), Vector3(1.4, 0.5, 0.8))
 				put.call(_cyl(0.01, 0.05, 0.5, Color("4d7c2f")), Vector3(side * 0.16, 2.45, 0.42), Vector3(1.0, -1.0, 1.0))  # janggut lumut
 			put.call(_cyl(0.01, 0.07, 0.65, Color("65a30d")), Vector3(0, 2.38, 0.46), Vector3(1.0, -1.0, 1.0))
-		"ape":  # Kera Penjarah: berbulu serat, punggung membungkuk, ikat kepala merah, pentungan berduri
-			var dark := _fur(Color("4b2f1c"))
-			var mid := _fur(Color("6d4a2f"))
-			var skin := _paint(Color("c89b74"))
-			var black := _paint(Color("140c07"))
-			var red := _paint(Color("c81e1e"))
-			var leather := _paint(Color("6b3d1a"))
-			var steel := _paint(Color("cbd5e1"))
-			var add := func(node: MeshInstance3D, at := Vector3.ZERO, sc := Vector3.ONE, rot := Vector3.ZERO):
-				if node.position == Vector3.ZERO:
-					node.position = at
-				node.scale = sc
-				if rot != Vector3.ZERO:
-					node.rotation_degrees = rot
-				body_.add_child(node)
-			body_.scale = Vector3.ONE * 0.95
-			add.call(_skin(0.52, dark), Vector3(0, 0.98, -0.04), Vector3(1.0, 1.08, 0.92), Vector3(14, 0, 0))  # punggung membungkuk
-			add.call(_skin(0.36, mid), Vector3(0, 0.88, 0.28), Vector3(0.95, 1.05, 0.5))  # perut
-			for side in [-1.0, 1.0]:
-				add.call(_skin(0.3, dark), Vector3(side * 0.52, 1.28, 0.02))  # bahu
-				add.call(_limb(Vector3(side * 0.52, 1.28, 0.02), Vector3(side * 0.76, 0.86, 0.2), 0.15, dark))
-				add.call(_limb(Vector3(side * 0.28, 0.66, -0.04), Vector3(side * 0.38, 0.4, 0.3), 0.2, dark))  # paha
-				add.call(_limb(Vector3(side * 0.38, 0.4, 0.3), Vector3(side * 0.3, 0.1, 0.12), 0.14, dark))  # betis
-				add.call(_skin(0.17, skin), Vector3(side * 0.3, 0.07, 0.28), Vector3(1.0, 0.5, 1.6))  # telapak kaki
-				add.call(_skin(0.14, mid), Vector3(side * 0.28, 1.34, 0.52))  # rambut pipi
-				add.call(_skin(0.11, skin), Vector3(side * 0.34, 1.5, 0.3), Vector3(0.5, 1.0, 1.0))  # telinga
-				add.call(_skin(0.065, _paint(Color("fafaf9"))), Vector3(side * 0.12, 1.56, 0.71))  # mata
-				add.call(_skin(0.035, black), Vector3(side * 0.12, 1.56, 0.765))
-			# lengan kiri menjuntai, lengan kanan mengangkat pentungan
-			add.call(_limb(Vector3(-0.76, 0.86, 0.2), Vector3(-0.7, 0.46, 0.34), 0.12, dark))
-			add.call(_skin(0.14, skin), Vector3(-0.7, 0.4, 0.36))
-			add.call(_limb(Vector3(0.76, 0.86, 0.2), Vector3(0.74, 1.0, 0.56), 0.12, dark))
-			add.call(_skin(0.14, skin), Vector3(0.74, 1.02, 0.58))
-			add.call(_limb(Vector3(0.7, 0.78, 0.5), Vector3(0.92, 1.82, 0.74), 0.07, leather))  # gagang
-			add.call(_skin(0.2, _paint(Color("78350f"))), Vector3(0.94, 1.9, 0.76), Vector3(1.0, 1.35, 1.0))
-			for dir in [Vector3(1, 0.3, 0), Vector3(-1, 0.3, 0), Vector3(0, 0.3, 1), Vector3(0, 0.3, -1), Vector3(0.7, 1, 0.5), Vector3(-0.5, 1, -0.6), Vector3(0, -0.4, 0)]:
-				var center := Vector3(0.94, 1.9, 0.76)
-				add.call(_limb(center + dir.normalized() * 0.16, center + dir.normalized() * 0.36, 0.035, steel))  # duri
-			# kepala dan wajah
-			add.call(_skin(0.34, dark), Vector3(0, 1.5, 0.36))
-			add.call(_skin(0.27, skin), Vector3(0, 1.45, 0.58), Vector3(1.0, 0.95, 0.6))
-			add.call(_skin(0.2, skin), Vector3(0, 1.37, 0.72), Vector3(1.1, 0.8, 0.9))
-			add.call(_skin(0.032, black), Vector3(-0.055, 1.39, 0.9))
-			add.call(_skin(0.032, black), Vector3(0.055, 1.39, 0.9))
-			add.call(_skin(0.1, _paint(Color("3a0d0d"))), Vector3(0, 1.28, 0.75), Vector3(1.6, 0.35, 0.6))  # mulut
-			for side in [-1.0, 1.0]:
-				add.call(_limb(Vector3(side * 0.07, 1.3, 0.8), Vector3(side * 0.07, 1.25, 0.8), 0.018, _paint(Color("fafaf9"))))  # taring
-			add.call(_limb(Vector3(-0.22, 1.63, 0.62), Vector3(0.22, 1.63, 0.62), 0.07, dark))  # alis garang
-			# ikat kepala merah dengan simpul dan ekor kain
-			var band := CylinderMesh.new()
-			band.top_radius = 0.355
-			band.bottom_radius = 0.345
-			band.height = 0.11
-			band.cap_top = false
-			band.cap_bottom = false
-			var wrap := MeshInstance3D.new()
-			wrap.mesh = band
-			wrap.material_override = red
-			add.call(wrap, Vector3(0, 1.7, 0.34), Vector3.ONE, Vector3(-12, 0, 0))
-			add.call(_skin(0.345, red), Vector3(0, 1.76, 0.34), Vector3(1.0, 0.42, 1.0))
-			add.call(_skin(0.08, red), Vector3(-0.3, 1.7, 0.12))
-			add.call(_limb(Vector3(-0.3, 1.7, 0.12), Vector3(-0.52, 1.5, -0.14), 0.04, red))
-			add.call(_limb(Vector3(-0.3, 1.7, 0.12), Vector3(-0.42, 1.38, -0.06), 0.04, red))
-			# sabuk dan kantong jarahan
-			add.call(_limb(Vector3(-0.42, 1.28, 0.3), Vector3(0.34, 0.62, 0.38), 0.05, leather))
-			add.call(_skin(0.16, leather), Vector3(0.36, 0.58, 0.2), Vector3(1.0, 1.1, 0.8))
-			for spot in [Vector3(-0.12, 0.93, 0.42), Vector3(0.12, 0.84, 0.46)]:
-				add.call(_skin(0.065, _paint(Color("fde047"), 1.5)), spot, Vector3(1.0, 1.0, 0.4))
-			# ekor melengkung
-			var tail := [Vector3(0, 0.58, -0.36), Vector3(0, 0.5, -0.72), Vector3(0, 0.72, -0.98), Vector3(0, 1.04, -1.0)]
-			for i in 3:
-				add.call(_limb(tail[i], tail[i + 1], 0.065, dark))
-	if kind == "root":
-		var skin_wood := _rough(Color("8a5f3c"), 0.06, Vector3(3.0, 0.5, 3.0), 2.0)
-		for mi in body_.get_children():
-			var made: PrimitiveMesh = mi.mesh as PrimitiveMesh
-			if made and made.material is StandardMaterial3D and made.material.albedo_color.to_html(false) in ["6b4a2b", "8a5a33", "7a5230"]:
-				mi.material_override = skin_wood
-	if kind == "cactus":
-		var flesh := _rough(Color("1f9d4d"), 0.09, Vector3(2.5, 0.6, 2.5))
-		for mi in body_.get_children():
-			var made: PrimitiveMesh = mi.mesh as PrimitiveMesh
-			if made and made.material is StandardMaterial3D and made.material.albedo_color.to_html(false) in ["15803d", "16a34a"]:
-				mi.material_override = flesh
-		var ridge := _rough(Color("17803f"), 0.09, Vector3(2.5, 0.6, 2.5))
-		for k in 12:  # rusuk tegak dan rumpun duri di sekeliling batang; bagian depan wajah dikosongkan
-			var a := k * TAU / 12.0
-			var out := Vector3(sin(a), 0, cos(a))
-			put.call(_limb(Vector3(0, -0.6, 0), Vector3(0, 0.6, 0), 0.035, ridge), out * 0.43 + Vector3(0, 0.95, 0))
-			for y in [0.45, 0.78, 1.1, 1.62]:
-				if cos(a) > 0.6 and y > 1.0:
-					continue
-				var spine := _cyl(0.0, 0.016, 0.17, Color("fef3c7"))
-				spine.quaternion = Quaternion(Vector3.UP, (out + Vector3(0, 0.25, 0)).normalized())
-				put.call(spine, out * (0.5 - absf(y - 0.95) * 0.12) + Vector3(0, y, 0))
-		for petal in 8:  # bunga di puncak
-			var a := petal * TAU / 8.0
-			put.call(_ball(0.09, Color("f472b6"), 0.4), Vector3(cos(a) * 0.17, 1.95, sin(a) * 0.17), Vector3(1.0, 0.45, 1.0))
-		put.call(_ball(0.08, Color("fde047"), 1.0), Vector3(0, 2.08, 0))
 	_rig_critter(root, body_, kind)
 	root.scale = Vector3.ONE * size
 	return root
@@ -2050,39 +1906,12 @@ static func _rock(radius: float, mat: Material, seed_: int) -> MeshInstance3D:
 	return n
 
 
-# Selaput sayap kelelawar dengan tulang jari, pangkal di titik asal dan membentang ke arah `side`.
-static func _bat_wing(side: float) -> MeshInstance3D:
-	var tips := [Vector3(0.45, 0.42, 0), Vector3(1.15, 0.28, -0.05), Vector3(1.0, -0.12, -0.1), Vector3(0.66, -0.04, -0.1), Vector3(0.52, -0.34, -0.1), Vector3(0.24, -0.14, -0.05), Vector3(0.0, -0.3, 0)]
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i in tips.size() - 1:
-		for v in [Vector3.ZERO, tips[i], tips[i + 1]]:
-			st.add_vertex(Vector3(v.x * side, v.y, v.z))
-	st.generate_normals()
-	var skin := StandardMaterial3D.new()
-	skin.albedo_color = Color("7c3aed")
-	skin.cull_mode = BaseMaterial3D.CULL_DISABLED
-	skin.roughness = 0.6
-	skin.emission_enabled = true
-	skin.emission = Color("4c1d95")
-	skin.emission_energy_multiplier = 0.35
-	var wing := MeshInstance3D.new()
-	wing.mesh = st.commit()
-	wing.material_override = skin
-	var bone := _paint(Color("2e1065"))
-	for tip in [0, 1, 2, 4]:
-		wing.add_child(_limb(Vector3.ZERO, Vector3(tips[tip].x * side, tips[tip].y, tips[tip].z), 0.022, bone))
-	return wing
-
-
 # Titik putar tiap bagian tubuh (kepala, lengan, kaki, ekor, sayap) dan aturan bagian mana milik siapa, menurut letaknya.
 const CRIT_PIVOTS := {
 	"golem": {"head": Vector3(0, 1.5, 0.05), "arm_l": Vector3(-0.6, 1.25, 0.05), "arm_r": Vector3(0.6, 1.25, 0.05), "leg_l": Vector3(-0.3, 0.5, 0), "leg_r": Vector3(0.3, 0.5, 0)},
 	"root": {"head": Vector3(0, 2.4, 0), "arm_l": Vector3(-0.95, 2.0, 0), "arm_r": Vector3(0.95, 2.0, 0), "leg_l": Vector3(-0.42, 0.9, 0), "leg_r": Vector3(0.42, 0.9, 0)},
 	"cactus": {"head": Vector3(0, 1.9, 0), "arm_l": Vector3(-0.35, 1.1, 0), "arm_r": Vector3(0.35, 1.1, 0), "leg_l": Vector3(-0.22, 0.38, 0), "leg_r": Vector3(0.22, 0.38, 0)},
 	"snow": {"head": Vector3(0, 1.5, 0), "arm_l": Vector3(-0.45, 1.3, 0), "arm_r": Vector3(0.45, 1.3, 0)},
-	"ape": {"head": Vector3(0, 1.4, 0.35), "arm_l": Vector3(-0.5, 1.25, 0.02), "arm_r": Vector3(0.5, 1.25, 0.02), "leg_l": Vector3(-0.28, 0.66, 0), "leg_r": Vector3(0.28, 0.66, 0), "tail": Vector3(0, 0.58, -0.36)},
-	"bat": {"wing_l": Vector3(-0.15, 0.05, 0), "wing_r": Vector3(0.15, 0.05, 0)},
 }
 
 
@@ -2115,18 +1944,6 @@ static func _crit_group(kind: String, p: Vector3) -> String:
 				return "head"
 			if absf(p.x) > 0.55:
 				return "arm" + side
-		"ape":
-			if p.z < -0.3:
-				return "tail"
-			if p.y >= 1.3 and absf(p.x) < 0.5:
-				return "head"
-			if absf(p.x) >= 0.5 and p.y >= 0.75:
-				return "arm" + side
-			if p.y < 0.75 and absf(p.x) > 0.15:
-				return "leg" + side
-		"bat":
-			if absf(p.x) >= 0.3:
-				return "wing" + side
 	return ""
 
 
@@ -2176,7 +1993,7 @@ func animate_critter(root: Node3D, t: float, moving: bool, phase := 0.0) -> void
 	var heavy: bool = kind in ["golem", "root"]
 	var s: float = t * ((4.5 if heavy else 8.0) if moving else 1.8) + phase
 	var swing := (0.55 if heavy else 0.8) if moving else 0.08
-	var flying: bool = kind in ["bee", "bat"]
+	var flying: bool = kind in ["bee", "bat", "burung", "kurir"]
 	if flying:
 		body_.position.y = c.base_y + sin(t * 3.2 + phase) * 0.18
 		body_.rotation.x = sin(t * 2.1 + phase) * 0.08 + (0.18 if moving else 0.0)
@@ -2201,9 +2018,9 @@ func animate_critter(root: Node3D, t: float, moving: bool, phase := 0.0) -> void
 			"arm_r":
 				node.rotation.x = -sin(s) * swing
 				node.rotation.z = (0.1 + sin(t * 2.0 + phase + 1.0) * 0.18) if kind in ["cactus", "snow"] else 0.05
-			"leg_l":
+			"leg_l", "leg2_r":
 				node.rotation.x = -sin(s) * swing * 1.1
-			"leg_r":
+			"leg_r", "leg2_l":
 				node.rotation.x = sin(s) * swing * 1.1
 			"head":
 				node.rotation.y = sin(t * 0.8 + phase) * (0.18 if moving else 0.35)
@@ -3235,19 +3052,7 @@ func _critter_part(parent: Node3D, node: MeshInstance3D, at: Vector3, size := Ve
 func _make_bird(o: Dictionary) -> Node3D:
 	var root := Node3D.new()
 	root.position = Vector3(o.pos.x, 0, o.pos.y)
-	var bird := Node3D.new()
-	bird.position.y = 1.6
-	root.add_child(bird)
-	_critter_part(bird, _ball(0.45, Color("f8fafc")), Vector3.ZERO, Vector3(1, 0.85, 1.3))
-	_critter_part(bird, _ball(0.28, Color("f8fafc")), Vector3(0, 0.35, 0.5))
-	_critter_part(bird, _ball(0.12, Color("f59e0b")), Vector3(0, 0.3, 0.85), Vector3(1, 0.7, 1.6))
-	for side in [-1.0, 1.0]:
-		var wing := _ball(0.4, Color("93c5fd"))
-		_critter_part(bird, wing, Vector3(side * 0.6, 0.1, 0), Vector3(1.6, 0.18, 0.7))
-		var flap := wing.create_tween().set_loops()
-		flap.tween_property(wing, "rotation:z", side * 0.7, 0.25)
-		flap.tween_property(wing, "rotation:z", -side * 0.2, 0.25)
-	_critter_part(bird, _ball(0.3, Color("a16207")), Vector3(0, -0.55, 0))  # kantong kurir
+	root.add_child(critter_model("kurir"))
 	_label(root, "KURIR\nsetor di sini", 3.0, Color("bae6fd"), 46)
 	var zone := CylinderMesh.new()
 	zone.top_radius = 1.8
@@ -3258,28 +3063,7 @@ func _make_bird(o: Dictionary) -> Node3D:
 
 
 func _make_pet(kind: String) -> Node3D:
-	var root := Node3D.new()
-	var fur := Color({"tupai": "d97706", "serigala": "64748b", "burung": "92400e"}[kind])
-	var up := 1.5 if kind == "burung" else 0.35
-	var body_ := Node3D.new()
-	body_.position.y = up
-	root.add_child(body_)
-	_critter_part(body_, _ball(0.3, fur), Vector3.ZERO, Vector3(1, 1, 1.35 if kind != "burung" else 1.0))
-	_critter_part(body_, _ball(0.22, fur.lightened(0.15)), Vector3(0, 0.28, 0.32))
-	for side in [-1.0, 1.0]:
-		_critter_part(body_, _ball(0.05, Color("0f172a")), Vector3(side * 0.09, 0.32, 0.52))
-		_critter_part(body_, _ball(0.09, fur.darkened(0.2)), Vector3(side * 0.13, 0.5, 0.28), Vector3(0.8, 1.6, 0.8))
-		if kind == "burung":
-			_critter_part(body_, _ball(0.2, fur.darkened(0.25)), Vector3(side * 0.36, 0, 0), Vector3(1.5, 0.2, 0.9))
-		else:
-			for z in [-0.2, 0.22]:
-				_critter_part(body_, _ball(0.08, fur.darkened(0.35)), Vector3(side * 0.17, -0.27, z))
-	if kind == "tupai":
-		_critter_part(body_, _ball(0.24, fur.darkened(0.1)), Vector3(0, 0.34, -0.45), Vector3(0.9, 1.8, 0.9))
-	elif kind == "serigala":
-		_critter_part(body_, _ball(0.1, fur.lightened(0.3)), Vector3(0, 0.22, 0.54), Vector3(1, 0.8, 1.6))
-		_critter_part(body_, _ball(0.11, fur), Vector3(0, 0.15, -0.55), Vector3(0.9, 0.9, 2.2))
-	return root
+	return critter_model(kind)
 
 
 func _sync_pet(s: Dictionary) -> void:
@@ -3300,6 +3084,7 @@ func _sync_pet(s: Dictionary) -> void:
 		to.y = absf(sin(Time.get_ticks_msec() * 0.008)) * 0.18
 		var step := to - pet.position
 		pet.position = pet.position.lerp(to, 0.12)
+		animate_critter(pet, Time.get_ticks_msec() * 0.001, Vector2(step.x, step.z).length() > 0.3)
 		if Vector2(step.x, step.z).length() > 0.3:
 			pet.rotation.y = atan2(step.x, step.z)
 	var chests: Array = s.get("ores", []).filter(func(o): return o.type == "peti")

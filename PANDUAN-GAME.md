@@ -1,7 +1,7 @@
-# Rimba Tycoon: Panduan Lengkap (v5.32.0)
+# Rimba Tycoon: Panduan Lengkap (v5.33.0)
 
 Dokumen ini menjelaskan cara bermain, fitur, dan cara kerja sistem. Tujuannya sebagai bahan diskusi dengan kolaborator dan AI.
-Terakhir diubah: Minggu, 27/12/2026 02:13 WIB. © 2026 Riyan.
+Terakhir diubah: Minggu, 27/12/2026 09:40 WIB. © 2026 Riyan.
 
 ## 1. Ringkasan
 
@@ -1151,6 +1151,14 @@ Beda dengan APK: tidak ada Mabar Wi-Fi/hotspot (Mabar online tetap ada), tidak a
 
 Dibeli di layar **Karakter** seharga **15000 koin** (termahal). Pendekar berikat kepala yang memakai keris sendiri, tidak memakai senjata toko. Nyawa 6 (+1), lari 108%, koin 115%, JURUS terisi 120%. Pasif: menahan 1 pukulan tiap 20 detik. Serangan: tebasan keris (damage 16, jangkauan 3, jeda 0,34 detik). Jurus **Tusuk Naga**: kerusakan besar ke semua musuh dalam jangkauan 9, musuh kaget 2,5 detik, pemain kebal 3 detik.
 
+### 4.53 Hewan versi baru dari Blender (v5.33.0)
+
+Tujuh hewan memakai model baru buatan sendiri (`assets/models/hewan_*.glb`): **Tupai Lincah**, **Serigala Hutan**, **Burung Hantu** (pet), **Burung Kurir**, **Lebah**, **Kelelawar**, dan **Kera Penjarah** (musuh). Cara main, kekuatan, harga, dan syarat pet tidak berubah; hanya tampilannya.
+
+- Pet kini bergerak: kepala menoleh, ekor mengibas, kaki melangkah, sayap mengepak, dan mata berkedip.
+- Gerak menyerang lebah (menusuk), kelelawar (menukik), dan kera (mengayun pentungan) sama seperti sebelumnya.
+- Model dibuat hemat: 2.100 sampai 6.300 segitiga, warna disimpan di titik sehingga tiap bagian cukup sekali gambar.
+
 ## 5. Sosial
 
 - **Profil**: nama, semboyan, provinsi, kota, kode teman 6 huruf, statistik, serta koin, kayu, batu bara, emas, dan kristal yang dimiliki. Provinsi dan kota bisa diisi otomatis dari lokasi HP (izin lokasi Android; koordinat tidak disimpan atau dikirim) dengan animasi radar selama mencari, atau lewat **Pilih dari daftar** (38 provinsi, 514 kabupaten/kota).
@@ -1275,7 +1283,7 @@ python rilis.py patch "sebelum => sesudah"       # bangun dan terbitkan
 - Mode LIVE (build uji, 4.47): belum diuji dengan TikTok LIVE sungguhan dan belum di HP; efek, batas beban, dan profil aman diuji di PC lewat tes otomatis dan server tiruan. Library `tiktok-live-connector` tidak resmi: nama event atau field bisa berubah antar versi dan TikTok bisa memblokir penyambungan.
 - Mabar online: pindah host baru berjalan sejak v5.27.0 dan belum pernah diuji antar dua HP lewat internet sungguhan. Host lama yang sebenarnya hidup tetapi sempat putus lebih dari 45 detik bisa membuat dua host; yang dipakai teman adalah yang menulis room terakhir.
 - Keseimbangan angka (harga, tantangan, pasif, pet, jurus bos) belum diuji oleh pemain.
-- Model musuh baru (kelelawar, boneka salju, kaktus, golem, Golem Akar, Kera) dan pet, serta pakaian Pawana dan Togar, dirakit dari bentuk dasar dan belum semirip gambar rancangan.
+- Model boneka salju, kaktus, golem, Golem Akar, serta pakaian Pawana dan Togar dirakit dari bentuk dasar dan belum semirip gambar rancangan.
 - Model bos per tema dipakai ulang dari musuh biasa, dibedakan ukuran, hiasan (tanduk, mahkota, batu melayang), dan senjata.
 - Mabar online diuji dengan dua salinan game di satu PC, belum di dua HP lewat jaringan seluler.
 - Pencarian lokasi dan laporan tertutup sendiri diperbaiki (v4.4.0 dan v4.4.1) tetapi belum dibuktikan di HP asli.
@@ -1338,4 +1346,4 @@ Alamat Firebase Realtime Database ada di `godot/server.txt` (tidak ikut git, iku
 
 Aset 3D, suara, dan huruf memakai lisensi bebas (CC0 dan OFL). Daftar lengkap ada di `godot/assets/CREDITS.md`.
 
-Koin di arena (v3.14.1) memakai gambar HD buatan sendiri (`assets/items/koin_hd.png`, 512 px, bintang timbul dan manik-manik tepi) pada dua muka koin, dengan tepi emas berkilap, menggantikan model koin lama. Tekstur bulu Kera Penjarah (`assets/items/bulu.png`) juga buatan sendiri.
+Koin di arena (v3.14.1) memakai gambar HD buatan sendiri (`assets/items/koin_hd.png`, 512 px, bintang timbul dan manik-manik tepi) pada dua muka koin, dengan tepi emas berkilap, menggantikan model koin lama. 

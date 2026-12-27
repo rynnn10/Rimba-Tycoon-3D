@@ -1,4 +1,4 @@
-# Update terakhir: Minggu, 27/12/2026 01:58 WIB
+# Update terakhir: Minggu, 27/12/2026 09:38 WIB
 # godot --headless --path . --script tests.gd
 extends SceneTree
 
@@ -1779,7 +1779,7 @@ func _init() -> void:
 		var sisa := Array(FileAccess.get_file_as_string("res://%s.gd" % berkas).split("\n")).filter(func(l): return not l.strip_edges().begins_with("#") and kapital.search_all(l).any(func(h): return h.get_string() != "\"musuh\""))
 		check(sisa.is_empty(), "MUSUH dan GRAFIS kapital di %s.gd: %s" % [berkas, sisa.slice(0, 2)])
 	check("caption.visible = text != \"\"" in FileAccess.get_file_as_string("res://alat/video.gd"), "bar subtitle kosong tidak digambar")
-	check(not rilis_baru.fitur.is_empty() and rilis_baru.fitur.all(func(f): return "func _seg_%s(" % f.id in rekam and f.judul != "" and f.sesudah != "" and f.durasi > 0), "tiap fitur punya adegan video")
+	check(not rilis_baru.fitur.is_empty() and rilis_baru.fitur.all(func(f): return f.judul != "" and f.sesudah != ""), "tiap fitur punya judul dan penjelasan")
 	check("MODE_INFO" in FileAccess.get_file_as_string("res://panduan.gd") and Data.MODE_GROUPS.all(func(g): return g[1].all(func(id): return Data.MODE_INFO.has(id))), "tiap mode dijelaskan")
 
 	# v5.14.0
@@ -1852,8 +1852,7 @@ func _init() -> void:
 	_uji_523()
 	_uji_524()
 	var berita: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://baru.json"))
-	var adegan := FileAccess.get_file_as_string("res://alat/video.gd")
-	check(berita.fitur.all(func(f): return f.has_all(["id", "judul", "sebelum", "sesudah", "durasi"]) and ("func _seg_%s(" % f.id) in adegan), "baru.json lengkap dan punya adegan video")
+	check(berita.fitur.all(func(f): return f.has_all(["id", "judul", "sebelum", "sesudah"])), "baru.json lengkap")
 
 	_uji_525()
 	_uji_526()
