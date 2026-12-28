@@ -1,5 +1,9 @@
 # Riwayat versi
 
+## 5.35.0 (2026-12-28)
+- Hewan hanya terlihat saat bermain => Menu Prestasi > Pet & Hewan menampilkan 7 hewan 3D
+- Layar ikut miring walau rotasi otomatis mati => Layar diam bila rotasi otomatis dimatikan
+
 ## 5.34.0 (2026-12-28)
 - Karakter kotak-kotak dan wajah polos => Badan berlekuk, jari menggenggam, wajah pahatan
 - Bunyi jurus mirip semua => Tiap jurus punya suara sendiri

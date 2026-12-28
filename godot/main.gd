@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 25/12/2026 18:39 WIB
+# Update terakhir: Senin, 28/12/2026 12:03 WIB
 # Menu, HUD, kontrol sentuh, popup. Aturan di game.gd, tampilan 3D di world.gd.
 extends Node
 
@@ -15,7 +15,7 @@ const Donasi := preload("res://donasi.gd")
 const Hias := preload("res://hias.gd")
 const Panduan := preload("res://panduan.gd")
 const BASE_FONT := preload("res://font/fredoka.ttf")
-const UPDATED := "Senin, 28/12/2026 11:46 WIB"  # diisi otomatis oleh rilis.py
+const UPDATED := "Senin, 28/12/2026 12:23 WIB"  # diisi otomatis oleh rilis.py
 const INK := Color("f8fafc")
 const DIM := Color("a5b4cf")
 const GOLD := Color("ffd166")
@@ -188,7 +188,6 @@ func _ready() -> void:
 		Sfx.set_opt("crash_seen", crash.at)
 		Sfx.set_opt("crash", crash.text)
 		Social.report(self)
-	_orient()
 	_fps_overlay()
 	_graphics()
 	Update.message.connect(_toast)
@@ -206,13 +205,6 @@ func _ready() -> void:
 	if gift > 0:
 		save_profile()
 		_toast("Bonus harian: +%d koin" % gift)
-
-
-# Landscape mengikuti kemiringan HP walau rotasi otomatis dimatikan.
-# Godot hanya memasang "userLandscape" (patuh kunci rotasi), jadi diganti ke sensorLandscape.
-func _orient() -> void:
-	if Engine.has_singleton("AndroidRuntime"):
-		Engine.get_singleton("AndroidRuntime").getActivity().setRequestedOrientation(6)
 
 
 # Animasi pembuka: huruf judul melompat satu-satu.
@@ -418,7 +410,6 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
 		_back()
 	elif what == NOTIFICATION_APPLICATION_RESUMED:
-		_orient()
 		if not Pengingat.blocked():
 			Pengingat.schedule(profile, Sfx.opt.notif)
 		_refresh_reminder()
@@ -3295,6 +3286,7 @@ func _menu_awards() -> void:
 		["Misi", "Ambil hadiah koin", "book-open", "violet", Screens.missions.bind(self), Meta.notices(profile, Screens.today(), 0).prestasi],
 		["Login 7 hari", "Hadiah harian berurutan", "check", "gold", Screens.login.bind(self), 1 if Meta.login_state(profile, Screens.day()).ready else 0],
 		["Koleksi", "MUSUH dan bos yang pernah dikalahkan", "swords", "red", Screens.bestiary.bind(self)],
+		["Pet & Hewan", "Lihat semua pet dan hewan di game", "eye", "gold", Screens.animals.bind(self)],
 		["Rekor", "Bandingkan dengan teman dan semua pemain", "trophy", "gold", Screens.records.bind(self)],
 		["Catatan Rimba", "Yang terjadi belakangan ini", "book-open", "blue", show_notes]], _menu_awards)
 

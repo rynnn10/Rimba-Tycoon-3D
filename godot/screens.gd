@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 25/12/2026 17:53 WIB
+# Update terakhir: Senin, 28/12/2026 12:03 WIB
 # Popup di luar babak: toko, misi, karakter, rekor. `m` = main.gd (pembantu tombol/label ada di sana).
 extends RefCounted
 
@@ -970,6 +970,50 @@ static func bestiary(m) -> void:
 		pick_button.clip_text = true
 		picks.append(pick_button)
 	show.call(0)
+
+
+# Semua pet dan hewan: [jenis model, nama, peran, keterangan]
+const ANIMALS := [
+	["tupai", "Tupai Lincah", "Pet", ""], ["serigala", "Serigala Hutan", "Pet", ""], ["burung", "Burung Hantu", "Pet", ""],
+	["kurir", "Burung Kurir", "Pengantar", "Datang berkala di Cari Sumber Daya: setor barang di sini tanpa pulang."],
+	["bee", "Lebah", "MUSUH", ""], ["bat", "Kelelawar", "MUSUH", ""], ["ape", "Kera Penjarah", "MUSUH", ""],
+]
+
+
+static func animals(m, first := 0) -> void:
+	var p: Dictionary = m.profile
+	var v: VBoxContainer = m.popup("Pet & Hewan  ·  %d" % ANIMALS.size(), 1000)
+	var row: BoxContainer = m._box(v, false, 14)
+	var left: VBoxContainer = m._box(row, true, 6)
+	var right: VBoxContainer = m._box(row, true)
+	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var picks := []
+	var show := func(pick: int) -> void:
+		for old in right.get_children():
+			old.queue_free()
+		for i in picks.size():
+			picks[i].modulate = Color("ffd166") if i == pick else Color.WHITE
+		var entry: Array = ANIMALS[pick]
+		var shape: Node3D = m.world.critter_model(entry[0])
+		m.Panduan.thing(m, right, shape, Vector2(420, 300))
+		var alive := shape.create_tween().set_loops()
+		alive.tween_method(func(t): m.world.animate_critter(shape, t, false), 0.0, 600.0, 600.0)
+		m._label(right, entry[1], 28, true, m.GOLD)
+		var note: String = entry[3]
+		if entry[2] == "Pet":
+			var pet: Dictionary = Data.PETS[entry[0]]
+			var state := "sedang menemanimu" if p.pet == entry[0] else ("bisa diajak di Kandang" if Meta.camp_level(p, "kandang") >= pet.need else "butuh Kandang Lv %d" % pet.need)
+			note = "%s. Kamu: %s." % [pet.info, state]
+		elif entry[2] == "MUSUH":
+			note = "Dikalahkan %d kali." % p.seen.get({"bee": "lebah", "bat": "kelelawar", "ape": "kera"}[entry[0]], 0)
+		var line: Label = m._label(right, "%s  ·  %s" % [entry[2], note], 19, true, m.DIM)
+		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	for i in ANIMALS.size():
+		var pick_button: Button = m._button(left, ANIMALS[i][1], show.bind(i))
+		pick_button.add_theme_font_size_override("font_size", 16)
+		pick_button.custom_minimum_size = Vector2(220, 44)
+		picks.append(pick_button)
+	show.call(first)
 
 
 # Info teka-teki: gambar 3D benda yang dipukul, langkah-langkah, dan tips. Terbuka saat mendekat atau dari menu jeda.

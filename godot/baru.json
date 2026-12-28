@@ -1,26 +1,19 @@
 {
-  "versi": "5.34.0",
+  "versi": "5.35.0",
   "tanggal": "28 Desember 2026",
   "fitur": [
     {
-      "id": "rupabaru",
-      "judul": "Semua karakter dan musuh berwajah baru",
-      "sebelum": "Karakter kotak-kotak dan wajah polos",
-      "sesudah": "Badan berlekuk, jari menggenggam, wajah pahatan",
-      "durasi": 10.0
+      "id": "popuphewan",
+      "judul": "Lihat semua pet dan hewan",
+      "sebelum": "Hewan hanya terlihat saat bermain",
+      "sesudah": "Menu Prestasi > Pet & Hewan menampilkan 7 hewan 3D",
+      "durasi": 8.0
     },
     {
-      "id": "suarajurus",
-      "judul": "Suara jurus baru",
-      "sebelum": "Bunyi jurus mirip semua",
-      "sesudah": "Tiap jurus punya suara sendiri",
-      "durasi": 10.0
-    },
-    {
-      "id": "ikonbaru",
-      "judul": "Ikon aplikasi baru",
-      "sebelum": "Ikon lama",
-      "sesudah": "Ikon dua kapak dan tulisan Rimba Tycoon",
+      "id": "rotasi",
+      "judul": "Layar patuh kunci rotasi",
+      "sebelum": "Layar ikut miring walau rotasi otomatis mati",
+      "sesudah": "Layar diam bila rotasi otomatis dimatikan",
       "durasi": 8.0
     }
   ]

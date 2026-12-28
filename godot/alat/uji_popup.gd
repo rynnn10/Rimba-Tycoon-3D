@@ -1,5 +1,5 @@
 extends RefCounted
-# Update terakhir: Jumat, 25/12/2026 18:39 WIB
+# Update terakhir: Senin, 28/12/2026 12:03 WIB
 # Tiap popup harus utuh di area aman pada lima ukuran layar. Dipanggil uji_ui.gd (atau: ... alat/uji_ui.tscn -- --popup).
 
 const Screens := preload("res://screens.gd")
@@ -185,7 +185,7 @@ func _all(results_fit: bool) -> void:
 		"main": Screens.play_menu.bind(m), "toko": Screens.shop.bind(m), "skill": Screens.skills.bind(m), "misi": Screens.missions.bind(m),
 		"karakter": Screens.characters.bind(m), "senjata": Screens.weapons.bind(m), "gelar": Screens.cosmetics.bind(m), "markas": Screens.camp.bind(m),
 		"tempa": func(): Screens.forge(m, Data.RECIPES.keys()[0]), "tantangan babak": Screens.challenges.bind(m, "babak", 12),
-		"tantangan bos": Screens.challenges.bind(m, "buru", 0), "koleksi": Screens.bestiary.bind(m), "teka-teki": func(): Screens.puzzle_info(m, Puzzle.HINTS.keys()[0]),
+		"tantangan bos": Screens.challenges.bind(m, "buru", 0), "koleksi": Screens.bestiary.bind(m), "hewan": Screens.animals.bind(m), "teka-teki": func(): Screens.puzzle_info(m, Puzzle.HINTS.keys()[0]),
 		"rekor saya": Screens.records.bind(m), "rekor semua": Screens.records.bind(m, "all", "chain0"), "rekor teman": Screens.records.bind(m, "friends", "fire"),
 		"peta": Screens.atlas.bind(m), "perburuan": Screens.hunts.bind(m), "daerah": Screens.areas.bind(m), "kekuatan": Screens.stats.bind(m),
 		"gua": Screens.gua.bind(m), "ekspedisi": Screens.expeditions.bind(m), "warga": func(): Screens.folk(m, Data.DESA[0]),
