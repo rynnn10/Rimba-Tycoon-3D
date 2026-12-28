@@ -201,6 +201,10 @@ func _ready() -> void:
 		add_child(players[i])
 	for n in NAMES:
 		streams[n] = load("res://assets/sfx/%s.ogg" % n)
+	for kind in TONES:  # suara jurus rekaman (buatan sendiri); yang tidak ada tetap disintesis
+		var berkas := "res://assets/sfx/jurus_%s.ogg" % kind
+		if ResourceLoader.exists(berkas):
+			streams["jurus_" + kind] = load(berkas)
 	music = AudioStreamPlayer.new()
 	var song: AudioStreamOggVorbis = load("res://assets/music/forest_stage.ogg")
 	song.loop = true

@@ -1,7 +1,7 @@
-# Rimba Tycoon: Panduan Lengkap (v5.33.0)
+# Rimba Tycoon: Panduan Lengkap (v5.34.0)
 
 Dokumen ini menjelaskan cara bermain, fitur, dan cara kerja sistem. Tujuannya sebagai bahan diskusi dengan kolaborator dan AI.
-Terakhir diubah: Minggu, 27/12/2026 09:40 WIB. © 2026 Riyan.
+Terakhir diubah: Senin, 28/12/2026 11:46 WIB. © 2026 Riyan.
 
 ## 1. Ringkasan
 
@@ -1158,6 +1158,18 @@ Tujuh hewan memakai model baru buatan sendiri (`assets/models/hewan_*.glb`): **T
 - Pet kini bergerak: kepala menoleh, ekor mengibas, kaki melangkah, sayap mengepak, dan mata berkedip.
 - Gerak menyerang lebah (menusuk), kelelawar (menukik), dan kera (mengayun pentungan) sama seperti sebelumnya.
 - Model dibuat hemat: 2.100 sampai 6.300 segitiga, warna disimpan di titik sehingga tiap bagian cukup sekali gambar.
+
+### 4.54 Karakter, musuh, dan suara jurus baru (v5.34.0)
+
+Semua karakter (kecuali Jaka Pendekar) dan musuh berbentuk manusia, kerangka, Boneka Salju, Kaktus, Golem Batu, dan Golem Akar memakai badan baru buatan sendiri di Blender (`assets/models/rupa_*.glb`). Harga, kekuatan, pasif, jurus, dan cara main tidak berubah.
+
+- Lengan dan kaki berlekuk, jari beruas yang menggenggam senjata, tongkat, atau beliung.
+- Wajah pahatan baru untuk Vampir Tobat, Zombie Jinak, Tengkorak Gembul, dan topeng kayu Pawana.
+- Penjaga Hutan, Karyawan Toko, Zombie, Vampir, Hantu, dan Tengkorak kini memakai rangka yang sama dengan karakter lain: serangan biasa berupa gerakan sihir, lempar, atau cakar, tidak lagi memukul/menendang.
+- Jurus berbunyi sendiri-sendiri: putaran, akar, koin, auman, isap darah, arwah, gempa, jerat, dan seismik (`assets/sfx/jurus_*.ogg`). Jurus Tusuk Naga (Jaka) tetap bunyi lama.
+- Model dibuat hemat: 4.700 sampai 10.500 segitiga, warna disimpan di titik.
+- Warna tujuh hewan (v5.33.0) yang tampil terlalu gelap sudah dibetulkan.
+- Ikon aplikasi baru: dua kapak bersilang dan tulisan Rimba Tycoon di tengah hutan (juga dipakai di web).
 
 ## 5. Sosial
 

@@ -381,8 +381,7 @@ static func foe_model(m, kind: String, theme := 0) -> Node3D:
 	var look: Array = m.World.BOSSES[theme] if kind == "bos" else m.World.FOE_MODELS[kind]
 	if look[0] == "":
 		return m.world._make_critter(look[2], 1.0)
-	var shape: Node3D = m.World.model(look[0])
-	m.World.tint(shape, look[0])
+	var shape: Node3D = m.World.foe_shape(look, 1.0)
 	if look[2] == "skel":
 		m.World.arm_foe(shape, kind)
 	if kind == "tameng":

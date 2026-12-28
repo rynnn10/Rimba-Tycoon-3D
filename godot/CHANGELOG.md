@@ -1,5 +1,10 @@
 # Riwayat versi
 
+## 5.34.0 (2026-12-28)
+- Karakter kotak-kotak dan wajah polos => Badan berlekuk, jari menggenggam, wajah pahatan
+- Bunyi jurus mirip semua => Tiap jurus punya suara sendiri
+- Ikon lama => Ikon dua kapak dan tulisan Rimba Tycoon
+
 ## 5.33.0 (2026-12-27)
 - Pet dan burung kurir dari bola polos => Tupai, serigala, burung hantu, kurir lebih rinci
 - Hewan musuh dari bentuk dasar => Model baru dengan bulu, mata, dan sayap

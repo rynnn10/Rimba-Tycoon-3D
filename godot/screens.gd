@@ -1126,7 +1126,7 @@ static func _animate_preview(m, holder: Node, shape: Node3D, entry: Array, move 
 	var look: Array = m.World.BOSSES[entry[3]] if entry[2] == "bos" else m.World.FOE_MODELS[entry[2]]
 	var names: Dictionary = m.World.SKEL if look[2] == "skel" else m.World.MINI
 	var special: String = {"pendekar": "2H_Melee_Attack_Spinning", "penyihir": "Spellcast_Shoot", "pencuri": "1H_Melee_Attack_Stab",
-		"zombie": "attack-melee-left", "hantu": "attack-kick-right", "vampir": "attack-kick-right", "bos": "2H_Melee_Attack_Spinning"}.get(entry[2], names.windup)
+		"zombie": "Dualwield_Melee_Attack_Slice", "hantu": "Spellcast_Shoot", "vampir": "Spellcast_Shoot", "bos": "2H_Melee_Attack_Spinning"}.get(entry[2], names.windup)
 	if not anim.has_animation(special):
 		special = names.windup
 	var seq: Array = {"diam": [names.idle], "jalan": [names.run], "serang": [special]}.get(move, [names.idle, special, special, names.run, special])
