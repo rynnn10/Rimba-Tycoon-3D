@@ -1,5 +1,8 @@
 # Riwayat versi
 
+## 5.36.0 (2026-12-28)
+- Sesudah masuk Google, nama dan foto tetap bawaan game => Nama dan foto akun Google jadi bawaan, bisa diganti di Profil
+
 ## 5.35.1 (2026-12-28)
 - Daftar pet bercampur hewan musuh, status tidak terlihat => Hanya pet, dengan tanda dipakai, dimiliki, atau terkunci
 

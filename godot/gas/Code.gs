@@ -1,4 +1,4 @@
-// Update terakhir: Jumat, 25/12/2026 18:39 WIB
+// Update terakhir: Senin, 28/12/2026 15:05 WIB
 // Server profil dan pertemanan Rimba Tycoon. Data tersimpan di Script Properties dan disalin ke Google Sheet.
 // "p_<kunci>" = sidik data terakhir pemain, "c_<kode teman>" = data publik yang boleh dicari orang lain.
 // Lembar: Profil (keadaan terbaru), Riwayat (tiap perubahan), Cadangan (progres untuk dipulihkan).
@@ -79,7 +79,8 @@ function google_user(token) {
   if (res.getResponseCode() !== 200) return '';
   var t = JSON.parse(res.getContentText());
   var ok = t.aud === client && /^(https:\/\/)?accounts\.google\.com$/.test(t.iss) && Number(t.exp) * 1000 > Date.now() && t.sub;
-  return ok ? hash('google:' + t.sub) : '';
+  // nama dan foto hanya diteruskan ke pemilik akun saat login, tidak disimpan
+  return ok ? { id: hash('google:' + t.sub), name: String(t.name || '').slice(0, 40), pic: String(t.picture || '').slice(0, 300) } : null;
 }
 
 function glogin(q) {
@@ -88,7 +89,7 @@ function glogin(q) {
   if (!uid) return { error: 'Login Google tidak sah' };
   var chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   var code = hash(Utilities.getUuid()).match(/../g).slice(0, 8).map(function (h) { return chars[parseInt(h, 16) % 32]; }).join('');
-  CacheService.getScriptCache().put('lg_' + code, game + '|' + uid, 300);
+  CacheService.getScriptCache().put('lg_' + code, [game, uid.id, encodeURIComponent(uid.name), encodeURIComponent(uid.pic)].join('|'), 300);
   return { code: code };
 }
 
@@ -104,23 +105,25 @@ function claim(q) {
     return { error: 'Kode salah atau sudah kedaluwarsa' };
   }
   var props = PropertiesService.getScriptProperties();
-  var link = 'g_' + q.game + '_' + saved.split('|')[1];
+  var part = saved.split('|');
+  var gname = decodeURIComponent(part[2] || ''), gpic = decodeURIComponent(part[3] || '');
+  var link = 'g_' + q.game + '_' + part[1];
   var key = props.getProperty(link);
   if (key) {
     cache.remove('lg_' + code);
-    return { key: key };
+    return { key: key, gname: gname, gpic: gpic };
   }
-  if (!/^[0-9a-f]{16}$/.test(q.key || '')) return { error: 'Akun Google ini belum terhubung. Isi nama di Profil, lalu hubungkan.' };
+  if (!/^[0-9a-f]{16}$/.test(q.key || '')) return { error: 'Akun Google ini belum terhubung. Isi nama di Profil, lalu hubungkan.', gname: gname, gpic: gpic };
   cache.remove('lg_' + code);
   props.setProperty(link, q.key);
-  return { linked: true };
+  return { linked: true, gname: gname, gpic: gpic };
 }
 
 function gdelete(q) {
   var game = game_name(q.game);
   var uid = game && google_user(q.token);
   if (!uid) return { error: 'Login Google tidak sah' };
-  var key = PropertiesService.getScriptProperties().getProperty('g_' + game + '_' + uid);
+  var key = PropertiesService.getScriptProperties().getProperty('g_' + game + '_' + uid.id);
   return key ? remove(key) : { error: 'Akun Google ini belum terhubung ke akun game' };
 }
 

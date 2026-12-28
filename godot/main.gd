@@ -1,4 +1,4 @@
-# Update terakhir: Senin, 28/12/2026 13:22 WIB
+# Update terakhir: Senin, 28/12/2026 15:05 WIB
 # Menu, HUD, kontrol sentuh, popup. Aturan di game.gd, tampilan 3D di world.gd.
 extends Node
 
@@ -15,7 +15,7 @@ const Donasi := preload("res://donasi.gd")
 const Hias := preload("res://hias.gd")
 const Panduan := preload("res://panduan.gd")
 const BASE_FONT := preload("res://font/fredoka.ttf")
-const UPDATED := "Senin, 28/12/2026 14:39 WIB"  # diisi otomatis oleh rilis.py
+const UPDATED := "Senin, 28/12/2026 15:26 WIB"  # diisi otomatis oleh rilis.py
 const INK := Color("f8fafc")
 const DIM := Color("a5b4cf")
 const GOLD := Color("ffd166")
@@ -2891,6 +2891,7 @@ func _menu_card(view: Vector2) -> void:
 	var row := _box(v, false, 10)
 	var avatar := Screens.face(self, row, profile.char, profile.weapon, 76.0)
 	avatar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	menu_refs.photo = Social.photo_box(avatar, Social.photo(self))  # foto Google menutupi wajah karakter
 	menu_refs.star = _label(avatar, "", 17, true, GOLD)  # bintang penguasaan di sudut wajah
 	menu_refs.star.size_flags_vertical = Control.SIZE_SHRINK_END
 	menu_refs.star.add_theme_constant_override("outline_size", 6)
@@ -3229,6 +3230,8 @@ func _sync_menu() -> void:
 		menu_refs[key].text = str(profile[key])
 	var mastered := Meta.mastery_level(profile, profile.char)
 	menu_refs.name.text = Social.my_name()
+	if is_instance_valid(menu_refs.get("photo")):
+		menu_refs.photo.texture = Social.photo(self)
 	menu_refs.stage.text = "Lv %d  ·  Babak %d" % [Meta.level_of(profile), Sfx.opt.unlocked]
 	menu_refs.star.text = "★%d" % mastered if mastered > 0 else ""
 	var lv := Meta.level_of(profile)

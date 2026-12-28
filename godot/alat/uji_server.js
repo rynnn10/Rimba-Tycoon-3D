@@ -1,4 +1,4 @@
-// Update terakhir: Jumat, 25/12/2026 18:39 WIB
+// Update terakhir: Senin, 28/12/2026 15:05 WIB
 // Cek saringan dan papan peringkat gas/Code.gs tanpa server: node alat/uji_server.js
 const vm = require('vm'), fs = require('fs'), path = require('path'), assert = require('assert');
 const cache = {};
@@ -52,7 +52,7 @@ gs.PropertiesService = { getScriptProperties: () => ({ getProperty: k => store[k
 gs.CacheService = { getScriptCache: () => ({ get: k => cache[k], put: (k, v) => { cache[k] = v; }, remove: k => { delete cache[k]; } }) };
 gs.hash = v => require('crypto').createHash('sha256').update(v).digest('hex');
 gs.Utilities = { getUuid: () => require('crypto').randomUUID() };
-let token = { aud: 'klien', iss: 'https://accounts.google.com', exp: 4e9, sub: '1' };
+let token = { aud: 'klien', iss: 'https://accounts.google.com', exp: 4e9, sub: '1', name: 'Budi | Santoso', picture: 'https://lh3.googleusercontent.com/a/x=s96-c' };
 gs.UrlFetchApp = { fetch: () => ({ getResponseCode: () => 200, getContentText: () => JSON.stringify(token) }) };
 gs.sheet = () => ({ getParent: () => ({ getSheetByName: n => books[n] && {
   getLastRow: () => books[n].length, getRange: () => ({ getValues: () => books[n] }), deleteRow: i => books[n].splice(i - 1, 1) } }) });
@@ -62,6 +62,8 @@ let code = login();
 assert.strictEqual(gs.claim({ game: 'rimba', code, key }).linked, true);
 assert.ok(gs.claim({ game: 'rimba', code }).error, 'kode sekali pakai');
 assert.strictEqual(gs.claim({ game: 'rimba', code: login() }).key, key);
+assert.strictEqual(gs.claim({ game: 'rimba', code: login() }).gname, 'Budi | Santoso', 'nama Google ikut saat masuk');
+assert.strictEqual(gs.claim({ game: 'rimba', code: login() }).gpic, 'https://lh3.googleusercontent.com/a/x=s96-c');
 assert.ok(gs.claim({ game: 'lain', code: login(), key }).error, 'kode satu game tidak berlaku di game lain');
 token = { ...token, aud: 'orang-lain' };
 assert.ok(gs.glogin({ game: 'rimba', token: 't' }).error, 'token untuk aplikasi lain ditolak');

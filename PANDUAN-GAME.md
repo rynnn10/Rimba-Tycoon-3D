@@ -1,7 +1,7 @@
-# Rimba Tycoon: Panduan Lengkap (v5.35.1)
+# Rimba Tycoon: Panduan Lengkap (v5.36.0)
 
 Dokumen ini menjelaskan cara bermain, fitur, dan cara kerja sistem. Tujuannya sebagai bahan diskusi dengan kolaborator dan AI.
-Terakhir diubah: Senin, 28/12/2026 14:39 WIB. © 2026 Riyan.
+Terakhir diubah: Senin, 28/12/2026 15:26 WIB. © 2026 Riyan.
 
 ## 1. Ringkasan
 
@@ -1175,6 +1175,15 @@ Semua karakter (kecuali Jaka Pendekar) dan musuh berbentuk manusia, kerangka, Bo
 
 - **Menu Prestasi > Pet** (diubah di v5.35.1): hanya 3 pet, yaitu Tupai Lincah, Serigala Hutan, dan Burung Hantu, dalam 3D. Tombol nama menunjukkan statusnya: **emas bertanda centang** = DIPAKAI, **biru bergambar mata** = dimiliki, **gembok** = terkunci (tertulis level Kandang yang dibutuhkan). Judul menampilkan jumlah yang dimiliki. Hanya untuk melihat; mengajak atau melepas pet tetap di Kandang. Hewan musuh ada di Koleksi.
 - **Rotasi layar**: game kini mengikuti kunci rotasi HP. Bila rotasi otomatis dimatikan, layar landscape diam pada satu arah. Bila dinyalakan, layar berbalik mengikuti kemiringan HP. Sebelumnya (sejak v3.4.0) game memaksa mengikuti sensor walau rotasi otomatis mati. Game tidak pernah mengubah pengaturan rotasi HP (tidak punya izinnya).
+
+### 4.56 Nama dan foto dari akun Google (v5.36.0)
+
+- Sesudah **Masuk dengan Google** dan mengetik kode 8 huruf, foto akun Google tampil di kartu profil menu utama.
+- **Belum punya nama** (tamu) dan akun Google belum terhubung: akun langsung dibuat dengan nama Google (dipotong 14 huruf). Ini menggantikan aturan lama yang meminta isi nama dulu.
+- **Sudah punya nama**: nama Anda tidak diubah.
+- **Menggantinya**, di Profil: ketik nama lain di kolom Nama, tombol **Pakai nama Google** (lalu Simpan profil), dan **Pakai wajah karakter** / **Pakai foto Google**.
+- **Yang dilihat pemain lain**: nama (papan rekor, teman, Mabar). Foto hanya tampil di perangkat Anda. Server tidak menyimpan nama atau foto Google dari proses login.
+- Yang sudah terhubung sebelum versi ini perlu **Masuk dengan Google** sekali lagi agar foto muncul. Foto belum bisa diunggah dari galeri.
 
 ## 5. Sosial
 

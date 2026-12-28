@@ -1,12 +1,12 @@
 {
-  "versi": "5.35.1",
+  "versi": "5.36.0",
   "tanggal": "28 Desember 2026",
   "fitur": [
     {
-      "id": "popuppet",
-      "judul": "Popup Pet lebih jelas",
-      "sebelum": "Daftar pet bercampur hewan musuh, status tidak terlihat",
-      "sesudah": "Hanya pet, dengan tanda dipakai, dimiliki, atau terkunci",
+      "id": "fotogoogle",
+      "judul": "Nama dan foto dari Google",
+      "sebelum": "Sesudah masuk Google, nama dan foto tetap bawaan game",
+      "sesudah": "Nama dan foto akun Google jadi bawaan, bisa diganti di Profil",
       "durasi": 8.0
     }
   ]

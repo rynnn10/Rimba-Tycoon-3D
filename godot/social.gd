@@ -1,4 +1,4 @@
-# Update terakhir: Jumat, 25/12/2026 18:39 WIB
+# Update terakhir: Senin, 28/12/2026 15:05 WIB
 # Profil, teman, dan lobi mabar. `m` = main.gd.
 extends RefCounted
 
@@ -15,6 +15,8 @@ const LOGIN_URL := "https://rynnn10.github.io/rimba-tycoon-rilis/login/?game=rim
 
 
 # Panggil server; `done` menerima Dictionary (berisi "error" bila gagal).
+const PHOTO := "user://foto_google"
+
 static func ask(m, params: Dictionary, done: Callable, wait := 25.0) -> void:
 	var http := HTTPRequest.new()
 	http.timeout = wait
@@ -243,6 +245,7 @@ static func _google_box(m, box: VBoxContainer) -> void:  # juga dipakai video fi
 		var guest: bool = Sfx.opt.name == ""
 		m._label(box, "Akun Google", 18, true)
 		m._button(box, "Masuk dengan Google", func(): OS.shell_open(LOGIN_URL), "", "blue")
+		m._label(box, "Nama dan foto Google jadi bawaan profil. Nama terlihat pemain lain; keduanya bisa diganti di Profil.", 14, true, m.DIM)
 		var row: BoxContainer = m._box(box, false)
 		var input := LineEdit.new()
 		input.placeholder_text = "Kode 8 huruf dari halaman Google"
@@ -261,10 +264,16 @@ static func claim(m, code: String, say: Callable) -> void:
 	if Sfx.opt.name != "":
 		params.key = m.profile.key
 	ask(m, params, func(answer):
+		var gname := str(answer.get("gname", "")).strip_edges().left(14).strip_edges()
 		if answer.has("error"):
+			if not params.has("key") and gname != "":  # tamu dengan akun Google baru: akun dibuat bernama Google
+				Sfx.set_opt("name", gname)
+				claim(m, code, say)
+				return
 			say.call(str(answer.error))
 			return
 		var key := str(answer.get("key", ""))
+		_keep_google(m, m.profile.key if key == "" else key, gname, str(answer.get("gpic", "")))
 		if answer.has("linked") or key == m.profile.key:
 			say.call("Akun Google terhubung")
 			sync_profile(m)
@@ -282,6 +291,50 @@ static func claim(m, code: String, say: Callable) -> void:
 			say.call("Akun sebelumnya tersimpan. Kodenya: " + m.profile.key.to_upper())
 			Sfx.set_opt("akun", {"key": m.profile.key, "name": Sfx.opt.name})
 			enter.call()))
+
+
+# Nama & foto Google, hanya di perangkat ini. Terikat ke kunci akun: ganti akun atau jadi tamu = tidak dipakai.
+static func _keep_google(m, key: String, gname: String, url: String) -> void:
+	if gname == "" and url == "":
+		return
+	Sfx.set_opt("google", {"key": key, "name": gname, "on": Sfx.opt.google.get("on", true)})
+	if not url.begins_with("https://") or not url.contains(".googleusercontent.com/"):
+		return
+	var http := HTTPRequest.new()
+	m.add_child(http)
+	http.request_completed.connect(func(result, status, _headers, body):
+		http.queue_free()
+		if result != HTTPRequest.RESULT_SUCCESS or status != 200 or body.size() > 500000:
+			return
+		var file := FileAccess.open(PHOTO, FileAccess.WRITE)
+		file.store_buffer(body)
+		file.close()
+		if is_instance_valid(m.menu_refs.get("photo")):
+			m.menu_refs.photo.texture = photo(m))
+	http.request(url.replace("=s96-c", "=s192-c"))
+
+
+static func photo(m) -> Texture2D:  # null = pakai wajah karakter
+	var g: Dictionary = Sfx.opt.google
+	if not g.get("on", false) or g.get("key", "") != m.profile.key:
+		return null
+	var bytes := FileAccess.get_file_as_bytes(PHOTO)
+	if bytes.size() < 4:
+		return null
+	var img := Image.new()
+	var bad: int = img.load_png_from_buffer(bytes) if bytes[0] == 0x89 else img.load_jpg_from_buffer(bytes)
+	return null if bad else ImageTexture.create_from_image(img)
+
+
+static func photo_box(parent: Node, texture: Texture2D, size := 0.0) -> TextureRect:
+	var r := TextureRect.new()
+	r.texture = texture
+	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	r.custom_minimum_size = Vector2(size, size)
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(r)
+	return r
 
 
 # Hapus akun: semua data di server hilang, perangkat ini jadi tamu.
@@ -560,6 +613,19 @@ static func profile(m) -> void:
 		sync_profile(m)
 		m.show_menu()
 		m._toast("Profil tersimpan"), "user", "main")
+	var google: Dictionary = Sfx.opt.google
+	if google.get("key", "") == p.key:
+		var mine: BoxContainer = m._box(form, false)
+		if photo(m):
+			photo_box(mine, photo(m), 58)
+		if str(google.get("name", "")) != "":
+			m._button(mine, "Pakai nama Google", func(): name_edit.text = google.name, "user", "blue")
+		m._button(mine, "Pakai wajah karakter" if google.on else "Pakai foto Google", func():
+			google.on = not google.on
+			Sfx.set_opt("google", google)
+			keep.call()
+			m.show_menu()
+			profile(m), "", "blue")
 	var more: BoxContainer = m._box(form, false)
 	m._button(more, "Ganti karakter", func():
 		keep.call()
