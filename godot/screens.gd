@@ -1,4 +1,4 @@
-# Update terakhir: Senin, 28/12/2026 12:03 WIB
+# Update terakhir: Senin, 28/12/2026 13:22 WIB
 # Popup di luar babak: toko, misi, karakter, rekor. `m` = main.gd (pembantu tombol/label ada di sana).
 extends RefCounted
 
@@ -972,48 +972,40 @@ static func bestiary(m) -> void:
 	show.call(0)
 
 
-# Semua pet dan hewan: [jenis model, nama, peran, keterangan]
-const ANIMALS := [
-	["tupai", "Tupai Lincah", "Pet", ""], ["serigala", "Serigala Hutan", "Pet", ""], ["burung", "Burung Hantu", "Pet", ""],
-	["kurir", "Burung Kurir", "Pengantar", "Datang berkala di Cari Sumber Daya: setor barang di sini tanpa pulang."],
-	["bee", "Lebah", "MUSUH", ""], ["bat", "Kelelawar", "MUSUH", ""], ["ape", "Kera Penjarah", "MUSUH", ""],
-]
-
-
-static func animals(m, first := 0) -> void:
+# Semua pet. Warna dan ikon tombol = statusnya: dipakai, dimiliki, atau terkunci.
+static func pets(m, first := "") -> void:
 	var p: Dictionary = m.profile
-	var v: VBoxContainer = m.popup("Pet & Hewan  ·  %d" % ANIMALS.size(), 1000)
+	var level: int = Meta.camp_level(p, "kandang")
+	var owned: int = Data.PETS.keys().filter(func(id): return level >= Data.PETS[id].need).size()
+	var v: VBoxContainer = m.popup("Pet  ·  punya %d/%d" % [owned, Data.PETS.size()], 1000)
 	var row: BoxContainer = m._box(v, false, 14)
-	var left: VBoxContainer = m._box(row, true, 6)
+	var left: VBoxContainer = m._box(row, true, 10)
 	var right: VBoxContainer = m._box(row, true)
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var picks := []
-	var show := func(pick: int) -> void:
+	var picks := {}
+	var show := func(id: String) -> void:
 		for old in right.get_children():
 			old.queue_free()
-		for i in picks.size():
-			picks[i].modulate = Color("ffd166") if i == pick else Color.WHITE
-		var entry: Array = ANIMALS[pick]
-		var shape: Node3D = m.world.critter_model(entry[0])
+		for other in picks:  # yang sedang dilihat terang, sisanya diredupkan
+			picks[other].modulate = Color.WHITE if other == id else Color(0.65, 0.65, 0.72)
+		var pet: Dictionary = Data.PETS[id]
+		var shape: Node3D = m.world.critter_model(id)
 		m.Panduan.thing(m, right, shape, Vector2(420, 300))
 		var alive := shape.create_tween().set_loops()
 		alive.tween_method(func(t): m.world.animate_critter(shape, t, false), 0.0, 600.0, 600.0)
-		m._label(right, entry[1], 28, true, m.GOLD)
-		var note: String = entry[3]
-		if entry[2] == "Pet":
-			var pet: Dictionary = Data.PETS[entry[0]]
-			var state := "sedang menemanimu" if p.pet == entry[0] else ("bisa diajak di Kandang" if Meta.camp_level(p, "kandang") >= pet.need else "butuh Kandang Lv %d" % pet.need)
-			note = "%s. Kamu: %s." % [pet.info, state]
-		elif entry[2] == "MUSUH":
-			note = "Dikalahkan %d kali." % p.seen.get({"bee": "lebah", "bat": "kelelawar", "ape": "kera"}[entry[0]], 0)
-		var line: Label = m._label(right, "%s  ·  %s" % [entry[2], note], 19, true, m.DIM)
+		m._label(right, pet.name, 28, true, m.GOLD)
+		var line: Label = m._label(right, pet.info if level >= pet.need else "%s. Buka dengan Kandang Lv %d." % [pet.info, pet.need], 19, true, m.DIM)
 		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	for i in ANIMALS.size():
-		var pick_button: Button = m._button(left, ANIMALS[i][1], show.bind(i))
-		pick_button.add_theme_font_size_override("font_size", 16)
-		pick_button.custom_minimum_size = Vector2(220, 44)
-		picks.append(pick_button)
-	show.call(first)
+	for id in Data.PETS:
+		var used: bool = p.pet == id
+		var have: bool = level >= Data.PETS[id].need
+		var state := "DIPAKAI" if used else ("Dimiliki" if have else "Terkunci · Kandang Lv %d" % Data.PETS[id].need)
+		var pick_button: Button = m._button(left, "%s\n%s" % [Data.PETS[id].name, state], show.bind(id),
+			"check" if used else ("eye" if have else "lock"), "gold" if used else ("blue" if have else "soft"))
+		pick_button.add_theme_font_size_override("font_size", 19)
+		pick_button.custom_minimum_size = Vector2(320, 84)
+		picks[id] = pick_button
+	show.call(first if first != "" else (p.pet if p.pet != "" else Data.PETS.keys()[0]))
 
 
 # Info teka-teki: gambar 3D benda yang dipukul, langkah-langkah, dan tips. Terbuka saat mendekat atau dari menu jeda.

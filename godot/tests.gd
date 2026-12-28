@@ -1891,7 +1891,7 @@ func _start_popups() -> Array:
 
 func _check_popups(jobs: Array) -> void:
 	for job in jobs:
-		var limit := Time.get_ticks_msec() + 400000
+		var limit := Time.get_ticks_msec() + 1200000  # laptop sering sibuk dipakai sesi lain
 		while OS.is_process_running(job[0]) and Time.get_ticks_msec() < limit:
 			OS.delay_msec(500)
 		if OS.is_process_running(job[0]):

@@ -1,19 +1,12 @@
 {
-  "versi": "5.35.0",
+  "versi": "5.35.1",
   "tanggal": "28 Desember 2026",
   "fitur": [
     {
-      "id": "popuphewan",
-      "judul": "Lihat semua pet dan hewan",
-      "sebelum": "Hewan hanya terlihat saat bermain",
-      "sesudah": "Menu Prestasi > Pet & Hewan menampilkan 7 hewan 3D",
-      "durasi": 8.0
-    },
-    {
-      "id": "rotasi",
-      "judul": "Layar patuh kunci rotasi",
-      "sebelum": "Layar ikut miring walau rotasi otomatis mati",
-      "sesudah": "Layar diam bila rotasi otomatis dimatikan",
+      "id": "popuppet",
+      "judul": "Popup Pet lebih jelas",
+      "sebelum": "Daftar pet bercampur hewan musuh, status tidak terlihat",
+      "sesudah": "Hanya pet, dengan tanda dipakai, dimiliki, atau terkunci",
       "durasi": 8.0
     }
   ]

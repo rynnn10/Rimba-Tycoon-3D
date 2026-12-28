@@ -1,7 +1,7 @@
-# Rimba Tycoon: Panduan Lengkap (v5.35.0)
+# Rimba Tycoon: Panduan Lengkap (v5.35.1)
 
 Dokumen ini menjelaskan cara bermain, fitur, dan cara kerja sistem. Tujuannya sebagai bahan diskusi dengan kolaborator dan AI.
-Terakhir diubah: Senin, 28/12/2026 12:23 WIB. © 2026 Riyan.
+Terakhir diubah: Senin, 28/12/2026 14:39 WIB. © 2026 Riyan.
 
 ## 1. Ringkasan
 
@@ -1171,9 +1171,9 @@ Semua karakter (kecuali Jaka Pendekar) dan musuh berbentuk manusia, kerangka, Bo
 - Warna tujuh hewan (v5.33.0) yang tampil terlalu gelap sudah dibetulkan.
 - Ikon aplikasi baru: dua kapak bersilang dan tulisan Rimba Tycoon di tengah hutan (juga dipakai di web).
 
-### 4.55 Popup Pet & Hewan dan kunci rotasi (v5.35.0)
+### 4.55 Popup Pet dan kunci rotasi (v5.35.0, v5.35.1)
 
-- **Menu Prestasi > Pet & Hewan**: 7 hewan dalam 3D yang berputar dan bergerak: Tupai Lincah, Serigala Hutan, Burung Hantu (pet, lengkap dengan status dan syarat Kandang), Burung Kurir, serta Lebah, Kelelawar, dan Kera Penjarah (musuh, lengkap dengan jumlah dikalahkan). Hanya untuk melihat; mengajak pet tetap di Kandang.
+- **Menu Prestasi > Pet** (diubah di v5.35.1): hanya 3 pet, yaitu Tupai Lincah, Serigala Hutan, dan Burung Hantu, dalam 3D. Tombol nama menunjukkan statusnya: **emas bertanda centang** = DIPAKAI, **biru bergambar mata** = dimiliki, **gembok** = terkunci (tertulis level Kandang yang dibutuhkan). Judul menampilkan jumlah yang dimiliki. Hanya untuk melihat; mengajak atau melepas pet tetap di Kandang. Hewan musuh ada di Koleksi.
 - **Rotasi layar**: game kini mengikuti kunci rotasi HP. Bila rotasi otomatis dimatikan, layar landscape diam pada satu arah. Bila dinyalakan, layar berbalik mengikuti kemiringan HP. Sebelumnya (sejak v3.4.0) game memaksa mengikuti sensor walau rotasi otomatis mati. Game tidak pernah mengubah pengaturan rotasi HP (tidak punya izinnya).
 
 ## 5. Sosial

@@ -1,5 +1,8 @@
 # Riwayat versi
 
+## 5.35.1 (2026-12-28)
+- Daftar pet bercampur hewan musuh, status tidak terlihat => Hanya pet, dengan tanda dipakai, dimiliki, atau terkunci
+
 ## 5.35.0 (2026-12-28)
 - Hewan hanya terlihat saat bermain => Menu Prestasi > Pet & Hewan menampilkan 7 hewan 3D
 - Layar ikut miring walau rotasi otomatis mati => Layar diam bila rotasi otomatis dimatikan
