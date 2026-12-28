@@ -1,5 +1,8 @@
 # Riwayat versi
 
+## 5.37.0 (2026-12-28)
+- Tidak tahu login Google berhasil atau belum => Ada animasi hasil, status tertaut di tombol, dan Putuskan akun Google
+
 ## 5.36.0 (2026-12-28)
 - Sesudah masuk Google, nama dan foto tetap bawaan game => Nama dan foto akun Google jadi bawaan, bisa diganti di Profil
 

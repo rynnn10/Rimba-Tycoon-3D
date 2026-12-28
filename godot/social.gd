@@ -1,4 +1,4 @@
-# Update terakhir: Senin, 28/12/2026 15:05 WIB
+# Update terakhir: Senin, 28/12/2026 16:53 WIB
 # Profil, teman, dan lobi mabar. `m` = main.gd.
 extends RefCounted
 
@@ -237,14 +237,52 @@ static func _google(m, box: VBoxContainer) -> void:
 	if URL == "":
 		return
 	ask(m, {"action": "gconfig"}, func(answer):
-		if is_instance_valid(box) and str(answer.get("client", "")) != "":
-			_google_box(m, box))
+		if not is_instance_valid(box) or str(answer.get("client", "")) == "":
+			return
+		google_check(m, func():
+			if is_instance_valid(box):
+				_google_box(m, box)))
+
+
+static func google_linked(m) -> bool:
+	return Sfx.opt.google.get("key", "") == m.profile.key
+
+
+# Tanyakan ke server apakah akun ini tertaut Google (akun yang tertaut sebelum versi ini belum tercatat di HP).
+static func google_check(m, then: Callable) -> void:
+	if URL == "" or Sfx.opt.name == "":
+		then.call()
+		return
+	var key: String = m.profile.key
+	ask(m, {"action": "glinked", "game": "rimba", "key": key}, func(answer):
+		if answer.has("linked") and key == m.profile.key and answer.linked != google_linked(m):
+			DirAccess.remove_absolute(PHOTO)
+			Sfx.set_opt("google", {"key": key} if answer.linked else {})
+		then.call())
+
+
+static func unlink(m) -> void:
+	var end := cloud(m, false, "Memutus akun Google...")
+	ask(m, {"action": "gunlink", "game": "rimba", "key": m.profile.key}, func(answer):
+		if not answer.has("ok"):
+			end.call(false, "GAGAL: " + str(answer.get("error", "belum terputus")))
+			return
+		Sfx.set_opt("google", {})
+		DirAccess.remove_absolute(PHOTO)
+		m.close_popup()
+		m.show_menu()
+		backup_popup(m)
+		end.call(true, "Akun Google diputus"))
 
 
 static func _google_box(m, box: VBoxContainer) -> void:  # juga dipakai video fitur (tanpa server)
 		var guest: bool = Sfx.opt.name == ""
-		m._label(box, "Akun Google", 18, true)
-		m._button(box, "Masuk dengan Google", func(): OS.shell_open(LOGIN_URL), "", "blue")
+		var linked := google_linked(m)
+		var gname := str(Sfx.opt.google.get("name", "")) if linked else ""
+		m._label(box, "Akun Google: " + ("TERTAUT ✓" + ("  ·  " + gname if gname != "" else "") if linked else "belum tertaut"), 20, true, Color("4ade80") if linked else m.GOLD)
+		m._button(box, "Ganti akun Google / ambil foto" if linked else "Masuk dengan Google", func(): OS.shell_open(LOGIN_URL), "check" if linked else "", "blue")
+		if linked:
+			_twice(m, box, "Putuskan akun Google", "Akun game tetap ada. Tekan lagi", unlink.bind(m), "red")
 		m._label(box, "Nama dan foto Google jadi bawaan profil. Nama terlihat pemain lain; keduanya bisa diganti di Profil.", 14, true, m.DIM)
 		var row: BoxContainer = m._box(box, false)
 		var input := LineEdit.new()
@@ -258,8 +296,10 @@ static func _google_box(m, box: VBoxContainer) -> void:  # juga dipakai video fi
 				status.text = why), "", "main")
 
 
-static func claim(m, code: String, say: Callable) -> void:
+static func claim(m, code: String, say: Callable, end := Callable()) -> void:
 	say.call("Memeriksa kode...")
+	if not end.is_valid():
+		end = cloud(m, true, "Masuk ke akun Google...")
 	var params := {"action": "claim", "game": "rimba", "code": code.strip_edges().to_upper()}
 	if Sfx.opt.name != "":
 		params.key = m.profile.key
@@ -268,25 +308,31 @@ static func claim(m, code: String, say: Callable) -> void:
 		if answer.has("error"):
 			if not params.has("key") and gname != "":  # tamu dengan akun Google baru: akun dibuat bernama Google
 				Sfx.set_opt("name", gname)
-				claim(m, code, say)
+				claim(m, code, say, end)
 				return
 			say.call(str(answer.error))
+			end.call(false, "GAGAL: " + str(answer.error))
 			return
 		var key := str(answer.get("key", ""))
 		_keep_google(m, m.profile.key if key == "" else key, gname, str(answer.get("gpic", "")))
 		if answer.has("linked") or key == m.profile.key:
 			say.call("Akun Google terhubung")
 			sync_profile(m)
+			m.close_popup()
+			backup_popup(m)  # dibuka ulang: statusnya sekarang TERTAUT
+			end.call(true, "BERHASIL: akun Google tertaut")
 			return
 		var enter := func(): restore(m, key, func(result):
 			if result.has("error"):
-				say.call(str(result.error)))
+				say.call(str(result.error))
+			end.call(not result.has("error"), "GAGAL: " + str(result.error) if result.has("error") else "BERHASIL: masuk ke akun Google"))
 		if Sfx.opt.name == "":
 			enter.call()
 			return
 		backup(m, func(saved):  # akun yang sekarang disimpan dulu, lalu bisa "Masuk lagi" lewat kodenya
 			if not saved.has("ok"):
 				say.call("Belum pindah: progres akun ini belum tersimpan")
+				end.call(false, "GAGAL: progres akun ini belum tersimpan")
 				return
 			say.call("Akun sebelumnya tersimpan. Kodenya: " + m.profile.key.to_upper())
 			Sfx.set_opt("akun", {"key": m.profile.key, "name": Sfx.opt.name})
@@ -614,14 +660,14 @@ static func profile(m) -> void:
 		m.show_menu()
 		m._toast("Profil tersimpan"), "user", "main")
 	var google: Dictionary = Sfx.opt.google
-	if google.get("key", "") == p.key:
+	if google_linked(m) and (photo(m) or str(google.get("name", "")) != ""):
 		var mine: BoxContainer = m._box(form, false)
 		if photo(m):
 			photo_box(mine, photo(m), 58)
 		if str(google.get("name", "")) != "":
 			m._button(mine, "Pakai nama Google", func(): name_edit.text = google.name, "user", "blue")
-		m._button(mine, "Pakai wajah karakter" if google.on else "Pakai foto Google", func():
-			google.on = not google.on
+		m._button(mine, "Pakai wajah karakter" if google.get("on", false) else "Pakai foto Google", func():
+			google.on = not google.get("on", false)
 			Sfx.set_opt("google", google)
 			keep.call()
 			m.show_menu()
@@ -637,9 +683,14 @@ static func profile(m) -> void:
 		keep.call()
 		Screens.cosmetics(m), "trophy", "violet")
 	if URL != "":
-		m._button(more, "Akun & cadangan", func():
+		var account: Button = m._button(more, "Akun", func():
 			keep.call()
 			backup_popup(m), "", "gold")
+		var mark := func():
+			if is_instance_valid(account):
+				account.text = "Akun · Google ✓" if google_linked(m) else "Akun · belum Google"
+		mark.call()
+		google_check(m, mark)
 	if URL != "":
 		m._label(form, "Menyimpan = nama, semboyan, provinsi, kota, statistik, cadangan progres, dan laporan bila aplikasi tertutup sendiri dikirim ke server pembuat game. Koordinat tidak dikirim.", 13, true, m.DIM)
 

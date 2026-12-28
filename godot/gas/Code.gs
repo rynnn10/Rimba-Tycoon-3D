@@ -1,4 +1,4 @@
-// Update terakhir: Senin, 28/12/2026 15:05 WIB
+// Update terakhir: Senin, 28/12/2026 16:53 WIB
 // Server profil dan pertemanan Rimba Tycoon. Data tersimpan di Script Properties dan disalin ke Google Sheet.
 // "p_<kunci>" = sidik data terakhir pemain, "c_<kode teman>" = data publik yang boleh dicari orang lain.
 // Lembar: Profil (keadaan terbaru), Riwayat (tiap perubahan), Cadangan (progres untuk dipulihkan).
@@ -32,6 +32,8 @@ function doGet(e) {
     else if (q.action === 'answer') out = answer(q);
     else if (q.action === 'gconfig') out = gconfig();
     else if (q.action === 'claim') out = claim(q);
+    else if (q.action === 'glinked') out = glinked(q);
+    else if (q.action === 'gunlink') out = gunlink(q);
     else if (q.action === 'delete') out = remove(q.key);
     else out = { error: 'Perintah tidak dikenal' };
   } catch (err) {
@@ -117,6 +119,28 @@ function claim(q) {
   cache.remove('lg_' + code);
   props.setProperty(link, q.key);
   return { linked: true, gname: gname, gpic: gpic };
+}
+
+// Nama properti hubungan Google milik kunci ini (kunci = bukti pemilik akun).
+function glinks(q) {
+  var game = game_name(q.game);
+  if (!game || !/^[0-9a-f]{16}$/.test(q.key || '')) return null;
+  var all = PropertiesService.getScriptProperties().getProperties();
+  return Object.keys(all).filter(function (name) { return name.indexOf('g_' + game + '_') === 0 && all[name] === q.key; });
+}
+
+function glinked(q) {
+  var found = glinks(q);
+  return found ? { linked: found.length > 0 } : { error: 'Kode pemulihan tidak valid' };
+}
+
+// Putuskan Google saja: akun game dan cadangannya tetap ada.
+function gunlink(q) {
+  var found = glinks(q);
+  if (!found) return { error: 'Kode pemulihan tidak valid' };
+  var props = PropertiesService.getScriptProperties();
+  found.forEach(function (name) { props.deleteProperty(name); });
+  return { ok: true };
 }
 
 function gdelete(q) {

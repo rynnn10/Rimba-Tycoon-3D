@@ -1,7 +1,7 @@
-# Rimba Tycoon: Panduan Lengkap (v5.36.0)
+# Rimba Tycoon: Panduan Lengkap (v5.37.0)
 
 Dokumen ini menjelaskan cara bermain, fitur, dan cara kerja sistem. Tujuannya sebagai bahan diskusi dengan kolaborator dan AI.
-Terakhir diubah: Senin, 28/12/2026 15:26 WIB. © 2026 Riyan.
+Terakhir diubah: Senin, 28/12/2026 17:02 WIB. © 2026 Riyan.
 
 ## 1. Ringkasan
 
@@ -1184,6 +1184,12 @@ Semua karakter (kecuali Jaka Pendekar) dan musuh berbentuk manusia, kerangka, Bo
 - **Menggantinya**, di Profil: ketik nama lain di kolom Nama, tombol **Pakai nama Google** (lalu Simpan profil), dan **Pakai wajah karakter** / **Pakai foto Google**.
 - **Yang dilihat pemain lain**: nama (papan rekor, teman, Mabar). Foto hanya tampil di perangkat Anda. Server tidak menyimpan nama atau foto Google dari proses login.
 - Yang sudah terhubung sebelum versi ini perlu **Masuk dengan Google** sekali lagi agar foto muncul. Foto belum bisa diunggah dari galeri.
+
+### 4.57 Status, animasi, dan putuskan akun Google (v5.37.0)
+
+- **Animasi saat masuk**: sesudah menekan **Pakai kode** muncul animasi awan, lalu centang **BERHASIL** atau silang **GAGAL** beserta sebabnya.
+- **Status di tombol**: tombol di Profil kini bertulis **Akun · Google ✓** atau **Akun · belum Google**. Di layar Akun & cadangan tertulis **Akun Google: TERTAUT ✓** atau **belum tertaut**. Status dicek ke server, jadi butuh internet.
+- **Putuskan akun Google** (tekan dua kali): hanya melepas tautan Google dan fotonya. Akun game, progres, cadangan, dan kode pemulihan tetap ada. **Catat kode pemulihan** sebelum memutus bila ingin memakai akun ini di perangkat lain. Bisa ditautkan lagi kapan saja.
 
 ## 5. Sosial
 

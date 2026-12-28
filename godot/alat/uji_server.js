@@ -1,4 +1,4 @@
-// Update terakhir: Senin, 28/12/2026 15:05 WIB
+// Update terakhir: Senin, 28/12/2026 16:53 WIB
 // Cek saringan dan papan peringkat gas/Code.gs tanpa server: node alat/uji_server.js
 const vm = require('vm'), fs = require('fs'), path = require('path'), assert = require('assert');
 const cache = {};
@@ -64,6 +64,11 @@ assert.ok(gs.claim({ game: 'rimba', code }).error, 'kode sekali pakai');
 assert.strictEqual(gs.claim({ game: 'rimba', code: login() }).key, key);
 assert.strictEqual(gs.claim({ game: 'rimba', code: login() }).gname, 'Budi | Santoso', 'nama Google ikut saat masuk');
 assert.strictEqual(gs.claim({ game: 'rimba', code: login() }).gpic, 'https://lh3.googleusercontent.com/a/x=s96-c');
+assert.strictEqual(gs.glinked({ game: 'rimba', key }).linked, true);
+assert.strictEqual(gs.glinked({ game: 'lain', key }).linked, false);
+assert.strictEqual(gs.gunlink({ game: 'rimba', key }).ok, true);
+assert.strictEqual(gs.glinked({ game: 'rimba', key }).linked, false, 'sudah diputus');
+assert.strictEqual(gs.claim({ game: 'rimba', code: login(), key }).linked, true, 'bisa ditautkan lagi');
 assert.ok(gs.claim({ game: 'lain', code: login(), key }).error, 'kode satu game tidak berlaku di game lain');
 token = { ...token, aud: 'orang-lain' };
 assert.ok(gs.glogin({ game: 'rimba', token: 't' }).error, 'token untuk aplikasi lain ditolak');
