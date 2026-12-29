@@ -1,5 +1,9 @@
 # Riwayat versi
 
+## 5.37.1 (2026-12-29)
+- Unduhan web sekitar 40 MB, berisi animasi tak terpakai => Unduhan web sekitar 31 MB, APK ikut mengecil
+- Zombie, hantu, vampir muncul tanpa gerakan diam => Muncul dengan gerakan normal
+
 ## 5.37.0 (2026-12-28)
 - Tidak tahu login Google berhasil atau belum => Ada animasi hasil, status tertaut di tombol, dan Putuskan akun Google
 

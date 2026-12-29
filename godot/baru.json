@@ -1,12 +1,19 @@
 {
-  "versi": "5.37.0",
-  "tanggal": "28 Desember 2026",
+  "versi": "5.37.1",
+  "tanggal": "29 Desember 2026",
   "fitur": [
     {
-      "id": "statusgoogle",
-      "judul": "Status dan putuskan akun Google",
-      "sebelum": "Tidak tahu login Google berhasil atau belum",
-      "sesudah": "Ada animasi hasil, status tertaut di tombol, dan Putuskan akun Google",
+      "id": "ringan",
+      "judul": "Game lebih ringan",
+      "sebelum": "Unduhan web sekitar 40 MB, berisi animasi tak terpakai",
+      "sesudah": "Unduhan web sekitar 31 MB, APK ikut mengecil",
+      "durasi": 8.0
+    },
+    {
+      "id": "diam",
+      "judul": "Gerakan musuh",
+      "sebelum": "Zombie, hantu, vampir muncul tanpa gerakan diam",
+      "sesudah": "Muncul dengan gerakan normal",
       "durasi": 8.0
     }
   ]

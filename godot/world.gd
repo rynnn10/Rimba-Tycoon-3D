@@ -1,4 +1,4 @@
-# Update terakhir: Minggu, 27/12/2026 09:32 WIB
+# Update terakhir: Selasa, 29/12/2026 14:36 WIB
 # Tampilan 3D: arena per tema, pemain, musuh, sumber daya, efek. Keadaan dibaca dari Game.s.
 extends Node3D
 
@@ -1896,7 +1896,7 @@ func _make_foe(f: Dictionary) -> Node3D:
 		if look[2] == "skel":
 			a.play("Spawn_Ground_Skeletons", 0.0, a.get_animation("Spawn_Ground_Skeletons").length / 1.2)
 		else:  # karakter lama tidak punya animasi bangkit: tumbuh dari tanah
-			a.play("idle")
+			a.play("Idle")
 			shape.scale = Vector3.ONE * 0.1
 			shape.create_tween().tween_property(shape, "scale", Vector3.ONE * look[1] * (1.3 if f.get("elite", false) else 1.0), 1.0).set_trans(Tween.TRANS_BACK)
 	if f.kind == "bos":

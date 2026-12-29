@@ -1,7 +1,7 @@
-# Rimba Tycoon: Panduan Lengkap (v5.37.0)
+# Rimba Tycoon: Panduan Lengkap (v5.37.1)
 
 Dokumen ini menjelaskan cara bermain, fitur, dan cara kerja sistem. Tujuannya sebagai bahan diskusi dengan kolaborator dan AI.
-Terakhir diubah: Senin, 28/12/2026 17:02 WIB. © 2026 Riyan.
+Terakhir diubah: Selasa, 29/12/2026 14:45 WIB. © 2026 Riyan.
 
 ## 1. Ringkasan
 
@@ -1190,6 +1190,12 @@ Semua karakter (kecuali Jaka Pendekar) dan musuh berbentuk manusia, kerangka, Bo
 - **Animasi saat masuk**: sesudah menekan **Pakai kode** muncul animasi awan, lalu centang **BERHASIL** atau silang **GAGAL** beserta sebabnya.
 - **Status di tombol**: tombol di Profil kini bertulis **Akun · Google ✓** atau **Akun · belum Google**. Di layar Akun & cadangan tertulis **Akun Google: TERTAUT ✓** atau **belum tertaut**. Status dicek ke server, jadi butuh internet.
 - **Putuskan akun Google** (tekan dua kali): hanya melepas tautan Google dan fotonya. Akun game, progres, cadangan, dan kode pemulihan tetap ada. **Catat kode pemulihan** sebelum memutus bila ingin memakai akun ini di perangkat lain. Bisa ditautkan lagi kapan saja.
+
+### 4.58 Game lebih ringan (v5.37.1)
+
+- Animasi karakter yang tidak pernah dipakai game dibuang dari 10 model: 39 MB jadi 14 MB. Unduhan pertama versi web dari sekitar 40 MB jadi sekitar 31 MB, dan APK ikut mengecil. Tampilan dan gerakan yang dipakai tidak berubah.
+- Zombie, hantu, dan vampir kini muncul dengan gerakan diam yang benar.
+- Untuk pembuat game: sesudah menambah atau memperbarui model, jalankan `python alat/pangkas_anim.py` dari folder `godot/`.
 
 ## 5. Sosial
 
