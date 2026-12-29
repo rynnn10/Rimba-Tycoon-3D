@@ -1,19 +1,12 @@
 {
-  "versi": "5.37.1",
+  "versi": "5.38.0",
   "tanggal": "29 Desember 2026",
   "fitur": [
     {
-      "id": "ringan",
-      "judul": "Game lebih ringan",
-      "sebelum": "Unduhan web sekitar 40 MB, berisi animasi tak terpakai",
-      "sesudah": "Unduhan web sekitar 31 MB, APK ikut mengecil",
-      "durasi": 8.0
-    },
-    {
-      "id": "diam",
-      "judul": "Gerakan musuh",
-      "sebelum": "Zombie, hantu, vampir muncul tanpa gerakan diam",
-      "sesudah": "Muncul dengan gerakan normal",
+      "id": "fps",
+      "judul": "Batas FPS dan grafis menyesuaikan",
+      "sebelum": "FPS terkunci 60, grafis baru turun bila di bawah 30",
+      "sesudah": "Pilih 30/60/90/120; Otomatis menurunkan grafis bertahap agar mendekati 60",
       "durasi": 8.0
     }
   ]

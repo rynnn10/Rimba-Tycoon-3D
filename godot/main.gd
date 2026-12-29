@@ -1,4 +1,4 @@
-# Update terakhir: Senin, 28/12/2026 15:05 WIB
+# Update terakhir: Selasa, 29/12/2026 17:35 WIB
 # Menu, HUD, kontrol sentuh, popup. Aturan di game.gd, tampilan 3D di world.gd.
 extends Node
 
@@ -15,7 +15,7 @@ const Donasi := preload("res://donasi.gd")
 const Hias := preload("res://hias.gd")
 const Panduan := preload("res://panduan.gd")
 const BASE_FONT := preload("res://font/fredoka.ttf")
-const UPDATED := "Selasa, 29/12/2026 14:45 WIB"  # diisi otomatis oleh rilis.py
+const UPDATED := "Selasa, 29/12/2026 18:00 WIB"  # diisi otomatis oleh rilis.py
 const INK := Color("f8fafc")
 const DIM := Color("a5b4cf")
 const GOLD := Color("ffd166")
@@ -320,12 +320,13 @@ func _fps_overlay() -> void:
 		if not playing and not overlay and not menu_edit and menu_day > 0 and menu_day != Screens.day():
 			show_menu()
 		# HP kewalahan: turunkan grafis sendiri
-		var floor_fps := 24 if Sfx.opt.cap30 else 30  # batas 30 FPS tidak boleh dianggap patah-patah
-		slow = slow + 0.5 if playing and not overlay and Engine.get_frames_per_second() < floor_fps else 0.0
-		if slow >= 5.0 and Sfx.opt.gfx == 0 and not Sfx.opt.lite:
-			Sfx.set_opt("lite", true)
+		slow = slow + 0.5 if playing and not overlay and Engine.get_frames_per_second() < Sfx.fps_floor(Sfx.fps_cap(Sfx.opt)) else 0.0
+		if slow >= 4.0 and Sfx.opt.gfx == 0 and Sfx.opt.step < Sfx.SCALES.size() - 1:
+			slow = 0.0  # tingkat berikutnya dinilai dari awal
+			Sfx.set_opt("step", Sfx.opt.step + 1)
+			Sfx.set_opt("lite", Sfx.opt.step >= 2)
 			_graphics()
-			_toast("GRAFIS hemat dinyalakan agar tidak patah-patah"))
+			_toast("GRAFIS diturunkan agar tetap lancar"))
 	add_child(timer)
 
 
@@ -388,7 +389,7 @@ func _ping() -> void:
 func _graphics() -> void:
 	var lite: bool = Sfx.low()
 	var normal: bool = Sfx.opt.gfx == 2  # Normal: ada bayangan, tanpa pendar, resolusi 3D 85%
-	Engine.max_fps = 30 if Sfx.opt.cap30 else 60
+	Engine.max_fps = Sfx.fps_cap(Sfx.opt)
 	world.sky_mode = Sfx.opt.sky
 	world.shake_on = Sfx.opt.shake
 	# Normal: satu peta bayangan (bukan 4 irisan) memangkas ratusan draw call; Tinggi tetap 4 irisan.
@@ -400,8 +401,9 @@ func _graphics() -> void:
 	world.lite = lite or not Sfx.opt.weather
 	if world.weather:
 		world.weather.visible = not world.lite
-	world.environment.glow_enabled = not lite and not normal
-	get_viewport().scaling_3d_scale = 0.7 if lite else (0.85 if normal else 1.0)
+	var step: int = Sfx.opt.step if Sfx.opt.gfx == 0 else 0
+	world.environment.glow_enabled = not lite and not normal and step == 0
+	get_viewport().scaling_3d_scale = Sfx.SCALES[step] if Sfx.opt.gfx == 0 and step > 0 else (0.7 if lite else (0.85 if normal else 1.0))
 
 
 func _notification(what: int) -> void:
@@ -577,7 +579,7 @@ func start(level: int, how := "babak", carry := {}, seed_value := 0) -> void:
 	world.set_aura(Meta.worn(profile, "aura"))
 	Meta.weekly(profile, Screens.week())
 	sample = {"version": str(ProjectSettings.get_setting("application/config/version")),
-		"gfx": "%s/%d" % [["otomatis", "hemat", "normal", "tinggi"][clampi(Sfx.opt.gfx, 0, 3)], 30 if Sfx.opt.cap30 else 60],
+		"gfx": "%s/%d" % [["otomatis", "hemat", "normal", "tinggi"][clampi(Sfx.opt.gfx, 0, 3)], Sfx.fps_cap(Sfx.opt)],
 		"account": Meta.level_of(profile), "mode": how, "level": level, "frames": 0, "sum": 0.0, "low": INF, "ram": 0.0, "from": Time.get_ticks_msec()}
 	world.set_theme(game.s.theme, game.s.half)
 	world.reset()
@@ -4809,7 +4811,7 @@ func _confirm_wipe() -> void:
 	_button(v, "Batal", back_popup, "arrow-left")
 
 
-const GFX_NOTES := ["Mulai dari tampilan penuh, lalu turun sendiri bila HP kewalahan.", "Paling ringan: untuk HP lama atau cepat panas.",
+const GFX_NOTES := ["Mulai dari tampilan penuh, lalu turun bertahap bila FPS di bawah target.", "Paling ringan: untuk HP lama atau cepat panas.",
 	"Seimbang antara cantik dan hemat.", "Paling cantik, termasuk bayangan MUSUH. Untuk HP kencang."]
 
 
@@ -4942,6 +4944,7 @@ func show_sound() -> void:
 	_choice(screen, "GRAFIS", ["Otomatis", "Hemat", "Normal", "Tinggi"], Sfx.opt.gfx, func(i):
 		Sfx.set_opt("gfx", i)
 		Sfx.set_opt("lite", false)  # memilih lagi = mencoba dari grafis penuh
+		Sfx.set_opt("step", 0)
 		note.text = GFX_NOTES[i]
 		_graphics())
 	note.text = GFX_NOTES[Sfx.opt.gfx]
@@ -4949,7 +4952,12 @@ func show_sound() -> void:
 	note.add_theme_color_override("font_color", Color("7dd3fc"))
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	screen.add_child(note)
-	_toggles(screen, [["cap30", "Batasi 30 FPS (lebih adem dan hemat baterai)"], ["shake", "Guncangan layar & kilat"], ["assist", "Bantu kamera saat menyerang"],
+	_choice(screen, "Batas FPS", ["30", "60", "90", "120"], Sfx.CAPS.find(Sfx.fps_cap(Sfx.opt)), func(i):
+		Sfx.set_opt("cap", Sfx.CAPS[i])
+		_graphics())
+	var hint := _label(screen, "30 = adem dan hemat baterai. 90/120 hanya terasa di layar yang mendukung, lebih boros.", 15, false, Color("7dd3fc"))
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_toggles(screen, [["shake", "Guncangan layar & kilat"], ["assist", "Bantu kamera saat menyerang"],
 		["meter", "Tampilkan FPS dan jaringan (ms)"], ["fps", "Tampilkan juga pemakaian RAM"]])
 	var mood := _group_card(list, "SUASANA DUNIA", "Cuaca dan waktu di dalam permainan.")
 	_toggles(mood, [["weather", "Efek cuaca (kabut, hujan, salju, pasir)"]])

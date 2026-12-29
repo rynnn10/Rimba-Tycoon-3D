@@ -1,7 +1,7 @@
-# Rimba Tycoon: Panduan Lengkap (v5.37.1)
+# Rimba Tycoon: Panduan Lengkap (v5.38.0)
 
 Dokumen ini menjelaskan cara bermain, fitur, dan cara kerja sistem. Tujuannya sebagai bahan diskusi dengan kolaborator dan AI.
-Terakhir diubah: Selasa, 29/12/2026 14:45 WIB. © 2026 Riyan.
+Terakhir diubah: Selasa, 29/12/2026 18:00 WIB. © 2026 Riyan.
 
 ## 1. Ringkasan
 
@@ -496,7 +496,7 @@ Buka tombol **Tampilan** di menu utama.
 | Normal | ya | tidak | 85% | ya |
 | Tinggi | ya, lebih jauh | ya | 100% | ya, tidak pernah turun sendiri |
 
-- **Batasi 30 FPS** membuat HP lebih adem. Bawaannya 60.
+- **Batas FPS** (sejak v5.38.0, lihat 4.59): pilihan 30, 60, 90, 120. Bawaannya 60.
 - Yang dulu menyalakan "Grafis hemat" (sendiri atau otomatis) sekarang terpilih **Hemat**. Pilih Otomatis untuk mencoba grafis penuh lagi.
 - **Poni/lubang kamera**: di HP, tombol digeser ke tengah sejauh bagian yang terpotong. Belum diuji di HP asli.
 - **Lanjutkan**: permainan yang terputus sekarang tetap bisa dilanjutkan sesudah update game. Menyimpan saat aplikasi ditinggal ke latar belakang sudah ada sejak sebelumnya.
@@ -1196,6 +1196,12 @@ Semua karakter (kecuali Jaka Pendekar) dan musuh berbentuk manusia, kerangka, Bo
 - Animasi karakter yang tidak pernah dipakai game dibuang dari 10 model: 39 MB jadi 14 MB. Unduhan pertama versi web dari sekitar 40 MB jadi sekitar 31 MB, dan APK ikut mengecil. Tampilan dan gerakan yang dipakai tidak berubah.
 - Zombie, hantu, dan vampir kini muncul dengan gerakan diam yang benar.
 - Untuk pembuat game: sesudah menambah atau memperbarui model, jalankan `python alat/pangkas_anim.py` dari folder `godot/`.
+
+### 4.59 Batas FPS dan grafis menyesuaikan (v5.38.0)
+
+- **Pengaturan > GRAFIS & LAYAR > Batas FPS**: 30, 60, 90, atau 120. Saklar lama "Batasi 30 FPS" diganti pilihan ini; yang dulu menyalakannya tetap 30. Angka 90/120 hanya berpengaruh di layar yang mendukung, dan sebagian HP menahan game di 60 lewat pengaturannya sendiri.
+- **GRAFIS Otomatis** kini turun bertahap bila saat main FPS di bawah 90% target (54 untuk target 60 ke atas, 27 untuk 30) selama 4 detik: (1) resolusi 3D 85% tanpa pendar, (2) resolusi 70% tanpa bayangan dan daun, (3) resolusi 60%. Sebelumnya hanya sekali turun, dan baru bila di bawah 30. Grafis tidak naik lagi sendiri; pilih **Otomatis** sekali lagi untuk mencoba dari penuh.
+- Preset Hemat, Normal, dan Tinggi tidak berubah. FPS tetap bergantung pada HP: angka 60 tidak dijamin di semua perangkat.
 
 ## 5. Sosial
 

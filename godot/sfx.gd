@@ -1,4 +1,4 @@
-# Update terakhir: Senin, 28/12/2026 15:05 WIB
+# Update terakhir: Selasa, 29/12/2026 17:35 WIB
 # Suara, musik, dan pengaturan + rekor yang disimpan (pola sfx.gd Nusapoli).
 extends Node
 
@@ -153,7 +153,7 @@ func duck() -> void:
 	ducking.tween_property(music, "volume_db", full, 0.4)
 
 var opt := {"sfx": true, "music": true, "vibe": true, "mute": false, "sfx_vol": 1.0, "music_vol": 0.7,
-	"name": "", "unlocked": 1, "best": {}, "stars": {}, "profile": {}, "fps": false, "lite": false, "gfx": 0, "cap30": false, "weather": true, "sky": 0, "meter": true, "shake": true, "notif": false, "assist": true, "crash": "", "crash_seen": 0, "sync": {}, "akun": {}, "google": {}, "hud": {}, "menu": {}}
+	"name": "", "unlocked": 1, "best": {}, "stars": {}, "profile": {}, "fps": false, "lite": false, "gfx": 0, "cap30": false, "cap": 0, "step": 0, "weather": true, "sky": 0, "meter": true, "shake": true, "notif": false, "assist": true, "crash": "", "crash_seen": 0, "sync": {}, "akun": {}, "google": {}, "hud": {}, "menu": {}}
 var streams := {}
 var players: Array[AudioStreamPlayer] = []
 var music: AudioStreamPlayer
@@ -227,6 +227,19 @@ static func old_gfx(cfg: ConfigFile, now: int) -> int:
 	if not cfg.has_section_key("opt", "gfx") and cfg.get_value("opt", "lite", false):
 		return 1
 	return clampi(now, 0, 3)
+
+
+const CAPS := [30, 60, 90, 120]
+const SCALES := [1.0, 0.85, 0.7, 0.6]  # resolusi 3D per tingkat GRAFIS Otomatis
+
+
+static func fps_cap(o: Dictionary) -> int:  # 0 = belum memilih (simpanan lama memakai saklar 30 FPS)
+	return int(o.cap) if int(o.cap) in CAPS else (30 if o.cap30 else 60)
+
+
+# Di bawah angka ini Otomatis menurunkan grafis. Target paling tinggi 60: layar 90/120 tidak memaksa grafis turun.
+static func fps_floor(cap: int) -> int:
+	return int(mini(cap, 60) * 0.9)
 
 
 # Siang-malam: 0 ikut jam HP, 1 bergulir (4 menit sekali putar), 2 selalu siang.

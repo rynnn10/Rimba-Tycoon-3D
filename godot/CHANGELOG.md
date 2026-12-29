@@ -1,5 +1,9 @@
 # Riwayat versi
 
+## 5.38.0 (2026-12-29)
+- FPS terkunci 60, grafis baru turun bila di bawah 30 => Pilih 30/60/90/120
+- Otomatis menurunkan grafis bertahap agar mendekati 60
+
 ## 5.37.1 (2026-12-29)
 - Unduhan web sekitar 40 MB, berisi animasi tak terpakai => Unduhan web sekitar 31 MB, APK ikut mengecil
 - Zombie, hantu, vampir muncul tanpa gerakan diam => Muncul dengan gerakan normal
