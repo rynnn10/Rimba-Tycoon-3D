@@ -1,4 +1,4 @@
-# Update terakhir: Selasa, 29/12/2026 14:36 WIB
+# Update terakhir: Selasa, 29/12/2026 18:27 WIB
 # Tampilan 3D: arena per tema, pemain, musuh, sumber daya, efek. Keadaan dibaca dari Game.s.
 extends Node3D
 
@@ -82,7 +82,6 @@ var bars := {}  # id -> papan darah pohon/batu
 var player_bar: Node3D
 var zoom := 1.0  # menu: cubit untuk memperbesar
 var raid := false  # sedang World Boss
-var foe_shadow := false  # diisi main.gd: hanya preset Tinggi
 var pan := Vector2.ZERO  # menu: geser peta
 var yaw := 0.0  # diputar dengan menggeser layar
 var height := 0.0
@@ -1835,11 +1834,10 @@ func attack_critter(root: Node3D, k: float) -> void:
 		body_.position.z = 0.0
 
 
-# Bayangan matahari menggambar ulang tiap bagian model; 20 musuh = separuh beban. Hanya preset Tinggi.
+# Bayangan matahari menggambar ulang tiap bagian model; 20 musuh = separuh beban. Musuh tidak membuat bayangan.
 func _shade(node: Node) -> void:
-	if not foe_shadow:
-		for part in node.find_children("*", "GeometryInstance3D", true, false):
-			part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for part in node.find_children("*", "GeometryInstance3D", true, false):
+		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 # Ciri tambahan bos tiap peta: tanduk, mahkota duri, atau batu yang melayang berputar.

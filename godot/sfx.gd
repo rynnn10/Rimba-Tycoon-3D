@@ -1,4 +1,4 @@
-# Update terakhir: Selasa, 29/12/2026 17:35 WIB
+# Update terakhir: Selasa, 29/12/2026 18:27 WIB
 # Suara, musik, dan pengaturan + rekor yang disimpan (pola sfx.gd Nusapoli).
 extends Node
 
@@ -231,6 +231,13 @@ static func old_gfx(cfg: ConfigFile, now: int) -> int:
 
 const CAPS := [30, 60, 90, 120]
 const SCALES := [1.0, 0.85, 0.7, 0.6]  # resolusi 3D per tingkat GRAFIS Otomatis
+# Batas tinggi gambar 3D dalam piksel (HP 1080p jauh lebih berat daripada bedanya di mata). HUD tetap tajam.
+const HEIGHTS := {"tinggi": 810, "normal": 720, "hemat": 600}
+const AUTO_HEIGHTS := [810, 720, 650, 560]
+
+
+static func scale_3d(wanted: float, height: int, pixels: float) -> float:
+	return minf(wanted, height / maxf(pixels, 1.0))
 
 
 static func fps_cap(o: Dictionary) -> int:  # 0 = belum memilih (simpanan lama memakai saklar 30 FPS)

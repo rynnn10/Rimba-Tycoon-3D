@@ -1,4 +1,4 @@
-# Update terakhir: Selasa, 29/12/2026 17:35 WIB
+# Update terakhir: Selasa, 29/12/2026 18:27 WIB
 # Menu, HUD, kontrol sentuh, popup. Aturan di game.gd, tampilan 3D di world.gd.
 extends Node
 
@@ -15,7 +15,7 @@ const Donasi := preload("res://donasi.gd")
 const Hias := preload("res://hias.gd")
 const Panduan := preload("res://panduan.gd")
 const BASE_FONT := preload("res://font/fredoka.ttf")
-const UPDATED := "Selasa, 29/12/2026 18:00 WIB"  # diisi otomatis oleh rilis.py
+const UPDATED := "Selasa, 29/12/2026 20:30 WIB"  # diisi otomatis oleh rilis.py
 const INK := Color("f8fafc")
 const DIM := Color("a5b4cf")
 const GOLD := Color("ffd166")
@@ -392,18 +392,21 @@ func _graphics() -> void:
 	Engine.max_fps = Sfx.fps_cap(Sfx.opt)
 	world.sky_mode = Sfx.opt.sky
 	world.shake_on = Sfx.opt.shake
-	# Normal: satu peta bayangan (bukan 4 irisan) memangkas ratusan draw call; Tinggi tetap 4 irisan.
-	world.sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if Sfx.opt.gfx == 3 else DirectionalLight3D.SHADOW_ORTHOGONAL
-	world.sun.directional_shadow_max_distance = 60.0 if Sfx.opt.gfx == 3 else 34.0
+	# Tiap irisan bayangan menggambar ulang seluruh adegan: Tinggi 2 irisan (dulu 4, 3/4 segitiga hanya bayangan), lainnya 1.
+	world.sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if Sfx.opt.gfx == 3 else DirectionalLight3D.SHADOW_ORTHOGONAL
+	world.sun.directional_shadow_max_distance = 45.0 if Sfx.opt.gfx == 3 else 34.0
 	world.sun.shadow_enabled = not lite
-	world.foe_shadow = Sfx.opt.gfx == 3
 	world.leaves.emitting = not lite
 	world.lite = lite or not Sfx.opt.weather
 	if world.weather:
 		world.weather.visible = not world.lite
 	var step: int = Sfx.opt.step if Sfx.opt.gfx == 0 else 0
 	world.environment.glow_enabled = not lite and not normal and step == 0
-	get_viewport().scaling_3d_scale = Sfx.SCALES[step] if Sfx.opt.gfx == 0 and step > 0 else (0.7 if lite else (0.85 if normal else 1.0))
+	var wanted: float = Sfx.SCALES[step] if step > 0 else (0.7 if lite else (0.85 if normal else 1.0))
+	var tall: int = Sfx.AUTO_HEIGHTS[step] if Sfx.opt.gfx == 0 and not lite else Sfx.HEIGHTS["hemat" if lite else ("normal" if normal else "tinggi")]
+	var window := DisplayServer.window_get_size()
+	get_viewport().scaling_3d_scale = Sfx.scale_3d(wanted, tall, mini(window.x, window.y))
+	get_viewport().mesh_lod_threshold = 4.0 if lite else 2.0  # yang jauh digambar lebih sederhana
 
 
 func _notification(what: int) -> void:
@@ -4812,7 +4815,7 @@ func _confirm_wipe() -> void:
 
 
 const GFX_NOTES := ["Mulai dari tampilan penuh, lalu turun bertahap bila FPS di bawah target.", "Paling ringan: untuk HP lama atau cepat panas.",
-	"Seimbang antara cantik dan hemat.", "Paling cantik, termasuk bayangan MUSUH. Untuk HP kencang."]
+	"Seimbang antara cantik dan hemat.", "Paling cantik: bayangan lebih halus. Untuk HP kencang."]
 
 
 func _group_card(list: Node, title: String, hint: String) -> VBoxContainer:

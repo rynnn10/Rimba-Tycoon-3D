@@ -1,7 +1,7 @@
-# Rimba Tycoon: Panduan Lengkap (v5.38.0)
+# Rimba Tycoon: Panduan Lengkap (v5.38.1)
 
 Dokumen ini menjelaskan cara bermain, fitur, dan cara kerja sistem. Tujuannya sebagai bahan diskusi dengan kolaborator dan AI.
-Terakhir diubah: Selasa, 29/12/2026 18:00 WIB. © 2026 Riyan.
+Terakhir diubah: Selasa, 29/12/2026 20:30 WIB. © 2026 Riyan.
 
 ## 1. Ringkasan
 
@@ -599,7 +599,7 @@ Dari `alat/simulasi.gd`: bot sederhana, 6 permainan per baris, tiga tipe pemain.
 
 ## 4.22 Ukur beban dan mabar (v5.7.2)
 
-- **Preset Normal**: musuh tidak lagi membuat bayangan matahari (hero dan pohon tetap). Preset Tinggi tetap penuh, Hemat tanpa bayangan.
+- **Preset Normal**: musuh tidak lagi membuat bayangan matahari (hero dan pohon tetap). Preset Tinggi tetap penuh, Hemat tanpa bayangan. (Diubah di v5.38.1, lihat 4.60.)
 - **Mabar**: tamu yang tidak dijawab host selama 20 detik (room penuh atau host mati) keluar sendiri dengan pesan.
 - **Tombol JURUS**: cincin isian tidak lagi salah gambar sesudah tata tombol dibuat ulang.
 - Ukuran di laptop (bukan HP), 20 musuh di preset Normal: draw call 2549 menjadi 1442, waktu frame 50 ms menjadi 33 sampai 41 ms. Alat ukur: `godot --disable-vsync --path . alat/ukur.tscn`.
@@ -1203,6 +1203,24 @@ Semua karakter (kecuali Jaka Pendekar) dan musuh berbentuk manusia, kerangka, Bo
 - **GRAFIS Otomatis** kini turun bertahap bila saat main FPS di bawah 90% target (54 untuk target 60 ke atas, 27 untuk 30) selama 4 detik: (1) resolusi 3D 85% tanpa pendar, (2) resolusi 70% tanpa bayangan dan daun, (3) resolusi 60%. Sebelumnya hanya sekali turun, dan baru bila di bawah 30. Grafis tidak naik lagi sendiri; pilih **Otomatis** sekali lagi untuk mencoba dari penuh.
 - Preset Hemat, Normal, dan Tinggi tidak berubah. FPS tetap bergantung pada HP: angka 60 tidak dijamin di semua perangkat.
 
+### 4.60 Grafis lebih ringan (v5.38.1)
+
+- **Penyebab FPS rendah di Tinggi**: bayangan matahari menggambar ulang seluruh adegan 4 kali (750 ribu dari 1 juta segitiga per gambar saat 20 musuh), ditambah resolusi penuh 1080p.
+- **Bayangan**: Tinggi kini 2 irisan (dulu 4), jarak 45. MUSUH tidak lagi membuat bayangan di preset mana pun.
+- **Resolusi 3D** dibatasi menurut tinggi gambar: Tinggi 810, Normal 720, Hemat 600 piksel; tingkat Otomatis 810, 720, 650, 560. Tombol dan tulisan tetap tajam. Layar kecil tidak terpengaruh.
+- **Benda jauh** digambar lebih sederhana.
+- Di laptop uji, adegan 20 musuh turun dari sekitar 980 ribu menjadi 320 ribu segitiga. Di HP pembuat game hasilnya sudah lumayan (belum dicatat angkanya).
+
+**Cadangan bila FPS mau dinaikkan lagi** (belum dipasang), urut dari yang paling berpengaruh:
+
+1. Ringankan model musuh dan karakter: sekitar 8.000 jadi 4.000 segitiga (`PROJECT BLENDER/karakter/gim.py`, monster dan `hewan/buat.py` menyusul).
+2. Matikan pendar (glow) di grafis Tinggi pada HP (`main.gd` `_graphics`).
+3. Turunkan batas resolusi 3D Tinggi 810 ke 720 (`sfx.gd` `HEIGHTS`): paling cepat dikerjakan, gambar sedikit lebih buram.
+4. Bayangan Tinggi 2 irisan jadi 1 (`main.gd` `_graphics`).
+5. Kurangi rumput dan hiasan di tanah (`world.gd`).
+
+Titik kembali: tag git `cadangan-fps-v5.38.1` di repo kode (`git checkout cadangan-fps-v5.38.1`).
+
 ## 5. Sosial
 
 - **Profil**: nama, semboyan, provinsi, kota, kode teman 6 huruf, statistik, serta koin, kayu, batu bara, emas, dan kristal yang dimiliki. Provinsi dan kota bisa diisi otomatis dari lokasi HP (izin lokasi Android; koordinat tidak disimpan atau dikirim) dengan animasi radar selama mencari, atau lewat **Pilih dari daftar** (38 provinsi, 514 kabupaten/kota).
@@ -1317,7 +1335,7 @@ python rilis.py patch "sebelum => sesudah"       # bangun dan terbitkan
 
 - Belum diuji menyeluruh di berbagai HP (sentuh, kelancaran, rotasi). Yang sudah: Infinix Note 30 Pro (Android 14): pasang, buka, izin notifikasi, notifikasi saat game dimatikan dari latar belakang. Belum: sesudah HP dinyalakan ulang, izin ditolak, tombol Buka Pengaturan Notifikasi HP, Uji Performa, hemat baterai, dan HP lain.
 - Diukur di PC (bukan HP) untuk v5.21.0, grafis Normal, draw call (sebelum v5.21.0 -> sesudah): menu 907 -> sekitar 400; Mau main apa 1146 -> 596; Markas 1032 -> 534; Babak 724 -> 316; Bertahan 20 musuh 1096 -> sekitar 590 sampai 660 (acak menurut jenis musuh); World Boss 469 -> 189; Desa 650 -> 239; Jaga Api Unggun 20 musuh 1104 -> 622. Hemat: menu 470 -> 320, Bertahan 20 musuh 887 -> 520. Angka FPS di PC berubah-ubah antarpengukuran, jadi belum membuktikan FPS di HP.
-- Yang dilakukan: satu peta bayangan di grafis Normal (Tinggi tetap empat irisan), diorama Markas dan Desa digabung jadi sedikit mesh, bentuk HUD (peta kecil, tombol bulat, joystick, pita) digambar dari satu gambar kecil, dan papan nyawa musuh baru muncul sesudah ia terluka (elit selalu).
+- Yang dilakukan: satu peta bayangan di grafis Normal (Tinggi saat itu tetap empat irisan; sejak v5.38.1 dua), diorama Markas dan Desa digabung jadi sedikit mesh, bentuk HUD (peta kecil, tombol bulat, joystick, pita) digambar dari satu gambar kecil, dan papan nyawa musuh baru muncul sesudah ia terluka (elit selalu).
 - Level, skill, fase bos, Bengkel, dan Gua Rahasia (v4.6.0 sampai v5.0.0) baru diuji di PC; angkanya belum diseimbangkan oleh pemain.
 - Perbaikan memori belum dibuktikan di HP asli. Di PC memori tetap datar dengan 30 musuh.
 - Mabar dan musuh bersama diuji dengan dua salinan game di satu PC, belum di dua HP sungguhan.

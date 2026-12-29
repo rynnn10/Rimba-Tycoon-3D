@@ -1,4 +1,4 @@
-# Update terakhir: Selasa, 29/12/2026 17:35 WIB
+# Update terakhir: Selasa, 29/12/2026 18:27 WIB
 # godot --headless --path . --script tests.gd
 extends SceneTree
 
@@ -1407,6 +1407,7 @@ func _init() -> void:
 	check(Suara.gfx_low({"gfx": 1, "lite": false}) and Suara.gfx_low({"gfx": 0, "lite": true}) and not Suara.gfx_low({"gfx": 3, "lite": true}), "mode grafis menentukan hemat atau tidak")
 	check(Suara.fps_cap({"cap": 0, "cap30": true}) == 30 and Suara.fps_cap({"cap": 0, "cap30": false}) == 60 and Suara.fps_cap({"cap": 120, "cap30": true}) == 120, "batas FPS, termasuk simpanan lama")
 	check(Suara.fps_floor(120) == 54 and Suara.fps_floor(60) == 54 and Suara.fps_floor(30) == 27, "ambang turun grafis")
+	check(is_equal_approx(Suara.scale_3d(1.0, 810, 1080), 0.75) and Suara.scale_3d(0.7, 810, 720) == 0.7, "resolusi 3D dibatasi di layar besar saja")
 	var cfg_lama := ConfigFile.new()
 	cfg_lama.set_value("opt", "lite", true)
 	check(Suara.old_gfx(cfg_lama, 0) == 1 and Suara.old_gfx(ConfigFile.new(), 9) == 3, "pilihan grafis hemat lama jadi Hemat")

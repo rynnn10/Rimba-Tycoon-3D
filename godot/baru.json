@@ -1,12 +1,12 @@
 {
-  "versi": "5.38.0",
+  "versi": "5.38.1",
   "tanggal": "29 Desember 2026",
   "fitur": [
     {
-      "id": "fps",
-      "judul": "Batas FPS dan grafis menyesuaikan",
-      "sebelum": "FPS terkunci 60, grafis baru turun bila di bawah 30",
-      "sesudah": "Pilih 30/60/90/120; Otomatis menurunkan grafis bertahap agar mendekati 60",
+      "id": "fpsringan",
+      "judul": "Grafis lebih ringan",
+      "sebelum": "Grafis Tinggi patah-patah di HP layar 1080p",
+      "sesudah": "Bayangan dan resolusi 3D dipangkas, FPS naik",
       "durasi": 8.0
     }
   ]

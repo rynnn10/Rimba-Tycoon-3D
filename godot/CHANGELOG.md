@@ -1,5 +1,8 @@
 # Riwayat versi
 
+## 5.38.1 (2026-12-29)
+- Grafis Tinggi patah-patah di HP layar 1080p => Bayangan dan resolusi 3D dipangkas, FPS naik
+
 ## 5.38.0 (2026-12-29)
 - FPS terkunci 60, grafis baru turun bila di bawah 30 => Pilih 30/60/90/120
 - Otomatis menurunkan grafis bertahap agar mendekati 60
