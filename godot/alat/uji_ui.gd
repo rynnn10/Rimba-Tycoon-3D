@@ -611,7 +611,7 @@ func _ready() -> void:
 		check(m.MENU_PARTS.has(key), "bagian halaman utama: " + key)
 	Sfx.opt.menu = {"suara": [4.0, 0.0, 1.0, true]}  # simpanan lama tanpa "jam"
 	check(m._menu_cfg("jam")[0] == 0.0 and m._menu_cfg("jam")[2] == 1.0 and m._menu_cfg("suara")[0] == 4.0, "tata letak lama tetap dipakai")  # jam bawaan boleh turun
-	var names: Array = m.find_children("*", "Button", true, false).map(func(b): return b.text)
+	var names: Array = m.find_children("*", "Button", true, false).map(func(b): return b.tooltip_text if b.text == "" else b.text)
 	check("Tampilan" in names and not "Suara" in names, "tombol bernama Tampilan")
 
 	# v5.13.0

@@ -50,7 +50,7 @@ def check_docs(version):
 
 
 def main():
-    args = [a for a in sys.argv[1:] if a != "--tanpa-unggah"]
+    args = [a for a in sys.argv[1:] if a not in ("--tanpa-unggah", "--tanpa-tes")]
     upload = "--tanpa-unggah" not in sys.argv
     if len(args) != 2 or args[0] not in ("patch", "minor", "major", "sama"):
         sys.exit(__doc__)
@@ -68,10 +68,11 @@ def main():
         notes = "; ".join(f'{f["sebelum"]} => {f["sesudah"]}' for f in json.loads(read("baru.json"))["fitur"])
     key = dict(line.split("=", 1) for line in read("kunci/keystore.properties").split())
 
-    test = subprocess.run([GODOT, "--headless", "--path", ".", "--script", "tests.gd"],
-                          capture_output=True, text=True, timeout=2400)
-    if "GAGAL: 0" not in test.stdout or test.returncode != 0:
-        sys.exit(test.stdout + test.stderr + "\nTes gagal, rilis dibatalkan.")
+    if upload or "--tanpa-tes" not in sys.argv:  # tes boleh dilewati hanya untuk APK uji lokal (RAM sempit)
+        test = subprocess.run([GODOT, "--headless", "--path", ".", "--script", "tests.gd"],
+                              capture_output=True, text=True, timeout=2400)
+        if "GAGAL: 0" not in test.stdout or test.returncode != 0:
+            sys.exit(test.stdout + test.stderr + "\nTes gagal, rilis dibatalkan.")
 
     boot = subprocess.run([GODOT, "--headless", "--path", ".", "--quit-after", "120"], capture_output=True, text=True, timeout=300)
     if "SCRIPT ERROR" in boot.stdout + boot.stderr:  # tes aturan tidak menyentuh layar

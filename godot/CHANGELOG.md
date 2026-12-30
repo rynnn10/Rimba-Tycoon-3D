@@ -1,5 +1,8 @@
 # Riwayat versi
 
+## 5.39.0 (2026-12-30)
+- Hanya bisa dimainkan mendatar => Bisa tegak: Pengaturan > Orientasi, dengan animasi peralihan, tanpa mengubah rotasi otomatis HP
+
 ## 5.38.1 (2026-12-29)
 - Grafis Tinggi patah-patah di HP layar 1080p => Bayangan dan resolusi 3D dipangkas, FPS naik
 

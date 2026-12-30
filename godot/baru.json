@@ -1,12 +1,12 @@
 {
-  "versi": "5.38.1",
-  "tanggal": "29 Desember 2026",
+  "versi": "5.39.0",
+  "tanggal": "30 Desember 2026",
   "fitur": [
     {
-      "id": "fpsringan",
-      "judul": "Grafis lebih ringan",
-      "sebelum": "Grafis Tinggi patah-patah di HP layar 1080p",
-      "sesudah": "Bayangan dan resolusi 3D dipangkas, FPS naik",
+      "id": "potret",
+      "judul": "Mode potret",
+      "sebelum": "Hanya bisa dimainkan mendatar",
+      "sesudah": "Bisa tegak: Pengaturan > Orientasi, dengan animasi peralihan, tanpa mengubah rotasi otomatis HP",
       "durasi": 8.0
     }
   ]

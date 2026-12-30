@@ -1,7 +1,7 @@
-# Rimba Tycoon: Panduan Lengkap (v5.38.1)
+# Rimba Tycoon: Panduan Lengkap (v5.39.0)
 
 Dokumen ini menjelaskan cara bermain, fitur, dan cara kerja sistem. Tujuannya sebagai bahan diskusi dengan kolaborator dan AI.
-Terakhir diubah: Selasa, 29/12/2026 20:30 WIB. © 2026 Riyan.
+Terakhir diubah: Rabu, 30/12/2026 14:23 WIB. © 2026 Riyan.
 
 ## 1. Ringkasan
 
@@ -1220,6 +1220,24 @@ Semua karakter (kecuali Jaka Pendekar) dan musuh berbentuk manusia, kerangka, Bo
 5. Kurangi rumput dan hiasan di tanah (`world.gd`).
 
 Titik kembali: tag git `cadangan-fps-v5.38.1` di repo kode (`git checkout cadangan-fps-v5.38.1`).
+
+### 4.61 Mode potret (v5.39.0)
+
+- **Cara pakai**: menu utama > Pengaturan > GRAFIS & LAYAR > **Orientasi**: Lanskap atau Potret. Hanya bisa diganti dari menu utama.
+- Saat berganti arah ada animasi singkat: layar tertutup, gambar HP berputar, lalu tampilan baru muncul.
+- Game mengunci arahnya sendiri. Rotasi otomatis HP tidak diubah dan aplikasi lain tidak terpengaruh.
+- **Tata letak**: menu disusun ulang (tombol atas, sumber daya, judul dan profil, lalu papan tombol dan MAIN di bawah). Popup dikecilkan seperlunya supaya muat. Kamera diperlebar.
+- **Atur HUD dan halaman utama** disimpan terpisah untuk potret dan lanskap.
+- **Web**: tidak perlu pilihan, tata letak mengikuti bentuk layar browser. Pesan "Putar HP ke mode mendatar" dihapus.
+
+### 4.62 Halaman utama di posisi potret (v5.39.0)
+
+Lanskap tidak berubah. Khusus potret:
+
+- **Atas**: kartu profil di kiri (foto, nama, level, babak; **ketuk kartunya** untuk Edit Profil) dan empat ikon di kanan: Pengaturan, Tampilan, Bagikan, Donasi.
+- Di bawahnya sumber daya selebar layar, lalu judul di tengah.
+- **Bawah**: Ambil semua (kiri) sebaris dengan BIASA | LIVE (kanan), MAIN selebar layar, lalu MARKAS, BEKAL, SOSIAL, PRESTASI sejajar.
+- Jam dan info FPS tersembunyi di potret; nyalakan lewat Pengaturan > Atur halaman utama.
 
 ## 5. Sosial
 

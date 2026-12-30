@@ -1,4 +1,4 @@
-# Update terakhir: Selasa, 29/12/2026 18:27 WIB
+# Update terakhir: Rabu, 30/12/2026 00:56 WIB
 # Suara, musik, dan pengaturan + rekor yang disimpan (pola sfx.gd Nusapoli).
 extends Node
 
@@ -153,7 +153,7 @@ func duck() -> void:
 	ducking.tween_property(music, "volume_db", full, 0.4)
 
 var opt := {"sfx": true, "music": true, "vibe": true, "mute": false, "sfx_vol": 1.0, "music_vol": 0.7,
-	"name": "", "unlocked": 1, "best": {}, "stars": {}, "profile": {}, "fps": false, "lite": false, "gfx": 0, "cap30": false, "cap": 0, "step": 0, "weather": true, "sky": 0, "meter": true, "shake": true, "notif": false, "assist": true, "crash": "", "crash_seen": 0, "sync": {}, "akun": {}, "google": {}, "hud": {}, "menu": {}}
+	"name": "", "unlocked": 1, "best": {}, "stars": {}, "profile": {}, "fps": false, "lite": false, "gfx": 0, "cap30": false, "cap": 0, "step": 0, "weather": true, "sky": 0, "meter": true, "shake": true, "notif": false, "assist": true, "crash": "", "crash_seen": 0, "sync": {}, "akun": {}, "google": {}, "hud": {}, "menu": {}, "potret": false, "tegak": false, "hud2": {}, "menu2": {}}
 var streams := {}
 var players: Array[AudioStreamPlayer] = []
 var music: AudioStreamPlayer
@@ -260,6 +260,11 @@ static func night_amount(mode: int, hour: int, seconds: float) -> float:
 
 # Poni/lubang kamera: seluruh tombol dikecilkan ke tengah sebesar sisi yang paling terpotong.
 static func safe_fit(view: Vector2, window: Vector2, safe: Rect2, screen: Vector2) -> Transform2D:
+	if view.y > view.x:  # potret: poni di atas, garis gestur di bawah
+		var top := maxf(safe.position.y, 0.0) * view.y / maxf(window.y, 1.0)
+		var bottom := maxf(screen.y - safe.end.y, 0.0) * view.y / maxf(window.y, 1.0)
+		var shrink := 1.0 - minf(top + bottom, view.y * 0.12) / maxf(view.y, 1.0)
+		return Transform2D(0.0, Vector2(shrink, shrink), 0.0, Vector2(view.x * (1.0 - shrink) / 2.0, top))
 	var side := maxf(maxf(safe.position.x, screen.x - safe.end.x), 0.0) * view.x / maxf(window.x, 1.0)
 	side = minf(side, view.x * 0.08)
 	var k := 1.0 - 2.0 * side / maxf(view.x, 1.0)

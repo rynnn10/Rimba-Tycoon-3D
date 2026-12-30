@@ -1,4 +1,4 @@
-# Update terakhir: Selasa, 29/12/2026 18:27 WIB
+# Update terakhir: Rabu, 30/12/2026 13:05 WIB
 # Menu, HUD, kontrol sentuh, popup. Aturan di game.gd, tampilan 3D di world.gd.
 extends Node
 
@@ -15,7 +15,7 @@ const Donasi := preload("res://donasi.gd")
 const Hias := preload("res://hias.gd")
 const Panduan := preload("res://panduan.gd")
 const BASE_FONT := preload("res://font/fredoka.ttf")
-const UPDATED := "Selasa, 29/12/2026 20:30 WIB"  # diisi otomatis oleh rilis.py
+const UPDATED := "Rabu, 30/12/2026 14:23 WIB"  # diisi otomatis oleh rilis.py
 const INK := Color("f8fafc")
 const DIM := Color("a5b4cf")
 const GOLD := Color("ffd166")
@@ -190,6 +190,9 @@ func _ready() -> void:
 		Social.report(self)
 	_fps_overlay()
 	_graphics()
+	_orient()
+	_shape()
+	get_window().size_changed.connect(_shape)
 	Update.message.connect(_toast)
 	show_menu()
 	if Sfx.restored:
@@ -205,6 +208,115 @@ func _ready() -> void:
 	if gift > 0:
 		save_profile()
 		_toast("Bonus harian: +%d koin" % gift)
+
+
+# ---------- potret / lanskap ----------
+const POPUP_WIDTH := 900.0  # potret: popup disusun selebar ini lalu dikecilkan ke layar
+
+
+# Hanya mengunci arah game ini (1 potret, 11 ikut bawaan APK); setelan rotasi otomatis HP tidak disentuh.
+func _orient() -> void:
+	if Engine.has_singleton("AndroidRuntime"):
+		Engine.get_singleton("AndroidRuntime").getActivity().setRequestedOrientation(1 if Sfx.opt.potret else 11)
+
+
+var curtain: CanvasLayer  # tirai peralihan potret/lanskap
+
+
+# Tirai gelap dengan gambar HP; tata letak dibangun ulang di baliknya.
+func _curtain(tall: bool) -> void:
+	if is_instance_valid(curtain):
+		return
+	curtain = CanvasLayer.new()
+	curtain.layer = 20
+	add_child(curtain)
+	var back := ColorRect.new()
+	back.color = Color("141a46")
+	_cover(back)
+	curtain.add_child(back)
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	back.add_child(center)
+	var holder := Control.new()
+	holder.custom_minimum_size = Vector2(220, 220)
+	center.add_child(holder)
+	var phone := Panel.new()
+	var body := _flat(Color("26306b"), 22)
+	body.border_color = GOLD
+	body.set_border_width_all(7)
+	phone.add_theme_stylebox_override("panel", body)
+	phone.size = Vector2(104, 190)
+	phone.position = Vector2(58, 15)
+	phone.pivot_offset = phone.size / 2
+	phone.rotation = PI / 2 if tall else 0.0  # mulai dari arah lama
+	holder.add_child(phone)
+	curtain.set_meta("hp", phone)
+	curtain.set_meta("arah", 0.0 if tall else PI / 2)
+
+
+# Putar gambar HP lalu buka tirai. Menunggu dua bingkai: membangun ulang layar membuat bingkai panjang yang melompati animasi.
+func _curtain_open() -> void:
+	await get_tree().process_frame
+	await get_tree().process_frame
+	if not is_instance_valid(curtain) or curtain.has_meta("buka"):
+		return
+	curtain.set_meta("buka", true)
+	var back: Control = curtain.get_child(0)
+	var move := back.create_tween().set_ignore_time_scale()
+	move.tween_property(curtain.get_meta("hp"), "rotation", curtain.get_meta("arah"), 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN_OUT)
+	move.tween_property(back, "modulate:a", 0.0, 0.3)
+	move.tween_callback(curtain.queue_free)
+
+
+func _tall() -> bool:
+	var view := get_viewport().get_visible_rect().size
+	return view.y > view.x
+
+
+# Dipanggil tiap ukuran jendela berubah: tata letak mengikuti bentuk layar (HP, web, jendela PC).
+func _shape() -> void:
+	var window := DisplayServer.window_get_size()
+	var tall := window.y > window.x
+	var wanted := Vector2i(800, 1280) if tall else Vector2i(1280, 720)
+	if get_window().content_scale_size == wanted:
+		return
+	get_window().content_scale_size = wanted
+	if root:  # bukan saat baru dibuka
+		_curtain(tall)
+	world.camera.fov = 72.0 if tall else 58.0
+	if tall != bool(Sfx.opt.tegak):  # letak tombol atur-sendiri disimpan terpisah untuk tiap arah
+		for key in ["hud", "menu"]:
+			var other: Dictionary = Sfx.opt[key + "2"]
+			Sfx.set_opt(key + "2", Sfx.opt[key])
+			Sfx.set_opt(key, other)
+		Sfx.set_opt("tegak", tall)
+	_graphics()
+	if playing:
+		_hud()
+	elif root:
+		var reopen := overlay != null
+		show_menu()
+		if reopen:
+			show_settings()
+	_curtain_open()
+
+
+# Potret: popup disusun di bidang yang lebih lebar dari layar, lalu dikecilkan. need = lebar yang diperlukan isinya.
+func _popup_scale(need := POPUP_WIDTH) -> float:
+	return minf(1.0, get_viewport().get_visible_rect().size.x / maxf(need, POPUP_WIDTH)) if _tall() else 1.0
+
+
+func _canvas(need := POPUP_WIDTH) -> Vector2:
+	return get_viewport().get_visible_rect().size / _popup_scale(need)
+
+
+func _popup_shape(layer: CanvasLayer, box: Control, need := POPUP_WIDTH) -> void:
+	var k := _popup_scale(need)
+	var base: Transform2D = box.get_meta("dasar")
+	layer.transform = base.scaled_local(Vector2.ONE * k)
+	box.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT if k < 1.0 else Control.PRESET_FULL_RECT)
+	if k < 1.0:
+		box.size = _canvas(need)
 
 
 # Animasi pembuka: huruf judul melompat satu-satu.
@@ -2476,24 +2588,34 @@ func show_menu() -> void:
 	for part in parts:
 		ready += part[2]
 	if ready >= 2 or Meta.login_state(profile, Screens.day()).ready:
-		var strip := _button(root, "", Screens.claim_all.bind(self), "", "gold")
-		menu_refs.strip = strip
-		Hias.shine(strip)
-		strip.position = Vector2(view.x / 2.0 - 260, view.y - 104)
-		strip.size = Vector2(520, 56)
-		var inside := HBoxContainer.new()
-		inside.alignment = BoxContainer.ALIGNMENT_CENTER
-		inside.add_theme_constant_override("separation", 8)
-		inside.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		inside.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		strip.add_child(inside)
-		var lead := _label(inside, "Ambil semua:", 19, false, INK)
-		lead.autowrap_mode = TextServer.AUTOWRAP_OFF
-		lead.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		for part in parts:
-			var pill := Hias.chip(part[0], part[1] if part[2] == 1 else "%s %d" % [part[1], part[2]])
-			pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			inside.add_child(pill)
+		if _tall():
+			var strip := _button(root, "Ambil semua", Screens.claim_all.bind(self), "", "gold")
+			menu_refs.strip = strip
+			Hias.shine(strip)
+			strip.add_theme_font_size_override("font_size", 19)
+			strip.custom_minimum_size.y = 0
+			strip.position = Vector2(16, view.y - 348)
+			strip.size = Vector2(220, 44)
+			Hias.badge(strip, str(maxi(ready, 1)))
+		else:
+			var strip := _button(root, "", Screens.claim_all.bind(self), "", "gold")
+			menu_refs.strip = strip
+			Hias.shine(strip)
+			strip.position = Vector2(view.x / 2.0 - 260, view.y - 104)
+			strip.size = Vector2(520, 56)
+			var inside := HBoxContainer.new()
+			inside.alignment = BoxContainer.ALIGNMENT_CENTER
+			inside.add_theme_constant_override("separation", 8)
+			inside.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			inside.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+			strip.add_child(inside)
+			var lead := _label(inside, "Ambil semua:", 19, false, INK)
+			lead.autowrap_mode = TextServer.AUTOWRAP_OFF
+			lead.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+			for part in parts:
+				var pill := Hias.chip(part[0], part[1] if part[2] == 1 else "%s %d" % [part[1], part[2]])
+				pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+				inside.add_child(pill)
 	_in_group("versi", func():
 		var date := updated.get_slice(", ", 1).replace(" WIB", "")
 		var foot := _label(root, "v%s  ·  %s  ·  © 2026 Riyan" % [Update.version(), date], 14, true, INK)
@@ -2591,13 +2713,14 @@ func _clock_home() -> Array:
 	var card = menu_groups.get("profil")  # tanpa tipe: bisa sudah dibuang
 	if is_instance_valid(card) and card.has_meta("bounds") and _menu_cfg("profil")[3]:
 		down = maxf(_menu_rect("profil").end.y + 8.0 - 204.0, 0.0)
-	return [0.0, down, 1.0, true]
+	return [0.0, down, 1.0, not _tall()]
 
 
-# Tempat bawaan info FPS/ms: bawah tengah, di atas versi (dan di atas strip "Ambil semua" bila ada).
-# Disimpan sebagai geseran dari (22, 74) supaya tata letak yang pernah diatur pemain tetap di tempatnya.
+# Tempat bawaan info FPS/ms di menu. Disimpan sebagai geseran dari (22, 74) supaya tata letak yang pernah diatur pemain tetap di tempatnya.
 func _meter_home() -> Array:
 	var view := get_viewport().get_visible_rect().size
+	if view.y > view.x:  # potret: pojok kiri bawah, tersembunyi (nyalakan dari Atur halaman utama)
+		return [-12.0, view.y - 98.0, 1.0, false]
 	var width := fps_label.get_theme_font("font").get_string_size(fps_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
 	var bottom := 132.0 if menu_refs.has("strip") and is_instance_valid(menu_refs.strip) else 54.0
 	return [roundf((view.x - width) / 2.0) - 22.0, view.y - bottom - 74.0, 1.0, true]
@@ -2729,10 +2852,19 @@ func _place_meter(top: bool) -> void:
 
 
 func _corner_button(x: float, width: float, text: String, call: Callable, icon: String) -> void:
-	var b := _button(root, text, call, icon)
+	var view := get_viewport().get_visible_rect().size
+	var tall := view.y > view.x
+	var b := _button(root, "" if tall else text, call, icon)
+	b.name = text
 	b.position = Vector2(x, 18)
 	b.size = Vector2(width, 50)
 	b.add_theme_font_size_override("font_size", 18)
+	if tall:  # potret: ikon saja, kotak 2x2 di kanan kartu profil
+		var slot: int = maxi([20, 182, 322, 448].find(int(x)), 0)
+		b.tooltip_text = text
+		b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		b.position = Vector2(view.x - 138 + 66 * (slot % 2), 16 + 62 * (slot / 2))
+		b.size = Vector2(58, 54)
 	var wood := Hias.wood(12)
 	wood.set_border_width_all(3)
 	wood.set_content_margin_all(8)
@@ -2860,6 +2992,8 @@ func _menu_stock(view: Vector2) -> void:
 	for key in ["coins", "wood", "coal", "gold", "kristal"]:
 		var holder := PanelContainer.new()
 		holder.add_theme_stylebox_override("panel", pill)
+		if view.y > view.x:
+			holder.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(holder)
 		var inside := _box(holder, false, 4)
 		_picture(inside, key, 34)
@@ -2875,10 +3009,14 @@ func _menu_stock(view: Vector2) -> void:
 	# di tengah celah antara tombol kiri dan kartu profil
 	var left := 450.0 if Update.play_store() else 574.0  # sesudah tombol Donasi
 	var right := view.x - 278.0  # sebelum kartu profil
+	if view.y > view.x:  # potret: satu baris penuh di bawah tombol atas
+		left = 16.0
+		right = view.x - 16.0
+		board.custom_minimum_size.x = right - left
 	var place := func():
 		var k := minf(1.0, (right - left) / maxf(board.size.x, 1.0))  # layar 16:9: dikecilkan supaya muat
 		board.scale = Vector2(k, k)
-		board.position = Vector2((left + right - board.size.x * k) / 2, 16)
+		board.position = Vector2((left + right - board.size.x * k) / 2, 160 if view.y > view.x else 16)
 	board.resized.connect(place)
 	place.call()
 
@@ -2889,8 +3027,10 @@ func _menu_card(view: Vector2) -> void:
 	var style := Hias.wood(20)
 	style.border_color = Color("c98a2e")
 	board.add_theme_stylebox_override("panel", style)
-	board.position = Vector2(view.x - 270, 16)
-	board.size = Vector2(250, 10)
+	board.position = Vector2(16, 16) if _tall() else Vector2(view.x - 270, 16)
+	board.size = Vector2(view.x - 32 - 132 if _tall() else 250.0, 10)
+	if _tall():
+		board.custom_minimum_size.y = 116
 	root.add_child(board)
 	var v := _box(board, true, 8)
 	var row := _box(v, false, 10)
@@ -2920,17 +3060,25 @@ func _menu_card(view: Vector2) -> void:
 	menu_refs.xp = _progress(words, Color("a78bfa"), 10)
 	menu_refs.xp.max_value = 1.0
 	menu_refs.xp.step = 0.0
-	var chips := _box(v, false, 6)
-	menu_refs.chips = chips
-	var edit := _button(v, "Edit Profil", Social.profile.bind(self), "user", "violet")
-	edit.custom_minimum_size.y = 46
-	edit.add_theme_font_size_override("font_size", 20)
-
+	board.name = "KartuProfil"
+	if not _tall():
+		menu_refs.chips = _box(v, false, 6)
+		var edit := _button(v, "Edit Profil", Social.profile.bind(self), "user", "violet")
+		edit.custom_minimum_size.y = 46
+		edit.add_theme_font_size_override("font_size", 20)
+		return
+	board.gui_input.connect(func(e: InputEvent):
+		if e is InputEventMouseButton and e.pressed:
+			Sfx.play("tap")
+			Social.profile(self))
+	for part in board.find_children("*", "Control", true, false):
+		part.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 func _menu_logo() -> void:
+	var down := Vector2(get_viewport().get_visible_rect().size.x / 2.0 - 166.0, 130) if _tall() else Vector2.ZERO
 	for leaf in [[Vector2(2, 108), -0.9], [Vector2(228, 112), 0.9], [Vector2(4, 184), -1.7], [Vector2(232, 186), 1.7]]:
 		var t := _picture(root, "leaf", 74)
-		t.position = leaf[0]
+		t.position = leaf[0] + down
 		t.pivot_offset = Vector2(37, 37)
 		t.rotation = leaf[1]
 	for line in [["RIMBA", 118.0, 32.0], ["TYCOON", 172.0, 32.0]]:  # sama lebar dan rata tengah, sejajar dengan pita
@@ -2941,8 +3089,8 @@ func _menu_logo() -> void:
 		l.add_theme_constant_override("outline_size", 18)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		l.size = Vector2(268, 70)
-		l.position = Vector2(line[2], line[1] - 8)
-	var tag := _art(root, Vector2(32, 250), Vector2(268, 30), Hias.ribbon.bind(false))
+		l.position = Vector2(line[2], line[1] - 8) + down
+	var tag := _art(root, Vector2(32, 250) + down, Vector2(268, 30), Hias.ribbon.bind(false))
 	var words := _text(tag, Vector2.ZERO, Vector2(268, 30), 15, Color("fde68a"))
 	words.text = "PETUALANGAN & TYCOON RIMBA"
 
@@ -2951,10 +3099,11 @@ func _menu_logo() -> void:
 func _menu_board(view: Vector2) -> void:
 	var board := PanelContainer.new()
 	board.add_theme_stylebox_override("panel", Hias.wood(22))
-	board.position = Vector2(22, 298)
-	board.size = Vector2(266, 10)
+	var tall := view.y > view.x
+	board.position = Vector2(16, view.y - 150) if tall else Vector2(22, 298)
+	board.size = Vector2(view.x - 32 if tall else 266.0, 10)
 	root.add_child(board)
-	var v := _box(board, true, 10)
+	var v := _box(board, not tall, 10)
 	for item in [["MARKAS", Screens.camp.bind(self), "markas", "blue", "markas"], ["BEKAL", _menu_gear, "bag", "gold", "bekal"],
 			["SOSIAL", _menu_social, "sosial", "red", "sosial"], ["PRESTASI", _menu_awards, "trophy", "violet", "prestasi"]]:
 		var b := _button(v, item[0], item[1], "", item[3])
@@ -2962,8 +3111,11 @@ func _menu_board(view: Vector2) -> void:
 		b.icon = Hias.art(item[2])
 		b.expand_icon = true
 		b.add_theme_constant_override("icon_max_width", 46)
-		b.custom_minimum_size.y = minf(64.0, (view.y - 438) / 4.0)
-		b.add_theme_font_size_override("font_size", 26)
+		b.custom_minimum_size.y = 92.0 if tall else minf(64.0, (view.y - 438) / 4.0)
+		b.add_theme_font_size_override("font_size", 20 if tall else 26)
+		if tall:
+			b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			b.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
 		if item[4] != "":
 			menu_refs["badge_" + item[4]] = Hias.badge(b, "")
 
@@ -2978,14 +3130,17 @@ func _menu_play(view: Vector2) -> void:
 	frame.set_corner_radius_all(24)
 	for state in ["normal", "hover", "pressed"]:
 		big.add_theme_stylebox_override(state, frame)
-	big.position = Vector2(view.x - 326, view.y - 150)
-	big.size = Vector2(300, 112)
-	_icon(big, "play", Vector2(24, 26), 58, Color("fef9c3"))
-	var word := _text(big, Vector2(88, 8), Vector2(200, 92), 68, Color("fef9c3"))
+	var tall := view.y > view.x
+	var at := Vector2(16, view.y - 290) if tall else Vector2(view.x - 326, view.y - 150)
+	big.position = at
+	big.size = Vector2(view.x - 32 if tall else 300.0, 112)
+	var mid := (big.size.x - 300.0) / 2.0  # isi tombol tetap di tengah saat tombolnya lebar
+	_icon(big, "play", Vector2(24 + mid, 26), 58, Color("fef9c3"))
+	var word := _text(big, Vector2(88 + mid, 8), Vector2(200, 92), 68, Color("fef9c3"))
 	word.text = "MAIN"
 	word.add_theme_color_override("font_outline_color", Color("14532d"))
 	word.add_theme_constant_override("outline_size", 14)
-	var tag := _art(root, Vector2(view.x - 290, view.y - 50), Vector2(228, 30), Hias.ribbon.bind(false))
+	var tag := _art(root, at + Vector2(36 + mid, 100), Vector2(228, 30), Hias.ribbon.bind(false))
 	_art(tag, Vector2(14, 3), Vector2(200, 24), func(c: Control): c.draw_style_box(_flat(Color(0.03, 0.05, 0.12, 0.85), 8), Rect2(Vector2.ZERO, c.size)))
 	var start_text: Label = _text(tag, Vector2.ZERO, Vector2(228, 30), 17, Color("fff27a"))
 	start_text.text = "MULAI PETUALANGAN"
@@ -3001,13 +3156,17 @@ const LIVE_DOT := {"mati": Color("94a3b8"), "menghubungkan": Color("fbbf24"), "t
 
 
 func _menu_live(view: Vector2) -> void:
+	var tall := view.y > view.x
 	var x := view.x - 326.0
 	var y := view.y - 212.0
+	if tall:
+		x = view.x - 238.0
+		y = view.y - 346.0
 	var state: String = live.state if live else "mati"
 	var line := _label(root, "", 15, false, DIM)
 	line.autowrap_mode = TextServer.AUTOWRAP_OFF
-	line.position = Vector2(x + 4, y - 24)
-	line.size = Vector2(296, 22)
+	line.position = Vector2(x - 68 if tall else x + 4, y - 24)
+	line.size = Vector2(290 if tall else 296, 22)
 	if live_mode:
 		line.text = "● %s%s" % [Live.STATES[state], "  ·  " + str(live.error) if live and live.error != "" else ""]
 		line.add_theme_color_override("font_color", LIVE_DOT[state])
@@ -3020,9 +3179,12 @@ func _menu_live(view: Vector2) -> void:
 	plain.name = "Biasa"
 	feed.name = "Live"
 	gear.name = "AturLive"
-	for part in [[plain, 0.0, 112.0], [feed, 118.0, 112.0], [gear, 236.0, 64.0]]:
+	for part in [[plain, 0.0, 80.0 if tall else 112.0], [feed, 84.0 if tall else 118.0, 88.0 if tall else 112.0], [gear, 176.0 if tall else 236.0, 46.0 if tall else 64.0]]:
+		if tall:
+			part[0].add_theme_font_size_override("font_size", 16)
+			part[0].custom_minimum_size.y = 0
 		part[0].position = Vector2(x + part[1], y)
-		part[0].size = Vector2(part[2], 50)
+		part[0].size = Vector2(part[2], 40 if tall else 50)
 
 
 func _live_sync() -> void:
@@ -3241,25 +3403,26 @@ func _sync_menu() -> void:
 	menu_refs.star.text = "★%d" % mastered if mastered > 0 else ""
 	var lv := Meta.level_of(profile)
 	menu_refs.xp.value = 1.0 if lv >= Data.LEVEL_MAX else float(profile.xp - Meta.xp_for(lv - 1)) / (Meta.xp_for(lv) - Meta.xp_for(lv - 1))
-	var chips: Control = menu_refs.chips
-	for old in chips.get_children():
-		old.queue_free()
-	for chip in [["Teman %d" % profile.friends.size(), Color("38bdf8")], ["Rekor %d" % Meta.best(profile), Color("facc15")]]:
-		var badge := PanelContainer.new()
-		var tint := StyleBoxFlat.new()
-		tint.bg_color = Color(chip[1], 0.22)
-		tint.border_color = chip[1]
-		tint.set_border_width_all(2)
-		tint.set_corner_radius_all(12)
-		tint.content_margin_left = 8
-		tint.content_margin_right = 8
-		tint.content_margin_top = 1
-		tint.content_margin_bottom = 1
-		badge.add_theme_stylebox_override("panel", tint)
-		badge.size_flags_horizontal = Control.SIZE_EXPAND_FILL  # dua lencana sama lebar, penuh selebar kartu
-		var text := _label(badge, chip[0], 15, true, chip[1])
-		text.autowrap_mode = TextServer.AUTOWRAP_OFF
-		chips.add_child(badge)
+	var chips = menu_refs.get("chips")  # hanya kartu lanskap
+	if is_instance_valid(chips):
+		for old in chips.get_children():
+			old.queue_free()
+		for chip in [["Teman %d" % profile.friends.size(), Color("38bdf8")], ["Rekor %d" % Meta.best(profile), Color("facc15")]]:
+			var badge := PanelContainer.new()
+			var tint := StyleBoxFlat.new()
+			tint.bg_color = Color(chip[1], 0.22)
+			tint.border_color = chip[1]
+			tint.set_border_width_all(2)
+			tint.set_corner_radius_all(12)
+			tint.content_margin_left = 8
+			tint.content_margin_right = 8
+			tint.content_margin_top = 1
+			tint.content_margin_bottom = 1
+			badge.add_theme_stylebox_override("panel", tint)
+			badge.size_flags_horizontal = Control.SIZE_EXPAND_FILL  # dua lencana sama lebar, penuh selebar kartu
+			var text := _label(badge, chip[0], 15, true, chip[1])
+			text.autowrap_mode = TextServer.AUTOWRAP_OFF
+			chips.add_child(badge)
 	Meta.weekly(profile, Screens.week())  # lencana tidak memakai misi minggu lalu
 	var login_due := Meta.prestasi_badge(profile, Screens.today(), Screens.day())
 	var counts := Meta.notices(profile, Screens.today(), int(Time.get_unix_time_from_system()))
@@ -3607,11 +3770,11 @@ func _hud() -> void:
 	puzzle_btn.size = Vector2(140, 54)
 	puzzle_btn.visible = false
 	build_btn = _button(root, "", _build_near, "hammer", "gold")
-	build_btn.position = Vector2(view.x / 2 - 190, view.y - 150)
+	build_btn.position = Vector2(view.x / 2 - 190, view.y - (440 if view.y > view.x else 150))
 	build_btn.size = Vector2(380, 62)
 	build_btn.visible = false
 	send_btn = _button(root, "", func(): _react(game.apply({"t": "kirim"})), "swords", "blue")
-	send_btn.position = Vector2(view.x / 2 - 150, view.y - 222)
+	send_btn.position = Vector2(view.x / 2 - 150, view.y - (512 if view.y > view.x else 222))
 	send_btn.size = Vector2(300, 58)
 	send_btn.visible = false
 	edge = _art(root, Vector2.ZERO, view, _draw_edge)
@@ -4430,6 +4593,8 @@ func popup(title: String, width := 760.0, closable := true) -> VBoxContainer:
 	overlay.set_meta("judul", title)
 	layer.add_child(overlay)
 	_fit(layer)
+	overlay.set_meta("dasar", layer.transform)
+	_popup_shape(layer, overlay)
 	var dim := ColorRect.new()
 	dim.color = Color(0.02, 0.03, 0.09, 0.72)
 	_cover(dim)
@@ -4439,7 +4604,7 @@ func popup(title: String, width := 760.0, closable := true) -> VBoxContainer:
 	overlay.add_child(center)
 	var panel := PanelContainer.new()
 	panel.draw.connect(Hias.gloss.bind(panel))
-	panel.custom_minimum_size.x = minf(1120.0 if big_popup else width, get_viewport().get_visible_rect().size.x - 2 * EDGE)
+	panel.custom_minimum_size.x = minf(1120.0 if big_popup else width, _canvas().x - 2 * EDGE)
 	center.add_child(panel)
 	# Tiga bagian: kepala tetap, badan bisa digulir, kaki (tombol aksi) tetap. Tingginya diatur _fit_popup.
 	var frame := _box(panel, true, 12)
@@ -4524,8 +4689,11 @@ func _fit_popup(box: Control) -> void:
 	var panel: Control = box.get_meta("kotak")
 	var center: Control = panel.get_parent()
 	var layer: CanvasLayer = box.get_parent()
-	var edge := _edges(layer.transform)
-	var view := get_viewport().get_visible_rect().size
+	var need := panel.get_combined_minimum_size().x + 2 * EDGE
+	_popup_shape(layer, box, need)
+	var k := _popup_scale(need)
+	var edge := _edges(box.get_meta("dasar")) / k
+	var view := _canvas(need)
 	center.offset_top = edge.x
 	center.offset_bottom = -edge.y
 	var chrome: float = panel.get_theme_stylebox("panel").get_minimum_size().y
@@ -4541,7 +4709,7 @@ func _fit_popup(box: Control) -> void:
 
 func _scroll(parent: Node, height: float) -> VBoxContainer:
 	var s := ScrollContainer.new()
-	s.custom_minimum_size.y = minf(height, 240.0 if big_popup else get_viewport().get_visible_rect().size.y - 240)
+	s.custom_minimum_size.y = minf(height, 240.0 if big_popup else _canvas().y - 240)
 	if big_popup:  # isi daftar memenuhi sisa tinggi popup
 		s.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		var above := parent
@@ -4955,6 +5123,17 @@ func show_sound() -> void:
 	note.add_theme_color_override("font_color", Color("7dd3fc"))
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	screen.add_child(note)
+	if OS.has_feature("mobile") and not playing:
+		_choice(screen, "Orientasi", ["Lanskap", "Potret"], 1 if Sfx.opt.potret else 0, func(i):
+			if Sfx.opt.potret == (i == 1):
+				return
+			Sfx.set_opt("potret", i == 1)
+			_curtain(i == 1)
+			var back: Control = curtain.get_child(0)
+			back.create_tween().tween_property(back, "modulate:a", 1.0, 0.15).from(0.0)
+			get_tree().create_timer(0.16).timeout.connect(_orient)  # HP baru diputar sesudah tirai menutup
+			get_tree().create_timer(1.5).timeout.connect(_curtain_open))  # cadangan bila ukuran layar tidak berubah
+		_label(screen, "Potret hanya untuk game ini. Rotasi otomatis HP tidak diubah.", 15, false, Color("7dd3fc"))
 	_choice(screen, "Batas FPS", ["30", "60", "90", "120"], Sfx.CAPS.find(Sfx.fps_cap(Sfx.opt)), func(i):
 		Sfx.set_opt("cap", Sfx.CAPS[i])
 		_graphics())
